@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+  - "!**/node_modules/**"
+
+# Keep pnpm's one-day release-age protection while allowing explicitly
+# requested latest stable releases to install immediately.
+# pnpm applies this exclusion to every version of the named package.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - hono
+  - better-auth
+  - "@better-auth/drizzle-adapter"
+
+engineStrict: true
+
+# esbuild requires its install script to select the platform binary used by tooling.
+allowBuilds:
+  esbuild: true

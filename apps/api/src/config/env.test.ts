@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { parseApiEnv } from './env.js';
+
+describe('API environment contract', () => {
+  const valid = {
+    WEB_ORIGIN: 'http://localhost:3000',
+    BETTER_AUTH_URL: 'http://localhost:4000',
+    BETTER_AUTH_SECRET: 'a-secure-test-secret-that-is-at-least-32-characters',
+    DATABASE_URL: 'postgresql://dev:dev@localhost:5432/dev',
+  };
+  it('accepts required auth and database configuration and API defaults', () => {
+    expect(parseApiEnv({ ...valid, WEB_ORIGIN: 'http://localhost:3000/' }).WEB_ORIGIN).toBe(
+      valid.WEB_ORIGIN,
+    );
+    expect(parseApiEnv(valid).PORT).toBe(4000);
+  });
+  it('requires origin even in development', () =>
+    expect(() => parseApiEnv({})).toThrow('WEB_ORIGIN'));
+  it.each(['0', '65536', '1.5', '', 'oops'])('rejects port %s', (PORT) => {
+    expect(() => parseApiEnv({ ...valid, PORT })).toThrow('PORT');
+  });
+  it.each([
+    'ftp://host',
+    'https://host/path',
+    'https://user:secret@host',
+    'https://host?q=1',
+    'https://host/#x',
+  ])('rejects origin %s', (WEB_ORIGIN) => {
+    expect(() => parseApiEnv({ WEB_ORIGIN })).toThrow('WEB_ORIGIN');
+  });
+  it.each([
+    'ftp://host',
+    'https://host/path',
+    'https://user:secret@host',
+    'https://host?q=1',
+    'https://host/#x',
+  ])('rejects Better Auth URL %s', (BETTER_AUTH_URL) => {
+    expect(() => parseApiEnv({ ...valid, BETTER_AUTH_URL })).toThrow('BETTER_AUTH_URL');
+  });
+  it('requires the Better Auth secret to contain at least 32 characters', () => {
+    expect(() => parseApiEnv({ ...valid, BETTER_AUTH_SECRET: 'short' })).toThrow(
+      'BETTER_AUTH_SECRET',
+    );
+  });
+  it.each(['BETTER_AUTH_URL', 'BETTER_AUTH_SECRET', 'DATABASE_URL'] as const)(
+    'requires %s',
+    (key) => {
+      const input: Record<string, string | undefined> = { ...valid };
+      delete input[key];
+      expect(() => parseApiEnv(input)).toThrow(key);
+    },
+  );
+  it.each(['postgres://user:secret@db/name', 'postgresql://db/name'])(
+    'accepts database %s',
+    (DATABASE_URL) => {
+      expect(parseApiEnv({ ...valid, DATABASE_URL }).DATABASE_URL).toBe(DATABASE_URL);
+    },
+  );
+  it.each(['https://user:secret@host/db', 'postgres://host', 'not-secret'])(
+    'rejects database without leaking %s',
+    (DATABASE_URL) => {
+      try {
+        parseApiEnv({ ...valid, DATABASE_URL });
+        throw new Error('expected rejection');
+      } catch (error) {
+        expect(String(error)).toContain('DATABASE_URL');
+        expect(String(error)).not.toContain(DATABASE_URL);
+      }
+    },
+  );
+});

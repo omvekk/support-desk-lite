@@ -1,0 +1,56 @@
+# 工程规则
+
+## 目录边界
+
+- `apps/web` 负责 Next.js 页面和浏览器交互；`apps/api` 负责 Hono HTTP 路由、校验、错误和服务端数据访问。
+- `apps/api/src` 的目录划分遵循[架构说明](docs/architecture.md)：入口模块保留在根层，其他模块按明确职责归组，避免把语义不明的 `lib/` 用作默认收纳目录。
+- `packages/contracts` 只放 API 与客户端之间共享的 Zod Schema、DTO 和推导类型；Web 专用表单或路由搜索 Schema 放在 `apps/web`。`packages/db` 只放 Drizzle Schema、数据库客户端及迁移配置。
+- PostgreSQL 只能由 API 运行时访问。Web 页面和浏览器模块不得导入 `@repo/db`、数据库驱动或连接配置。
+- 新增客户端时复用 Hono API 与 `packages/contracts`；按实际需要新增 `apps/`，不预建小程序或微服务。
+
+## 类型和调用
+
+- 在 `packages/contracts` 中定义 API 与客户端共同使用的请求、响应 Schema，并通过 `z.infer` 导出对应类型；只用于 Web 本地交互的表单和路由搜索 Schema 放在 `apps/web`。
+- API 路由定义在 `apps/api/src/app.ts`；Web 通过 `import type` 从 `@repo/api/rpc` 获取 Hono RPC 路由类型，再用 Hono 客户端发请求。
+- 服务端秘密只在 API 环境读取。`NEXT_PUBLIC_*` 变量是公开值，不得放入密钥、连接串或令牌。
+- API 负责未来的身份认证和业务授权；前端路由守卫只提供导航体验。
+
+## 依赖和架构
+
+- 使用 Node 24 LTS 和 Corepack；通过根目录 `packageManager` 固定 pnpm 版本与完整性摘要。提交 `pnpm-lock.yaml`，升级依赖时验证 peer 依赖、Node 要求和 workspace 构建。
+- pnpm 12 的项目设置写入 `pnpm-workspace.yaml`；`.npmrc` 仅用于认证和 registry 配置。保留一天的依赖发布等待策略，只有确需立即跟随最新稳定版的依赖才加入 `minimumReleaseAgeExclude`，并记住例外按包名应用于所有版本。
+- 仅在确认依赖构建脚本的必要性后，才通过 `allowBuilds` 授权；依赖附带的 Agent Skills 默认不审批。
+- Drizzle ORM 保持 `1.0.0-rc.5`，除非任务明确批准修改该决策；Drizzle Kit 必须与其 peer 兼容。
+- 新依赖应有当前代码中的明确用途，并通过实际类型检查或最小运行示例验证兼容性。
+- 保持模块边界清楚、实现直接。只有具体需求证明必要时，才添加 Repository、Service、Factory、DI、共享 UI 包或其他通用抽象。
+- Next.js 页面按实际需求选择服务端组件和客户端组件。
+
+## 修改后的检查
+
+- 运行 `corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm test` 和 `corepack pnpm build`，并修复本次修改引入的问题。
+- 修改数据库 Schema 时，运行 `corepack pnpm --filter @repo/db db:generate`；只有配置了目标 PostgreSQL 后才运行迁移。
+- 修改 Dockerfile、workspace 依赖或生产启动方式时，分别构建受影响的镜像并验证启动入口。
+- 保持 strict TypeScript，不使用 `any` 或关闭检查来绕过边界错误。Biome 是唯一的格式化和代码检查工具。
+- 已确认的框架、数据访问和依赖策略只在出现可复现的兼容或产品需求时调整，并同步更新架构文档。
+
+## Agent skills
+
+### Issue tracker
+
+问题和规格文档保存在 `.scratch/<feature>/`。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用默认的五个标签：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Domain docs 使用根目录的 `GLOSSARY.md` 和 `docs/adr/`，布局为 single-context。See `docs/agents/domain.md`.
+
+## 语言规则
+
+- 与用户的需求访谈、问题确认、技术解释、进度报告和 Review 结论默认使用自然的简体中文。
+- 代码标识符、文件路径、API 名称、命令及需要精确引用的技术名称保持原样。
+- Mattskills 规定的结构化字段、状态值、标签、固定标题和格式约定保持原样。
+- 不翻译或修改 Mattskills 原始 SKILL.md 和官方模板；模板允许填写的自由文本可根据项目语言约定编写。
+- 由 Mattskills 技能生成的 Spec、Tickets、ADR、Glossary 等项目工件，默认沿用对应技能的输出语言及其模板约定；不因交互语言或仓库其他文档的语言自动翻译、改写或创建双语副本，用户明确指定语言时除外。

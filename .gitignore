@@ -1,0 +1,11 @@
+node_modules/
+.turbo/
+.output/
+.next/
+.playwright-cli/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log

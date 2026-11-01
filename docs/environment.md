@@ -1,0 +1,67 @@
+# 环境配置契约
+
+所有 .env.example 都只是模板，不会自动加载。应用实际文件被 Git 和 Docker 忽略。
+不将密钥放入 NEXT_PUBLIC_* 或 Docker build args。
+
+| 变量                        | 消费者 / 用途                        | 必填与默认                            | 生效阶段            | 敏感     |
+| --------------------------- | ------------------------------------ | ------------------------------------- | ------------------- | -------- |
+| NODE_ENV                    | API 加载策略、Node/Next 运行模式     | API 默认 development；容器 production | 进程启动            | 否       |
+| PORT                        | API / Web 监听端口                   | API 4000，Web standalone 3000         | 启动                | 否       |
+| HOST                        | API 监听地址                         | 0.0.0.0                               | 启动                | 否       |
+| HOSTNAME                    | Next standalone 监听地址             | 容器 0.0.0.0；本地按需注入            | 启动                | 否       |
+| WEB_ORIGIN                  | API CORS 允许来源                    | 必填，无默认                          | 启动                | 否       |
+| BETTER_AUTH_URL             | Better Auth API origin               | 必填，无默认                          | API 启动            | 否       |
+| BETTER_AUTH_SECRET          | Better Auth 签名与加密密钥           | 必填，至少 32 字符                    | API 启动            | 是       |
+| DATABASE_URL                | Better Auth、Drizzle PostgreSQL 连接 | 必填，无默认                          | API 启动 / 迁移命令 | 是       |
+| API_INTERNAL_URL            | Web Server Component 请求 API        | 必填，无默认                          | dev 启动 / 生产启动 | 内部地址 |
+| NEXT_PUBLIC_API_URL         | 浏览器 Hono RPC 地址                 | 必填，无默认                          | dev / build         | 公开     |
+| POSTGRES_DB / POSTGRES_USER | 开发 Compose 数据库初始化            | compose.dev.yaml 固定为 dev           | 数据库初始化        | 否       |
+| POSTGRES_PASSWORD           | 开发 Compose 数据库初始化            | compose.dev.yaml 固定 dev，仅限本地   | 数据库初始化        | 是       |
+
+HTTP 地址限定 http/https，不接受凭据、路径（末尾 / 除外）、查询和 fragment。
+API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql 协议，要求主机和数据库名。
+API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代表已检查数据库连通性。
+Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
+迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
+
+## 本地加载
+
+先按根 README 复制两个应用模板。API 的 src/config/load-env.ts 在解析之前，
+根据 import.meta.url 加载 apps/api/.env.local，src 和 dist 位置均可解析，与 cwd 无关；
+Node 的 loadEnvFile 不覆盖已有进程环境。NODE_ENV=production 时完全跳过文件。
+Web 使用 Next 自带加载顺序：进程变量优先，其后 .env.$NODE_ENV.local、
+非 test 环境的 .env.local、.env.$NODE_ENV、.env，路径均位于 apps/web。
+根目录 .env 仅用于 Compose 插值，不作为 API/Web 文件。
+
+数据库工具从固定的 apps/api/.env.local 获取迁移地址，也可通过进程环境传入 DATABASE_URL。
+
+## 校验时机与运行
+
+API 在 env.ts 中先加载文件再解析，之后创建 Hono 应用、可选连接池，最后监听。
+配置错误使用变量名与格式提示，不回显输入值，并以非零状态退出。
+Web next.config.ts 在 dev/build 校验公开配置，dev 同时校验服务端配置。
+服务端模块使用 server-only，惰性解析并缓存配置；首页通过 connection() 延后到真实请求。
+生产构建不需要 API_INTERNAL_URL。instrumentation 在服务器初始化时校验。
+Next 16.4.3 standalone 的 instrumentation 错误本身不会可靠退出进程，因此
+生产 start 和 Docker CMD 使用 scripts/start-server.mjs，先复用 Schema 校验，再导入 server.js。
+请勿直接运行生成的 server.js 来绕过入口。
+
+本地生产验证：
+```sh
+corepack pnpm build
+API_INTERNAL_URL=http://localhost:4000 corepack pnpm --filter @repo/web start
+node scripts/verify-env.mjs
+```
+
+verify-env 要求先构建工作区，使用独立端口 3310/4410；验证空公开变量覆盖本地文件的真实构建负例、
+API 负例、standalone 启动负例、首页动态请求和 API 响应/CORS/requestId。
+
+## Docker / Compose
+
+根 .env 提供 Compose 的 NEXT_PUBLIC_API_URL、WEB_ORIGIN、BETTER_AUTH_URL、BETTER_AUTH_SECRET 和 DATABASE_URL。
+Compose 要求这些变量显式设置。Web build arg 固定公开地址；同一镜像跨环境复用时
+浏览器地址保持构建值，修改容器 environment 无法替换它，需重新构建镜像。
+运行环境注入 API_INTERNAL_URL=http://api:4000；内部服务名不会作为浏览器配置。
+API 健康检查通过后才启动 Web。生产 Compose 只打包和启动 API/Web 应用，不包含 PostgreSQL；生产 `DATABASE_URL` 应指向单独部署的数据库。
+本地开发数据库仅由 compose.dev.yaml 启动。与应用容器一起运行时使用 `docker compose -f compose.yaml -f compose.dev.yaml up --build`，DATABASE_URL 中主机名应为 `postgres`。
+生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。
