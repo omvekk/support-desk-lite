@@ -17,7 +17,7 @@
 
 ## 依赖和架构
 
-- 使用 Node 24 LTS 和 Corepack；通过根目录 `packageManager` 固定 pnpm 版本与完整性摘要。提交 `pnpm-lock.yaml`，升级依赖时验证 peer 依赖、Node 要求和 workspace 构建。
+- 使用 Node 26 LTS 和 Corepack；Node 25 及更高版本需从 npm 单独安装 Corepack。通过根目录 `packageManager` 固定 pnpm 版本与完整性摘要。提交 `pnpm-lock.yaml`，升级依赖时验证 peer 依赖、Node 要求和 workspace 构建。
 - pnpm 12 的项目设置写入 `pnpm-workspace.yaml`；`.npmrc` 仅用于认证和 registry 配置。保留一天的依赖发布等待策略，只有确需立即跟随最新稳定版的依赖才加入 `minimumReleaseAgeExclude`，并记住例外按包名应用于所有版本。
 - 仅在确认依赖构建脚本的必要性后，才通过 `allowBuilds` 授权；依赖附带的 Agent Skills 默认不审批。
 - Drizzle ORM 保持 `1.0.0-rc.5`，除非任务明确批准修改该决策；Drizzle Kit 必须与其 peer 兼容。
