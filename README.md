@@ -4,7 +4,7 @@
 
 ## 技术栈和目录
 
-- pnpm workspaces、Turborepo、Node.js 24 LTS
+- pnpm workspaces、Turborepo、Node.js 26 LTS
 - `apps/web`：Next.js App Router、Cache Components、React Compiler、Tailwind CSS、Hono RPC 客户端
 - `apps/api`：Hono、Zod、Better Auth、独立 HTTP 服务
 - `packages/contracts`：共享 Zod Schema 和类型
@@ -13,9 +13,10 @@
 
 ## 开发
 
-安装 Node.js `>=24.22.1 <25`，然后执行：
+安装 Node.js `>=26.13.0 <27`，然后执行：
 
 ```sh
+npm install --global corepack@0.36.0
 corepack enable
 corepack pnpm install --frozen-lockfile
 docker compose -f compose.dev.yaml up -d
