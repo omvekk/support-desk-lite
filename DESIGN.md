@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md) 为准，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md) 为准，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，P0 HTML 原型位于 [`prototypes/`](prototypes/)。
 
 ## 样式与组件基础
 
@@ -19,7 +19,7 @@
 - Starter 的 `starter.css`、默认颜色和页面装饰不是产品视觉约束；正式设计可替换其表现，不叠加另一套互相竞争的全局样式。
 - 通过文字层级、留白、分组和对齐建立阅读顺序；强调色用于关键动作与信息，避免所有面板同时抢占注意力。
 - 状态、优先级和系统反馈使用一致的语义表达。颜色必须与文字或图标配合，不以颜色作为唯一判断依据。
-- 现有自动深色样式不代表已批准完整双主题产品；主题范围与最终配色一并确认。
+- 本轮确认浅色主题；深色侧栏仅属于工作台导航，不构成完整双主题产品。
 
 ## 两个界面的共同语言
 
@@ -47,16 +47,55 @@
 - 弹层具有合理的焦点进入、关闭与返回行为；动态反馈兼顾辅助技术，不能只通过悬停提供必要信息。
 - 以 WCAG AA 对比度为基本目标，操作目标留有足够点击空间；尊重减少动态效果的系统偏好，动画不阻塞操作。
 
-## 待设计确认
+## 已确认视觉系统
 
-以下尚未定稿，不将当前 Starter 值或组件默认值视为产品决策：
+用户已于 2026-11-02 确认 P0 HTML 原型。以下内容是已确认的正式设计规范，也是视觉决策的权威来源；具体实现参考与落地边界见本节末尾。
 
-- 品牌主色、中性色、反馈色及具体色值；浅色与深色主题的交付范围。
-- 字体家族、中文回退字体、字号、字重和行高；现有 Geist 变量可复用，但不锁定字体方案。
-- 圆角、边框、阴影、间距尺度、控件尺寸和动效细节。
-- 导航尺寸、内容宽度、面板比例、信息密度和具体响应式断点。
+### 字体与排版
 
-未确认方案保持为候选，不得标记为最终决策，不提前扩大设计系统。
+- 字体：`Geist` 用于拉丁字符与数字，`Geist Mono` 用于工单号、时间、计数；中文回退顺序为 `PingFang SC`、`Hiragino Sans GB`、`Microsoft YaHei`、`Noto Sans SC`。
+- 正文基准 16px / 1.65；页面标题约 22–28px，面板标题 13.5–17px，辅助信息 11.5–13.5px。
+- 仅深色侧栏和登录左侧品牌区使用 `-webkit-font-smoothing: antialiased`；其余区域保持默认字体渲染。
+
+### 色彩 Token
+
+- 纸面/表面：`--paper:#f4f6f4`、`--paper-deep:#ecefeb`、`--surface:#ffffff`、`--surface-2:#f7f8f6`、`--surface-3:#eef1ed`。
+- 文字：`--ink:#13181b`、`--ink-2:#39454a`、`--muted:#556267`、`--muted-2:#667277`。
+- 边框：`--line:#e1e6e1`、`--line-soft:#ebeeea`、`--line-strong:#c9d1cb`。
+- 品牌/AI/处理中：`--accent:#0d6b5c`、`--accent-strong:#095547`、`--accent-ink:#084f43`、`--accent-soft:#e7f2ee`、`--accent-line:#c9e2da`。
+- 状态语义：Open `#1e4fc2`；In Progress `#0d6b5c`；Waiting Customer `#865a05`；Resolved `#126a42`；Closed `#4d5a60`；错误与 High 优先级 `#a62a1f`。每类状态同时配文字与圆点/形状。
+- 深色侧栏：`--sidebar:#12181b`、`--sidebar-2:#1b2327`、`--sidebar-ink:#dbe3e5`、`--sidebar-muted:#8d9ba0`、`--sidebar-line:#2b3539`。
+
+### 形状、阴影与动效
+
+- 圆角：`--radius-sm:7px`、`--radius:10px`、`--radius-lg:14px`；徽标为胶囊形，标签与小控件 5–7px。
+- 阴影：`--shadow-1: 0 1px 2px rgba(19,24,27,.04), 0 1px 1px rgba(19,24,27,.02)`；`--shadow-2: 0 10px 28px rgba(19,24,27,.07), 0 2px 6px rgba(19,24,27,.04)`。
+- 动效：主过渡 160ms，曲线 `cubic-bezier(0.2,0.7,0.3,1)`；尊重 `prefers-reduced-motion`。
+
+### 布局与响应式
+
+- Support Desk：236px 深色侧栏 + 主内容；列表最大宽度 1480px；详情主列 `minmax(0,1fr) 368px`，最大宽度 1480px。
+- Customer Portal：导航与主内容容器最大宽度 1080px（含左右各 24px 内边距，内容区最大 1032px）。详情区域整体最大宽度 940px，居中于内容区；详情网格为「主列 + 20px 间距 + 264px 侧栏」，宽屏下主列最大约 656px；1120px 断点下侧栏为 240px（主列约 680px），1024px 以下改为单列。创建页在主内容区内为「主列 + 20px 间距 + 296px 辅助列」。
+- 登录：左右双栏，右侧表单卡片最大 392px；1080px 以下折叠为单栏。
+- 断点：1240px、1120px、1080px、1024px、820px、620px。工作台在 1024px 以下将侧栏改为抽屉；门户详情在 1024px 以下改为单列、620px 以下侧栏信息块再改为单列；创建页在 1024px 以下改为单列。
+- 窄屏按阅读和操作优先级重排，不直接等比压缩桌面多栏。
+
+### 组件与图标
+
+- 图标使用 24×24 viewBox、1.75 描边、圆角线帽的线性图标；HTML 原型以内联 SVG sprite 实现，正式 React 实现使用 Lucide。
+- 按钮、输入框、下拉、弹窗、标签页、徽标、表格、卡片、下拉菜单按 shadcn/ui 的结构与状态实现；原型保持相同形态，不安装 React 依赖。
+- 状态、优先级、公开回复/内部备注同时用文字、圆点/形状和颜色表达；只读与 Closed 状态隐藏或禁用写入，并保留明确说明。
+- AI 建议与正式字段分开呈现；人工确认后的字段显示确认状态，AI 不再覆盖。
+
+### 规范来源与落地边界
+
+三者各司其职，不互相替代；出现冲突时以 `DESIGN.md` 为准。
+
+- `DESIGN.md`：已确认设计规范的权威来源，记录正式采用的 Token、布局、组件和交互原则。
+- `prototypes/assets/app.css`：已确认 HTML 原型的具体 CSS 实现与视觉参考；本文未列出的低层细节可参考，但不得与本文规范冲突，也不应长期凌驾于本文之上。
+- `apps/web/src/app/globals.css`：由 Codex 负责的 Next.js 正式主题实现，把本文 Token 映射到 Tailwind CSS v4 与 shadcn/ui 的语义变量；不要求与原型 CSS 逐字一致，只要求视觉与交互表现一致。实现时应替换起始文件中的默认 `background/foreground`、`prefers-color-scheme: dark` 自动切换和 `Arial` 字体等未确认值。
+- 已确认原型位于 `prototypes/`；`index.html` 仅为评审入口，不属于业务页面。原型使用 Tailwind CSS v4 浏览器版及共享 `assets/app.css`/`assets/app.js`，不连接真实 API，不执行真实 AI 调用。
+- 正式 Next.js 实现沿用本文件的 Token 与交互语义，并按 shadcn/ui、Lucide 落地；不直接复制原型的静态 HTML 结构。
 
 ## 维护责任
 

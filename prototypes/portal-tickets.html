@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的工单 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="portal-body" data-page="portal-list">
+  <div class="portal-shell">
+    <header class="portal-nav">
+      <div class="portal-nav__inner">
+        <a class="brand" href="portal-tickets.html" aria-label="Support Desk Lite 客户门户">
+          <span class="brand__mark" aria-hidden="true">S</span>
+          <span class="brand__text">Support Desk Lite<small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav__links" aria-label="客户门户导航">
+          <a href="portal-tickets.html" aria-current="page">我的工单</a>
+        </nav>
+        <div class="portal-nav__spacer"></div>
+        <div class="portal-user">
+          <span class="avatar avatar--customer" aria-hidden="true">林</span>
+          <span class="portal-user__name">林知夏</span>
+          <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="readonly-banner" data-readonly-banner hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+      <span><strong>公开只读演示。</strong>你可以查看自己的工单与公开对话；创建工单、回复与确认解决均不可用。 <a href="index.html#modes-title">查看说明</a></span>
+    </div>
+
+    <main class="portal-main">
+      <div class="portal-head">
+        <div>
+          <h1>我的工单</h1>
+          <p class="sub"><span id="portal-count">6</span> 张工单 · <span id="portal-waiting">1</span> 张等待你的回复</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn--primary" href="portal-ticket-new.html" data-write>
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            创建工单
+          </a>
+        </div>
+      </div>
+
+      <div class="portal-filters" aria-label="按状态筛选">
+        <button class="chip" type="button" data-portal-filter="all" aria-pressed="true">全部 <span class="count">6</span></button>
+        <button class="chip" type="button" data-portal-filter="open" aria-pressed="false">Open <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="progress" aria-pressed="false">In Progress <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="waiting" aria-pressed="false">Waiting Customer <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="resolved" aria-pressed="false">Resolved <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="closed" aria-pressed="false">Closed <span class="count">2</span></button>
+      </div>
+
+      <div class="card portal-list" id="portal-list">
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1042" data-portal-row data-status="progress">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1042</span>
+              <span class="portal-ticket__subject">导出报表时提示 504 超时</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span>客服 陈牧 已回复</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span>更新于 12 分钟前</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--progress"><span class="dot"></span>In Progress</span>
+            <span class="portal-ticket__time">11月1日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1036" data-portal-row data-status="waiting">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1036</span>
+              <span class="portal-ticket__subject">账单金额与套餐不符</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span class="badge badge--waiting" style="height:19px;font-size:10px"><span class="dot"></span>需要你的回复</span>
+              <span>客服 陈牧 在等你确认席位数量</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--waiting"><span class="dot"></span>Waiting Customer</span>
+            <span class="portal-ticket__time">10月30日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1031" data-portal-row data-status="resolved">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1031</span>
+              <span class="portal-ticket__subject">发票下载链接失效</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span>客服 陈牧 已标记解决</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span>请确认问题是否已解决</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--resolved"><span class="dot"></span>Resolved</span>
+            <span class="portal-ticket__time">10月29日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1028" data-portal-row data-status="open">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1028</span>
+              <span class="portal-ticket__subject">想为团队增加只读成员</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span>已提交，等待客服处理</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span>更新于 10月27日</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--open"><span class="dot"></span>Open</span>
+            <span class="portal-ticket__time">10月27日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1024" data-portal-row data-status="closed">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1024</span>
+              <span class="portal-ticket__subject">CSV 文件中文编码异常</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span>已确认解决</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span>关闭于 10月24日</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--closed"><span class="dot"></span>Closed</span>
+            <span class="portal-ticket__time">10月22日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+
+        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1019" data-portal-row data-status="closed">
+          <div>
+            <div class="portal-ticket__top">
+              <span class="portal-ticket__id">SD-1019</span>
+              <span class="portal-ticket__subject">修改工作区名称</span>
+            </div>
+            <div class="portal-ticket__meta">
+              <span>已确认解决</span>
+              <span class="dot" aria-hidden="true">·</span>
+              <span>关闭于 10月18日</span>
+            </div>
+          </div>
+          <div class="portal-ticket__right">
+            <span class="badge badge--closed"><span class="dot"></span>Closed</span>
+            <span class="portal-ticket__time">10月18日</span>
+            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          </div>
+        </a>
+      </div>
+
+      <div class="card empty-state" id="portal-empty" hidden style="margin-top:12px">
+        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+        <h3>这个状态下没有工单</h3>
+        <p>切换到「全部」可以查看你提交过的所有工单。</p>
+        <button class="btn btn--secondary btn--sm" type="button" id="portal-clear">查看全部工单</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>

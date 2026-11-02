@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工单 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="desk-list">
+  <div class="desk-shell">
+    <aside class="sidebar" data-sidebar aria-label="工作台导航">
+      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
+      </a>
+      <div class="workspace-chip">
+        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
+        <span>Northwind 支持中心</span>
+        <span class="dot-live" title="演示数据"></span>
+      </div>
+      <div class="nav-label">工作台</div>
+      <nav class="nav">
+        <a class="nav-item" href="desk-tickets.html" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
+          <span>工单</span>
+          <span class="nav-count" data-nav-count>10</span>
+        </a>
+        <a class="nav-item" href="#overview" data-soon>
+          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+          <span>概览</span>
+          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
+        </a>
+      </nav>
+      <div class="sidebar__spacer"></div>
+      <div class="sidebar-note">
+        <strong>虚构演示数据</strong>
+        工单、客户与 AI 内容仅用于设计评审，不代表真实业务数据。
+      </div>
+      <div class="user-card">
+        <span class="avatar" data-user-avatar>苏</span>
+        <div class="user-card__meta">
+          <div class="user-card__name" data-user-name>苏芮</div>
+          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
+        </div>
+        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+        </a>
+      </div>
+    </aside>
+
+    <div class="desk-main">
+      <header class="topbar">
+        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <nav class="breadcrumb" aria-label="面包屑">
+          <span class="current">工单</span>
+        </nav>
+        <div class="topbar__spacer"></div>
+        <span class="tag" data-role-tag>Admin · 全部范围</span>
+      </header>
+
+      <div class="readonly-banner" data-readonly-banner hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <span><strong>公开只读演示。</strong>你可以筛选并浏览所有已授权的演示工单；创建、回复与状态变更均不可用。 <a href="index.html#modes-title">查看说明</a></span>
+      </div>
+
+      <main class="list-main">
+        <div class="page-head">
+          <div class="page-head__title">
+            <h1>工单</h1>
+            <p class="sub" data-list-sub>共 10 张工单 · 4 张等待处理 · 最近更新优先</p>
+          </div>
+          <div class="actions">
+            <span class="tag"><svg class="icon" aria-hidden="true" style="width:11px;height:11px"><use href="#i-shield"></use></svg>仅显示已授权范围</span>
+          </div>
+        </div>
+
+        <div class="list-toolbar">
+          <div class="segmented" role="group" aria-label="工单视图" data-admin-only>
+            <button type="button" data-view="all" aria-pressed="true">全部工单 <span class="count">10</span></button>
+            <button type="button" data-view="none" aria-pressed="false">未分配 <span class="count">1</span></button>
+            <button type="button" data-view="chen" aria-pressed="false">陈牧 <span class="count">4</span></button>
+            <button type="button" data-view="xu" aria-pressed="false">许知远 <span class="count">5</span></button>
+          </div>
+          <span class="tag" data-agent-only hidden style="height:30px;padding:0 10px"><svg class="icon" aria-hidden="true" style="width:12px;height:12px"><use href="#i-user"></use></svg>仅显示分配给我的工单</span>
+          <div class="spacer"></div>
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="sr-only" for="ticket-search">搜索工单编号、标题或客户</label>
+            <input class="input" id="ticket-search" type="search" placeholder="搜索编号、标题或客户">
+          </div>
+        </div>
+
+        <div class="list-toolbar" aria-label="按状态筛选">
+          <button class="chip" type="button" data-status-filter="all" aria-pressed="true">全部 <span class="count">10</span></button>
+          <button class="chip" type="button" data-status-filter="open" aria-pressed="false">Open <span class="count">2</span></button>
+          <button class="chip" type="button" data-status-filter="progress" aria-pressed="false">In Progress <span class="count">2</span></button>
+          <button class="chip" type="button" data-status-filter="waiting" aria-pressed="false">Waiting Customer <span class="count">2</span></button>
+          <button class="chip" type="button" data-status-filter="resolved" aria-pressed="false">Resolved <span class="count">2</span></button>
+          <button class="chip" type="button" data-status-filter="closed" aria-pressed="false">Closed <span class="count">2</span></button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="tickets" id="tickets-table" aria-label="工单列表">
+            <thead>
+              <tr>
+                <th scope="col">工单</th>
+                <th scope="col">主题</th>
+                <th scope="col">客户</th>
+                <th scope="col">分类</th>
+                <th scope="col">优先级</th>
+                <th scope="col">状态</th>
+                <th scope="col">负责人</th>
+                <th scope="col">更新时间</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-ticket-row data-status="progress" data-assignee="chen" data-search="sd-1042 导出报表 504 超时 林知夏 技术故障" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1042</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">导出报表时提示 504 超时</a><span class="ticket-preview">超过 5000 行时导出失败，补充反馈 CSV 缺少两列</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">林</span>林知夏</span></td>
+                <td><span class="category-label">技术故障</span></td>
+                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
+                <td><span class="badge badge--progress"><span class="dot"></span>In Progress</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
+                <td class="cell-time">12 分钟前</td>
+              </tr>
+              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-search="sd-1041 无法重置双因素认证 周予安 账户与登录" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1041</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">无法重置双因素认证</a><span class="ticket-preview">已向客户发送身份核验步骤，等待回复</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">周</span>周予安</span></td>
+                <td><span class="category-label">账户与登录</span></td>
+                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
+                <td><span class="badge badge--waiting"><span class="dot"></span>Waiting Customer</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
+                <td class="cell-time">1 小时前</td>
+              </tr>
+              <tr data-ticket-row data-status="open" data-assignee="none" data-search="sd-1040 发票抬头需要修改 沈亦舟 账单与支付" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1040</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">发票抬头需要修改</a><span class="ticket-preview">客户需要将 10 月发票抬头改为新主体名称</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">沈</span>沈亦舟</span></td>
+                <td><span class="category-label">账单与支付</span></td>
+                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
+                <td><span class="badge badge--open"><span class="dot"></span>Open</span></td>
+                <td><span class="cell-person"><span class="unassigned">未分配</span></span></td>
+                <td class="cell-time">2 小时前</td>
+              </tr>
+              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-search="sd-1039 api 调用频次限制 顾清和 功能使用" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1039</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">API 调用频次限制是多少</a><span class="ticket-preview">已发送文档链接，等待客户确认解决</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">顾</span>顾清和</span></td>
+                <td><span class="category-label">功能使用</span></td>
+                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
+                <td><span class="badge badge--resolved"><span class="dot"></span>Resolved</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
+                <td class="cell-time">昨天 18:20</td>
+              </tr>
+              <tr data-ticket-row data-status="open" data-assignee="xu" data-search="sd-1038 批量导入标签 温言 功能建议" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1038</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">建议支持批量导入标签</a><span class="ticket-preview">客户希望在标签管理页上传 CSV 批量创建标签</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">温</span>温言</span></td>
+                <td><span class="category-label">功能建议</span></td>
+                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
+                <td><span class="badge badge--open"><span class="dot"></span>Open</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
+                <td class="cell-time">昨天 16:05</td>
+              </tr>
+              <tr data-ticket-row data-status="progress" data-assignee="xu" data-search="sd-1037 移动端 上传 图片旋转 罗一舟 技术故障" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1037</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">移动端上传后图片旋转</a><span class="ticket-preview">已确认与 EXIF 方向信息有关，正在修复</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">罗</span>罗一舟</span></td>
+                <td><span class="category-label">技术故障</span></td>
+                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
+                <td><span class="badge badge--progress"><span class="dot"></span>In Progress</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
+                <td class="cell-time">昨天 14:32</td>
+              </tr>
+              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-search="sd-1036 账单金额 套餐不符 林知夏 账单与支付" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1036</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">账单金额与套餐不符</a><span class="ticket-preview">已请客户确认是否包含按量计费的额外席位</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">林</span>林知夏</span></td>
+                <td><span class="category-label">账单与支付</span></td>
+                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
+                <td><span class="badge badge--waiting"><span class="dot"></span>Waiting Customer</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
+                <td class="cell-time">10月30日</td>
+              </tr>
+              <tr data-ticket-row data-status="closed" data-assignee="chen" data-search="sd-1035 登录验证码 收不到 江予 账户与登录" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1035</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">登录验证码收不到</a><span class="ticket-preview">客户已确认解决，工单关闭</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">江</span>江予</span></td>
+                <td><span class="category-label">账户与登录</span></td>
+                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
+                <td><span class="badge badge--closed"><span class="dot"></span>Closed</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
+                <td class="cell-time">10月29日</td>
+              </tr>
+              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-search="sd-1034 webhook 回调 重复触发 顾清和 技术故障" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1034</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">Webhook 回调重复触发</a><span class="ticket-preview">已增加幂等键，等待客户确认解决</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">顾</span>顾清和</span></td>
+                <td><span class="category-label">技术故障</span></td>
+                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
+                <td><span class="badge badge--resolved"><span class="dot"></span>Resolved</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
+                <td class="cell-time">10月29日</td>
+              </tr>
+              <tr data-ticket-row data-status="closed" data-assignee="xu" data-search="sd-1033 深色模式 温言 功能建议" data-href="desk-ticket-detail.html">
+                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1033</a></td>
+                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html">希望增加深色模式</a><span class="ticket-preview">已记录到功能建议，客户确认关闭</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--customer">温</span>温言</span></td>
+                <td><span class="category-label">功能建议</span></td>
+                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
+                <td><span class="badge badge--closed"><span class="dot"></span>Closed</span></td>
+                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
+                <td class="cell-time">10月28日</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="list-foot">
+            <span>显示 <span id="visible-count" class="mono">10</span> / 10 张工单</span>
+            <span class="spacer"></span>
+            <span class="tag">按更新时间</span>
+          </div>
+        </div>
+
+        <div class="card empty-state" id="list-empty" hidden style="margin-top:12px">
+          <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></span>
+          <h3>没有符合条件的工单</h3>
+          <p>试试清除搜索词，或切换到「全部工单」查看当前范围内的所有工单。</p>
+          <button class="btn btn--secondary btn--sm" type="button" id="clear-filters">清除筛选</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>
