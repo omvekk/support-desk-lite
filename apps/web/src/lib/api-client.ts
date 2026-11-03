@@ -10,6 +10,9 @@ import {
   type CreateTicketStatusChangeRequest,
   currentUserSuccessResponseSchema,
   type PublicReplyOperationRequest,
+  type TicketAssignableAgents,
+  type TicketAssigneeUpdate,
+  type TicketAssigneeUpdateRequest,
   type TicketCreated,
   type TicketDetail,
   type TicketInternalNote,
@@ -19,6 +22,8 @@ import {
   type TicketMessagesQueryInput,
   type TicketPublicReply,
   type TicketStateChange,
+  ticketAssignableAgentsSuccessResponseSchema,
+  ticketAssigneeUpdateSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketInternalNoteSuccessResponseSchema,
@@ -190,6 +195,44 @@ export function fetchTicketDetail(
         },
       ),
     ticketDetailSuccessResponseSchema,
+  );
+}
+
+export function fetchTicketAssignableAgents(
+  baseUrl: string,
+  ticketId: string,
+  signal?: AbortSignal,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketAssignableAgents>(
+    () =>
+      client.api.v1.tickets[":ticketId"].assignees.$get(
+        { param: { ticketId } },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    ticketAssignableAgentsSuccessResponseSchema,
+  );
+}
+
+export function updateTicketAssignee(
+  baseUrl: string,
+  ticketId: string,
+  input: TicketAssigneeUpdateRequest,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketAssigneeUpdate>(
+    () =>
+      client.api.v1.tickets[":ticketId"].assignee.$patch(
+        { param: { ticketId }, json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketAssigneeUpdateSuccessResponseSchema,
   );
 }
 

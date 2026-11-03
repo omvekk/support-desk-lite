@@ -165,6 +165,10 @@
     "categoryLabel": "分类",
     "priorityLabel": "优先级",
     "assigneeLabel": "负责人",
+    "assignmentAdminHint": "只有管理员可以分配或重新分配工单。",
+    "assignmentAdminOnly": "只有管理员可以更改负责人。",
+    "assignmentSaving": "正在保存分配…",
+    "assignmentUnavailable": "当前不可重新分配",
     "customerLabel": "客户",
     "createdAt": "创建于",
     "createdAtLabel": "创建时间",
@@ -228,6 +232,8 @@
       "created": "工单已创建",
       "assigned": "已分配给 {name}",
       "assignedWithoutName": "工单已分配",
+      "reassigned": "负责人从 {from} 更改为 {to}",
+      "unassigned": "已取消分配 {name}",
       "statusChanged": "状态从{from}变更为{to}"
     },
     "errors": {
@@ -246,7 +252,14 @@
       "internalNote": "无法添加内部备注。你输入的内容仍保留，请重试。",
       "statusForbidden": "你没有修改这张工单状态的权限。",
       "statusConflict": "工单已发生变化或已关闭，请刷新后重试。",
-      "statusChange": "无法更新工单状态，请重试。"
+      "statusChange": "无法更新工单状态，请重试。",
+      "assignmentReadOnly": "只读部署中已停用负责人变更。",
+      "assignmentForbidden": "你没有更改这张工单负责人的权限。",
+      "assignmentNotFound": "你已无法访问这张工单，请返回工单列表。",
+      "assignmentConflict": "工单已发生变化或已关闭，请刷新后重试。",
+      "assignmentInvalid": "请选择一位状态为 Active 的客服。",
+      "assignmentOptions": "无法加载可分配的客服，请刷新后重试。",
+      "assignment": "无法更改负责人，请重试。"
     }
   },
   "draftFixture": {

@@ -62,6 +62,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('reply', 'Ticket');
       can('addInternalNote', 'Ticket');
       can('changeStatus', 'Ticket');
+      can('assign', 'Ticket');
       break;
   }
 

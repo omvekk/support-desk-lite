@@ -990,6 +990,32 @@
   overflow-wrap: anywhere;
 }
 
+.ticket-assignee-current {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 6px;
+}
+
+.ticket-assignee-current--unassigned {
+  color: var(--muted);
+}
+
+.ticket-assignee-avatar {
+  display: inline-flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
 .ticket-error-card {
   display: grid;
   justify-items: start;

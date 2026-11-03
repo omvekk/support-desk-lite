@@ -165,6 +165,10 @@
     "categoryLabel": "Category",
     "priorityLabel": "Priority",
     "assigneeLabel": "Assignee",
+    "assignmentAdminHint": "Only Admins can assign or reassign tickets.",
+    "assignmentAdminOnly": "Only an Admin can change the assignee.",
+    "assignmentSaving": "Saving assignment…",
+    "assignmentUnavailable": "not available for reassignment",
     "customerLabel": "Customer",
     "createdAt": "Created",
     "createdAtLabel": "Created",
@@ -228,6 +232,8 @@
       "created": "Ticket created",
       "assigned": "Assigned to {name}",
       "assignedWithoutName": "Ticket assigned",
+      "reassigned": "Reassigned from {from} to {to}",
+      "unassigned": "Unassigned {name}",
       "statusChanged": "Status changed from {from} to {to}"
     },
     "errors": {
@@ -246,7 +252,14 @@
       "internalNote": "Could not add the internal note. Your text is still here; please try again.",
       "statusForbidden": "You do not have permission to change this ticket's status.",
       "statusConflict": "This ticket changed or is closed. Refresh and try again.",
-      "statusChange": "Could not change the ticket status. Please try again."
+      "statusChange": "Could not change the ticket status. Please try again.",
+      "assignmentReadOnly": "Assignments are disabled in this read-only deployment.",
+      "assignmentForbidden": "You do not have permission to change this ticket's assignee.",
+      "assignmentNotFound": "You no longer have access to this ticket. Return to the ticket list.",
+      "assignmentConflict": "This ticket changed or is closed. Refresh and try again.",
+      "assignmentInvalid": "Choose an Active Agent.",
+      "assignmentOptions": "Could not load Active Agents. Refresh and try again.",
+      "assignment": "Could not change the assignee. Please try again."
     }
   },
   "draftFixture": {

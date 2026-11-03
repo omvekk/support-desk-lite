@@ -2,6 +2,7 @@ import type { TicketMessageCursor, TicketStatus } from "@repo/contracts";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
 import {
+  fetchTicketAssignableAgents,
   fetchTicketDetail,
   fetchTicketList,
   fetchTicketMessages,
@@ -18,6 +19,24 @@ export function ticketDetailQueryOptions(userId: string, ticketId: string) {
       fetchTicketDetail(clientEnv.NEXT_PUBLIC_API_URL, ticketId, signal),
     enabled: Boolean(userId && ticketId),
     refetchInterval: 15_000,
+    retry: false,
+  });
+}
+
+export function ticketAssignableAgentsQueryOptions(
+  userId: string,
+  ticketId: string,
+  enabled: boolean,
+) {
+  return queryOptions({
+    queryKey: ["tickets", userId, "assignable-agents", ticketId] as const,
+    queryFn: ({ signal }) =>
+      fetchTicketAssignableAgents(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        ticketId,
+        signal,
+      ),
+    enabled: Boolean(userId && ticketId && enabled),
     retry: false,
   });
 }

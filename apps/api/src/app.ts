@@ -11,6 +11,9 @@ import {
   createTicketStatusChangeRequestSchema,
   currentUserSuccessResponseSchema,
   publicReplyOperationRequestSchema,
+  ticketAssignableAgentsSuccessResponseSchema,
+  ticketAssigneeUpdateRequestSchema,
+  ticketAssigneeUpdateSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketIdParamsSchema,
@@ -47,10 +50,12 @@ import { apiValidationHook } from './http/validation.js';
 import { closeResolvedTicket, startOrReopenTicket } from './tickets/change-ticket-status.js';
 import { createInternalNote } from './tickets/create-internal-note.js';
 import { createTicket } from './tickets/create-ticket.js';
+import { listAssignableAgents } from './tickets/list-assignable-agents.js';
 import { listTickets } from './tickets/list-tickets.js';
 import { readTicketDetail } from './tickets/read-ticket.js';
 import { readTicketMessages } from './tickets/read-ticket-messages.js';
 import { sendPublicReply } from './tickets/send-public-reply.js';
+import { updateTicketAssignee } from './tickets/update-ticket-assignee.js';
 
 type CreateAppOptions = {
   database?: DatabaseClient['db'];
@@ -300,6 +305,145 @@ export function createApp(
     return successResponse(context, scoped.detail, ticketDetailSuccessResponseSchema);
   });
 
+  const assignableAgentsRoute = createRoute({
+    method: 'get',
+    path: '/api/v1/tickets/{ticketId}/assignees',
+    tags: ['Tickets'],
+    summary: 'List Active Agents available for Admin assignment',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: { params: ticketIdParamsSchema },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketAssignableAgentsSuccessResponseSchema } },
+        description: 'The eligible Active Agents, with only their ID and display name.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only an Admin can list assignable Agents.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Closed tickets cannot be reassigned.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketAssigneesApp = ticketDetailApp.openapi(assignableAgentsRoute, async (context) => {
+    if (!options.database)
+      throw new Error('Assignable Agent lookup requires a database connection');
+    const result = await listAssignableAgents(
+      options.database,
+      context.req.valid('param').ticketId,
+      context.get('currentUser'),
+    );
+    if (result.status === 'not_found') return notFoundResponse(context);
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be reassigned');
+    }
+    return successResponse(context, result.result, ticketAssignableAgentsSuccessResponseSchema);
+  });
+
+  const updateAssigneeRoute = createRoute({
+    method: 'patch',
+    path: '/api/v1/tickets/{ticketId}/assignee',
+    tags: ['Tickets'],
+    summary: 'Assign, reassign, or unassign a ticket as an Admin',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: ticketAssigneeUpdateRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketAssigneeUpdateSuccessResponseSchema } },
+        description: 'The assignment and internal assigned event were committed atomically.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier or assignment request is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only an Admin can assign tickets or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is Closed or a concurrent change prevented the assignment.',
+      },
+      422: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The requested assignee is not an Active Agent.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketAssignmentApp = ticketAssigneesApp.openapi(updateAssigneeRoute, async (context) => {
+    if (!options.database) throw new Error('Ticket assignment requires a database connection');
+    const result = await updateTicketAssignee(
+      options.database,
+      context.req.valid('param').ticketId,
+      context.get('currentUser'),
+      context.req.valid('json'),
+      businessWritesAllowed,
+    );
+    if (result.status === 'not_found') return notFoundResponse(context);
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'read_only') {
+      const writeRestriction = readOnlyBusinessWriteFailure(false);
+      if (!writeRestriction) throw new Error('Read-only mode restriction was not configured');
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be reassigned');
+    }
+    if (result.status === 'invalid_assignee') {
+      return errorResponse(context, 422, 'INVALID_ASSIGNEE', 'Assignee must be an Active Agent');
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(context, 409, 'CONFLICT', 'The ticket changed before assignment');
+    }
+    return successResponse(context, result.update, ticketAssigneeUpdateSuccessResponseSchema);
+  });
+
   const ticketMessagesRoute = createRoute({
     method: 'get',
     path: '/api/v1/tickets/{ticketId}/messages',
@@ -333,7 +477,7 @@ export function createApp(
       },
     },
   });
-  const ticketMessagesApp = ticketDetailApp.openapi(ticketMessagesRoute, async (context) => {
+  const ticketMessagesApp = ticketAssignmentApp.openapi(ticketMessagesRoute, async (context) => {
     if (!options.database)
       throw new Error('Ticket message retrieval requires a database connection');
     const messages = await readTicketMessages(

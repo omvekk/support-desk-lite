@@ -28,9 +28,11 @@ import {
   ApiNetworkError,
   closeResolvedTicket,
   startOrReopenTicket,
+  updateTicketAssignee,
 } from "@/lib/api-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import {
+  ticketAssignableAgentsQueryOptions,
   ticketDetailQueryKey,
   ticketDetailQueryOptions,
   ticketListQueryKey,
@@ -81,10 +83,21 @@ function eventDescription(
       to: t(`status.${event.newValue}`),
     });
   }
-  const assigneeName = "assigneeName" in event ? event.assigneeName : null;
-  return assigneeName
-    ? t("events.assigned", { name: assigneeName })
-    : t("events.assignedWithoutName");
+  if (event.type === "assigned") {
+    if (event.previousAssigneeName && event.assigneeName) {
+      return t("events.reassigned", {
+        from: event.previousAssigneeName,
+        to: event.assigneeName,
+      });
+    }
+    if (event.previousAssigneeName) {
+      return t("events.unassigned", { name: event.previousAssigneeName });
+    }
+    if (event.assigneeName)
+      return t("events.assigned", { name: event.assigneeName });
+    return t("events.assignedWithoutName");
+  }
+  return t("events.assignedWithoutName");
 }
 
 export function TicketDetailWorkspace({
@@ -103,12 +116,27 @@ export function TicketDetailWorkspace({
   const [replyRequiredStatus, setReplyRequiredStatus] = useState<
     "waiting_customer" | "resolved" | null
   >(null);
+  const [pendingAssignee, setPendingAssignee] = useState<{
+    ticketId: string;
+    assigneeId: string | null;
+  } | null>(null);
   const closeDialogRef = useRef<HTMLDialogElement>(null);
   const query = useQuery(ticketDetailQueryOptions(userId, ticketId));
+  const detail = query.data;
+  const assignableAgentsQuery = useQuery(
+    ticketAssignableAgentsQueryOptions(
+      userId,
+      ticketId,
+      Boolean(
+        detail?.viewerRole === "admin" &&
+          detail.ticket.status !== "closed" &&
+          writesAllowed,
+      ),
+    ),
+  );
   const messagesQuery = useInfiniteQuery(
     ticketMessagesQueryOptions(userId, ticketId),
   );
-  const detail = query.data;
   const messages = useMemo(
     () => messagesQuery.data?.pages.flatMap((page) => page.messages) ?? [],
     [messagesQuery.data],
@@ -174,6 +202,17 @@ export function TicketDetailWorkspace({
       await invalidateTicket();
     },
   });
+  const assignmentMutation = useMutation({
+    mutationFn: (assigneeId: string | null) =>
+      updateTicketAssignee(clientEnv.NEXT_PUBLIC_API_URL, ticketId, {
+        assigneeId,
+      }),
+    onSuccess: async () => {
+      setPendingAssignee(null);
+      await invalidateTicket();
+    },
+    onError: () => setPendingAssignee(null),
+  });
 
   const actionErrorMessage = (error: unknown) => {
     if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
@@ -190,6 +229,29 @@ export function TicketDetailWorkspace({
     }
     if (error instanceof ApiNetworkError) return t("errors.network");
     return t("errors.statusChange");
+  };
+
+  const assignmentErrorMessage = (error: unknown) => {
+    if (error instanceof ApiHttpError && error.code === "INVALID_ASSIGNEE") {
+      return t("errors.assignmentInvalid");
+    }
+    if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+      return t("errors.assignmentReadOnly");
+    }
+    if (error instanceof ApiHttpError && error.status === 401) {
+      return t("errors.sessionExpired");
+    }
+    if (error instanceof ApiHttpError && error.status === 403) {
+      return t("errors.assignmentForbidden");
+    }
+    if (error instanceof ApiHttpError && error.status === 404) {
+      return t("errors.assignmentNotFound");
+    }
+    if (error instanceof ApiHttpError && error.status === 409) {
+      return t("errors.assignmentConflict");
+    }
+    if (error instanceof ApiNetworkError) return t("errors.network");
+    return t("errors.assignment");
   };
 
   const refresh = useCallback(async () => {
@@ -235,6 +297,16 @@ export function TicketDetailWorkspace({
   const categoryLabel = t(`category.${ticket.category}`);
   const backHref = customerView ? "/portal/tickets" : "/desk/tickets";
   const staffData = detail.viewerRole === "customer" ? null : detail.ticket;
+  const selectedAssigneeId =
+    pendingAssignee?.ticketId === ticketId
+      ? pendingAssignee.assigneeId
+      : (staffData?.assigneeId ?? null);
+  const hasCurrentAssigneeOption = Boolean(
+    staffData?.assigneeId &&
+      !assignableAgentsQuery.data?.agents.some(
+        (agent) => agent.id === staffData.assigneeId,
+      ),
+  );
   const canChangeStatus =
     writesAllowed &&
     ticket.status !== "closed" &&
@@ -517,7 +589,96 @@ export function TicketDetailWorkspace({
               </div>
               <div>
                 <dt>{t("assigneeLabel")}</dt>
-                <dd>{staffData.assigneeName ?? t("unassigned")}</dd>
+                <dd>
+                  {detail.viewerRole === "admin" &&
+                  writesAllowed &&
+                  ticket.status !== "closed" ? (
+                    <>
+                      <select
+                        aria-label={t("assigneeLabel")}
+                        className="ticket-status-select"
+                        disabled={
+                          assignmentMutation.isPending ||
+                          assignableAgentsQuery.isPending ||
+                          assignableAgentsQuery.isError
+                        }
+                        onChange={(event) => {
+                          const assigneeId = event.currentTarget.value || null;
+                          if (assigneeId === staffData.assigneeId) return;
+                          setPendingAssignee({ ticketId, assigneeId });
+                          assignmentMutation.mutate(assigneeId);
+                        }}
+                        value={selectedAssigneeId ?? ""}
+                      >
+                        <option value="">{t("unassigned")}</option>
+                        {hasCurrentAssigneeOption && staffData.assigneeId ? (
+                          <option disabled value={staffData.assigneeId}>
+                            {staffData.assigneeName ?? t("unassigned")} —{" "}
+                            {t("assignmentUnavailable")}
+                          </option>
+                        ) : null}
+                        {(assignableAgentsQuery.data?.agents ?? []).map(
+                          (agent) => (
+                            <option key={agent.id} value={agent.id}>
+                              {agent.name}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                      <div
+                        aria-live="polite"
+                        className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
+                      >
+                        {staffData.assigneeName ? (
+                          <span
+                            aria-hidden="true"
+                            className="ticket-assignee-avatar"
+                          >
+                            {[...staffData.assigneeName][0] ?? "?"}
+                          </span>
+                        ) : null}
+                        <span>{staffData.assigneeName ?? t("unassigned")}</span>
+                      </div>
+                      <span className="ticket-status-hint">
+                        {assignmentMutation.isPending
+                          ? t("assignmentSaving")
+                          : t("assignmentAdminHint")}
+                      </span>
+                      {assignableAgentsQuery.isError ? (
+                        <span className="ticket-field-error" role="alert">
+                          {t("errors.assignmentOptions")}
+                        </span>
+                      ) : null}
+                      {assignmentMutation.error ? (
+                        <span className="ticket-field-error" role="alert">
+                          {assignmentErrorMessage(assignmentMutation.error)}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <div
+                        className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
+                      >
+                        {staffData.assigneeName ? (
+                          <span
+                            aria-hidden="true"
+                            className="ticket-assignee-avatar"
+                          >
+                            {[...staffData.assigneeName][0] ?? "?"}
+                          </span>
+                        ) : null}
+                        <span>{staffData.assigneeName ?? t("unassigned")}</span>
+                      </div>
+                      {detail.viewerRole === "agent" &&
+                      ticket.status !== "closed" ? (
+                        <span className="ticket-status-hint">
+                          {t("assignmentAdminOnly")}
+                        </span>
+                      ) : null}
+                    </>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>{t("customerLabel")}</dt>

@@ -14,6 +14,7 @@ export const apiErrorCodeSchema = z.enum([
   'CONFLICT',
   'FORBIDDEN',
   'INTERNAL_SERVER_ERROR',
+  'INVALID_ASSIGNEE',
   'INVALID_JSON',
   'METHOD_NOT_ALLOWED',
   'NOT_FOUND',
@@ -112,6 +113,42 @@ export const createTicketRequestSchema = z
 
 export const ticketIdParamsSchema = z.object({ ticketId: z.uuid() });
 
+const ticketAssignableAgentSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+  })
+  .strict();
+
+export const ticketAssignableAgentsSchema = z
+  .object({
+    agents: z.array(ticketAssignableAgentSchema),
+  })
+  .strict();
+
+export const ticketAssignableAgentsSuccessResponseSchema = apiSuccessResponseSchema(
+  ticketAssignableAgentsSchema,
+);
+
+export const ticketAssigneeUpdateRequestSchema = z
+  .object({
+    assigneeId: z.string().min(1).nullable(),
+  })
+  .strict();
+
+export const ticketAssigneeUpdateSchema = z
+  .object({
+    ticketId: z.uuid(),
+    assigneeId: z.string().nullable(),
+    assigneeName: z.string().nullable(),
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const ticketAssigneeUpdateSuccessResponseSchema = apiSuccessResponseSchema(
+  ticketAssigneeUpdateSchema,
+);
+
 export const ticketCreatedSchema = z.object({
   id: z.uuid(),
   number: z.string().regex(/^SD-\d{4,}$/),
@@ -137,6 +174,7 @@ const ticketAssignedEventSchema = z
     id: z.uuid(),
     type: z.literal('assigned'),
     createdAt: z.iso.datetime({ offset: false }),
+    previousAssigneeName: z.string().nullable(),
     assigneeName: z.string().nullable(),
   })
   .strict();
@@ -438,6 +476,12 @@ export type TicketCategory = z.infer<typeof ticketCategorySchema>;
 export type TicketPriority = z.infer<typeof ticketPrioritySchema>;
 export type CreateTicketRequest = z.infer<typeof createTicketRequestSchema>;
 export type TicketIdParams = z.infer<typeof ticketIdParamsSchema>;
+export type TicketAssignableAgents = z.infer<typeof ticketAssignableAgentsSchema>;
+export type TicketAssigneeUpdateRequest = z.infer<typeof ticketAssigneeUpdateRequestSchema>;
+export type TicketAssigneeUpdate = z.infer<typeof ticketAssigneeUpdateSchema>;
+export type TicketAssigneeUpdateSuccessResponse = z.infer<
+  typeof ticketAssigneeUpdateSuccessResponseSchema
+>;
 export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
 export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;

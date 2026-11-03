@@ -12,6 +12,7 @@ import { alias } from 'drizzle-orm/pg-core';
 const assigneeUser = alias(user, 'ticket_assignee');
 const eventActor = alias(user, 'event_actor');
 const eventAssignee = alias(user, 'event_assignee');
+const eventPreviousAssignee = alias(user, 'event_previous_assignee');
 
 export type ScopedTicketDetail = {
   resource: {
@@ -70,10 +71,12 @@ export async function readTicketDetail(
       previousValue: ticketEvent.previousValue,
       newValue: ticketEvent.newValue,
       actorName: eventActor.name,
+      previousAssigneeName: eventPreviousAssignee.name,
       assigneeName: eventAssignee.name,
     })
     .from(ticketEvent)
     .leftJoin(eventActor, eq(ticketEvent.actorUserId, eventActor.id))
+    .leftJoin(eventPreviousAssignee, eq(ticketEvent.previousValue, eventPreviousAssignee.id))
     .leftJoin(eventAssignee, eq(ticketEvent.newValue, eventAssignee.id))
     .where(
       and(
@@ -130,7 +133,12 @@ export async function readTicketDetail(
             id: event.id,
             type: event.type,
             createdAt: event.createdAt.toISOString(),
-            ...(event.type === 'assigned' ? { assigneeName: event.assigneeName } : {}),
+            ...(event.type === 'assigned'
+              ? {
+                  previousAssigneeName: event.previousAssigneeName,
+                  assigneeName: event.assigneeName,
+                }
+              : {}),
             ...(event.type === 'status_changed'
               ? {
                   previousValue: ticketStatusSchema.parse(event.previousValue),
