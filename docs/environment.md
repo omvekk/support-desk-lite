@@ -5,25 +5,31 @@
 所有 .env.example 都只是模板，不会自动加载。应用实际文件被 Git 和 Docker 忽略。
 不将密钥放入 NEXT_PUBLIC_* 或 Docker build args。
 
-| 变量                        | 消费者 / 用途                                                | 必填与默认                                                        | 生效阶段            | 敏感       |
-| --------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------- | ---------- |
-| NODE_ENV                    | API 加载策略、Node/Next 运行模式                             | API 默认 development；容器 production                             | 进程启动            | 否         |
-| PORT                        | API / Web 监听端口                                           | API 4000，Web standalone 3000                                     | 启动                | 否         |
-| HOST                        | API 监听地址                                                 | 0.0.0.0                                                           | 启动                | 否         |
-| HOSTNAME                    | Next standalone 监听地址                                     | 容器 0.0.0.0；本地按需注入                                        | 启动                | 否         |
-| WEB_ORIGIN                  | API CORS 允许来源                                            | 必填，无默认                                                      | 启动                | 否         |
-| BETTER_AUTH_URL             | Better Auth API origin                                       | 必填，无默认                                                      | API 启动            | 否         |
-| BETTER_AUTH_SECRET          | Better Auth 签名与加密密钥                                   | 必填，至少 32 字符                                                | API 启动            | 是         |
-| DATABASE_URL                | Better Auth、Drizzle PostgreSQL 连接                         | 必填，无默认                                                      | API 启动 / 迁移命令 | 是         |
-| BUSINESS_READ_ONLY          | API 是否拒绝工单等业务写入                                   | API 默认 false；根 Compose 固定 true；compose.dev.yaml 固定 false | API / Worker 启动   | 否         |
-| REDIS_URL                   | 可写 API 的 BullMQ 生产队列与 AI Worker                      | 只读 API 可省略；可写 API / Worker 必填                           | API / Worker 启动   | 含认证时是 |
-| OPENDESIGN_API_KEY          | 独立 AI Worker 与显式 `--live` CLI 调用 OpenDesign Cloud API | Worker/`--live` 必填；`--preflight` 可省略；仅服务端读取          | Worker / CLI 启动   | 是         |
-| OPENDESIGN_API_BASE_URL     | OpenDesign Cloud Chat Completions Base URL                   | 必填，须为账户控制台的 `https://amr-link.open-design.ai/v1`       | Worker 启动         | 否         |
-| OPENDESIGN_MODEL            | OpenDesign Cloud 账户支持的模型 ID                           | 必填，须为 `deepseek-v4.1-flash`；无隐式默认                      | Worker 启动         | 否         |
-| API_INTERNAL_URL            | Web Server Component 请求 API                                | 必填，无默认                                                      | dev 启动 / 生产启动 | 内部地址   |
-| NEXT_PUBLIC_API_URL         | 浏览器 Hono RPC 地址                                         | 必填，无默认                                                      | dev / build         | 公开       |
-| POSTGRES_DB / POSTGRES_USER | 开发 Compose 数据库初始化                                    | compose.dev.yaml 固定为 dev                                       | 数据库初始化        | 否         |
-| POSTGRES_PASSWORD           | 开发 Compose 数据库初始化                                    | compose.dev.yaml 固定 dev，仅限本地                               | 数据库初始化        | 是         |
+| 变量                          | 消费者 / 用途                                                | 必填与默认                                                    | 生效阶段               | 敏感       |
+| ----------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------- | ---------- |
+| NODE_ENV                      | API 加载策略、Node/Next 运行模式                             | API 默认 development；容器 production                         | 进程启动               | 否         |
+| PORT                          | API / Web 监听端口                                           | API 4000，Web standalone 3000                                 | 启动                   | 否         |
+| HOST                          | API 监听地址                                                 | 0.0.0.0                                                       | 启动                   | 否         |
+| HOSTNAME                      | Next standalone 监听地址                                     | 容器 0.0.0.0；本地按需注入                                    | 启动                   | 否         |
+| WEB_ORIGIN                    | API CORS 允许来源                                            | 必填，无默认                                                  | 启动                   | 否         |
+| BETTER_AUTH_URL               | Better Auth API origin                                       | 必填，无默认                                                  | API 启动               | 否         |
+| BETTER_AUTH_SECRET            | Better Auth 签名与加密密钥                                   | 必填，至少 32 字符                                            | API 启动               | 是         |
+| DATABASE_URL                  | Better Auth、Drizzle PostgreSQL 连接                         | 必填，无默认                                                  | API 启动 / 迁移命令    | 是         |
+| BUSINESS_READ_ONLY            | API 是否拒绝工单等业务写入                                   | API 默认 false；生产 Compose 显式插值，生产模板为 false       | API / Worker 启动      | 否         |
+| REDIS_URL                     | 可写 API 的 BullMQ 生产队列与 AI Worker                      | 生产 Compose 必填；本机应用连接 `localhost:6379`              | API / Worker 启动      | 含认证时是 |
+| OPENDESIGN_API_KEY            | 独立 AI Worker 与显式 `--live` CLI 调用 OpenDesign Cloud API | 可写 Worker/`--live` 必填；`--preflight` 可省略；仅服务端读取 | Worker / CLI 启动      | 是         |
+| OPENDESIGN_API_BASE_URL       | OpenDesign Cloud Chat Completions Base URL                   | 必填，须为账户控制台的 `https://amr-link.open-design.ai/v1`   | Worker 启动            | 否         |
+| OPENDESIGN_MODEL              | OpenDesign Cloud 账户支持的模型 ID                           | 必填，须为 `deepseek-v4.1-flash`；无隐式默认                  | Worker 启动            | 否         |
+| API_INTERNAL_URL              | Web Server Component 请求 API                                | 必填，无默认                                                  | dev 启动 / 生产启动    | 内部地址   |
+| NEXT_PUBLIC_API_URL           | 浏览器 Hono RPC 地址                                         | 必填；生产 Web 镜像在本机 build 时通过 build arg 传入         | dev / image build      | 公开       |
+| API_IMAGE / WEB_IMAGE         | 1Panel Compose 要拉取的 Gitea 镜像标签                       | 生产 Compose 必填                                             | 容器创建 / 拉取        | 否         |
+| MAINTENANCE_IMAGE             | 一次性 Drizzle migration 镜像                                | 每次需迁移时，用对应 release 标签运行                         | 手动运行               | 否         |
+| POSTGRES_DB / POSTGRES_USER   | 开发 Compose 数据库初始化                                    | 从根 `.env` 插值；模板值仅供本机                              | Compose / 数据库初始化 | 否         |
+| POSTGRES_PASSWORD             | 开发 Compose 数据库初始化                                    | 从根 `.env` 插值；模板值仅供本机                              | Compose / 数据库初始化 | 是         |
+| POSTGRES_PORT / REDIS_PORT    | 本机开发数据库与 Redis 的发布端口                            | 从根 `.env` 插值，绑定到 `127.0.0.1`                          | Compose 解析           | 否         |
+| DOCKER_NETWORK                | 外部应用网络                                                 | 生产 Compose 必填；`1panel-network` 必须预先存在              | Compose 解析           | 否         |
+| API_HOST_PORT / WEB_HOST_PORT | 生产 API / Web 映射到宿主机的端口                            | 生产 Compose 必填                                             | Compose 解析           | 否         |
+| COMPOSE_PROFILES              | Compose 服务 profile                                         | 完整业务部署设为 `analysis` 以启动 Worker                     | Compose 解析           | 否         |
 
 HTTP 地址限定 http/https，不接受凭据、路径（末尾 / 除外）、查询和 fragment。
 API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql 协议，要求主机和数据库名。
@@ -31,8 +37,8 @@ API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代
 Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
 `BUSINESS_READ_ONLY=true` 时，Hono API 拒绝业务写入并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
-根 `compose.yaml` 将该值固定为 `true`，适合作为公开只读 Demo 部署基线；`compose.dev.yaml` 将 API 与 Worker 覆盖为 `false`，仅用于受控本地完整业务流程。业务写入开关不能从 Web 或 public Compose 环境覆盖。
-可写 API 必须配置 `REDIS_URL`；独立 Worker 需要相同的 Redis URL、数据库连接及上述三项 OpenDesign 配置。Worker 在未显式设置 `BUSINESS_READ_ONLY=false` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
+生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
+可写 API 必须配置 `REDIS_URL`；独立 Worker 需要相同的 Redis URL、数据库连接及上述三项 OpenDesign 配置。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
 该开关只在服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
 
 ## 本地加载
@@ -69,13 +75,16 @@ API 负例、standalone 启动负例、首页动态请求和 API 响应/CORS/req
 
 ## Docker / Compose
 
-根 `.env` 提供 Compose 的 `NEXT_PUBLIC_API_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET` 和 `DATABASE_URL`；完整业务 Worker 还需要 `OPENDESIGN_API_KEY`、`OPENDESIGN_API_BASE_URL` 和 `OPENDESIGN_MODEL`。Base URL 和模型 ID 从 OpenDesign 控制台提供的账户配置复制；不要为缺省情况编造端点或模型别名。
-Compose 要求这些变量显式设置。Web build arg 固定公开地址；同一镜像跨环境复用时
-浏览器地址保持构建值，修改容器 environment 无法替换它，需重新构建镜像。
-运行环境注入 API_INTERNAL_URL=http://api:4000；内部服务名不会作为浏览器配置。
-API 健康检查通过后才启动 Web。公开 Compose 固定 `BUSINESS_READ_ONLY=true`，只把 Web 与 API 端口发布给反向代理；`DATABASE_URL` 指向已迁移且限制应用主机访问的 PostgreSQL。公开配置不给 API 注入 `REDIS_URL`，也不给 Worker 注入数据库、Redis 或 Provider 凭据。Worker 处于 `analysis` profile；手动在该配置下启动会在读取这些值或创建客户端前安全退出，因此 Redis 中的旧队列任务也不会执行。
+根 `.env` 仅供本地 Compose 插值，并为 `compose.dev.yaml` 提供 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT`。生产参数清单见根目录 `.env.production.example`；该文件不会自动加载，应将值复制到 1Panel 编排的环境变量设置中，也可将其复制、编辑为仅供人工部署使用的 `.env.production`。
+生产镜像在本机通过各自 Dockerfile 构建并推送至 Gitea Container Registry；API 和 Worker 共用 API 镜像。API Dockerfile 另有 `maintenance` target，使用相同 release 源码和 Drizzle Kit，构建为手动迁移镜像。1Panel VPS 上的 `compose.yaml` 不含 `build` 配置，只插值读取 `API_IMAGE`、`WEB_IMAGE` 及运行配置并拉取常驻服务镜像。VPS 必须能认证并访问 Gitea Registry。
+Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时作为 build arg 嵌入浏览器代码；修改该值后需重建、推送 Web 镜像，并更新 `WEB_IMAGE` 标签。它不需要作为 1Panel 容器运行环境设置。`API_INTERNAL_URL` 则在容器运行时注入，填写 `http://api:4000` 供 Next.js 服务端通过 Compose 服务名访问 API。
+部署中包含新迁移时，先将同一 release 的 `MAINTENANCE_IMAGE` 推送到 Registry，再在 1Panel 创建一次性容器：使用该镜像、连接 `1panel-network`、不发布端口，只注入目标库的 `DATABASE_URL`，保留默认命令 `drizzle-kit migrate`。确认进程退出码为 0 后删除临时容器，再更新 API/Web Compose 镜像标签。Maintenance 不作为常驻服务，也不由 API 启动时自动运行；数据库迁移由操作者明确触发。首次初始化演示数据时可另行通过 API runner 显式运行 `node dist/demo/seed-cli.js`，提供 API 的数据库、origin 和 Better Auth 配置；不在每次部署中自动 Seed。
+生产 API、Web、Worker 全部连接预先创建的外部网络（1Panel 默认 `1panel-network`）；PostgreSQL 和 Redis 由 1Panel 独立管理，也必须加入该网络。`DATABASE_URL` 和 `REDIS_URL` 中使用 PostgreSQL/Redis 的容器网络别名及容器端口，不使用 `localhost`。Compose 不迁移数据库；首次启动前，操作者应明确选定该生产数据库并执行迁移。
+完整业务部署设置 `BUSINESS_READ_ONLY=false` 并通过 `COMPOSE_PROFILES=analysis` 启用 Worker。Worker 还需同一数据库和 Redis 连接，以及服务端 `OPENDESIGN_API_KEY`、`OPENDESIGN_API_BASE_URL` 和 `OPENDESIGN_MODEL`。公开只读配置可将 `BUSINESS_READ_ONLY=true` 并停用 `analysis` profile；Web 与 API 仍提供授权读取，API 拒绝业务写入，Worker 不会执行。
 
-本地完整业务 Compose 由 `compose.yaml` 与 `compose.dev.yaml` 叠加提供 Web、API、独立 Worker、PostgreSQL 和 Redis。API 与 Worker 在私有 backend 网络访问 PostgreSQL/Redis；Worker 另接只用于外连 OpenDesign Cloud 的 egress 网络。数据库与 Redis 不绑定公网端口；本地开发覆盖仅将其绑定到 `127.0.0.1`。启动命令、数据库迁移和幂等 Seed 操作见根 [README](../README.md)。开发覆盖使用固定本地凭据，不用于公网主机。
+`compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。
+
+根 `compose.yaml` 使用 `pull_policy: always` 拉取所配置的 API 和 Web 镜像；镜像构建规则由对应 Dockerfile 定义。启动命令、数据库迁移和幂等 Seed 操作见根 [README](../README.md)。`.env.example` 中的开发凭据仅供本机使用，不得用于公网主机。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。
 Better Auth 的登录速率限制按 Node API 收到的直接 socket peer 分桶；API 会丢弃请求自带的 `X-Forwarded-For` 并用该 peer 覆盖，避免客户端伪造限流身份。若部署在反向代理之后，当前限制会按代理地址分桶；在明确代理地址与可信转发契约之前，不要信任转发头或开放多跳代理链。
 

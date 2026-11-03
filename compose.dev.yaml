@@ -1,29 +1,22 @@
-services:
-  api:
-    environment:
-      BUSINESS_READ_ONLY: "false"
-      DATABASE_URL: postgresql://dev:dev@postgres:5432/dev
-      REDIS_URL: redis://redis:6379/0
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+name: support-desk-dev
 
+services:
   postgres:
     image: postgres:18.6-alpine
     environment:
-      POSTGRES_DB: dev
-      POSTGRES_USER: dev
-      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5432:5432"
-    networks:
-      - backend
+      - "127.0.0.1:${POSTGRES_PORT:?Set POSTGRES_PORT in .env}:5432"
     volumes:
       - postgres-dev-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dev -d dev"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:?Set POSTGRES_USER in .env} -d ${POSTGRES_DB:?Set POSTGRES_DB in .env}",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -32,9 +25,7 @@ services:
     image: redis:8.2-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "127.0.0.1:6379:6379"
-    networks:
-      - backend
+      - "127.0.0.1:${REDIS_PORT:?Set REDIS_PORT in .env}:6379"
     volumes:
       - redis-dev-data:/data
     healthcheck:
@@ -42,23 +33,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-
-  worker:
-    environment:
-      BUSINESS_READ_ONLY: "false"
-      DATABASE_URL: postgresql://dev:dev@postgres:5432/dev
-      REDIS_URL: redis://redis:6379/0
-      OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:?Set OPENDESIGN_API_KEY for the AI Worker}
-      OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:?Set OPENDESIGN_API_BASE_URL for the AI Worker}
-      OPENDESIGN_MODEL: ${OPENDESIGN_MODEL:?Set OPENDESIGN_MODEL for the AI Worker}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      - backend
-      - provider_egress
 
 volumes:
   postgres-dev-data:

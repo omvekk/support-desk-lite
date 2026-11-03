@@ -19,11 +19,14 @@
 
 安装 Node.js `>=26.13.0 <27`，然后执行：
 
+首次启动本地 Compose 前，将 `.env.example` 复制为根 `.env`。如果根 `.env` 已存在，不要覆盖；确认其中的 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT` 已配置。API、Web、Worker 的本地环境变量分别由应用目录下的 `.env.local` 提供。
+
 ```sh
 npm install --global corepack@0.36.0
 corepack enable
 corepack pnpm install --frozen-lockfile
-docker compose -p support-desk-local -f compose.yaml -f compose.dev.yaml up -d postgres redis
+cp -n .env.example .env
+docker compose -f compose.dev.yaml up -d
 cp apps/api/.env.example apps/api/.env.local
 cp apps/web/.env.example apps/web/.env.local
 corepack pnpm --filter @repo/db db:migrate
@@ -53,7 +56,7 @@ corepack pnpm build
 
 ## 数据库
 
-`compose.dev.yaml` 在受控本地模式提供 PostgreSQL 和 Redis，端口只绑定到 loopback；API 模板中的连接串指向该数据库。仅 API/Worker 可通过私有 Docker 网络访问这些服务。执行迁移前先应用模板并确认 `apps/api/.env.local` 指向本地测试实例：
+`compose.dev.yaml` 在受控本地模式只提供 PostgreSQL 和 Redis，端口绑定到 loopback；本机运行的 API 和 Worker 通过 `localhost` 访问这些服务。执行迁移前先应用模板并确认 `apps/api/.env.local` 指向本地实例：
 
 ```sh
 corepack pnpm --filter @repo/db db:generate
@@ -65,26 +68,42 @@ corepack pnpm --filter @repo/db db:check
 
 ## Docker 和部署
 
-公开只读 Compose 面向受控的演示部署：Web 和 API 是唯一发布端口，API 固定拒绝业务写入；`DATABASE_URL` 指向已迁移且仅对应用主机开放的 PostgreSQL。先复制 `.env.example`，设置认证密钥和真实数据库地址：
+镜像在本机通过 Buildx 按目标平台构建并推送到 Gitea Container Registry；VPS 上的 1Panel Compose 只拉取和运行镜像，不需要源码目录或 Dockerfile。API 与 Worker 共用 API 镜像。将 Registry 地址、owner 和版本标签替换为实际值，并将浏览器 API 地址设为线上公开地址：
 
 ```sh
-cp .env.example .env
-docker compose -p support-desk-public up --build
+API_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag
+WEB_IMAGE=gitea.example.com/owner/support-desk-lite-web:release-tag
+MAINTENANCE_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag-maintenance
+NEXT_PUBLIC_API_URL=https://support.example.com
+
+docker login gitea.example.com
+docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target runner --tag "$API_IMAGE" --push .
+docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target maintenance --tag "$MAINTENANCE_IMAGE" --push .
+docker buildx build --platform linux/amd64 --file apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" --tag "$WEB_IMAGE" --push .
 ```
 
-该模式不向 API 注入 Redis 地址或 Provider 凭据。Worker 只在 `analysis` profile 下单独运行；公开模式手动启动它时会先安全退出，不连接 Redis 或模型服务：
+API runner、API maintenance 和 Web runner 使用相同的 release 版本构建；Worker 通过 API 镜像和不同启动命令运行。Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时写入浏览器代码；更改该地址要重新构建并推送 Web 镜像。根目录 `compose.yaml` 用于通过 1Panel 编排运行预构建的 Web、API 和独立 Worker，不创建 PostgreSQL 或 Redis。请先在 1Panel 部署这两个服务，将它们和应用容器接入同一个外部 `1panel-network`，配置 Gitea Registry 拉取凭据，并在编排环境变量中填写 [.env.production.example](.env.production.example) 的 `API_IMAGE`、`WEB_IMAGE` 与运行参数。`MAINTENANCE_IMAGE` 用于手动运行迁移；模板里的 `NEXT_PUBLIC_API_URL` 只供本机 Web 镜像构建，不需填入 1Panel Compose 环境。数据库连接地址使用该网络中的 PostgreSQL 容器别名和容器端口，不使用 `localhost`。`COMPOSE_PROFILES=analysis` 启用 Worker；`BUSINESS_READ_ONLY=false` 启用工单业务写入。
+
+### 部署前运行数据库迁移
+
+每次发布如包含数据库迁移，先用本次 release 构建并推送的 maintenance 镜像，在 1Panel 中创建一次性容器：
+
+1. 镜像选择 `MAINTENANCE_IMAGE`，网络选择 `1panel-network`，不发布端口。
+2. 设置运行环境变量 `DATABASE_URL`，使用 1Panel PostgreSQL 在该网络中的别名和容器端口。
+3. 保持默认启动命令。它会执行 `drizzle-kit migrate`，迁移成功后容器正常退出；确认退出码为 `0` 后删除这个一次性容器。
+4. 再将 1Panel Compose 的 `API_IMAGE` 和 `WEB_IMAGE` 更新到本次 release 标签并重新部署应用。
+
+maintenance 镜像不会作为常驻服务加入默认 Compose，也不会在 API 启动时自动迁移。目标库由操作者通过 `DATABASE_URL` 明确选择；该镜像中的迁移文件与其 release 一致。首次部署若需要虚构演示账号和工单，另行使用 API 镜像显式运行 `node dist/demo/seed-cli.js`，并提供 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL` 和 `BETTER_AUTH_SECRET`；Seed 幂等，不会清空数据，也不会调用 AI。
+
+该文件将镜像名、Web/API 发布端口、网络名、数据库、Redis、认证和 Provider 参数都从 Compose 环境插值，并使用 `pull_policy: always` 拉取对应镜像。镜像构建规则仍由各服务的 Dockerfile 定义。若部署公开只读演示，将 `BUSINESS_READ_ONLY` 设为 `true` 并停用 `analysis` profile；API 会拒绝业务写入，Worker 不会运行。
+
+本机开发使用 `compose.dev.yaml` 启动 PostgreSQL 和 Redis；API、Web、Worker 分别通过上面的 `pnpm dev` 命令在主机运行。数据库和 Redis 端口只绑定到 `127.0.0.1`，配置值从根 `.env` 插值。
 
 ```sh
-docker compose -p support-desk-public --profile analysis run --rm worker
+docker compose -f compose.dev.yaml up -d
 ```
 
-完整的受控本地业务流程由叠加 `compose.dev.yaml` 启动，它提供独立 Worker、PostgreSQL 和 Redis。数据库与 Redis 只绑定到 `127.0.0.1` 供本机工具访问，并且容器间只位于私有后端网络。此开发配置包含固定的本地开发凭据，不用于公网主机。先在 `.env` 中配置 `OPENDESIGN_API_KEY`，再运行：
-
-```sh
-docker compose -p support-desk-full -f compose.yaml -f compose.dev.yaml --profile analysis up --build
-```
-
-迁移前需明确设置目标 `DATABASE_URL`。本地完整模式的 API/Worker 使用 `postgres` 与 `redis` 服务名；主机上的迁移工具使用映射到 `127.0.0.1` 的数据库地址。Compose 不会自动迁移或清空数据。服务启动后运行 `docker compose -p support-desk-full exec api node dist/demo/seed-cli.js` 创建或补齐虚构演示账号与工单；Seed 可重复运行，不调用 AI、不清空既有数据。关闭服务分别使用相同 Compose 参数加 `down`；不要附加 `-v`，以保留业务卷。
+Compose 不会自动迁移或清空数据；`apps/api/.env.local` 中的 `DATABASE_URL` 应指向 `127.0.0.1` 映射的本地数据库。按上方开发流程运行迁移和幂等 Seed。关闭依赖服务运行 `docker compose -f compose.dev.yaml down`；不要附加 `-v`，以保留本地数据卷。
 
 也可单独构建：
 
@@ -93,4 +112,4 @@ docker build -f apps/api/Dockerfile -t support-desk-lite-api .
 docker build -f apps/web/Dockerfile --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000 -t support-desk-lite-web .
 ```
 
-Compose 中 Next.js 使用 `http://api:4000` 与 API 内部通信，浏览器使用构建时公开的 `NEXT_PUBLIC_API_URL`。生产 Web 与 API 应位于同站点；反向代理可将同站点 Web/API 地址分别转发到 Compose 暴露端口。运行时设置 `API_INTERNAL_URL`、`BETTER_AUTH_URL` 与 API 的 `WEB_ORIGIN`。数据库、认证和 Provider 秘密只提供给 API/Worker 服务端。此说明提供受控 Compose 配置，不代表已发布到 VPS 或外部基础设施。详细配置契约见 [环境配置](docs/environment.md)。详细边界、RPC 和响应约定见 [架构说明](docs/architecture.md)。
+Compose 中 Next.js 通过 `API_INTERNAL_URL` 使用 `http://api:4000` 与 API 内部通信，浏览器使用构建时公开的 `NEXT_PUBLIC_API_URL`。生产 Web 与 API 应通过同站点反向代理提供访问；`BETTER_AUTH_URL`、`WEB_ORIGIN` 与浏览器 API 地址须按该公开 origin 设置。数据库、认证和 Provider 秘密只注入 API/Worker 服务端。此说明提供受控 Compose 配置，不代表已发布到 VPS 或外部基础设施。详细配置契约见 [环境配置](docs/environment.md)。详细边界、RPC 和响应约定见 [架构说明](docs/architecture.md)。

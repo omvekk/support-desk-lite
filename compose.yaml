@@ -1,22 +1,21 @@
+# 1Panel deployment. PostgreSQL and Redis are managed separately on the external network.
 services:
   api:
-    image: support-desk-lite-api
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+    image: ${API_IMAGE:?Set API_IMAGE in 1Panel}
+    pull_policy: always
     environment:
       HOST: 0.0.0.0
       PORT: 4000
-      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
-      BUSINESS_READ_ONLY: "true"
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN in 1Panel}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL in 1Panel}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in 1Panel}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in 1Panel}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL in 1Panel}
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
     networks:
-      - frontend
-      - backend
+      - app
     ports:
-      - "4000:4000"
+      - "${API_HOST_PORT:?Set API_HOST_PORT in 1Panel}:4000"
     healthcheck:
       test:
         [
@@ -30,36 +29,34 @@ services:
       retries: 10
 
   web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
+    image: ${WEB_IMAGE:?Set WEB_IMAGE in 1Panel}
+    pull_policy: always
     environment:
-      API_INTERNAL_URL: http://api:4000
+      API_INTERNAL_URL: ${API_INTERNAL_URL:?Set API_INTERNAL_URL in 1Panel}
     networks:
-      - frontend
+      - app
     ports:
-      - "3000:3000"
+      - "${WEB_HOST_PORT:?Set WEB_HOST_PORT in 1Panel}:3000"
     depends_on:
       api:
         condition: service_healthy
 
   worker:
     profiles: ["analysis"]
-    image: support-desk-lite-api
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+    image: ${API_IMAGE:?Set API_IMAGE in 1Panel}
+    pull_policy: always
     command: ["node", "dist/worker.js"]
     environment:
-      BUSINESS_READ_ONLY: "true"
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in 1Panel}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL in 1Panel}
+      OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:-}
+      OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:-}
+      OPENDESIGN_MODEL: ${OPENDESIGN_MODEL:-}
     networks:
-      - backend
-      - provider_egress
+      - app
 
 networks:
-  frontend:
-  backend:
-    internal: true
-  provider_egress:
+  app:
+    external: true
+    name: ${DOCKER_NETWORK:?Set DOCKER_NETWORK in 1Panel}
