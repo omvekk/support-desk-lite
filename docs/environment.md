@@ -1,5 +1,7 @@
 # 环境配置契约
 
+本文描述当前 starter 的实际配置；产品目标配置与部署模式见 [Final Spec](../.scratch/support-desk-mvp/spec.md)和[架构说明](architecture.md)，由对应[实施票据](../.scratch/support-desk-mvp/issues/)落实。HTML 原型的运行参数仅服务于[界面评审](../prototypes/index.html)，不能作为正式服务端配置或权限来源。
+
 所有 .env.example 都只是模板，不会自动加载。应用实际文件被 Git 和 Docker 忽略。
 不将密钥放入 NEXT_PUBLIC_* 或 Docker build args。
 

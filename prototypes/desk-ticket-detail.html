@@ -64,6 +64,10 @@
         </nav>
         <div class="topbar__spacer"></div>
         <span class="tag" data-role-tag>Admin · 完整模式</span>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
       </header>
 
       <div class="readonly-banner" data-readonly-banner hidden>
@@ -81,7 +85,7 @@
               <span aria-hidden="true">·</span>
               <span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高优先级</span>
             </div>
-            <h1 id="ticket-title">导出报表时提示 504 超时</h1>
+            <h1 id="ticket-title" data-i18n-skip>导出报表时提示 504 超时</h1>
             <div class="ticket-submeta">
               <span class="who"><span class="avatar avatar--customer">林</span>林知夏 · Customer</span>
               <span>创建于 11月1日 09:24</span>
@@ -89,7 +93,7 @@
               <span>来源：客户门户</span>
             </div>
             <div class="head-actions">
-              <span class="badge badge--progress" id="ticket-status"><span class="dot"></span>In Progress</span>
+              <span class="badge badge--progress" id="ticket-status"><span class="dot"></span>进行中</span>
               <a class="btn btn--primary btn--sm readonly-hide" href="#composer" data-closed-hide>
                 <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
                 回复客户
@@ -118,7 +122,7 @@
                     <span class="msg__role">Customer</span>
                     <span class="msg__time">11月1日 09:24</span>
                   </div>
-                  <div class="msg__text">
+                  <div class="msg__text" data-i18n-skip>
                     <p>你好，我们在导出 10 月账单报表时遇到问题：点击导出后等待大约 30 秒，页面提示 504 Gateway Timeout。行数少的时候可以成功，超过 5000 行就会失败。</p>
                     <p>浏览器是 Chrome 129，账号 finance@northwind.example。报表包含 10 月的全部交易记录，麻烦帮忙看一下，谢谢。</p>
                   </div>
@@ -132,7 +136,7 @@
               </li>
               <li class="event">
                 <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                <span>陈牧将状态更新为 In Progress</span>
+                <span>陈牧将状态更新为进行中</span>
                 <span class="mono">10:01</span>
               </li>
 
@@ -144,7 +148,7 @@
                     <span class="msg__role">Agent · 公开回复</span>
                     <span class="msg__time">11月1日 10:02</span>
                   </div>
-                  <div class="msg__text">
+                  <div class="msg__text" data-i18n-skip>
                     <p>你好，已复现该问题。当前大数据量导出走的是同步通道，30 秒会触发网关超时。我们已经切换到异步导出的方案，预计今天下午上线。</p>
                     <p>临时方案：在「账单 → 导出」里把时间范围拆成两个月分别导出，文件可以正常生成。给你带来不便，抱歉。</p>
                   </div>
@@ -157,7 +161,7 @@
                   <span>内部备注 · 仅客服可见</span>
                   <span class="time">陈牧 · 11月1日 10:03</span>
                 </div>
-                <p class="note__text">已确认是 exportWorker 的同步路径，PR #482 改为队列导出。客户是付费账户，优先处理。<span class="mention">@苏芮</span> 需要你确认是否给 10 月账单延长导出窗口。</p>
+                <p class="note__text" data-i18n-skip>已确认是 exportWorker 的同步路径，PR #482 改为队列导出。客户是付费账户，优先处理。<span class="mention">@苏芮</span> 需要你确认是否给 10 月账单延长导出窗口。</p>
               </li>
 
               <li class="msg msg--customer">
@@ -168,7 +172,7 @@
                     <span class="msg__role">Customer</span>
                     <span class="msg__time">今天 11:40</span>
                   </div>
-                  <div class="msg__text">
+                  <div class="msg__text" data-i18n-skip>
                     <p>临时方案已经生效，谢谢。不过导出的 CSV 少了最后两列（税额和总计），这个能一起看一下吗？如果需要，我可以把脱敏后的文件发给你们。</p>
                   </div>
                 </div>
@@ -208,7 +212,7 @@
                         <div class="menu__note">发送公开回复并同时更新状态</div>
                         <button type="button" role="menuitem" data-send-intent="wait" data-write>
                           <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
-                          发送并标记等待客户
+                          发送并标记待客户回复
                         </button>
                         <button type="button" role="menuitem" data-send-intent="resolve" data-write>
                           <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
@@ -221,7 +225,7 @@
               </div>
               <p class="field-error" id="composer-error" hidden style="margin-top:8px">
                 <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
-                请先输入回复内容。进入 Waiting Customer 或 Resolved 也需要一条公开回复。
+                请先输入回复内容。进入待客户回复或已解决也需要一条公开回复。
               </p>
             </div>
 
@@ -232,7 +236,7 @@
 
             <div class="readonly-composer" id="desk-closed-note" hidden>
               <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-              <div><strong>这张工单已关闭。</strong>Closed 是终态，无法回复、添加内部备注、修改分类或优先级、重新分配，也不能重新发起 AI 分析。如果客户有新问题，请引导客户创建新工单。</div>
+              <div><strong>这张工单已关闭。</strong>已关闭是终态，无法回复、添加内部备注、修改分类或优先级、重新分配，也不能重新发起 AI 分析。如果客户有新问题，请引导客户创建新工单。</div>
             </div>
           </section>
         </section>
@@ -251,11 +255,11 @@
                   <dt>状态</dt>
                   <dd>
                     <select class="select" id="status-select" aria-label="工单状态" data-write>
-                      <option value="progress" selected>In Progress</option>
-                      <option value="waiting">Waiting Customer</option>
-                      <option value="resolved">Resolved</option>
+                      <option value="progress" selected>进行中</option>
+                      <option value="waiting">待客户回复</option>
+                      <option value="resolved">已解决</option>
                     </select>
-                    <span class="hint" style="display:block;margin-top:4px" data-closed-hide>进入等待客户或已解决时需要发送公开回复。</span>
+                    <span class="hint" style="display:block;margin-top:4px" data-closed-hide>进入待客户回复或已解决时需要发送公开回复。</span>
                   </dd>
                 </div>
                 <div class="prop-row">
@@ -358,25 +362,25 @@
                     <div class="ai-suggest__top">
                       <span class="ai-suggest__value">技术故障</span>
                     </div>
-                    <p class="ai-suggest__why">标题与描述都指向报表导出失败，属于技术故障。</p>
+                    <p class="ai-suggest__why" data-i18n-skip>标题与描述都指向报表导出失败，属于技术故障。</p>
                   </div>
                   <div class="ai-suggest">
                     <div class="ai-suggest__top">
                       <span class="ai-suggest__value">高 · High</span>
                     </div>
-                    <p class="ai-suggest__why">账单导出受阻会影响对账流程，建议按高优先级处理。</p>
+                    <p class="ai-suggest__why" data-i18n-skip>账单导出受阻会影响对账流程，建议按高优先级处理。</p>
                   </div>
                 </div>
 
                 <div class="od-stack" style="--od-gap:6px">
                   <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>问题摘要</p>
-                  <p class="ai-summary">客户在导出超过 5000 行的 10 月账单报表时遇到 30 秒后的 504 超时，小批量导出正常。问题与同步导出通道的超时限制一致。</p>
+                  <p class="ai-summary" data-i18n-skip>客户在导出超过 5000 行的 10 月账单报表时遇到 30 秒后的 504 超时，小批量导出正常。问题与同步导出通道的超时限制一致。</p>
                 </div>
 
                 <div class="od-stack" style="--od-gap:6px">
                   <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>建议回复</p>
                   <div class="ai-reply">
-                    <p class="ai-reply__text">你好，感谢你的耐心等待。已确认大数据量导出会触发 30 秒网关超时，我们正在切换为异步导出，并会在今天 18:00 前通过本工单同步进度。临时可以按「账单 → 导出」把时间范围拆成两个月分别导出。如果仍然失败，请直接回复我。</p>
+                    <p class="ai-reply__text" data-i18n-skip>你好，感谢你的耐心等待。已确认大数据量导出会触发 30 秒网关超时，我们正在切换为异步导出，并会在今天 18:00 前通过本工单同步进度。临时可以按「账单 → 导出」把时间范围拆成两个月分别导出。如果仍然失败，请直接回复我。</p>
                     <div class="ai-reply__foot">
                       <button class="btn btn--secondary btn--sm" type="button" data-insert-reply data-write data-closed-hide>
                         <svg class="icon" aria-hidden="true"><use href="#i-corner-down-right"></use></svg>
@@ -468,6 +472,7 @@
   </div>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

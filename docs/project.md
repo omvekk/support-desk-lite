@@ -2,6 +2,8 @@
 
 **产品需求文档（PRD） · v0.3**
 
+本文是初始需求基线；已确认的产品范围、优先级及技术决策以 [Final Spec](../.scratch/support-desk-mvp/spec.md)为准。实施从[独立票据](../.scratch/support-desk-mvp/issues/)进入，界面结合 [DESIGN.md](../DESIGN.md)与 [Spec 原型映射](../.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)，不能仅按本初稿开发。
+
 | 属性 | 内容 |
 |---|---|
 | 项目名称 | Support Desk Lite（暂定） |

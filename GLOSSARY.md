@@ -27,6 +27,9 @@ _Avoid_: Private Reply
 The Agent currently responsible for a ticket; a ticket without an Assignee is unassigned.
 _Avoid_: Owner
 
+**Ticket Event**:
+A historical record of a ticket's creation, assignment change, or state change. Assignment events are internal to authorized support staff; Customers may see creation and state-change events for their own tickets.
+
 **Resolved**:
 A ticket state indicating that support considers the issue solved, while the Customer may still reply or confirm resolution.
 _Avoid_: Closed

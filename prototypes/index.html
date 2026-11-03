@@ -18,6 +18,10 @@
         <span class="brand__mark" aria-hidden="true">S</span>
         <span class="brand__text">Support Desk Lite<small>Prototype review</small></span>
       </a>
+      <div class="lang-switch lang-switch--dark lang-switch--index" data-lang-switch role="group" aria-label="切换语言 / Language">
+        <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+        <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+      </div>
       <div class="index-hero__grid">
         <div>
           <h1>一套可信、可追踪的<br><em>AI 辅助工单流程</em></h1>
@@ -87,7 +91,7 @@
         <a class="index-card" href="portal-ticket-detail.html">
           <div class="index-card__top"><span class="index-card__num">05</span></div>
           <h3>客户 · 工单详情</h3>
-          <p>公开对话时间线、回复编辑器，以及 Resolved 状态下的「确认已解决」。关闭后进入终态只读。</p>
+          <p>公开对话时间线、回复编辑器，以及已解决状态下的「确认已解决」。关闭后进入终态只读。</p>
           <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
         </a>
         <a class="index-card" href="login.html">
@@ -120,8 +124,8 @@
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html">AI 已完成</a>，查看建议分类、优先级、摘要与可插入的回复。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=failed">AI 最终失败</a>，可手动重新分析并观察处理中状态。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=pending">AI 等待处理</a>，自动进入处理中再到完成。</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?state=closed">客服 · Closed 终态</a>，回复、备注、字段与分配全部只读。</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-detail.html?state=closed">客户 · Closed 终态</a>，确认关闭后的只读体验。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?state=closed">客服 · 已关闭终态</a>，回复、备注、字段与分配全部只读。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-detail.html?state=closed">客户 · 已关闭终态</a>，确认关闭后的只读体验。</span></li>
           </ul>
         </div>
       </div>
@@ -155,7 +159,7 @@
           <h3>覆盖的评审点</h3>
           <ul>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>公开回复 / 内部备注切换、回复并等待、回复并解决。</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>非法状态操作被拦截，进入 Waiting / Resolved 前强制要求公开回复。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>非法状态操作被拦截，进入待客户回复 / 已解决前强制要求公开回复。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>AI 建议与正式字段分离，人工确认后标记为已确认，AI 不再覆盖。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>重新分配、未分配、空列表、表单错误、只读与终态。</span></li>
           </ul>
@@ -173,6 +177,7 @@
   </footer>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

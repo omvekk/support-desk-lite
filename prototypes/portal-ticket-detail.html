@@ -29,6 +29,10 @@
             <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
           </a>
         </div>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
       </div>
     </header>
 
@@ -49,13 +53,13 @@
             <span aria-hidden="true">·</span>
             <span id="portal-category">账单与支付</span>
           </div>
-          <h1 id="portal-subject">发票下载链接失效</h1>
+          <h1 id="portal-subject" data-i18n-skip>发票下载链接失效</h1>
           <div class="ticket-submeta">
             <span data-portal-created>创建于 10月29日 14:08</span>
-            <span id="portal-state-line">客服于今天 10:42 标记为解决</span>
+            <span id="portal-state-line">客服于今天 10:42 标记为已解决</span>
           </div>
           <div class="head-actions">
-            <span class="badge badge--resolved" id="portal-status"><span class="dot"></span>Resolved</span>
+            <span class="badge badge--resolved" id="portal-status"><span class="dot"></span>已解决</span>
             <button class="btn btn--primary btn--sm" id="confirm-resolve" type="button" data-write>
               <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
               确认已解决
@@ -84,12 +88,12 @@
                       <span class="msg__role">Customer</span>
                       <span class="msg__time">10月29日 14:08</span>
                     </div>
-                    <p class="msg__text" data-first-message>你好，10 月账单的发票下载链接打不开了，页面提示链接已过期。我需要在今天下班前把发票交给财务，麻烦帮忙重新发一份，谢谢。</p>
+                    <p class="msg__text" data-first-message data-i18n-skip>你好，10 月账单的发票下载链接打不开了，页面提示链接已过期。我需要在今天下班前把发票交给财务，麻烦帮忙重新发一份，谢谢。</p>
                   </div>
                 </li>
                 <li class="event">
                   <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                  <span>陈牧将状态更新为 In Progress</span>
+                  <span>陈牧将状态更新为进行中</span>
                   <span class="mono">14:20</span>
                 </li>
                 <li class="msg msg--agent">
@@ -100,7 +104,7 @@
                       <span class="msg__role">Agent</span>
                       <span class="msg__time">10月29日 14:31</span>
                     </div>
-                    <p class="msg__text">你好，链接有效期是 7 天，10 月发票的链接确实已经过期。我已经重新生成了一份，并在你的账单页「发票」中同步更新。请确认现在可以下载。</p>
+                    <p class="msg__text" data-i18n-skip>你好，链接有效期是 7 天，10 月发票的链接确实已经过期。我已经重新生成了一份，并在你的账单页「发票」中同步更新。请确认现在可以下载。</p>
                   </div>
                 </li>
                 <li class="msg msg--customer">
@@ -111,12 +115,12 @@
                       <span class="msg__role">Customer</span>
                       <span class="msg__time">10月29日 15:02</span>
                     </div>
-                    <p class="msg__text">可以下载了，谢谢！</p>
+                    <p class="msg__text" data-i18n-skip>可以下载了，谢谢！</p>
                   </div>
                 </li>
                 <li class="event">
                   <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-                  <span>陈牧将状态更新为 Resolved</span>
+                  <span>陈牧将状态更新为已解决</span>
                   <span class="mono">15:05</span>
                 </li>
               </ol>
@@ -153,7 +157,7 @@
 
               <div class="readonly-composer" id="portal-closed-note" hidden>
                 <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-                <div><strong>这张工单已关闭。</strong>Closed 是终态，无法继续回复或重新打开。如果遇到新问题，请创建一张新工单。</div>
+                <div><strong>这张工单已关闭。</strong>已关闭是终态，无法继续回复或重新打开。如果遇到新问题，请创建一张新工单。</div>
               </div>
 
               <div class="readonly-composer" data-readonly-note hidden>
@@ -172,7 +176,7 @@
               <div class="panel__body">
                 <dl class="od-stack" style="margin:0;--od-gap:11px">
                   <div class="prop-row"><dt>编号</dt><dd class="mono" data-side-id>SD-1031</dd></div>
-                  <div class="prop-row"><dt>状态</dt><dd data-side-status><span class="badge badge--resolved" style="height:21px;font-size:10.5px"><span class="dot"></span>Resolved</span></dd></div>
+                  <div class="prop-row"><dt>状态</dt><dd data-side-status><span class="badge badge--resolved" style="height:21px;font-size:10.5px"><span class="dot"></span>已解决</span></dd></div>
                   <div class="prop-row"><dt>分类</dt><dd data-side-category>账单与支付</dd></div>
                   <div class="prop-row"><dt>负责人</dt><dd data-side-assignee><span class="person" style="display:flex;align-items:center;gap:6px"><span class="avatar avatar--agent" style="width:21px;height:21px;font-size:9px">陈</span>陈牧</span></dd></div>
                   <div class="prop-row"><dt>创建时间</dt><dd data-side-created>10月29日 14:08</dd></div>
@@ -194,7 +198,7 @@
     <div class="dialog__body">
       <span class="dialog__icon"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg></span>
       <h2 id="resolve-title">确认问题已解决？</h2>
-      <p>确认后，工单会进入 <strong>Closed</strong> 终态并变为只读。这个操作不能撤销；如果以后遇到新问题，需要创建新的工单。</p>
+      <p>确认后，工单会进入 <strong>已关闭</strong> 终态并变为只读。这个操作不能撤销；如果以后遇到新问题，需要创建新的工单。</p>
     </div>
     <div class="dialog__actions">
       <button class="btn btn--secondary" type="button" data-close-dialog>再想想</button>
@@ -203,6 +207,7 @@
   </dialog>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

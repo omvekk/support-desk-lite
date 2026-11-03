@@ -1,6 +1,23 @@
 (function () {
   "use strict";
 
+  function T(text, vars) {
+    if (window.ODI18N && window.ODI18N.t) return window.ODI18N.t(text, vars);
+    return text;
+  }
+
+  var STATUS_LABELS = {
+    open: "待处理",
+    progress: "进行中",
+    waiting: "待客户回复",
+    resolved: "已解决",
+    closed: "已关闭"
+  };
+
+  function statusLabel(value) {
+    return T(STATUS_LABELS[value] || value);
+  }
+
   var ICONS = {
     ticket: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
     chart: '<path d="M3 3v18h18"/><path d="m7 14 3.5-3.5 3 3L19 8"/>',
@@ -109,7 +126,7 @@
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
       event.preventDefault();
       event.stopPropagation();
-      toast("公开只读演示：业务写入已被禁用。", "warn");
+      toast(T("公开只读演示：业务写入已被禁用。"), "warn");
     }, true);
     function readonlyHref(href) {
       if (!href || href.charAt(0) === "#" || /^https?:/i.test(href) || !/\.html(\?|$)/.test(href)) return null;
@@ -171,11 +188,11 @@
     document.querySelectorAll("[data-copy-link]").forEach(function (button) {
       button.addEventListener("click", function () {
         var url = location.href;
-        var done = function () { toast("工单链接已复制到剪贴板。"); };
+        var done = function () { toast(T("工单链接已复制到剪贴板。")); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(done, function () { toast("无法访问剪贴板，请手动复制地址栏链接。", "warn"); });
+          navigator.clipboard.writeText(url).then(done, function () { toast(T("无法访问剪贴板，请手动复制地址栏链接。"), "warn"); });
         } else {
-          toast("无法访问剪贴板，请手动复制地址栏链接。", "warn");
+          toast(T("无法访问剪贴板，请手动复制地址栏链接。"), "warn");
         }
       });
     });
@@ -211,7 +228,7 @@
     var navCount = document.querySelector("[data-nav-count]");
     if (avatar) avatar.textContent = roleInfo.initial;
     if (name) name.textContent = roleInfo.name;
-    if (role) role.textContent = "Agent · 我的工单";
+    if (role) role.textContent = T("Agent · 我的工单");
     if (navCount) navCount.textContent = String(roleInfo.count);
   }
 
@@ -233,9 +250,16 @@
       document.querySelectorAll("[data-admin-only]").forEach(function (el) { el.hidden = true; });
       document.querySelectorAll("[data-agent-only]").forEach(function (el) { el.hidden = false; });
       var roleTag = document.querySelector("[data-role-tag]");
-      if (roleTag) roleTag.textContent = "Agent · 我的工单";
+      if (roleTag) roleTag.textContent = T("Agent · 我的工单");
       var listSub = document.querySelector("[data-list-sub]");
-      if (listSub) listSub.textContent = "仅显示分配给你的 " + roleInfo.count + " 张工单 · 最近更新优先";
+      if (listSub) listSub.textContent = T("仅显示分配给你的 {n} 张工单 · 最近更新优先", { n: roleInfo.count });
+      if (window.ODI18N) {
+        ODI18N.onChange(function () {
+          paintDeskUser(roleInfo);
+          if (roleTag) roleTag.textContent = T("Agent · 我的工单");
+          if (listSub) listSub.textContent = T("仅显示分配给你的 {n} 张工单 · 最近更新优先", { n: roleInfo.count });
+        });
+      }
       chips.forEach(function (chip) {
         var statusKey = chip.getAttribute("data-status-filter");
         var total = rows.filter(function (row) {
@@ -327,10 +351,21 @@
           row.setAttribute("data-portal-row", "");
           row.setAttribute("data-status", "open");
           row.setAttribute("data-ticket-id", created.number);
-          row.innerHTML = '<div><div class="portal-ticket__top"><span class="portal-ticket__id"></span><span class="portal-ticket__subject"></span></div><div class="portal-ticket__meta"><span>刚刚提交，等待客服处理</span><span class="dot" aria-hidden="true">·</span><span>更新于 刚刚</span></div></div><div class="portal-ticket__right"><span class="badge badge--open"><span class="dot"></span>Open</span><span class="portal-ticket__time">刚刚</span><svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>';
+          row.innerHTML = '<div><div class="portal-ticket__top" data-i18n-skip><span class="portal-ticket__id"></span><span class="portal-ticket__subject"></span></div><div class="portal-ticket__meta"><span>' + T("刚刚提交，等待客服处理") + '</span><span class="dot" aria-hidden="true">·</span><span>' + T("更新于 刚刚") + '</span></div></div><div class="portal-ticket__right"><span class="badge badge--open"><span class="dot"></span>' + statusLabel("open") + '</span><span class="portal-ticket__time">' + T("刚刚") + '</span><svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>';
           row.querySelector(".portal-ticket__id").textContent = created.number;
           row.querySelector(".portal-ticket__subject").textContent = created.subject;
           list.insertBefore(row, list.firstChild);
+          if (window.ODI18N) {
+            ODI18N.onChange(function () {
+              var metaSpans = row.querySelectorAll(".portal-ticket__meta > span:not(.dot)");
+              if (metaSpans[0]) metaSpans[0].textContent = T("刚刚提交，等待客服处理");
+              if (metaSpans[1]) metaSpans[1].textContent = T("更新于 刚刚");
+              var timeEl = row.querySelector(".portal-ticket__time");
+              if (timeEl) timeEl.textContent = T("刚刚");
+              var badge = row.querySelector(".badge");
+              if (badge) badge.innerHTML = '<span class="dot"></span>' + statusLabel("open");
+            });
+          }
         }
       } catch (error) { /* keep the seeded list */ }
     }
@@ -401,6 +436,13 @@
     var errorText = document.getElementById("login-error-text");
     var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-demo-account]"));
     var selected = accounts[3];
+    var errorKey = "";
+
+    function showError(key) {
+      errorKey = key;
+      if (errorText) errorText.textContent = T(key);
+      if (error) error.hidden = false;
+    }
 
     function select(account, button) {
       selected = account;
@@ -435,7 +477,7 @@
       toggle.addEventListener("click", function () {
         var showing = password.type === "text";
         password.type = showing ? "password" : "text";
-        toggle.setAttribute("aria-label", showing ? "显示密码" : "隐藏密码");
+        toggle.setAttribute("aria-label", T(showing ? "显示密码" : "隐藏密码"));
         toggle.innerHTML = "<svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-" + (showing ? "eye" : "eye-off") + "\"></use></svg>";
       });
     }
@@ -444,29 +486,40 @@
       event.preventDefault();
       var account = accounts.filter(function (item) { return item.email === email.value.trim().toLowerCase(); })[0];
       if (!email.value.trim() || !password.value) {
-        if (errorText) errorText.textContent = "请输入邮箱和密码。";
-        if (error) error.hidden = false;
+        showError("请输入邮箱和密码。");
         if (!email.value.trim()) email.classList.add("is-invalid");
         if (!password.value) password.classList.add("is-invalid");
         email.focus();
         return;
       }
       if (!account) {
-        if (errorText) errorText.textContent = "演示环境仅支持下方预置账号，请选择一个演示身份。";
-        if (error) error.hidden = false;
+        showError("演示环境仅支持下方预置账号，请选择一个演示身份。");
         email.classList.add("is-invalid");
         email.focus();
         return;
       }
       if (error) error.hidden = true;
       submit.disabled = true;
-      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>正在登录…";
+      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在登录…");
       window.setTimeout(function () {
         var target = account.redirect;
         if (readonly) target += (target.indexOf("?") === -1 ? "?" : "&") + "mode=readonly";
         location.href = target;
       }, 700);
     });
+
+    if (window.ODI18N) {
+      ODI18N.onChange(function () {
+        if (error && !error.hidden && errorKey) {
+          if (errorText) errorText.textContent = T(errorKey);
+        }
+        var toggle = document.getElementById("password-toggle");
+        if (toggle) toggle.setAttribute("aria-label", T(password.type === "text" ? "显示密码" : "隐藏密码"));
+        if (submit.disabled) {
+          submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在登录…");
+        }
+      });
+    }
   }
 
   function initNewTicket() {
@@ -486,7 +539,7 @@
 
     function setError(field, box, message) {
       if (message) {
-        box.textContent = message;
+        box.textContent = T(message);
         box.hidden = false;
         field.classList.add("is-invalid");
         field.setAttribute("aria-invalid", "true");
@@ -531,14 +584,14 @@
       if (subjectMessage || descriptionMessage) {
         if (summary) {
           summary.hidden = false;
-          summary.querySelector("[data-summary-text]").textContent = "还有 " + (subjectMessage ? 1 : 0) + (descriptionMessage ? 1 : 0) + " 项需要检查。";
+          summary.querySelector("[data-summary-text]").textContent = T("还有 {n} 项需要检查。", { n: (subjectMessage ? 1 : 0) + (descriptionMessage ? 1 : 0) });
         }
         (subjectMessage ? subject : description).focus();
         return;
       }
       if (summary) summary.hidden = true;
       submit.disabled = true;
-      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>正在创建…";
+      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在创建…");
       window.setTimeout(function () {
         var created = {
           number: "SD-1088",
@@ -557,9 +610,23 @@
           success.querySelector("[data-success-link]").setAttribute("href", "portal-ticket-detail.html?new=1" + (readonly ? "&mode=readonly" : ""));
         }
         success.scrollIntoView({ behavior: "smooth", block: "center" });
-        toast("工单已创建，正在等待客服处理。");
+        toast(T("工单已创建，正在等待客服处理。"));
       }, 850);
     });
+
+    if (window.ODI18N) {
+      ODI18N.onChange(function () {
+        if (!subjectError.hidden) setError(subject, subjectError, validateSubject());
+        if (!descriptionError.hidden) setError(description, descriptionError, validateDescription());
+        if (!summary.hidden) {
+          var count = (subjectError.hidden ? 0 : 1) + (descriptionError.hidden ? 0 : 1);
+          summary.querySelector("[data-summary-text]").textContent = T("还有 {n} 项需要检查。", { n: count });
+        }
+        if (submit.disabled) {
+          submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在创建…");
+        }
+      });
+    }
   }
 
   function initPortalDetail() {
@@ -578,6 +645,7 @@
     var timeline = document.getElementById("portal-timeline");
     var status = "resolved";
     var stateLine = "客服已将问题标记为已解决，等待你确认";
+    var currentTicket = null;
 
     var TICKETS = {
       "SD-1042": {
@@ -604,10 +672,10 @@
         created: "10月29日 14:08", updated: "10月29日 15:05", status: "resolved",
         items: [
           { type: "customer", name: "林知夏", time: "10月29日 14:08", text: "你好，10 月账单的发票下载链接打不开了，页面提示链接已过期。我需要在今天下班前把发票交给财务，麻烦帮忙重新发一份，谢谢。" },
-          { type: "event", text: "陈牧将状态更新为 In Progress", time: "14:20" },
+          { type: "event", text: "陈牧将状态更新为进行中", time: "14:20" },
           { type: "agent", name: "陈牧", time: "10月29日 14:31", text: "你好，链接有效期是 7 天，10 月发票的链接确实已经过期。我已经重新生成了一份，并在你的账单页「发票」中同步更新。请确认现在可以下载。" },
           { type: "customer", name: "林知夏", time: "10月29日 15:02", text: "可以下载了，谢谢！" },
-          { type: "event", text: "陈牧将状态更新为 Resolved", time: "15:05" }
+          { type: "event", text: "陈牧将状态更新为已解决", time: "15:05" }
         ]
       },
       "SD-1028": {
@@ -650,8 +718,8 @@
         if (item.type === "event") {
           li.className = "event";
           li.innerHTML = icon("refresh") + "<span></span><span class=\"mono\"></span>";
-          li.querySelector("span").textContent = item.text;
-          li.querySelector(".mono").textContent = item.time || "";
+          li.querySelector("span").textContent = T(item.text);
+          li.querySelector(".mono").textContent = T(item.time || "");
           timeline.appendChild(li);
           return;
         }
@@ -660,30 +728,37 @@
         li.innerHTML = '<span class="avatar ' + (agent ? "avatar--agent" : "avatar--customer") + '" aria-hidden="true">' + (item.name || "林").charAt(0) + '</span>' +
           '<div class="msg__body"><div class="msg__meta"><span class="msg__name"></span><span class="msg__role">' + (agent ? "Agent" : "Customer") + '</span><span class="msg__time"></span></div><p class="msg__text"></p></div>';
         li.querySelector(".msg__name").textContent = item.name;
-        li.querySelector(".msg__time").textContent = item.time;
+        li.querySelector(".msg__time").textContent = T(item.time);
         li.querySelector(".msg__text").textContent = item.text;
         timeline.appendChild(li);
       });
     }
 
-    function applyTicket(ticket) {
-      if (!ticket) return;
-      status = ticket.status;
-      stateLine = ({ open: "已提交，等待客服处理", progress: "客服正在处理", waiting: "客服在等待你的回复", resolved: "客服已将问题标记为已解决，等待你确认", closed: "工单已关闭，只读" }[status] || "");
-      if (subjectEl) subjectEl.textContent = ticket.subject;
-      if (ticketIdEl) ticketIdEl.textContent = ticket.id || "";
-      if (categoryEl) categoryEl.textContent = ticket.category;
+    function refreshTicket() {
+      if (!currentTicket) return;
+      if (subjectEl) subjectEl.textContent = currentTicket.subject;
+      if (ticketIdEl) ticketIdEl.textContent = currentTicket.id || "";
+      if (categoryEl) categoryEl.textContent = T(currentTicket.category);
       var createdEl = document.querySelector("[data-portal-created]");
-      if (createdEl) createdEl.textContent = "创建于 " + ticket.created;
-      setSide("data-side-id", ticket.id || "");
-      setSide("data-side-category", ticket.category);
-      setSide("data-side-created", ticket.created);
-      setSide("data-side-updated", ticket.updated);
+      if (createdEl) createdEl.textContent = T("创建于 {date}", { date: currentTicket.created });
+      setSide("data-side-id", currentTicket.id || "");
+      setSide("data-side-category", T(currentTicket.category));
+      setSide("data-side-created", T(currentTicket.created));
+      setSide("data-side-updated", T(currentTicket.updated));
       var sideAssignee = document.querySelector("[data-side-assignee]");
       if (sideAssignee) {
-        sideAssignee.innerHTML = '<span style="display:flex;align-items:center;gap:6px"><span class="avatar avatar--agent" style="width:21px;height:21px;font-size:9px">' + (ticket.assignee || "未").charAt(0) + "</span>" + (ticket.assignee || "未分配") + "</span>";
+        var assigneeName = currentTicket.assignee || T("未分配");
+        sideAssignee.innerHTML = '<span style="display:flex;align-items:center;gap:6px"><span class="avatar avatar--agent" style="width:21px;height:21px;font-size:9px">' + assigneeName.charAt(0) + "</span>" + assigneeName + "</span>";
       }
-      renderItems(ticket.items || []);
+      renderItems(currentTicket.items || []);
+    }
+
+    function applyTicket(ticket) {
+      if (!ticket) return;
+      currentTicket = ticket;
+      status = ticket.status;
+      stateLine = ({ open: "已提交，等待客服处理", progress: "客服正在处理", waiting: "客服在等待你的回复", resolved: "客服已将问题标记为已解决，等待你确认", closed: "工单已关闭，只读" }[status] || "");
+      refreshTicket();
     }
 
     function setSide(name, value) {
@@ -694,7 +769,7 @@
     function paint() {
       if (!statusBadge) return;
       statusBadge.className = "badge badge--" + status;
-      statusBadge.innerHTML = '<span class="dot"></span>' + ({ open: "Open", resolved: "Resolved", closed: "Closed", progress: "In Progress", waiting: "Waiting Customer" }[status] || "Open");
+      statusBadge.innerHTML = '<span class="dot"></span>' + statusLabel(status);
       var closed = status === "closed";
       if (confirmButton) confirmButton.hidden = status !== "resolved" || readonly;
       if (replyForm) replyForm.hidden = closed || readonly;
@@ -702,16 +777,16 @@
       if (resolvedNotice) resolvedNotice.hidden = status !== "resolved" || readonly;
       var replyArea = document.getElementById("portal-reply");
       if (replyArea) {
-        replyArea.placeholder = status === "resolved" || status === "waiting"
+        replyArea.placeholder = T(status === "resolved" || status === "waiting"
           ? "还有问题？回复客服，工单会重新进入处理中。"
-          : "回复客服，补充信息或继续沟通。";
+          : "回复客服，补充信息或继续沟通。");
       }
       var sideStatus = document.querySelector("[data-side-status]");
       if (sideStatus) {
-        sideStatus.innerHTML = '<span class="badge badge--' + status + '" style="height:21px;font-size:10.5px"><span class="dot"></span>' + ({ open: "Open", resolved: "Resolved", closed: "Closed", progress: "In Progress", waiting: "Waiting Customer" }[status] || "Open") + "</span>";
+        sideStatus.innerHTML = '<span class="badge badge--' + status + '" style="height:21px;font-size:10.5px"><span class="dot"></span>' + statusLabel(status) + "</span>";
       }
       var line = document.getElementById("portal-state-line");
-      if (line) line.textContent = stateLine;
+      if (line) line.textContent = T(stateLine);
     }
 
     var ticketKey = params.get("ticket");
@@ -746,18 +821,23 @@
       }
     }
     if (params.get("state") === "closed") {
-      if (status !== "closed" && timeline) {
-        var stateCloseEvent = document.createElement("li");
-        stateCloseEvent.className = "event";
-        stateCloseEvent.innerHTML = icon("check-circle") + '<span>客户确认解决，工单关闭</span><span class="mono">刚刚</span>';
-        timeline.appendChild(stateCloseEvent);
+      if (status !== "closed") {
+        if (currentTicket) {
+          currentTicket.items = (currentTicket.items || []).concat([{ type: "event", text: "客户确认解决，工单关闭", time: "刚刚" }]);
+          renderItems(currentTicket.items);
+        } else if (timeline) {
+          var stateCloseEvent = document.createElement("li");
+          stateCloseEvent.className = "event";
+          stateCloseEvent.innerHTML = icon("check-circle") + '<span>' + T("客户确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
+          timeline.appendChild(stateCloseEvent);
+        }
       }
       status = "closed";
       stateLine = "工单已关闭，只读";
     }
     if (status === "resolved") stateLine = "客服已将问题标记为已解决，等待你确认";
     if (status === "closed") stateLine = "工单已关闭，只读";
-    document.title = "工单 " + (ticketIdEl ? ticketIdEl.textContent : "SD-1031") + " · Support Desk Lite";
+    document.title = T("工单 {id} · Support Desk Lite", { id: ticketIdEl ? ticketIdEl.textContent : "SD-1031" });
 
     if (dialog) {
       dialog.querySelectorAll("[data-close-dialog]").forEach(function (button) {
@@ -780,16 +860,19 @@
           dialog.close();
           status = "closed";
           stateLine = "你已确认解决，工单已关闭";
-          if (timeline) {
+          if (currentTicket) {
+            currentTicket.items = (currentTicket.items || []).concat([{ type: "event", text: "你已确认解决，工单关闭", time: "刚刚" }]);
+            renderItems(currentTicket.items);
+          } else if (timeline) {
             var closeEvent = document.createElement("li");
             closeEvent.className = "event";
-            closeEvent.innerHTML = icon("check-circle") + '<span>你已确认解决，工单关闭</span><span class="mono">刚刚</span>';
+            closeEvent.innerHTML = icon("check-circle") + '<span>' + T("你已确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
             timeline.appendChild(closeEvent);
           }
           paint();
           var updated = document.querySelector("[data-side-updated]");
-          if (updated) updated.textContent = "刚刚";
-          toast("工单已关闭。感谢你的确认。");
+          if (updated) updated.textContent = T("刚刚");
+          toast(T("工单已关闭。感谢你的确认。"));
         });
       }
     }
@@ -814,30 +897,50 @@
         }
         error.hidden = true;
         textarea.classList.remove("is-invalid");
-        var li = document.createElement("li");
-        li.className = "msg msg--customer";
-        li.innerHTML = '<span class="avatar avatar--customer">林</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">林知夏</span><span class="msg__role">Customer</span><span class="msg__time">刚刚</span></div><p class="msg__text"></p></div>';
-        li.querySelector(".msg__text").textContent = textarea.value.trim();
-        timeline.appendChild(li);
+        var replyText = textarea.value.trim();
         var previous = status;
         if (status === "resolved" || status === "waiting") {
           status = "progress";
           stateLine = "你的回复已发送，客服重新开始处理";
-          var eventLi = document.createElement("li");
-          eventLi.className = "event";
-          eventLi.innerHTML = icon("refresh") + '<span>工单重新进入 In Progress</span><span class="mono">刚刚</span>';
-          timeline.appendChild(eventLi);
+        }
+        if (currentTicket) {
+          var added = [{ type: "customer", name: "林知夏", time: "刚刚", text: replyText }];
+          if (previous === "resolved" || previous === "waiting") {
+            added.push({ type: "event", text: "工单重新进入进行中", time: "刚刚" });
+          }
+          currentTicket.items = (currentTicket.items || []).concat(added);
+          renderItems(currentTicket.items);
+        } else if (timeline) {
+          var li = document.createElement("li");
+          li.className = "msg msg--customer";
+          li.innerHTML = '<span class="avatar avatar--customer">林</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">林知夏</span><span class="msg__role">Customer</span><span class="msg__time">' + T("刚刚") + '</span></div><p class="msg__text"></p></div>';
+          li.querySelector(".msg__text").textContent = replyText;
+          timeline.appendChild(li);
+          if (previous === "resolved" || previous === "waiting") {
+            var eventLi = document.createElement("li");
+            eventLi.className = "event";
+            eventLi.innerHTML = icon("refresh") + '<span>' + T("工单重新进入进行中") + '</span><span class="mono">' + T("刚刚") + '</span>';
+            timeline.appendChild(eventLi);
+          }
         }
         paint();
         textarea.value = "";
         if (replyCount) replyCount.textContent = "0 / 4000";
         var updated = document.querySelector("[data-side-updated]");
-        if (updated) updated.textContent = "刚刚";
-        toast(previous !== status ? "回复已发送，工单重新进入处理中。" : "回复已发送给客服。");
-        li.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (updated) updated.textContent = T("刚刚");
+        toast(T(previous !== status ? "回复已发送，工单重新进入处理中。" : "回复已发送给客服。"));
+        var lastItem = timeline ? timeline.lastElementChild : null;
+        if (lastItem) lastItem.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     }
 
+    if (window.ODI18N) {
+      ODI18N.onChange(function () {
+        if (currentTicket) refreshTicket();
+        paint();
+        document.title = T("工单 {id} · Support Desk Lite", { id: ticketIdEl ? ticketIdEl.textContent : "SD-1031" });
+      });
+    }
     paint();
   }
 
@@ -855,7 +958,7 @@
       document.querySelectorAll("[data-admin-only]").forEach(function (el) { el.hidden = true; });
       document.querySelectorAll("[data-agent-only]").forEach(function (el) { el.hidden = false; });
       var detailRoleTag = document.querySelector("[data-role-tag]");
-      if (detailRoleTag) detailRoleTag.textContent = "Agent · 我的工单";
+      if (detailRoleTag) detailRoleTag.textContent = T("Agent · 我的工单");
       var listHref = "desk-tickets.html?role=agent&agent=" + roleInfo.key + (readonly ? "&mode=readonly" : "");
       document.querySelectorAll('a[href^="desk-tickets.html"]').forEach(function (link) {
         link.setAttribute("href", listHref);
@@ -884,11 +987,7 @@
 
     function updateTimelineMeta() {
       var meta = document.getElementById("timeline-meta");
-      if (meta) meta.textContent = (publicCount + noteCount) + " 条消息 · 含 " + noteCount + " 条内部备注";
-    }
-
-    function statusLabel(value) {
-      return { open: "Open", progress: "In Progress", waiting: "Waiting Customer", resolved: "Resolved", closed: "Closed" }[value] || value;
+      if (meta) meta.textContent = T("{n} 条消息 · 含 {m} 条内部备注", { n: publicCount + noteCount, m: noteCount });
     }
 
     function statusOptionsFor(value) {
@@ -927,7 +1026,7 @@
       item.className = "event";
       item.innerHTML = icon("refresh") + '<span></span><span class="mono"></span>';
       item.querySelector("span").textContent = text;
-      item.querySelector(".mono").textContent = time || "刚刚";
+      item.querySelector(".mono").textContent = time || T("刚刚");
       list.appendChild(item);
       item.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
@@ -936,7 +1035,7 @@
       var list = document.getElementById("timeline-list");
       var item = document.createElement("li");
       item.className = "msg msg--agent msg--staff";
-      item.innerHTML = '<span class="avatar avatar--agent">' + staff.initial + '</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">' + staff.name + '</span><span class="msg__role">' + staff.role + '</span><span class="msg__time">刚刚</span></div><p class="msg__text"></p></div>';
+      item.innerHTML = '<span class="avatar avatar--agent">' + staff.initial + '</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">' + staff.name + '</span><span class="msg__role">' + staff.role + '</span><span class="msg__time">' + T("刚刚") + '</span></div><p class="msg__text" data-i18n-skip></p></div>';
       item.querySelector(".msg__text").textContent = text;
       list.appendChild(item);
       publicCount += 1;
@@ -948,7 +1047,7 @@
       var list = document.getElementById("timeline-list");
       var item = document.createElement("li");
       item.className = "note";
-      item.innerHTML = '<div class="note__head">' + icon("lock") + '内部备注 · 仅客服可见<span class="time">' + staff.name + ' · 刚刚</span></div><p class="note__text"></p>';
+      item.innerHTML = '<div class="note__head">' + icon("lock") + T("内部备注 · 仅客服可见") + '<span class="time">' + staff.name + ' · ' + T("刚刚") + '</span></div><p class="note__text" data-i18n-skip></p>';
       item.querySelector(".note__text").textContent = text;
       list.appendChild(item);
       noteCount += 1;
@@ -964,11 +1063,11 @@
       if (noteTab) noteTab.setAttribute("aria-selected", String(mode === "note"));
       if (composer) composer.classList.toggle("is-note", mode === "note");
       if (textarea) {
-        textarea.placeholder = mode === "public" ? "回复客户。发送后将通过公开回复对客户可见。" : "记录给同事的内部信息，客户永远不可见。";
+        textarea.placeholder = T(mode === "public" ? "回复客户。发送后将通过公开回复对客户可见。" : "记录给同事的内部信息，客户永远不可见。");
       }
       var hint = document.getElementById("composer-hint");
       if (hint) {
-        hint.innerHTML = icon(mode === "public" ? "message-square" : "lock") + (mode === "public" ? "客户与客服均可见" : "仅客服可见，不会发送给客户");
+        hint.innerHTML = icon(mode === "public" ? "message-square" : "lock") + T(mode === "public" ? "客户与客服均可见" : "仅客服可见，不会发送给客户");
       }
       var split = document.getElementById("send-split");
       if (split) split.classList.toggle("is-single", mode !== "public");
@@ -977,11 +1076,11 @@
         menuToggle.setAttribute("aria-expanded", "false");
       }
       if (sendButton) {
-        sendButton.innerHTML = icon(mode === "public" ? "send" : "corner-down-right") + (mode === "public" ? "发送回复" : "添加备注");
+        sendButton.innerHTML = icon(mode === "public" ? "send" : "corner-down-right") + T(mode === "public" ? "发送回复" : "添加备注");
       }
       if (error) {
-        error.innerHTML = icon("alert-circle") + (mode === "public"
-          ? "请先输入回复内容。进入 Waiting Customer 或 Resolved 也需要一条公开回复。"
+        error.innerHTML = icon("alert-circle") + T(mode === "public"
+          ? "请先输入回复内容。进入待客户回复或已解决也需要一条公开回复。"
           : "请先输入备注内容。");
       }
       if (menu) menu.hidden = true;
@@ -1005,14 +1104,14 @@
       if (error) error.hidden = true;
       sendButton.disabled = true;
       var original = sendButton.innerHTML;
-      sendButton.innerHTML = '<svg class="icon spin" aria-hidden="true"><use href="#i-loader"></use></svg>' + (mode === "public" ? "发送中…" : "添加中…");
+      sendButton.innerHTML = '<svg class="icon spin" aria-hidden="true"><use href="#i-loader"></use></svg>' + T(mode === "public" ? "发送中…" : "添加中…");
       window.setTimeout(function () {
         sendButton.disabled = false;
         sendButton.innerHTML = original;
         if (mode === "note") {
           addNote(value);
           resetComposer();
-          toast("内部备注已添加，客户不可见。");
+          toast(T("内部备注已添加，客户不可见。"));
           return;
         }
         addReply(value);
@@ -1020,14 +1119,14 @@
         var previousStatus = status;
         if (intent === "wait") {
           paintStatus("waiting");
-          eventRow("状态由 " + statusLabel(previousStatus) + " 更新为 Waiting Customer");
-          toast("回复已发送，工单进入等待客户。");
+          eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel("waiting") }));
+          toast(T("回复已发送，工单进入待客户回复。"));
         } else if (intent === "resolve") {
           paintStatus("resolved");
-          eventRow("状态由 " + statusLabel(previousStatus) + " 更新为 Resolved");
-          toast("回复已发送，工单标记为已解决。");
+          eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel("resolved") }));
+          toast(T("回复已发送，工单标记为已解决。"));
         } else {
-          toast("公开回复已发送给客户。");
+          toast(T("公开回复已发送给客户。"));
         }
       }, 480);
     }
@@ -1085,18 +1184,18 @@
           setMode("public");
           textarea.focus();
           textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-          toast(next === "waiting" ? "进入「等待客户」前需要发送一条公开回复。" : "标记「已解决」前需要发送一条公开回复。", "warn");
+          toast(T(next === "waiting" ? "进入「待客户回复」前需要发送一条公开回复。" : "标记「已解决」前需要发送一条公开回复。"), "warn");
           return;
         }
         var previousStatus = status;
         paintStatus(next);
-        eventRow("状态由 " + statusLabel(previousStatus) + " 更新为 " + statusLabel(next));
-        toast("工单状态已更新为 " + statusLabel(next) + "。");
+        eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel(next) }));
+        toast(T("工单状态已更新为 {status}。", { status: statusLabel(next) }));
       });
     }
 
     function fieldName(field) {
-      return field === "category" ? "分类" : "优先级";
+      return T(field === "category" ? "分类" : "优先级");
     }
 
     function selectedText(select) {
@@ -1116,26 +1215,26 @@
 
       if (closedMode) {
         stateEl.className = "field-state is-pending";
-        main = icon("lock") + "<span>工单已关闭</span>";
-        note = confirmed ? "已人工确认，字段只读" : "字段只读";
+        main = icon("lock") + "<span>" + T("工单已关闭") + "</span>";
+        note = T(confirmed ? "已人工确认，字段只读" : "字段只读");
       } else if (confirmed) {
         stateEl.className = "field-state is-confirmed";
-        main = icon("check-circle") + "<span>已人工确认</span>";
-        note = "AI 不再覆盖，仍可手动修改";
+        main = icon("check-circle") + "<span>" + T("已人工确认") + "</span>";
+        note = T("AI 不再覆盖，仍可手动修改");
       } else if (completed && matchesAi) {
         stateEl.className = "field-state is-synced";
-        main = icon("sparkles") + "<span>AI 已自动写入</span>";
-        note = readonly ? "待人工确认 · 只读模式不可操作" : "待人工确认";
-        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="确认' + fieldName(field) + '">确认</button>';
+        main = icon("sparkles") + "<span>" + T("AI 已自动写入") + "</span>";
+        note = T(readonly ? "待人工确认 · 只读模式不可操作" : "待人工确认");
+        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="' + T("确认{field}", { field: fieldName(field) }) + '">' + T("确认") + '</button>';
       } else if (completed) {
         stateEl.className = "field-state is-manual";
-        main = icon("alert-circle") + "<span>与 AI 建议不同</span>";
-        note = readonly ? "未人工确认 · 只读模式不可操作" : "未人工确认";
-        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="确认当前' + fieldName(field) + '值">确认当前值</button>';
+        main = icon("alert-circle") + "<span>" + T("与 AI 建议不同") + "</span>";
+        note = T(readonly ? "未人工确认 · 只读模式不可操作" : "未人工确认");
+        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="' + T("确认当前{field}值", { field: fieldName(field) }) + '">' + T("确认当前值") + '</button>';
       } else {
         stateEl.className = "field-state is-pending";
-        main = icon("circle-dot") + "<span>未人工确认</span>";
-        note = aiPhase === "failed" ? "AI 分析失败，字段保留当前值" : "等待 AI 分析";
+        main = icon("circle-dot") + "<span>" + T("未人工确认") + "</span>";
+        note = T(aiPhase === "failed" ? "AI 分析失败，字段保留当前值" : "等待 AI 分析");
       }
 
       stateEl.setAttribute("data-confirmed", String(confirmed));
@@ -1163,13 +1262,13 @@
 
     function confirmField(field) {
       if (readonly) {
-        toast("只读模式无法确认字段，请使用完整模式。", "warn");
+        toast(T("只读模式无法确认字段，请使用完整模式。"), "warn");
         return;
       }
       fieldConfirmed[field] = true;
       renderFieldState(field);
       var select = document.getElementById(field + "-select");
-      toast("已确认" + fieldName(field) + "为「" + selectedText(select) + "」，AI 不会再自动覆盖。");
+      toast(T("已确认{field}为「{value}」，AI 不会再自动覆盖。", { field: fieldName(field), value: selectedText(select) }));
     }
 
     page.querySelectorAll("[data-confirm-field]").forEach(function (select) {
@@ -1177,7 +1276,7 @@
         var field = select.getAttribute("data-confirm-field");
         fieldConfirmed[field] = true;
         renderFieldState(field);
-        toast("已将" + fieldName(field) + "保存为「" + selectedText(select) + "」，AI 不会再覆盖该字段。仍可手动修改。");
+        toast(T("已将{field}保存为「{value}」，AI 不会再覆盖该字段。仍可手动修改。", { field: fieldName(field), value: selectedText(select) }));
       });
     });
 
@@ -1194,15 +1293,22 @@
         var value = assignee.value;
         if (person) {
           if (!value) {
-            person.innerHTML = '<span class="unassigned">未分配</span>';
+            person.innerHTML = '<span class="unassigned">' + T("未分配") + '</span>';
           } else {
             var names = { chen: ["陈", "陈牧"], xu: ["许", "许知远"] };
-            var name = names[value] || ["客", "未分配"];
+            var name = names[value] || ["客", T("未分配")];
             person.innerHTML = '<span class="avatar avatar--agent">' + name[0] + "</span><span>" + name[1] + "</span>";
           }
         }
-        toast(value ? "已重新分配。原负责人将立即失去该工单的访问权限。" : "已取消分配，工单回到未分配队列。");
+        toast(T(value ? "已重新分配。原负责人将立即失去该工单的访问权限。" : "已取消分配，工单回到未分配队列。"));
       });
+    }
+
+    function paintAiStatus() {
+      var statusEl = document.getElementById("ai-status");
+      if (!statusEl) return;
+      statusEl.className = "ai-status" + (aiPhase === "processing" || aiPhase === "pending" ? " ai-status--processing" : "");
+      statusEl.innerHTML = '<span class="dot"></span>' + T({ pending: "等待处理", processing: "正在分析", completed: "完成于 09:26", failed: "分析失败" }[aiPhase] || "");
     }
 
     function aiState(state) {
@@ -1210,11 +1316,7 @@
       page.querySelectorAll("[data-ai-state]").forEach(function (block) {
         block.hidden = block.getAttribute("data-ai-state") !== state;
       });
-      var statusEl = document.getElementById("ai-status");
-      if (statusEl) {
-        statusEl.className = "ai-status" + (state === "processing" || state === "pending" ? " ai-status--processing" : "");
-        statusEl.innerHTML = '<span class="dot"></span>' + ({ pending: "等待处理", processing: "正在分析", completed: "完成于 09:26", failed: "分析失败" }[state] || "");
-      }
+      paintAiStatus();
       if (state === "completed") return syncAiFields();
       ["category", "priority"].forEach(renderFieldState);
       return 0;
@@ -1231,13 +1333,13 @@
       window.setTimeout(function () {
         aiState("completed");
         var hasUnconfirmed = !fieldConfirmed.category || !fieldConfirmed.priority;
-        toast(hasUnconfirmed ? "AI 分析已完成，未确认字段已同步。" : "AI 分析已完成，人工确认的字段保持不变。");
+        toast(T(hasUnconfirmed ? "AI 分析已完成，未确认字段已同步。" : "AI 分析已完成，人工确认的字段保持不变。"));
       }, 2600);
     }
 
     page.querySelectorAll("[data-reanalyze]").forEach(function (button) {
       button.addEventListener("click", function () {
-        toast("已提交重新分析，自动重试最多 2 次。");
+        toast(T("已提交重新分析，自动重试最多 2 次。"));
         runAnalysis();
       });
     });
@@ -1250,7 +1352,7 @@
         textarea.dispatchEvent(new Event("input"));
         textarea.focus();
         textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-        toast("AI 建议已填入编辑器，请检查后手动发送。");
+        toast(T("AI 建议已填入编辑器，请检查后手动发送。"));
       });
     });
 
@@ -1276,7 +1378,7 @@
       var closedNote = document.getElementById("desk-closed-note");
       if (closedNote) closedNote.hidden = false;
       var infoMode = document.querySelector("[data-info-mode]");
-      if (infoMode) infoMode.textContent = "已关闭 · 只读";
+      if (infoMode) infoMode.textContent = T("已关闭 · 只读");
       if (readonly) {
         page.querySelectorAll("[data-readonly-note]").forEach(function (el) { el.hidden = true; });
       }
@@ -1284,12 +1386,41 @@
       if (list) {
         var closeEvent = document.createElement("li");
         closeEvent.className = "event";
-        closeEvent.innerHTML = icon("check-circle") + '<span>客户已确认解决，工单关闭</span><span class="mono">刚刚</span>';
+        closeEvent.setAttribute("data-closed-event", "");
+        closeEvent.innerHTML = icon("check-circle") + '<span>' + T("客户已确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
         list.appendChild(closeEvent);
       }
     }
     setMode("public");
     paintStatus(closedMode ? "closed" : "progress");
+
+    if (window.ODI18N) {
+      ODI18N.onChange(function () {
+        if (roleInfo.agent) {
+          paintDeskUser(roleInfo);
+          var tag = document.querySelector("[data-role-tag]");
+          if (tag) tag.textContent = T("Agent · 我的工单");
+        }
+        updateTimelineMeta();
+        setMode(mode);
+        renderStatusOptions(status);
+        paintStatus(status);
+        renderFieldState("category");
+        renderFieldState("priority");
+        paintAiStatus();
+        if (closedMode) {
+          var modeEl = document.querySelector("[data-info-mode]");
+          if (modeEl) modeEl.textContent = T("已关闭 · 只读");
+          var closedEvent = document.querySelector("[data-closed-event]");
+          if (closedEvent) {
+            var closedText = closedEvent.querySelector("span:not(.mono)");
+            var closedTime = closedEvent.querySelector(".mono");
+            if (closedText) closedText.textContent = T("客户已确认解决，工单关闭");
+            if (closedTime) closedTime.textContent = T("刚刚");
+          }
+        }
+      });
+    }
   }
 
   function initPasswordInputs() {
@@ -1299,7 +1430,7 @@
       button.addEventListener("click", function () {
         var showing = input.type === "text";
         input.type = showing ? "password" : "text";
-        button.setAttribute("aria-label", showing ? "显示密码" : "隐藏密码");
+        button.setAttribute("aria-label", T(showing ? "显示密码" : "隐藏密码"));
         button.innerHTML = icon(showing ? "eye" : "eye-off");
       });
     });
@@ -1325,7 +1456,7 @@
     document.querySelectorAll("[data-soon]").forEach(function (el) {
       el.addEventListener("click", function (event) {
         event.preventDefault();
-        toast("概览为 P1 范围，本次原型聚焦 P0 工单流程。", "warn");
+        toast(T("概览为 P1 范围，本次原型聚焦 P0 工单流程。"), "warn");
       });
     });
   }

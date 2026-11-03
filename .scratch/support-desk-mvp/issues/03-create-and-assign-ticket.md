@@ -1,0 +1,28 @@
+# 03: Customer ticket creation with Round Robin assignment
+
+**What to build:** A Customer submits a subject and initial problem description, receives a persisted Open ticket, and opens its basic authorized detail view. The ticket is assigned to the next eligible Agent atomically, or remains unassigned when none are eligible. Public Demo visitors can read allowed data but cannot create tickets.
+
+**Priority:** P0
+
+**Blocked by:** [02: Demo identity, account status, and role-aware entry](02-demo-identity-and-access.md).
+
+**Status:** ready-for-agent
+
+**Source:** [Final Spec](../spec.md), confirmed lifecycle, assignment, error, visibility, UTC, and deployment-mode requirements; architecture and ADRs remain authoritative.
+
+**Required reading:** [AGENTS.md](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read the [Spec prototype map and source precedence](../spec.md#prototype-and-ticket-map) before UI work; inspect its linked shared CSS, interaction script, and translation resources as well as the page HTML.
+
+**Design and prototypes:** [Customer creation form](../../../prototypes/portal-ticket-new.html), [read-only creation](../../../prototypes/portal-ticket-new.html?mode=readonly), [Customer detail](../../../prototypes/portal-ticket-detail.html), and [staff detail](../../../prototypes/desk-ticket-detail.html). This slice delivers the basic detail state; later tickets add the mapped conversation and AI interactions.
+
+- [ ] Before implementing UI changes, inspect the linked prototype pages and shared resources. Compare the rendered result in a browser with those pages and DESIGN.md in both languages and relevant desktop/narrow layouts, including the applicable mapped states. Record and resolve differences against the scoped source authorities; tests passing alone do not demonstrate visual/interaction alignment.
+- [ ] Add only the necessary ticket, initial Public Reply, minimal Ticket Event, and persistent Round Robin state data. Preserve fixed state/category/priority values; new tickets start Open, category other, priority medium, with neither field manually confirmed. Generate database migrations and use explicitly configured migration targets.
+- [ ] The Customer form accepts only required subject and initial description, not category, priority, or Assignee. Use React Hook Form with the Zod resolver where appropriate, shared API schemas for requests, and Web-only schemas only for local interactions. Preserve entered content on validation/network errors and language switching.
+- [ ] Create the ticket, initial message, automatic assignment, and associated minimal events in one PostgreSQL transaction. Use persistent fixed-order Round Robin and row locking for concurrent correctness. Exclude Disabled Agents; with no Active Agent, commit an unassigned ticket. Do not consider presence or workload.
+- [ ] Establish the reusable server-side business-write restriction for public read-only mode, with a stable error code/status and the established error structure. All later business-write interfaces reuse it. Check authentication and resource scope without exposing inaccessible tickets before returning mode/action errors.
+- [ ] Public Demo cannot submit queue tasks or invoke real AI. This slice adds no AI call or placeholder AI workflow; Ticket 10 connects committed creation to the actual queue, reusing the same restriction. Authentication session operations remain allowed, while unrelated account mutations remain prohibited.
+- [ ] Add typed creation and basic detail API contracts and OpenAPI success/error definitions. Preserve apiValidator behavior, request IDs, response runtime validation, and Hono RPC use from Web. Return ISO 8601 UTC timestamps and store UTC instants.
+- [ ] Basic detail access is limited to the owning Customer, current Assignee, or Admin, including Admin access to unassigned tickets. Use CASL resource rules plus explicit Drizzle predicates/DTOs; do not load all resources for memory filtering. Return 401 for unauthenticated access, 404 outside resource scope, 403 for a visible resource's forbidden action, and 409 for state/concurrency conflicts as applicable.
+- [ ] Keep Customer responses free of internal assignment history, Internal Notes, AI information, and manual-confirmation flags. Persist creation and assignment events atomically; customers see only allowed creation/state events. Initialize Customer and Support Desk activity times for later visibility-appropriate updates.
+- [ ] Match the approved Customer creation and basic detail design, localize interface labels and errors with next-intl, and retain original subject/description. Use the confirmed five state-label pairs, native Intl formatting, and hydration-safe browser-local time display. TanStack Query owns browser server-data and refresh after successful creation.
+- [ ] Extend idempotent fictional fixtures only as needed without clearing existing data. Use Vitest against real PostgreSQL and independent connections to verify alternating concurrent assignment, no-eligible-Agent behavior, rollback, cross-Customer/Agent isolation, Disabled users, and direct read-only write rejection. Add a focused browser creation-to-detail journey.
+- [ ] Run repository checks and migration generation; fix introduced failures and separately report the existing lint baseline. Do not add repositories, generic workflow layers, distributed locks, or recovery infrastructure without an established need.

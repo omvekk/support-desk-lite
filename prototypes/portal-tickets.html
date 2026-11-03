@@ -29,6 +29,10 @@
             <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
           </a>
         </div>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
       </div>
     </header>
 
@@ -53,17 +57,17 @@
 
       <div class="portal-filters" aria-label="按状态筛选">
         <button class="chip" type="button" data-portal-filter="all" aria-pressed="true">全部 <span class="count">6</span></button>
-        <button class="chip" type="button" data-portal-filter="open" aria-pressed="false">Open <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="progress" aria-pressed="false">In Progress <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="waiting" aria-pressed="false">Waiting Customer <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="resolved" aria-pressed="false">Resolved <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="closed" aria-pressed="false">Closed <span class="count">2</span></button>
+        <button class="chip" type="button" data-portal-filter="open" aria-pressed="false">待处理 <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="progress" aria-pressed="false">进行中 <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="waiting" aria-pressed="false">待客户回复 <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="resolved" aria-pressed="false">已解决 <span class="count">1</span></button>
+        <button class="chip" type="button" data-portal-filter="closed" aria-pressed="false">已关闭 <span class="count">2</span></button>
       </div>
 
       <div class="card portal-list" id="portal-list">
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1042" data-portal-row data-status="progress">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1042</span>
               <span class="portal-ticket__subject">导出报表时提示 504 超时</span>
             </div>
@@ -74,7 +78,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--progress"><span class="dot"></span>In Progress</span>
+            <span class="badge badge--progress"><span class="dot"></span>进行中</span>
             <span class="portal-ticket__time">11月1日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -82,7 +86,7 @@
 
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1036" data-portal-row data-status="waiting">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1036</span>
               <span class="portal-ticket__subject">账单金额与套餐不符</span>
             </div>
@@ -92,7 +96,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--waiting"><span class="dot"></span>Waiting Customer</span>
+            <span class="badge badge--waiting"><span class="dot"></span>待客户回复</span>
             <span class="portal-ticket__time">10月30日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -100,7 +104,7 @@
 
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1031" data-portal-row data-status="resolved">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1031</span>
               <span class="portal-ticket__subject">发票下载链接失效</span>
             </div>
@@ -111,7 +115,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--resolved"><span class="dot"></span>Resolved</span>
+            <span class="badge badge--resolved"><span class="dot"></span>已解决</span>
             <span class="portal-ticket__time">10月29日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -119,7 +123,7 @@
 
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1028" data-portal-row data-status="open">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1028</span>
               <span class="portal-ticket__subject">想为团队增加只读成员</span>
             </div>
@@ -130,7 +134,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--open"><span class="dot"></span>Open</span>
+            <span class="badge badge--open"><span class="dot"></span>待处理</span>
             <span class="portal-ticket__time">10月27日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -138,7 +142,7 @@
 
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1024" data-portal-row data-status="closed">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1024</span>
               <span class="portal-ticket__subject">CSV 文件中文编码异常</span>
             </div>
@@ -149,7 +153,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--closed"><span class="dot"></span>Closed</span>
+            <span class="badge badge--closed"><span class="dot"></span>已关闭</span>
             <span class="portal-ticket__time">10月22日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -157,7 +161,7 @@
 
         <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1019" data-portal-row data-status="closed">
           <div>
-            <div class="portal-ticket__top">
+            <div class="portal-ticket__top" data-i18n-skip>
               <span class="portal-ticket__id">SD-1019</span>
               <span class="portal-ticket__subject">修改工作区名称</span>
             </div>
@@ -168,7 +172,7 @@
             </div>
           </div>
           <div class="portal-ticket__right">
-            <span class="badge badge--closed"><span class="dot"></span>Closed</span>
+            <span class="badge badge--closed"><span class="dot"></span>已关闭</span>
             <span class="portal-ticket__time">10月18日</span>
             <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
@@ -185,6 +189,7 @@
   </div>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

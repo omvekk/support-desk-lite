@@ -25,7 +25,7 @@
             <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg></span>
             <div>
               <h2>完整生命周期</h2>
-              <p>从 Open 到 Closed，每一次状态变化都有明确的业务规则。</p>
+              <p>从待处理到已关闭，每一次状态变化都有明确的业务规则。</p>
             </div>
           </div>
           <div class="auth-point">
@@ -51,6 +51,10 @@
     </aside>
 
     <main class="auth-main">
+      <div class="lang-switch lang-switch--floating" data-lang-switch role="group" aria-label="切换语言 / Language">
+        <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+        <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+      </div>
       <div class="auth-card">
         <div class="auth-card__head">
           <span class="auth-card__eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>统一登录</span>
@@ -127,6 +131,7 @@
   </div>
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

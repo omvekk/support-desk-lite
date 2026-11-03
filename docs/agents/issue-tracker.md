@@ -18,6 +18,12 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 Read the file at the referenced path. The user will normally pass the path or the issue number directly.
 
+## Support Desk Lite implementation context
+
+Before implementing a [published ticket](../../.scratch/support-desk-mvp/issues/), read its source and prototype references, the [Final Spec](../../.scratch/support-desk-mvp/spec.md), [engineering rules](../../AGENTS.md), and [architecture](../architecture.md). Ticket scope does not replace these requirements.
+
+For UI or interaction work, read [DESIGN.md](../../DESIGN.md), open the actual HTML pages linked from the ticket and [prototype map](../../.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map), and inspect their shared assets. Compare the rendered implementation with the corresponding prototype scenarios in both languages and relevant viewport sizes. The [prototype index](../../prototypes/index.html) is a review navigator, not a business page. Some P1/developer-only tickets have no dedicated prototype; those tickets explicitly state that boundary.
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.

@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md) 为准，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，P0 HTML 原型位于 [`prototypes/`](prototypes/)。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md) 为准，工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，从[原型评审入口](prototypes/index.html)查看 P0 HTML 页面；具体页面、状态场景与[实施票据](.scratch/support-desk-mvp/issues/)的对应关系见 [Spec 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)。实现每张 UI 票据时需查看其链接的原型和共享资源，并在浏览器中对照，而非仅按票据文字重建界面。
 
 ## 样式与组件基础
 
@@ -27,6 +27,14 @@
 - Customer Portal 采用轻量导航、清晰主线和较舒适的阅读密度，让表单与对话易于理解。
 - Support Desk 采用侧边导航和较高的信息密度，优先支持列表扫描、对话处理与辅助信息并读；紧凑不应牺牲文字可读性和操作空间。
 - 同一字段、动作或组件在不同页面使用一致的名称和视觉含义；布局可随使用场景调整。
+
+### 双语界面与状态文案
+
+- 所有 HTML 原型页面提供右上角「中 / EN」切换，默认中文；选择保存在浏览器本地，并支持通过 `?lang=en` 或 `?lang=zh` 直接指定，评审入口同样适用。
+- 上述默认语言、本地存储和查询参数仅为 HTML 原型评审手段；正式应用的 Cookie、Accept-Language、next-intl、URL 不变和服务端首屏要求以 [Spec](.scratch/support-desk-mvp/spec.md#confirmed-ui-internationalization-scope-and-architecture)为准。下述“沿用行为”指控件视觉与交互，不要求复制原型运行机制。
+- 切换只影响界面文案、帮助说明、按钮、提示和系统状态；工单标题、对话、内部备注与 AI 生成内容保持原始语言，不做自动翻译。演示账号姓名保持原文。
+- 工单状态在中文界面使用「待处理 / 进行中 / 待客户回复 / 已解决 / 已关闭」，英文界面使用「Open / In Progress / Waiting Customer / Resolved / Closed」；列表筛选、表格徽标、详情状态、状态下拉与状态变更记录一致使用该映射。
+- 语言切换沿用页面现有控件形态，包含可见的选中态、键盘焦点与 `aria-pressed`；正式 React 实现沿用相同行为，不改变业务状态值或数据内容。
 
 ## 组件与状态反馈
 
@@ -89,12 +97,12 @@
 
 ### 规范来源与落地边界
 
-三者各司其职，不互相替代；出现冲突时以 `DESIGN.md` 为准。
+下列三者各司其职，不互相替代；视觉与交互细节发生冲突时以 `DESIGN.md` 为准。产品范围、业务规则及正式技术约束仍分别由 [Final Spec](.scratch/support-desk-mvp/spec.md)、[AGENTS.md](AGENTS.md)、[架构说明](docs/architecture.md)和相关 ADR 约束，不能由原型中的演示实现覆盖。
 
 - `DESIGN.md`：已确认设计规范的权威来源，记录正式采用的 Token、布局、组件和交互原则。
 - `prototypes/assets/app.css`：已确认 HTML 原型的具体 CSS 实现与视觉参考；本文未列出的低层细节可参考，但不得与本文规范冲突，也不应长期凌驾于本文之上。
 - `apps/web/src/app/globals.css`：由 Codex 负责的 Next.js 正式主题实现，把本文 Token 映射到 Tailwind CSS v4 与 shadcn/ui 的语义变量；不要求与原型 CSS 逐字一致，只要求视觉与交互表现一致。实现时应替换起始文件中的默认 `background/foreground`、`prefers-color-scheme: dark` 自动切换和 `Arial` 字体等未确认值。
-- 已确认原型位于 `prototypes/`；`index.html` 仅为评审入口，不属于业务页面。原型使用 Tailwind CSS v4 浏览器版及共享 `assets/app.css`/`assets/app.js`，不连接真实 API，不执行真实 AI 调用。
+- 已确认原型位于 `prototypes/`；`index.html` 仅为评审入口，不属于业务页面。原型使用 Tailwind CSS v4 浏览器版及共享 `assets/app.css`/`assets/app.js`，中英文文案由 `assets/i18n.js` 驱动，不连接真实 API，不执行真实 AI 调用。
 - 正式 Next.js 实现沿用本文件的 Token 与交互语义，并按 shadcn/ui、Lucide 落地；不直接复制原型的静态 HTML 结构。
 
 ## 维护责任

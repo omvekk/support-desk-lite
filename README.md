@@ -2,6 +2,10 @@
 
 使用 Next.js App Router 和独立 Hono API 的 TypeScript 起点。共享契约位于 `packages/contracts`，数据库只由 API 访问。
 
+## Support Desk Lite 开发入口
+
+当前运行代码仍是 starter，产品实施从[工程规则](AGENTS.md)、[Final Spec](.scratch/support-desk-mvp/spec.md)和[已发布票据](.scratch/support-desk-mvp/issues/)进入。页面开发必须结合 [DESIGN.md](DESIGN.md)、[具体页面与票据映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)以及[原型评审入口](prototypes/index.html)；原型已确认的界面不代表后端业务已经实现。技术边界和运行配置分别见[架构说明](docs/architecture.md)与[环境配置](docs/environment.md)。
+
 ## 技术栈和目录
 
 - pnpm workspaces、Turborepo、Node.js 26 LTS
