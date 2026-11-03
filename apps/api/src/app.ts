@@ -53,6 +53,7 @@ import {
   successResponse,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
+import { openApiExamples } from './openapi/examples.js';
 import { closeResolvedTicket, startOrReopenTicket } from './tickets/change-ticket-status.js';
 import { createInternalNote } from './tickets/create-internal-note.js';
 import { createTicket } from './tickets/create-ticket.js';
@@ -80,7 +81,10 @@ const healthRoute = createRoute({
   method: 'get',
   path: '/api/v1/health',
   tags: ['Health'],
+  operationId: 'checkApiHealth',
   summary: 'Check the business API version',
+  description:
+    'Returns the versioned API health status without accessing PostgreSQL. This is a business API probe; `/health` is the infrastructure probe.',
   request: { query: apiHealthQuerySchema },
   responses: {
     200: {
@@ -131,15 +135,38 @@ export function createApp(
     method: 'get',
     path: '/api/v1/me',
     tags: ['Identity'],
+    operationId: 'getCurrentUser',
     summary: 'Get the current authenticated user',
+    description:
+      'Returns identity and role from the active Better Auth session, plus the server-side business write capability. A browser session cookie is required; caller-supplied role values are ignored.',
     middleware: requireActiveUser(resolveCurrentUser),
     responses: {
       200: {
-        content: { 'application/json': { schema: currentUserSuccessResponseSchema } },
+        content: {
+          'application/json': {
+            schema: currentUserSuccessResponseSchema,
+            examples: {
+              activeAgent: {
+                summary: 'Active Agent with writes enabled',
+                value: openApiExamples.currentUser,
+              },
+            },
+          },
+        },
         description: 'The active authenticated user, fixed role, and business write mode.',
       },
       401: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              missingSession: {
+                summary: 'No active Better Auth session',
+                value: openApiExamples.errors.missingSession,
+              },
+            },
+          },
+        },
         description: 'Authentication is required or the account is disabled.',
       },
       500: {
@@ -197,7 +224,10 @@ export function createApp(
     method: 'get',
     path: '/api/v1/tickets',
     tags: ['Tickets'],
+    operationId: 'listTickets',
     summary: 'List tickets within the authenticated role scope',
+    description:
+      'Returns a stable, paginated page and counts scoped to the current Customer, Agent assignment, or Admin. `status` accepts the API values `open`, `in_progress`, `waiting_customer`, `resolved`, and `closed`.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { query: ticketListQuerySchema },
     responses: {
@@ -230,7 +260,10 @@ export function createApp(
     method: 'post',
     path: '/api/v1/tickets',
     tags: ['Tickets'],
+    operationId: 'createTicket',
     summary: 'Create a Customer ticket and assign the next Active Agent',
+    description:
+      'Customers provide only the subject and original description. The API sets the initial status, category, priority, and Round Robin assignee. Requires writable business mode; public read-only deployments reject this operation.',
     middleware: [
       requireActiveUser(resolveCurrentUser),
       requireCustomerTicketCreation,
@@ -238,25 +271,70 @@ export function createApp(
     ],
     request: {
       body: {
-        content: { 'application/json': { schema: createTicketRequestSchema } },
+        content: {
+          'application/json': {
+            schema: createTicketRequestSchema,
+            examples: {
+              createTicket: {
+                summary: 'A fictional Customer support request',
+                value: openApiExamples.createTicket.request,
+              },
+            },
+          },
+        },
         required: true,
       },
     },
     responses: {
       201: {
-        content: { 'application/json': { schema: ticketCreateSuccessResponseSchema } },
+        content: {
+          'application/json': {
+            schema: ticketCreateSuccessResponseSchema,
+            examples: {
+              createdTicket: {
+                summary: 'Created with the server-managed defaults',
+                value: openApiExamples.createTicket.response,
+              },
+            },
+          },
+        },
         description: 'The ticket and its initial Public Reply were created.',
       },
       400: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'The request body is invalid.',
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              invalidSubject: {
+                summary: 'Normalized field validation issue',
+                value: openApiExamples.errors.invalidSubject,
+              },
+            },
+          },
+        },
+        description:
+          'Malformed JSON returns `INVALID_JSON`; valid JSON that fails the shared request schema returns `VALIDATION_ERROR` and normalized field issues.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'Authentication is required.',
       },
       403: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              forbiddenAction: {
+                summary: 'Role cannot create a ticket',
+                value: openApiExamples.errors.forbiddenAction,
+              },
+              publicReadOnly: {
+                summary: 'Business writes are disabled for this deployment',
+                value: openApiExamples.errors.publicReadOnly,
+              },
+            },
+          },
+        },
         description: 'The caller cannot create tickets or the deployment is read only.',
       },
       500: {
@@ -302,12 +380,29 @@ export function createApp(
     method: 'get',
     path: '/api/v1/tickets/{ticketId}',
     tags: ['Tickets'],
+    operationId: 'getTicketDetail',
     summary: 'Read an authorized ticket detail',
+    description:
+      'Returns a Customer DTO for the owner or a staff DTO for an authorized Agent/Admin. Customer responses omit staff-only assignment identifiers, priority, analysis, and internal events; staff responses never widen the caller’s server-side ticket scope.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { params: ticketIdParamsSchema },
     responses: {
       200: {
-        content: { 'application/json': { schema: ticketDetailSuccessResponseSchema } },
+        content: {
+          'application/json': {
+            schema: ticketDetailSuccessResponseSchema,
+            examples: {
+              customerTicketDetail: {
+                summary: 'Customer DTO with public lifecycle events only',
+                value: openApiExamples.customerTicketDetail,
+              },
+              staffTicketDetail: {
+                summary: 'Authorized Agent DTO with staff-only analysis fields',
+                value: openApiExamples.staffTicketDetail,
+              },
+            },
+          },
+        },
         description: 'The ticket detail visible to the authenticated user.',
       },
       401: {
@@ -315,7 +410,17 @@ export function createApp(
         description: 'Authentication is required.',
       },
       404: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              outsideRoleScope: {
+                summary: 'Missing or out-of-scope ticket',
+                value: openApiExamples.errors.outsideRoleScope,
+              },
+            },
+          },
+        },
         description: 'The ticket is outside the caller’s resource scope or does not exist.',
       },
       500: {
@@ -346,7 +451,10 @@ export function createApp(
     method: 'get',
     path: '/api/v1/tickets/{ticketId}/assignees',
     tags: ['Tickets'],
+    operationId: 'listAssignableAgents',
     summary: 'List Active Agents available for Admin assignment',
+    description:
+      'Only an authorized Admin may list eligible Active Agents for an accessible, non-Closed ticket. The response contains only Agent IDs and display names.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { params: ticketIdParamsSchema },
     responses: {
@@ -402,12 +510,25 @@ export function createApp(
     method: 'patch',
     path: '/api/v1/tickets/{ticketId}/assignee',
     tags: ['Tickets'],
+    operationId: 'updateTicketAssignee',
     summary: 'Assign, reassign, or unassign a ticket as an Admin',
+    description:
+      'Only an Admin can change assignment. Set `assigneeId` to an Active Agent ID, or `null` to unassign. The API rechecks access and ticket state at write time; closed and read-only deployments reject changes.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
       body: {
-        content: { 'application/json': { schema: ticketAssigneeUpdateRequestSchema } },
+        content: {
+          'application/json': {
+            schema: ticketAssigneeUpdateRequestSchema,
+            examples: {
+              assignAgent: {
+                summary: 'Assign an eligible Agent',
+                value: openApiExamples.assignAgent,
+              },
+            },
+          },
+        },
         required: true,
       },
     },
@@ -425,7 +546,21 @@ export function createApp(
         description: 'Authentication is required or the account is disabled.',
       },
       403: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              forbiddenAction: {
+                summary: 'Caller is not an Admin',
+                value: openApiExamples.errors.forbiddenAction,
+              },
+              publicReadOnly: {
+                summary: 'Business writes are disabled for this deployment',
+                value: openApiExamples.errors.publicReadOnly,
+              },
+            },
+          },
+        },
         description: 'Only an Admin can assign tickets or the deployment is read only.',
       },
       404: {
@@ -437,7 +572,17 @@ export function createApp(
         description: 'The ticket is Closed or a concurrent change prevented the assignment.',
       },
       422: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              invalidAssignee: {
+                summary: 'Assignee is not an Active Agent',
+                value: openApiExamples.errors.invalidAssignee,
+              },
+            },
+          },
+        },
         description: 'The requested assignee is not an Active Agent.',
       },
       500: {
@@ -485,12 +630,25 @@ export function createApp(
     method: 'patch',
     path: '/api/v1/tickets/{ticketId}/fields',
     tags: ['Tickets'],
+    operationId: 'updateTicketFields',
     summary: 'Manually confirm ticket category and priority fields',
+    description:
+      'Authorized staff can manually set the API category and/or priority values. The API returns independent confirmation flags; changing the UI language never changes these values.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
       body: {
-        content: { 'application/json': { schema: ticketFieldsUpdateRequestSchema } },
+        content: {
+          'application/json': {
+            schema: ticketFieldsUpdateRequestSchema,
+            examples: {
+              confirmFields: {
+                summary: 'Confirm the technical category and high priority',
+                value: openApiExamples.confirmFields,
+              },
+            },
+          },
+        },
         required: true,
       },
     },
@@ -508,7 +666,17 @@ export function createApp(
         description: 'Authentication is required or the account is disabled.',
       },
       403: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              publicReadOnly: {
+                summary: 'Business writes are disabled for this deployment',
+                value: openApiExamples.errors.publicReadOnly,
+              },
+            },
+          },
+        },
         description: 'The user cannot update fields or the deployment is read only.',
       },
       404: {
@@ -563,8 +731,11 @@ export function createApp(
   const ticketMessagesRoute = createRoute({
     method: 'get',
     path: '/api/v1/tickets/{ticketId}/messages',
-    tags: ['Tickets'],
+    tags: ['Conversations'],
+    operationId: 'listTicketMessages',
     summary: 'List public messages and authorized staff messages for a ticket',
+    description:
+      'Returns only the conversation visibility allowed for the current role and ticket scope. Customer DTOs omit Internal Notes; authorized staff DTOs include each message visibility.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
@@ -609,8 +780,11 @@ export function createApp(
   const publicReplyRoute = createRoute({
     method: 'post',
     path: '/api/v1/tickets/{ticketId}/messages',
-    tags: ['Tickets'],
+    tags: ['Conversations'],
+    operationId: 'sendPublicReply',
     summary: 'Send a Public Reply, optionally with an allowed support status transition',
+    description:
+      'Creates an explicitly submitted Public Reply after server authorization. Customers may reopen a Resolved ticket; staff may use the supported reply intent to move it to Waiting Customer or Resolved. Closed tickets and read-only deployments reject writes.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
@@ -705,8 +879,11 @@ export function createApp(
   const internalNoteRoute = createRoute({
     method: 'post',
     path: '/api/v1/tickets/{ticketId}/internal-notes',
-    tags: ['Tickets'],
+    tags: ['Conversations'],
+    operationId: 'addInternalNote',
     summary: 'Add an Internal Note to an authorized ticket',
+    description:
+      'Adds a staff-only note through the normal authorized business operation. Notes are never returned to Customers. Closed tickets and read-only deployments reject writes.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
@@ -811,8 +988,11 @@ export function createApp(
   const ticketStartWorkRoute = createRoute({
     method: 'patch',
     path: '/api/v1/tickets/{ticketId}/status',
-    tags: ['Tickets'],
+    tags: ['Lifecycle'],
+    operationId: 'startTicketWork',
     summary: 'Start or resume work on an authorized ticket',
+    description:
+      'Authorized staff can move an accessible ticket to `in_progress`. The server rechecks role, assignment, lifecycle state, and read-only mode when the write executes.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
@@ -836,7 +1016,17 @@ export function createApp(
         description: 'Authentication is required or the account is disabled.',
       },
       403: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              publicReadOnly: {
+                summary: 'Business writes are disabled for this deployment',
+                value: openApiExamples.errors.publicReadOnly,
+              },
+            },
+          },
+        },
         description: 'The caller cannot change status or the deployment is read only.',
       },
       404: {
@@ -895,13 +1085,26 @@ export function createApp(
   const closeResolvedTicketRoute = createRoute({
     method: 'post',
     path: '/api/v1/tickets/{ticketId}/close',
-    tags: ['Tickets'],
+    tags: ['Lifecycle'],
+    operationId: 'closeResolvedTicket',
     summary: 'Confirm resolution and close the owning Customer ticket',
+    description:
+      'Only the ticket-owning Customer can close a ticket after it reaches `resolved`. The successful transition is `resolved` → `closed`; `closed` is terminal and read only. The server rechecks ownership, state, and deployment write mode.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { params: ticketIdParamsSchema },
     responses: {
       200: {
-        content: { 'application/json': { schema: ticketStateChangeSuccessResponseSchema } },
+        content: {
+          'application/json': {
+            schema: ticketStateChangeSuccessResponseSchema,
+            examples: {
+              customerClosedResolvedTicket: {
+                summary: 'Customer confirms a Resolved ticket',
+                value: openApiExamples.closeResolvedTicket,
+              },
+            },
+          },
+        },
         description:
           'The owning Customer closed a Resolved ticket and a state event was committed.',
       },
@@ -918,7 +1121,21 @@ export function createApp(
         description: 'The ticket is outside the caller’s resource scope or does not exist.',
       },
       409: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              stateConflict: {
+                summary: 'Ticket is not Resolved',
+                value: openApiExamples.errors.notResolved,
+              },
+              concurrentChange: {
+                summary: 'Ticket changed before the conditional close committed',
+                value: openApiExamples.errors.concurrentChange,
+              },
+            },
+          },
+        },
         description:
           'The ticket is not Resolved, is Closed, or a concurrent change prevented closure.',
       },
@@ -974,8 +1191,11 @@ export function createApp(
   const ticketAnalysisResubmissionRoute = createRoute({
     method: 'post',
     path: '/api/v1/tickets/{ticketId}/analysis-submissions',
-    tags: ['Tickets'],
+    tags: ['Analysis'],
+    operationId: 'resubmitTicketAnalysis',
     summary: 'Resubmit a finally failed analysis for an authorized ticket',
+    description:
+      'Only the current authorized Agent/Admin may resubmit a finally failed analysis for a non-Closed ticket in writable mode. Pending, processing, completed, duplicate, unauthorized, or stale operations are rejected. A successful request queues the normal Worker job; it does not call the provider from this request.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { params: ticketIdParamsSchema },
     responses: {
@@ -992,7 +1212,17 @@ export function createApp(
         description: 'Authentication is required or the account is disabled.',
       },
       403: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              publicReadOnly: {
+                summary: 'Business writes are disabled for this deployment',
+                value: openApiExamples.errors.publicReadOnly,
+              },
+            },
+          },
+        },
         description: 'The caller cannot resubmit analysis or the deployment is read only.',
       },
       404: {
@@ -1000,11 +1230,31 @@ export function createApp(
         description: 'The ticket is outside the caller’s resource scope or does not exist.',
       },
       409: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              stateConflict: {
+                summary: 'Analysis is not finally failed or state changed',
+                value: openApiExamples.errors.stateConflict,
+              },
+            },
+          },
+        },
         description: 'The latest analysis is not failed, the ticket is Closed, or state changed.',
       },
       500: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        content: {
+          'application/json': {
+            schema: apiErrorResponseSchema,
+            examples: {
+              unexpectedFailure: {
+                summary: 'Generic server error; internal diagnostics are not returned',
+                value: openApiExamples.errors.unexpectedFailure,
+              },
+            },
+          },
+        },
         description: 'The API could not handle the request.',
       },
     },
@@ -1120,12 +1370,47 @@ export function createApp(
     info: {
       title: 'Support Desk Lite API',
       version: 'v1',
-      description: 'Versioned Support Desk Lite business API contracts.',
+      description: [
+        'Interactive reference for the Hono business API under `/api/v1`. Business JSON responses use the shared `{ success, data | error, meta }` envelope. HTTP status codes keep their meaning; errors include a stable code and `meta.requestId`, which matches the `X-Request-Id` response header. Validation errors can include normalized issues with the request source and field path. Each operation lists its declared responses; global error handling does not automatically populate every OpenAPI response or Hono RPC error union.',
+        'Authentication uses the existing Better Auth browser session cookie. Sign in through the Web application at the configured `WEB_ORIGIN`, then open `/reference` on the browser-facing API origin configured as `NEXT_PUBLIC_API_URL`. The browser sends the session cookie automatically for same-origin Scalar requests. `API_INTERNAL_URL` is server-only. Better Auth sign-in, session, and sign-out endpoints keep their own protocol and are not business OpenAPI operations; this API does not use bearer tokens.',
+        'This reference does not grant permissions or expose broader DTOs. The API rechecks the active session, role, ticket scope, and lifecycle state for every operation. With `BUSINESS_READ_ONLY=true`, authorized reads remain available and every business write returns HTTP 403 with `READ_ONLY_MODE`; ticket creation, analysis resubmission, queueing, and AI execution stay disabled. With writes enabled, role and resource rules still apply.',
+      ].join('\n\n'),
     },
+    tags: [
+      { name: 'Health', description: 'Versioned API health; does not access PostgreSQL.' },
+      {
+        name: 'Identity',
+        description: 'Identity and write capability resolved by the API from the active session.',
+      },
+      {
+        name: 'Tickets',
+        description:
+          'Role-scoped ticket retrieval, creation, assignment, and manually confirmed fields.',
+      },
+      {
+        name: 'Conversations',
+        description:
+          'Public messages and staff-only Internal Notes with server-enforced visibility.',
+      },
+      {
+        name: 'Lifecycle',
+        description:
+          'Authorized ticket state transitions. Resolved and Closed have different meanings.',
+      },
+      {
+        name: 'Analysis',
+        description:
+          'Authorized retry of a finally failed analysis through the normal Worker queue.',
+      },
+    ],
   });
   const documentedApp = ticketAnalysisApp.get(
     '/reference',
-    Scalar({ url: '/api/v1/openapi.json' }),
+    Scalar({
+      url: '/api/v1/openapi.json',
+      pageTitle: 'Support Desk Lite API reference',
+      defaultOpenFirstTag: true,
+    }),
   );
 
   return documentedApp;

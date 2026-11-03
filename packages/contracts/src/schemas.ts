@@ -29,23 +29,36 @@ export const apiErrorCodeSchema = z.enum([
   'VALIDATION_ERROR',
 ]);
 
-export const apiResponseMetaSchema = z.object({
-  requestId: z.string().min(1),
-});
+export const apiResponseMetaSchema = z
+  .object({
+    requestId: z
+      .string()
+      .min(1)
+      .describe(
+        'Server-generated correlation ID. It also appears in the X-Request-Id response header.',
+      ),
+  })
+  .describe('Metadata shared by versioned business API responses.');
 
-export const apiValidationIssueSchema = z.object({
-  source: z.enum(['header', 'json', 'param', 'query']),
-  path: z.array(z.union([z.string(), z.number()])),
-  code: z.enum([
-    'custom',
-    'invalid_format',
-    'invalid_type',
-    'invalid_value',
-    'too_big',
-    'too_small',
-  ]),
-  message: z.string(),
-});
+export const apiValidationIssueSchema = z
+  .object({
+    source: z
+      .enum(['header', 'json', 'param', 'query'])
+      .describe('Request component that failed validation.'),
+    path: z
+      .array(z.union([z.string(), z.number()]))
+      .describe('Field path within the request component.'),
+    code: z.enum([
+      'custom',
+      'invalid_format',
+      'invalid_type',
+      'invalid_value',
+      'too_big',
+      'too_small',
+    ]),
+    message: z.string().describe('Public, normalized validation message.'),
+  })
+  .describe('A normalized request validation issue; source and path identify the invalid field.');
 
 export const apiErrorSchema = z.object({
   code: apiErrorCodeSchema,
@@ -53,22 +66,28 @@ export const apiErrorSchema = z.object({
   issues: z.array(apiValidationIssueSchema).optional(),
 });
 
-export const apiErrorResponseSchema = z.object({
-  success: z.literal(false),
-  error: apiErrorSchema,
-  meta: apiResponseMetaSchema,
-});
+export const apiErrorResponseSchema = z
+  .object({
+    success: z.literal(false),
+    error: apiErrorSchema,
+    meta: apiResponseMetaSchema,
+  })
+  .describe('Versioned business API error envelope. HTTP status semantics are preserved.');
 
 export const apiSuccessResponseSchema = <T extends z.ZodType>(dataSchema: T) =>
-  z.object({
-    success: z.literal(true),
-    data: dataSchema,
-    meta: apiResponseMetaSchema,
-  });
+  z
+    .object({
+      success: z.literal(true),
+      data: dataSchema,
+      meta: apiResponseMetaSchema,
+    })
+    .describe('Versioned business API success envelope.');
 
 export const apiHealthSuccessResponseSchema = apiSuccessResponseSchema(apiHealthResponseSchema);
 
-export const userRoleSchema = z.enum(['customer', 'agent', 'admin']);
+export const userRoleSchema = z
+  .enum(['customer', 'agent', 'admin'])
+  .describe('The account’s single server-assigned business role.');
 export const userStatusSchema = z.enum(['active', 'disabled']);
 
 export const currentUserSchema = z.object({
@@ -85,31 +104,39 @@ export const currentUserResponseSchema = currentUserSchema.extend({
 
 export const currentUserSuccessResponseSchema = apiSuccessResponseSchema(currentUserResponseSchema);
 
-export const ticketStatusSchema = z.enum([
-  'open',
-  'in_progress',
-  'waiting_customer',
-  'resolved',
-  'closed',
-]);
+export const ticketStatusSchema = z
+  .enum(['open', 'in_progress', 'waiting_customer', 'resolved', 'closed'])
+  .describe(
+    'Lifecycle state. Resolved means support work is complete; Closed is the Customer-confirmed terminal, read-only state.',
+  );
 
-export const ticketCategorySchema = z.enum([
-  'account',
-  'usage',
-  'technical',
-  'billing',
-  'feature',
-  'other',
-]);
+export const ticketCategorySchema = z
+  .enum(['account', 'usage', 'technical', 'billing', 'feature', 'other'])
+  .describe('Canonical API category value; UI translations do not change the stored value.');
 
-export const ticketPrioritySchema = z.enum(['low', 'medium', 'high']);
+export const ticketPrioritySchema = z
+  .enum(['low', 'medium', 'high'])
+  .describe('Canonical API priority value.');
 
 export const createTicketRequestSchema = z
   .object({
-    subject: z.string().trim().min(4).max(120),
-    description: z.string().trim().min(10).max(2000),
+    subject: z
+      .string()
+      .trim()
+      .min(4)
+      .max(120)
+      .describe('Customer-provided subject, trimmed before validation.'),
+    description: z
+      .string()
+      .trim()
+      .min(10)
+      .max(2000)
+      .describe('Customer-provided original problem description, trimmed before validation.'),
   })
-  .strict();
+  .strict()
+  .describe(
+    'Fields a Customer may provide when creating a ticket. Assignment and classification are server-managed.',
+  );
 
 export const ticketIdParamsSchema = z.object({ ticketId: z.uuid() });
 
