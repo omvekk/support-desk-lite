@@ -34,6 +34,7 @@ export type TicketMessageSubject = ForcedSubject<'TicketMessage'> & {
 export type BusinessSubject =
   | 'CurrentUser'
   | CurrentUserSubject
+  | 'SupportOverview'
   | 'Ticket'
   | TicketSubject
   | 'TicketMessage'
@@ -53,6 +54,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       break;
     case 'agent':
       can('read', 'CurrentUser', { id: user.id });
+      can('read', 'SupportOverview');
       can('read', 'Ticket', { assigneeId: user.id });
       can('reply', 'Ticket', { assigneeId: user.id });
       can('addInternalNote', 'Ticket', { assigneeId: user.id });
@@ -62,6 +64,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
+      can('read', 'SupportOverview');
       can('read', 'Ticket');
       can('reply', 'Ticket');
       can('addInternalNote', 'Ticket');

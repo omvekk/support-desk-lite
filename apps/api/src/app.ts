@@ -11,6 +11,7 @@ import {
   createTicketStatusChangeRequestSchema,
   currentUserSuccessResponseSchema,
   publicReplyOperationRequestSchema,
+  supportOverviewSuccessResponseSchema,
   type TicketAnalysisSubmission,
   ticketAnalysisSubmissionSuccessResponseSchema,
   ticketAssignableAgentsSuccessResponseSchema,
@@ -54,6 +55,7 @@ import {
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
 import { openApiExamples } from './openapi/examples.js';
+import { readSupportOverview } from './overview/read-support-overview.js';
 import { closeResolvedTicket, startOrReopenTicket } from './tickets/change-ticket-status.js';
 import { createInternalNote } from './tickets/create-internal-note.js';
 import { createTicket } from './tickets/create-ticket.js';
@@ -220,6 +222,46 @@ export function createApp(
     );
   });
 
+  const supportOverviewRoute = createRoute({
+    method: 'get',
+    path: '/api/v1/overview',
+    operationId: 'getSupportOverview',
+    tags: ['Tickets'],
+    summary: 'Read the current support user’s role-appropriate overview',
+    description:
+      'Returns status counts scoped to the current Agent assignment or the Admin’s authorized global scope, with recent and high-priority Agent tickets or the Admin’s unassigned tickets.',
+    middleware: requireActiveUser(resolveCurrentUser),
+    responses: {
+      200: {
+        content: { 'application/json': { schema: supportOverviewSuccessResponseSchema } },
+        description:
+          'An Agent’s assigned counts and ticket summaries, or an Admin’s global counts and unassigned tickets.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Agents and Admins can read the support overview.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const supportOverviewApp = currentUserApp.openapi(supportOverviewRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('read', 'SupportOverview')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.database) throw new Error('Support overview requires a database connection');
+
+    const overview = await readSupportOverview(options.database, currentUser);
+    return successResponse(context, overview, supportOverviewSuccessResponseSchema);
+  });
+
   const ticketListRoute = createRoute({
     method: 'get',
     path: '/api/v1/tickets',
@@ -249,7 +291,7 @@ export function createApp(
       },
     },
   });
-  const ticketListApp = currentUserApp.openapi(ticketListRoute, async (context) => {
+  const ticketListApp = supportOverviewApp.openapi(ticketListRoute, async (context) => {
     if (!options.database) throw new Error('Ticket listing requires a database connection');
     const currentUser = context.get('currentUser');
     const list = await listTickets(options.database, currentUser, context.req.valid('query'));

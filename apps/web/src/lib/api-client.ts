@@ -10,6 +10,8 @@ import {
   type CreateTicketStatusChangeRequest,
   currentUserSuccessResponseSchema,
   type PublicReplyOperationRequest,
+  type SupportOverview,
+  supportOverviewSuccessResponseSchema,
   type TicketAnalysisSubmission,
   type TicketAssignableAgents,
   type TicketAssigneeUpdate,
@@ -386,6 +388,24 @@ export function fetchTicketList(
         },
       ),
     ticketListSuccessResponseSchema,
+  );
+}
+
+export function fetchSupportOverview(baseUrl: string, signal?: AbortSignal) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<SupportOverview>(
+    () =>
+      client.api.v1.overview.$get(
+        {},
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    supportOverviewSuccessResponseSchema,
   );
 }
 

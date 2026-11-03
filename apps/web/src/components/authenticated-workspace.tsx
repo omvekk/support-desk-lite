@@ -1,9 +1,17 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, LogOut, Menu, ShieldCheck, Ticket, X } from "lucide-react";
+import {
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Ticket,
+  X,
+} from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
@@ -27,6 +35,7 @@ export function AuthenticatedWorkspace({
   children?: ReactNode;
 }) {
   const t = useTranslations("workspace");
+  const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -95,6 +104,7 @@ export function AuthenticatedWorkspace({
     user.role === "admin" ? "allAuthorizedScope" : "assignedScope",
   );
   const nameInitial = [...user.name][0] ?? "?";
+  const isOverview = pathname === "/desk/overview";
 
   if (isCustomer) {
     return (
@@ -172,13 +182,22 @@ export function AuthenticatedWorkspace({
     <nav aria-label={t("deskNavLabel")} className="desk-nav">
       <p className="desk-nav__label">{t("workspace")}</p>
       <Link
-        aria-current="page"
+        aria-current={isOverview ? undefined : "page"}
         className="desk-nav__item"
         href="/desk/tickets"
         onClick={() => setMenuOpen(false)}
       >
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
+      </Link>
+      <Link
+        aria-current={isOverview ? "page" : undefined}
+        className="desk-nav__item"
+        href="/desk/overview"
+        onClick={() => setMenuOpen(false)}
+      >
+        <LayoutDashboard aria-hidden="true" size={16} />
+        <span>{t("overview")}</span>
       </Link>
     </nav>
   );
@@ -257,7 +276,9 @@ export function AuthenticatedWorkspace({
               <Menu aria-hidden="true" size={19} />
             )}
           </button>
-          <span className="desk-topbar__current">{t("tickets")}</span>
+          <span className="desk-topbar__current">
+            {isOverview ? t("overview") : t("tickets")}
+          </span>
           <span className="desk-topbar__spacer" />
           <span className="desk-scope-tag">
             <ShieldCheck aria-hidden="true" size={13} />

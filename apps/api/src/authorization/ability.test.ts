@@ -3,6 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { defineBusinessAbility } from './ability.js';
 
 describe('API business ability', () => {
+  it('allows only Agent and Admin users to read the Support Overview', () => {
+    const agent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const admin = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+    const customer = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+
+    expect(agent.can('read', 'SupportOverview')).toBe(true);
+    expect(admin.can('read', 'SupportOverview')).toBe(true);
+    expect(customer.can('read', 'SupportOverview')).toBe(false);
+  });
+
   it('limits current-user reads to the authenticated user', () => {
     const ability = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
 

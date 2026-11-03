@@ -545,6 +545,48 @@ export const ticketListSchema = z.discriminatedUnion('viewerRole', [
 
 export const ticketListSuccessResponseSchema = apiSuccessResponseSchema(ticketListSchema);
 
+const supportOverviewCountsSchema = z
+  .object({
+    open: z.number().int().nonnegative(),
+    in_progress: z.number().int().nonnegative(),
+    waiting_customer: z.number().int().nonnegative(),
+    resolved: z.number().int().nonnegative(),
+  })
+  .strict();
+
+const supportOverviewTicketSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.string().regex(/^SD-\d{4,}$/),
+    subject: z.string(),
+    customerName: z.string(),
+    status: ticketStatusSchema,
+    priority: ticketPrioritySchema,
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const supportOverviewSchema = z.discriminatedUnion('viewerRole', [
+  z
+    .object({
+      viewerRole: z.literal('agent'),
+      counts: supportOverviewCountsSchema,
+      recentTickets: z.array(supportOverviewTicketSchema).max(5),
+      highPriorityTickets: z.array(supportOverviewTicketSchema).max(5),
+    })
+    .strict(),
+  z
+    .object({
+      viewerRole: z.literal('admin'),
+      counts: supportOverviewCountsSchema,
+      unassignedCount: z.number().int().nonnegative(),
+      unassignedTickets: z.array(supportOverviewTicketSchema).max(5),
+    })
+    .strict(),
+]);
+
+export const supportOverviewSuccessResponseSchema = apiSuccessResponseSchema(supportOverviewSchema);
+
 export type ApiHealthQuery = z.infer<typeof apiHealthQuerySchema>;
 export type ApiHealthResponse = z.infer<typeof apiHealthResponseSchema>;
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;
@@ -615,3 +657,5 @@ export type TicketListQuery = z.infer<typeof ticketListQuerySchema>;
 export type TicketListQueryInput = z.input<typeof ticketListQuerySchema>;
 export type TicketList = z.infer<typeof ticketListSchema>;
 export type TicketListSuccessResponse = z.infer<typeof ticketListSuccessResponseSchema>;
+export type SupportOverview = z.infer<typeof supportOverviewSchema>;
+export type SupportOverviewSuccessResponse = z.infer<typeof supportOverviewSuccessResponseSchema>;
