@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BookOpen,
   Clock3,
+  CornerDownRight,
   MessageSquare,
   Sparkles,
   Tag,
@@ -16,10 +17,12 @@ type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
 export function TicketAnalysisPanel({
   analysis,
+  onInsertSuggestion,
   status,
   writesAllowed,
 }: {
   analysis: StaffDetail["analysis"];
+  onInsertSuggestion: (suggestion: string) => void;
   status: TicketStatus;
   writesAllowed: boolean;
 }) {
@@ -27,6 +30,7 @@ export function TicketAnalysisPanel({
   const tTickets = useTranslations("tickets");
   const locale = useLocale();
   const state = analysis?.status ?? "unavailable";
+  const suggestedReply = analysis?.suggestedReply;
 
   return (
     <section
@@ -157,6 +161,18 @@ export function TicketAnalysisPanel({
                 {analysis.suggestedReply}
               </p>
               <div className="ticket-analysis-reply-footer">
+                {writesAllowed &&
+                status !== "closed" &&
+                typeof suggestedReply === "string" ? (
+                  <button
+                    className="ticket-button ticket-button--quiet"
+                    onClick={() => onInsertSuggestion(suggestedReply)}
+                    type="button"
+                  >
+                    <CornerDownRight aria-hidden="true" size={14} />
+                    {t("insertReply")}
+                  </button>
+                ) : null}
                 <span className="ticket-analysis-tag">
                   {t("neverAutoSend")}
                 </span>

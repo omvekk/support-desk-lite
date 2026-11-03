@@ -120,6 +120,11 @@ export function TicketDetailWorkspace({
   const [replyRequiredStatus, setReplyRequiredStatus] = useState<
     "waiting_customer" | "resolved" | null
   >(null);
+  const [replySuggestionRequest, setReplySuggestionRequest] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
+  const replySuggestionRequestId = useRef(0);
   const [pendingAssignee, setPendingAssignee] = useState<{
     ticketId: string;
     assigneeId: string | null;
@@ -131,6 +136,17 @@ export function TicketDetailWorkspace({
     null,
   );
   const closeDialogRef = useRef<HTMLDialogElement>(null);
+
+  const requestReplySuggestion = useCallback((text: string) => {
+    replySuggestionRequestId.current += 1;
+    setReplySuggestionRequest({
+      id: replySuggestionRequestId.current,
+      text,
+    });
+  }, []);
+  const clearReplySuggestionRequest = useCallback(() => {
+    setReplySuggestionRequest(null);
+  }, []);
   const query = useQuery(ticketDetailQueryOptions(userId, ticketId));
   const detail = query.data;
   const assignableAgentsQuery = useQuery(
@@ -551,7 +567,9 @@ export function TicketDetailWorkspace({
       ) : (
         <SupportMessageComposer
           onClearStatusRequest={() => setReplyRequiredStatus(null)}
+          onReplySuggestionHandled={clearReplySuggestionRequest}
           replyRequiredStatus={replyRequiredStatus}
+          replySuggestionRequest={replySuggestionRequest}
           status={ticket.status}
           ticketId={ticket.id}
         />
@@ -571,6 +589,7 @@ export function TicketDetailWorkspace({
       {staffData ? (
         <TicketAnalysisPanel
           analysis={staffAnalysis}
+          onInsertSuggestion={requestReplySuggestion}
           status={ticket.status}
           writesAllowed={writesAllowed}
         />
