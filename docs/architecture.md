@@ -65,7 +65,7 @@ next-intl 选型已确认，具体版本、根布局处理和运行兼容性留�
 
 保留 Vitest，负责业务规则、Schema、CASL 授权、API、数据库及队列集成测试。事务、行锁、条件更新及负责人变更后的并发权限使用真实 PostgreSQL 验证；BullMQ 重试与失败处理等队列集成行为使用真实 Redis 和 Worker。新增 Playwright 仅覆盖登录、创建工单、客服处理、Customer 关闭和公开只读等关键用户操作链路，不在浏览器层重复完整业务规则或权限矩阵。
 
-自动化测试中的外部 AI 调用使用确定性 Mock，真实 DeepSeek 调用独立运行以验证兼容性，不作为每次普通测试的前置条件。Mock 仅替代外部调用，不代替数据库或队列集成验证，也不改变正式业务的 AI 实现。
+自动化测试中的外部 AI 调用使用确定性 Mock；OpenDesign Cloud 上配置的 DeepSeek V4.1 Flash 兼容性通过单独显式运行的 live check 验证，不作为每次普通测试的前置条件。Mock 仅替代外部调用，不代替数据库或队列集成验证，也不改变正式业务的 AI 实现。
 
 实施时新增独立 `compose.test.yaml`，提供与开发及 Demo 完全隔离的 PostgreSQL、Redis。测试连接、数据、卷、网络及 Compose 资源独立，若发布端口则避免冲突；等待服务就绪后运行迁移、测试数据准备和测试，并提供清理流程。所有初始化及清理仅针对测试资源，保持既有 Demo Seed 不清空业务数据的约定。首版不引入 Testcontainers。
 

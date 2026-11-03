@@ -1,8 +1,17 @@
-import { account, createDbClient, user } from '@repo/db';
+import { ticketIdParamsSchema } from '@repo/contracts';
+import {
+  account,
+  createDbClient,
+  ticket,
+  ticketAnalysis,
+  ticketEvent,
+  ticketMessage,
+  user,
+} from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { seedDemoAccounts } from './seed.js';
+import { seedDemoData } from './seed.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -34,6 +43,8 @@ const publicDemoEmails = [
   'lin.zhixia@northwind.example',
 ];
 const privateCustomerEmail = 'isolation.customer@northwind.example';
+const publicCustomerId = 'demo-customer-lin';
+const privateCustomerId = 'demo-customer-isolation';
 
 if (!testDatabaseUrl) {
   describe.skip('demo identity seed integration', () => {});
@@ -62,16 +73,31 @@ if (!testDatabaseUrl) {
         createdAt: now,
         updatedAt: now,
       });
+      await database.db.insert(ticket).values({
+        id: crypto.randomUUID(),
+        customerId: preservedUserId,
+        subject: 'Unrelated ticket preserved by the demo seed',
+        status: 'open',
+        category: 'other',
+        priority: 'medium',
+        createdAt: now,
+        customerUpdatedAt: now,
+        supportUpdatedAt: now,
+      });
     });
 
     afterAll(async () => {
+      await database.db
+        .delete(ticket)
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      await database.db.delete(ticket).where(eq(ticket.customerId, preservedUserId));
       await database.pool.query('DELETE FROM "user" WHERE id = $1', [preservedUserId]);
       await database.pool.end();
     });
 
-    it('creates the five preset users once and preserves unrelated account data', async () => {
-      await seedDemoAccounts(database.db, seedSecret);
-      await seedDemoAccounts(database.db, seedSecret);
+    it('creates idempotent fictional workflow fixtures without deleting existing business data', async () => {
+      await seedDemoData(database.db, seedSecret);
+      await seedDemoData(database.db, seedSecret);
 
       const users = await database.db
         .select({ email: user.email, role: user.role, status: user.status })
@@ -81,6 +107,38 @@ if (!testDatabaseUrl) {
         .select({ status: user.status })
         .from(user)
         .where(eq(user.id, preservedUserId));
+      const fixtures = await database.db
+        .select({
+          id: ticket.id,
+          customerId: ticket.customerId,
+          subject: ticket.subject,
+          status: ticket.status,
+          category: ticket.category,
+          priority: ticket.priority,
+          assigneeId: ticket.assigneeId,
+        })
+        .from(ticket)
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      const fixtureTicketIds = fixtures.map((fixture) => fixture.subject);
+      const messages = await database.db
+        .select({ visibility: ticketMessage.visibility })
+        .from(ticketMessage)
+        .innerJoin(ticket, eq(ticket.id, ticketMessage.ticketId))
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      const events = await database.db
+        .select({ type: ticketEvent.type })
+        .from(ticketEvent)
+        .innerJoin(ticket, eq(ticket.id, ticketEvent.ticketId))
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      const analyses = await database.db
+        .select({ status: ticketAnalysis.status, summary: ticketAnalysis.summary })
+        .from(ticketAnalysis)
+        .innerJoin(ticket, eq(ticket.id, ticketAnalysis.ticketId))
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      const unrelatedTicket = await database.db
+        .select({ subject: ticket.subject })
+        .from(ticket)
+        .where(eq(ticket.customerId, preservedUserId));
 
       expect(users).toHaveLength(5);
       expect(users.filter((entry) => entry.role === 'customer')).toHaveLength(2);
@@ -88,6 +146,42 @@ if (!testDatabaseUrl) {
       expect(users.filter((entry) => entry.role === 'admin')).toHaveLength(1);
       expect(users.every((entry) => entry.status === 'active')).toBe(true);
       expect(preserved).toEqual([{ status: 'disabled' }]);
+      expect(fixtures).toHaveLength(7);
+      expect(
+        fixtures.every(
+          (fixture) => ticketIdParamsSchema.safeParse({ ticketId: fixture.id }).success,
+        ),
+      ).toBe(true);
+      expect(fixtures.filter((fixture) => fixture.customerId === publicCustomerId)).toHaveLength(6);
+      expect(fixtures.filter((fixture) => fixture.customerId === privateCustomerId)).toHaveLength(
+        1,
+      );
+      expect(new Set(fixtures.map((fixture) => fixture.status))).toEqual(
+        new Set(['open', 'in_progress', 'waiting_customer', 'resolved', 'closed']),
+      );
+      expect(new Set(fixtures.map((fixture) => fixture.category))).toEqual(
+        new Set(['account', 'usage', 'technical', 'billing', 'feature', 'other']),
+      );
+      expect(new Set(fixtures.map((fixture) => fixture.priority))).toEqual(
+        new Set(['low', 'medium', 'high']),
+      );
+      expect(fixtures.filter((fixture) => fixture.assigneeId === null)).not.toHaveLength(0);
+      expect(new Set(fixtures.map((fixture) => fixture.assigneeId).filter(Boolean))).toEqual(
+        new Set(['demo-agent-chen', 'demo-agent-xu']),
+      );
+      expect(messages.some((message) => message.visibility === 'public')).toBe(true);
+      expect(messages.some((message) => message.visibility === 'internal')).toBe(true);
+      expect(messages).toHaveLength(14);
+      expect(events.some((event) => event.type === 'created')).toBe(true);
+      expect(events.some((event) => event.type === 'assigned')).toBe(true);
+      expect(events.some((event) => event.type === 'status_changed')).toBe(true);
+      expect(events).toHaveLength(21);
+      expect(analyses).toHaveLength(7);
+      expect(
+        analyses.every((analysis) => analysis.status === 'completed' && analysis.summary),
+      ).toBe(true);
+      expect(unrelatedTicket).toEqual([{ subject: 'Unrelated ticket preserved by the demo seed' }]);
+      expect(fixtureTicketIds).toHaveLength(new Set(fixtureTicketIds).size);
     });
   });
 }

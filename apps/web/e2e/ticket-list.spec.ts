@@ -98,14 +98,14 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   const closedFilter = page.getByRole("button", { name: /^Closed\b/ });
   await closedFilter.click();
   await expect(
-    page.getByRole("heading", { name: "No tickets match this status" }),
+    page.getByText("可以把旧项目的报表复制到新项目吗？", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(page.getByRole("heading", { name: "我的工单" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "没有符合此状态的工单" }),
+    page.getByText("可以把旧项目的报表复制到新项目吗？", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /已关闭/ })).toHaveAttribute(
     "aria-pressed",
