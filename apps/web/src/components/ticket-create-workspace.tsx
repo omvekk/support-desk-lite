@@ -5,7 +5,7 @@ import {
   type CreateTicketRequest,
   createTicketRequestSchema,
 } from "@repo/contracts";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   LifeBuoy,
@@ -22,11 +22,13 @@ import { useForm } from "react-hook-form";
 import { clientEnv } from "@/config/env.client";
 import { ApiHttpError, ApiNetworkError, createTicket } from "@/lib/api-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
+import { ticketListQueryKey } from "@/lib/ticket-query";
 import "./ticket-workflows.css";
 
 export function TicketCreateWorkspace() {
   const t = useTranslations("tickets");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
   const businessWritesAllowed =
     currentUser.data?.businessWritesAllowed ?? false;
@@ -39,7 +41,15 @@ export function TicketCreateWorkspace() {
   const mutation = useMutation({
     mutationFn: (values: CreateTicketRequest) =>
       createTicket(clientEnv.NEXT_PUBLIC_API_URL, values),
-    onSuccess: (created) => router.push(`/portal/tickets/${created.id}`),
+    onSuccess: async (created) => {
+      const userId = currentUser.data?.id;
+      if (userId) {
+        await queryClient.invalidateQueries({
+          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
+        });
+      }
+      router.push(`/portal/tickets/${created.id}`);
+    },
     onError: (error: unknown) => {
       if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
         setSubmitError(t("errors.readOnly"));

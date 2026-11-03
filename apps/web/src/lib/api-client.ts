@@ -9,8 +9,11 @@ import {
   currentUserSuccessResponseSchema,
   type TicketCreated,
   type TicketDetail,
+  type TicketList,
+  type TicketListQueryInput,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
+  ticketListSuccessResponseSchema,
 } from "@repo/contracts";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -175,6 +178,34 @@ export function fetchTicketDetail(
         },
       ),
     ticketDetailSuccessResponseSchema,
+  );
+}
+
+export function fetchTicketList(
+  baseUrl: string,
+  input: TicketListQueryInput,
+  signal?: AbortSignal,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketList>(
+    () =>
+      client.api.v1.tickets.$get(
+        {
+          query: {
+            page: String(input.page ?? 1),
+            pageSize: String(input.pageSize ?? 10),
+            ...(input.status ? { status: input.status } : {}),
+          },
+        },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    ticketListSuccessResponseSchema,
   );
 }
 

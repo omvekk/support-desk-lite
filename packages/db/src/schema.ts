@@ -126,10 +126,11 @@ export const ticket = pgTable(
       .notNull(),
   },
   (table) => [
+    index('ticket_assignee_activity_idx').on(table.assigneeId, table.supportUpdatedAt, table.id),
     index('ticket_customer_id_idx').on(table.customerId),
     index('ticket_assignee_id_idx').on(table.assigneeId),
-    index('ticket_customer_updated_at_idx').on(table.customerId, table.customerUpdatedAt),
-    index('ticket_support_updated_at_idx').on(table.supportUpdatedAt),
+    index('ticket_customer_updated_at_idx').on(table.customerId, table.customerUpdatedAt, table.id),
+    index('ticket_support_activity_idx').on(table.supportUpdatedAt, table.id),
   ],
 );
 

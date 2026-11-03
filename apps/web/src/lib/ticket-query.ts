@@ -1,6 +1,7 @@
+import type { TicketStatus } from "@repo/contracts";
 import { queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
-import { fetchTicketDetail } from "@/lib/api-client";
+import { fetchTicketDetail, fetchTicketList } from "@/lib/api-client";
 
 export function ticketDetailQueryKey(userId: string, ticketId: string) {
   return ["tickets", userId, "detail", ticketId] as const;
@@ -12,6 +13,36 @@ export function ticketDetailQueryOptions(userId: string, ticketId: string) {
     queryFn: ({ signal }) =>
       fetchTicketDetail(clientEnv.NEXT_PUBLIC_API_URL, ticketId, signal),
     enabled: Boolean(userId && ticketId),
+    retry: false,
+  });
+}
+
+export function ticketListQueryKey(
+  userId: string,
+  page: number,
+  status: TicketStatus | null,
+) {
+  return ["tickets", userId, "list", { page, pageSize: 10, status }] as const;
+}
+
+export function ticketListQueryOptions(
+  userId: string,
+  page: number,
+  status: TicketStatus | null,
+) {
+  return queryOptions({
+    queryKey: ticketListQueryKey(userId, page, status),
+    queryFn: ({ signal }) =>
+      fetchTicketList(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        {
+          page: String(page),
+          pageSize: "10",
+          ...(status ? { status } : {}),
+        },
+        signal,
+      ),
+    enabled: Boolean(userId),
     retry: false,
   });
 }

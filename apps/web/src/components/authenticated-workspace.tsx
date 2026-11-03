@@ -91,7 +91,9 @@ export function AuthenticatedWorkspace({
   const user = currentUser.data;
   const isCustomer = kind === "customer";
   const roleLabel = t(user.role);
-  const roleScope = t(user.role === "admin" ? "allTickets" : "myTickets");
+  const roleScope = t(
+    user.role === "admin" ? "allAuthorizedScope" : "assignedScope",
+  );
   const nameInitial = [...user.name][0] ?? "?";
 
   if (isCustomer) {

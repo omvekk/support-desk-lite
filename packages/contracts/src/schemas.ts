@@ -194,6 +194,87 @@ export const ticketDetailSchema = z.discriminatedUnion('viewerRole', [
 
 export const ticketDetailSuccessResponseSchema = apiSuccessResponseSchema(ticketDetailSchema);
 
+const ticketListPageQuerySchema = z
+  .string()
+  .regex(/^\d+$/)
+  .optional()
+  .transform((value) => Number(value ?? '1'))
+  .pipe(z.number().int().min(1));
+const ticketListPageSizeQuerySchema = z
+  .string()
+  .regex(/^\d+$/)
+  .optional()
+  .transform((value) => Number(value ?? '10'))
+  .pipe(z.number().int().min(1).max(50));
+
+export const ticketListQuerySchema = z
+  .object({
+    page: ticketListPageQuerySchema,
+    pageSize: ticketListPageSizeQuerySchema,
+    status: ticketStatusSchema.optional(),
+  })
+  .strict();
+
+const ticketListCountsSchema = z.object({
+  all: z.number().int().nonnegative(),
+  byStatus: z.object({
+    open: z.number().int().nonnegative(),
+    in_progress: z.number().int().nonnegative(),
+    waiting_customer: z.number().int().nonnegative(),
+    resolved: z.number().int().nonnegative(),
+    closed: z.number().int().nonnegative(),
+  }),
+});
+
+const ticketListPaginationSchema = z.object({
+  page: z.number().int().positive(),
+  pageSize: z.number().int().min(1).max(50),
+  totalItems: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+});
+
+const customerTicketListItemSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.string().regex(/^SD-\d{4,}$/),
+    subject: z.string(),
+    status: ticketStatusSchema,
+    createdAt: z.iso.datetime({ offset: false }),
+    updatedAt: z.iso.datetime({ offset: false }),
+    assigneeName: z.string().nullable(),
+  })
+  .strict();
+
+const staffTicketListItemSchema = customerTicketListItemSchema
+  .extend({
+    category: ticketCategorySchema,
+    priority: ticketPrioritySchema,
+    customerName: z.string(),
+    assigneeId: z.string().nullable(),
+  })
+  .strict();
+
+export const ticketListSchema = z.discriminatedUnion('viewerRole', [
+  z
+    .object({
+      viewerRole: z.literal('customer'),
+      items: z.array(customerTicketListItemSchema),
+      counts: ticketListCountsSchema,
+      pagination: ticketListPaginationSchema,
+    })
+    .strict(),
+  z
+    .object({
+      viewerRole: z.enum(['agent', 'admin']),
+      items: z.array(staffTicketListItemSchema),
+      counts: ticketListCountsSchema,
+      pagination: ticketListPaginationSchema,
+    })
+    .strict(),
+]);
+
+export const ticketListSuccessResponseSchema = apiSuccessResponseSchema(ticketListSchema);
+
 export type ApiHealthQuery = z.infer<typeof apiHealthQuerySchema>;
 export type ApiHealthResponse = z.infer<typeof apiHealthResponseSchema>;
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;
@@ -219,3 +300,7 @@ export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
 export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 export type TicketDetailSuccessResponse = z.infer<typeof ticketDetailSuccessResponseSchema>;
+export type TicketListQuery = z.infer<typeof ticketListQuerySchema>;
+export type TicketListQueryInput = z.input<typeof ticketListQuerySchema>;
+export type TicketList = z.infer<typeof ticketListSchema>;
+export type TicketListSuccessResponse = z.infer<typeof ticketListSuccessResponseSchema>;

@@ -11,6 +11,8 @@ import {
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketIdParamsSchema,
+  ticketListQuerySchema,
+  ticketListSuccessResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
@@ -32,6 +34,7 @@ import {
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
 import { createTicket } from './tickets/create-ticket.js';
+import { listTickets } from './tickets/list-tickets.js';
 import { readTicketDetail } from './tickets/read-ticket.js';
 
 type CreateAppOptions = {
@@ -156,6 +159,39 @@ export function createApp(
     );
   });
 
+  const ticketListRoute = createRoute({
+    method: 'get',
+    path: '/api/v1/tickets',
+    tags: ['Tickets'],
+    summary: 'List tickets within the authenticated role scope',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: { query: ticketListQuerySchema },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketListSuccessResponseSchema } },
+        description: 'The caller’s authorized page, status counts, and pagination details.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The page, page size, status, or query parameters are invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketListApp = currentUserApp.openapi(ticketListRoute, async (context) => {
+    if (!options.database) throw new Error('Ticket listing requires a database connection');
+    const currentUser = context.get('currentUser');
+    const list = await listTickets(options.database, currentUser, context.req.valid('query'));
+    return successResponse(context, list, ticketListSuccessResponseSchema);
+  });
+
   const createTicketRoute = createRoute({
     method: 'post',
     path: '/api/v1/tickets',
@@ -195,7 +231,7 @@ export function createApp(
       },
     },
   });
-  const ticketCreateApp = currentUserApp.openapi(createTicketRoute, async (context) => {
+  const ticketCreateApp = ticketListApp.openapi(createTicketRoute, async (context) => {
     if (!options.database) throw new Error('Ticket creation requires a database connection');
     const created = await createTicket(
       options.database,

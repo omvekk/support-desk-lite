@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "389fbc40-ca08-4c5e-afc0-e441a09af238",
+  "prevIds": ["d9c0c18d-07bc-4e3e-8dbb-ee4da8f75d28"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "ticket", "ticket_support_updated_at_idx"],
+      "writes": [
+        "s|idx|public.ticket_support_updated_at_idx",
+        "n|idx|public.ticket_support_updated_at_idx",
+        "e|idx|public.ticket_support_updated_at_idx",
+        "n|rel|public.ticket_support_updated_at_idx"
+      ],
+      "reads": ["e|tbl|public.ticket", "n|sch|public", "e|col|public.ticket.support_updated_at"],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": ["index", "public", "ticket", "ticket_customer_updated_at_idx"],
+      "writes": [
+        "s|idx|public.ticket_customer_updated_at_idx",
+        "n|idx|public.ticket_customer_updated_at_idx",
+        "e|idx|public.ticket_customer_updated_at_idx",
+        "n|rel|public.ticket_customer_updated_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ticket",
+        "n|sch|public",
+        "n|col|public.ticket.customer_id",
+        "n|col|public.ticket.customer_updated_at",
+        "n|col|public.ticket.id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "4eb3e5409f781cfe"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "ticket", "ticket_assignee_activity_idx"],
+      "writes": [
+        "s|idx|public.ticket_assignee_activity_idx",
+        "n|idx|public.ticket_assignee_activity_idx",
+        "e|idx|public.ticket_assignee_activity_idx",
+        "n|rel|public.ticket_assignee_activity_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ticket",
+        "n|sch|public",
+        "n|col|public.ticket.assignee_id",
+        "n|col|public.ticket.support_updated_at",
+        "n|col|public.ticket.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": ["index", "public", "ticket", "ticket_support_activity_idx"],
+      "writes": [
+        "s|idx|public.ticket_support_activity_idx",
+        "n|idx|public.ticket_support_activity_idx",
+        "e|idx|public.ticket_support_activity_idx",
+        "n|rel|public.ticket_support_activity_idx"
+      ],
+      "reads": [
+        "n|tbl|public.ticket",
+        "n|sch|public",
+        "n|col|public.ticket.support_updated_at",
+        "n|col|public.ticket.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket",
+        "name": "ticket_assignee_activity_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "assignee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "support_updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket",
+        "name": "ticket_support_activity_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "support_updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"ticket_support_updated_at_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"ticket_customer_updated_at_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "customer_updated_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}
