@@ -71,6 +71,10 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await page.reload();
 
   await expect(page.getByRole("heading", { name: "My tickets" })).toBeVisible();
+  await expect(page.getByLabel("Search tickets")).toBeVisible();
+  expect(await page.getByLabel("Category").count()).toBe(0);
+  expect(await page.getByLabel("Priority").count()).toBe(0);
+  expect(await page.getByLabel("Assignee").count()).toBe(0);
   await expect(page.getByText("Ticket list overflow 10")).toBeVisible();
   await expect(
     page.getByText("Ticket list pagination check"),
@@ -90,28 +94,79 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await expect(
     page.getByRole("button", { name: "Previous page" }),
   ).toBeEnabled();
+  await page.getByLabel("Search tickets").fill("pagination check");
+  await expect(page.getByText("Ticket list pagination check")).toBeVisible();
+  await expect(page.locator(".ticket-list-portal-row")).toHaveCount(1);
+  await expect(page.getByLabel("Search tickets")).toHaveValue(
+    "pagination check",
+  );
+  await page.route("**/api/v1/tickets?*", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.searchParams.get("search") === "preserve input") {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByLabel("Search tickets").fill("preserve input");
+  await expect(page.locator('.ticket-list-state[role="alert"]')).toContainText(
+    "Could not load your tickets",
+  );
+  await expect(page.getByLabel("Search tickets")).toHaveValue("preserve input");
+  await page.unroute("**/api/v1/tickets?*");
+  await page.getByLabel("Search tickets").fill("pagination check");
+  await expect(page.getByText("Ticket list pagination check")).toBeVisible();
   await page.screenshot({
     path: "test-results/ticket-list-customer-page-2.png",
     fullPage: true,
   });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.screenshot({
+    path: "test-results/ticket-list-customer-en-narrow.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
+  await page.getByLabel("Search tickets").fill("");
   const closedFilter = page.getByRole("button", { name: /^Closed\b/ });
   await closedFilter.click();
   await expect(
     page.getByText("可以把旧项目的报表复制到新项目吗？", { exact: true }),
   ).toBeVisible();
+  await expect(closedFilter).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Search tickets").fill("pagination check");
+  await expect(
+    page.getByRole("heading", { name: "No tickets match these filters" }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(page.getByRole("heading", { name: "我的工单" })).toBeVisible();
+  await expect(page.getByLabel("搜索工单")).toHaveValue("pagination check");
+  expect(await page.getByLabel("分类").count()).toBe(0);
+  expect(await page.getByLabel("优先级").count()).toBe(0);
+  expect(await page.getByLabel("负责人").count()).toBe(0);
+  const closedFilterZh = page.getByRole("button", { name: /^已关闭/ });
+  await closedFilterZh.click();
+  await expect(closedFilterZh).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.getByText("可以把旧项目的报表复制到新项目吗？", { exact: true }),
+    page.getByRole("heading", { name: "没有符合这些筛选条件的工单" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: /已关闭/ })).toHaveAttribute(
+  await expect(page.getByLabel("搜索工单")).toHaveValue("pagination check");
+  await expect(closedFilterZh).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "清除筛选" }).click();
+  await expect(page.getByLabel("搜索工单")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "全部工单" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await page.getByRole("button", { name: "显示全部工单" }).click();
+  await page.screenshot({
+    path: "test-results/ticket-list-customer-zh-desktop.png",
+    fullPage: true,
+  });
   await page.getByRole("button", { name: "下一页" }).click();
   await expect(page.getByText("Ticket list pagination check")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -132,21 +187,105 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
     .first();
   await expect(firstAdminRow.locator("td").nth(2)).toContainText("林知夏");
   await expect(firstAdminRow.locator("td").nth(4)).toContainText("Medium");
+  await expect(admin.page.getByLabel("Search tickets")).toBeVisible();
+  await expect(admin.page.getByLabel("Category")).toBeVisible();
+  await expect(admin.page.getByLabel("Priority")).toBeVisible();
+  await expect(admin.page.getByLabel("Assignee")).toBeVisible();
   await admin.page.screenshot({
     path: "test-results/ticket-list-admin-en-desktop.png",
     fullPage: true,
   });
-  await admin.page.getByRole("button", { name: "Next page" }).click();
-  await expect(
-    admin.page.getByText("Ticket list pagination check"),
-  ).toBeVisible();
+  await admin.page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      admin.page
+        .locator("#desk-sidebar")
+        .evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+  expect(
+    await admin.page
+      .locator(".desk-topbar__current")
+      .evaluate((title) => title.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(20);
+  expect(
+    await admin.page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await admin.page.screenshot({
+    path: "test-results/ticket-list-admin-en-narrow.png",
+    fullPage: true,
+  });
+  await admin.page.setViewportSize({ width: 1440, height: 1000 });
+  await admin.page
+    .getByLabel("Search tickets")
+    .fill("Ticket list pagination check");
+  const filteredAdminRow = admin.page
+    .locator(".ticket-list-table tbody tr")
+    .filter({ hasText: "Ticket list pagination check" });
+  await expect(filteredAdminRow).toHaveCount(1);
+  const categoryLabel =
+    (await filteredAdminRow.locator("td").nth(3).textContent())?.trim() ?? "";
+  const priorityLabel =
+    (await filteredAdminRow.locator("td").nth(4).textContent())?.trim() ?? "";
+  const assigneeCell = filteredAdminRow.locator("td").nth(6);
+  const assigneeName =
+    (await assigneeCell.locator(".ticket-list-person > span").count()) > 1
+      ? ((
+          await assigneeCell
+            .locator(".ticket-list-person > span")
+            .nth(1)
+            .textContent()
+        )?.trim() ?? "")
+      : "Unassigned";
+  await admin.page
+    .getByLabel("Category")
+    .selectOption({ label: categoryLabel });
+  await admin.page
+    .getByLabel("Priority")
+    .selectOption({ label: priorityLabel });
+  await admin.page.getByLabel("Assignee").selectOption({ label: assigneeName });
+  await expect(filteredAdminRow).toHaveCount(1);
+  const selectedCategory = await admin.page.getByLabel("Category").inputValue();
+  const selectedPriority = await admin.page.getByLabel("Priority").inputValue();
+  const selectedAssignee = await admin.page.getByLabel("Assignee").inputValue();
+  await admin.page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      admin.page
+        .locator("#desk-sidebar")
+        .evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+  expect(
+    await admin.page
+      .locator(".desk-topbar__current")
+      .evaluate((title) => title.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(20);
+  expect(
+    await admin.page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await admin.page.screenshot({
+    path: "test-results/ticket-list-admin-filtered-en-narrow.png",
+    fullPage: true,
+  });
+  await admin.page.setViewportSize({ width: 1440, height: 1000 });
   await admin.page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(admin.page.getByRole("heading", { name: "工单" })).toBeVisible();
+  await expect(admin.page.getByLabel("搜索工单")).toHaveValue(
+    "Ticket list pagination check",
+  );
+  await expect(admin.page.getByLabel("分类")).toHaveValue(selectedCategory);
+  await expect(admin.page.getByLabel("优先级")).toHaveValue(selectedPriority);
+  await expect(admin.page.getByLabel("负责人")).toHaveValue(selectedAssignee);
   await expect(
     admin.page.getByText("Ticket list pagination check"),
   ).toBeVisible();
+  await admin.page.screenshot({
+    path: "test-results/ticket-list-admin-filtered-zh-desktop.png",
+    fullPage: true,
+  });
   await admin.page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() =>
@@ -177,6 +316,10 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await expect(
     agentPage.locator(".ticket-list-table tbody tr").first(),
   ).toBeVisible();
+  await expect(agentPage.getByLabel("Search tickets")).toBeVisible();
+  await expect(agentPage.getByLabel("Category")).toBeVisible();
+  await expect(agentPage.getByLabel("Priority")).toBeVisible();
+  expect(await agentPage.getByLabel("Assignee").count()).toBe(0);
   await expect(
     agentPage
       .locator(".ticket-list-table tbody tr")
@@ -188,16 +331,59 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
     path: "test-results/ticket-list-agent-en-desktop.png",
     fullPage: true,
   });
+  await agentPage.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      agentPage
+        .locator("#desk-sidebar")
+        .evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+  expect(
+    await agentPage
+      .locator(".desk-topbar__current")
+      .evaluate((title) => title.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(20);
+  expect(
+    await agentPage.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await agentPage.screenshot({
+    path: "test-results/ticket-list-agent-en-narrow.png",
+    fullPage: true,
+  });
+  await agentPage.setViewportSize({ width: 1440, height: 1000 });
+  const agentRow = agentPage.locator(".ticket-list-table tbody tr").first();
+  const agentSubject =
+    (await agentRow.locator("td").nth(1).textContent())?.trim() ?? "";
+  const agentCategory =
+    (await agentRow.locator("td").nth(3).textContent())?.trim() ?? "";
+  const agentPriority =
+    (await agentRow.locator("td").nth(4).textContent())?.trim() ?? "";
+  await agentPage.getByLabel("Search tickets").fill(agentSubject);
+  await agentPage.getByLabel("Category").selectOption({ label: agentCategory });
+  await agentPage.getByLabel("Priority").selectOption({ label: agentPriority });
+  await expect(
+    agentPage
+      .locator(".ticket-list-table tbody tr")
+      .filter({ hasText: agentSubject }),
+  ).toHaveCount(1);
   await agentPage.getByRole("button", { name: /^Waiting Customer\b/ }).click();
   await expect(
-    agentPage.getByRole("heading", { name: "No tickets match this status" }),
+    agentPage.getByRole("heading", { name: "No tickets match these filters" }),
   ).toBeVisible();
   await agentPage
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(
-    agentPage.getByRole("heading", { name: "没有符合此状态的工单" }),
+    agentPage.getByRole("heading", { name: "没有符合这些筛选条件的工单" }),
   ).toBeVisible();
+  await expect(agentPage.getByLabel("搜索工单")).toHaveValue(agentSubject);
+  await agentPage.getByRole("button", { name: "清除筛选" }).click();
+  await expect(agentPage.getByLabel("搜索工单")).toHaveValue("");
+  await agentPage.screenshot({
+    path: "test-results/ticket-list-agent-zh-desktop.png",
+    fullPage: true,
+  });
   await agentPage.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() =>

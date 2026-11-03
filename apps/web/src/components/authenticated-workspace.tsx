@@ -282,7 +282,9 @@ export function AuthenticatedWorkspace({
           <span className="desk-topbar__spacer" />
           <span className="desk-scope-tag">
             <ShieldCheck aria-hidden="true" size={13} />
-            {t("role", { role: roleLabel, scope: roleScope })}
+            <span className="desk-scope-tag__label">
+              {t("role", { role: roleLabel, scope: roleScope })}
+            </span>
           </span>
           <LanguageSwitch />
         </header>

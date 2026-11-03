@@ -7,7 +7,7 @@ import {
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
 import { ticket, user } from '@repo/db';
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { defineBusinessAbility } from '../authorization/ability.js';
 
@@ -25,11 +25,25 @@ export async function listTickets(
       : currentUser.role === 'agent'
         ? eq(ticket.assigneeId, currentUser.id)
         : undefined;
+  const search = query.search ? ticketSearchFilter(query.search) : undefined;
+  const assignee =
+    currentUser.role === 'admin' && query.assigneeId
+      ? query.assigneeId === 'unassigned'
+        ? isNull(ticket.assigneeId)
+        : eq(ticket.assigneeId, query.assigneeId)
+      : undefined;
+  const filterScope = and(
+    roleScope,
+    query.category ? eq(ticket.category, query.category) : undefined,
+    query.priority ? eq(ticket.priority, query.priority) : undefined,
+    assignee,
+    search,
+  );
 
   const statusRows = await database
     .select({ status: ticket.status, total: count() })
     .from(ticket)
-    .where(roleScope)
+    .where(filterScope)
     .groupBy(ticket.status);
 
   const byStatus = {
@@ -43,7 +57,7 @@ export async function listTickets(
   const all = Object.values(byStatus).reduce((sum, total) => sum + total, 0);
   const totalItems = query.status ? byStatus[query.status] : all;
   const totalPages = Math.ceil(totalItems / query.pageSize);
-  const pageWhere = and(roleScope, query.status ? eq(ticket.status, query.status) : undefined);
+  const pageWhere = and(filterScope, query.status ? eq(ticket.status, query.status) : undefined);
   const offset = (query.page - 1) * query.pageSize;
   const counts = { all, byStatus };
   const pagination = { page: query.page, pageSize: query.pageSize, totalItems, totalPages };
@@ -109,24 +123,59 @@ export async function listTickets(
     .offset(offset);
   assertAuthorizedRows(currentUser, items);
 
+  const staffItems = items.map((item) => ({
+    id: item.id,
+    number: `SD-${String(item.number).padStart(4, '0')}`,
+    subject: item.subject,
+    status: item.status,
+    category: item.category,
+    priority: item.priority,
+    createdAt: item.createdAt.toISOString(),
+    updatedAt: item.updatedAt.toISOString(),
+    assigneeId: item.assigneeId,
+    assigneeName: item.assigneeName,
+    customerName: item.customerName,
+  }));
+
+  if (currentUser.role === 'admin') {
+    const assigneeOptions = await database
+      .selectDistinct({ id: user.id, name: user.name })
+      .from(user)
+      .where(eq(user.role, 'agent'))
+      .orderBy(asc(user.name), asc(user.id));
+
+    return ticketListSchema.parse({
+      viewerRole: 'admin',
+      items: staffItems,
+      assigneeOptions,
+      counts,
+      pagination,
+    });
+  }
+
   return ticketListSchema.parse({
-    viewerRole: currentUser.role,
-    items: items.map((item) => ({
-      id: item.id,
-      number: `SD-${String(item.number).padStart(4, '0')}`,
-      subject: item.subject,
-      status: item.status,
-      category: item.category,
-      priority: item.priority,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
-      assigneeId: item.assigneeId,
-      assigneeName: item.assigneeName,
-      customerName: item.customerName,
-    })),
+    viewerRole: 'agent',
+    items: staffItems,
     counts,
     pagination,
   });
+}
+
+function ticketSearchFilter(search: string) {
+  const subjectPattern = `%${escapeLikePattern(search)}%`;
+  const numberSearch = search.replace(/^sd-/i, '').replace(/^0+(?=\d)/, '');
+  const numberPattern = /^\d+$/.test(numberSearch)
+    ? `%${escapeLikePattern(numberSearch)}%`
+    : undefined;
+  const numberMatch = numberPattern
+    ? sql`lpad(${ticket.number}::text, 4, '0') ILIKE ${numberPattern}`
+    : undefined;
+
+  return or(ilike(ticket.subject, subjectPattern), numberMatch);
+}
+
+function escapeLikePattern(value: string): string {
+  return value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
 }
 
 function assertAuthorizedRows(

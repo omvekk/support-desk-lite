@@ -377,6 +377,10 @@ export function fetchTicketList(
             page: String(input.page ?? 1),
             pageSize: String(input.pageSize ?? 10),
             ...(input.status ? { status: input.status } : {}),
+            ...(input.category ? { category: input.category } : {}),
+            ...(input.priority ? { priority: input.priority } : {}),
+            ...(input.assigneeId ? { assigneeId: input.assigneeId } : {}),
+            ...(input.search?.trim() ? { search: input.search.trim() } : {}),
           },
         },
         {

@@ -16,6 +16,7 @@ type Operation = {
   summary?: string;
   description?: string;
   tags?: string[];
+  parameters?: Array<{ name: string; in: string; description?: string }>;
   requestBody?: { content?: Record<string, MediaType> };
   responses?: Record<string, { content?: Record<string, MediaType>; description?: string }>;
 };
@@ -100,6 +101,24 @@ describe('Scalar OpenAPI presentation', () => {
       getResponseExample(closeTicket, 200, 'customerClosedResolvedTicket'),
     );
     expect(closed.data).toMatchObject({ previousStatus: 'resolved', status: 'closed' });
+  });
+
+  it('documents the combined ticket list filters and role-restricted filter error', async () => {
+    const document = await readOpenApiDocument();
+    const listTickets = getOperation(document, '/api/v1/tickets', 'get');
+
+    expect(listTickets.parameters?.map(({ name, in: parameterIn }) => [name, parameterIn])).toEqual(
+      expect.arrayContaining([
+        ['status', 'query'],
+        ['category', 'query'],
+        ['priority', 'query'],
+        ['assigneeId', 'query'],
+        ['search', 'query'],
+      ]),
+    );
+    expect(listTickets.responses).toHaveProperty('400');
+    expect(listTickets.responses).toHaveProperty('403');
+    expect(listTickets.description).toContain('Counts apply all filters except status');
   });
 
   it('publishes applicable errors in the shared envelope, including field issues and request IDs', async () => {

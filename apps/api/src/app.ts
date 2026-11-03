@@ -269,7 +269,7 @@ export function createApp(
     operationId: 'listTickets',
     summary: 'List tickets within the authenticated role scope',
     description:
-      'Returns a stable, paginated page and counts scoped to the current Customer, Agent assignment, or Admin. `status` accepts the API values `open`, `in_progress`, `waiting_customer`, `resolved`, and `closed`.',
+      'Returns a stable, paginated page and counts scoped to the current Customer, Agent assignment, or Admin. All roles may filter by status and search ticket number or subject. Agent/Admin may also filter by category and priority; only Admin may filter by assignee ID or `unassigned`. Counts apply all filters except status.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { query: ticketListQuerySchema },
     responses: {
@@ -279,11 +279,17 @@ export function createApp(
       },
       400: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'The page, page size, status, or query parameters are invalid.',
+        description:
+          'The page, page size, status, category, priority, assignee, or search parameters are invalid.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description:
+          'The requested category, priority, or assignee filter is not available to this role.',
       },
       500: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -294,7 +300,15 @@ export function createApp(
   const ticketListApp = supportOverviewApp.openapi(ticketListRoute, async (context) => {
     if (!options.database) throw new Error('Ticket listing requires a database connection');
     const currentUser = context.get('currentUser');
-    const list = await listTickets(options.database, currentUser, context.req.valid('query'));
+    const query = context.req.valid('query');
+    if (
+      (currentUser.role === 'customer' &&
+        (query.category !== undefined || query.priority !== undefined)) ||
+      (currentUser.role !== 'admin' && query.assigneeId !== undefined)
+    ) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    const list = await listTickets(options.database, currentUser, query);
     return successResponse(context, list, ticketListSuccessResponseSchema);
   });
 

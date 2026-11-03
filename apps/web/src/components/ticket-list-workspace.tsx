@@ -1,13 +1,29 @@
 "use client";
 
-import type { TicketList, TicketStatus } from "@repo/contracts";
+import type {
+  TicketCategory,
+  TicketList,
+  TicketPriority,
+  TicketStatus,
+} from "@repo/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Inbox, RotateCw } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  RotateCw,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
+import {
+  emptyTicketListFilters,
+  type TicketListFilters,
+} from "@/lib/ticket-list-filters";
 import { ticketListQueryOptions } from "@/lib/ticket-query";
+import { ticketListPageSize } from "@/lib/ticket-query-key";
 import "./ticket-list.css";
 
 const statuses = [
@@ -18,7 +34,22 @@ const statuses = [
   "closed",
 ] as const satisfies readonly TicketStatus[];
 
-const pageSize = 10;
+const categories = [
+  "account",
+  "usage",
+  "technical",
+  "billing",
+  "feature",
+  "other",
+] as const satisfies readonly TicketCategory[];
+
+const priorities = [
+  "low",
+  "medium",
+  "high",
+] as const satisfies readonly TicketPriority[];
+
+const pageSize = ticketListPageSize;
 
 function formattedCount(value: number, locale: string) {
   return new Intl.NumberFormat(locale).format(value);
@@ -100,7 +131,7 @@ function TicketFilters({
   selectedStatus,
   onSelect,
 }: {
-  counts: {
+  counts?: {
     all: number;
     byStatus: Record<TicketStatus, number>;
   };
@@ -122,7 +153,7 @@ function TicketFilters({
         type="button"
       >
         {t("list.allStatuses")}
-        <span>{formattedCount(counts.all, locale)}</span>
+        {counts ? <span>{formattedCount(counts.all, locale)}</span> : null}
       </button>
       {statuses.map((status) => (
         <button
@@ -133,10 +164,149 @@ function TicketFilters({
           type="button"
         >
           {t(`status.${status}`)}
-          <span>{formattedCount(counts.byStatus[status], locale)}</span>
+          {counts ? (
+            <span>{formattedCount(counts.byStatus[status], locale)}</span>
+          ) : null}
         </button>
       ))}
     </fieldset>
+  );
+}
+
+function TicketListControls({
+  customer,
+  isAdmin,
+  filters,
+  assigneeOptions,
+  onChange,
+}: {
+  customer: boolean;
+  isAdmin: boolean;
+  filters: TicketListFilters;
+  assigneeOptions: Array<{ id: string; name: string }>;
+  onChange: (update: Partial<TicketListFilters>) => void;
+}) {
+  const t = useTranslations("tickets");
+  const selectedAssigneeIsMissing =
+    filters.assigneeId !== null &&
+    filters.assigneeId !== "unassigned" &&
+    !assigneeOptions.some((assignee) => assignee.id === filters.assigneeId);
+
+  return (
+    <div
+      className={`ticket-list-controls${customer ? " ticket-list-controls--customer" : " ticket-list-controls--staff"}`}
+    >
+      <div className="ticket-list-control ticket-list-control--search">
+        <label
+          className="ticket-list-control__label"
+          htmlFor="ticket-list-search"
+        >
+          {t("list.searchLabel")}
+        </label>
+        <div className="ticket-list-search">
+          <Search aria-hidden="true" size={15} />
+          <input
+            autoComplete="off"
+            className="ticket-list-search__input"
+            id="ticket-list-search"
+            maxLength={200}
+            onChange={(event) =>
+              onChange({ search: event.currentTarget.value })
+            }
+            placeholder={t("list.searchPlaceholder")}
+            type="search"
+            value={filters.search}
+          />
+        </div>
+      </div>
+      {!customer ? (
+        <>
+          <div className="ticket-list-control">
+            <label
+              className="ticket-list-control__label"
+              htmlFor="ticket-list-category"
+            >
+              {t("list.categoryFilter")}
+            </label>
+            <select
+              className="ticket-list-select"
+              id="ticket-list-category"
+              onChange={(event) =>
+                onChange({
+                  category: (event.currentTarget.value ||
+                    null) as TicketCategory | null,
+                })
+              }
+              value={filters.category ?? ""}
+            >
+              <option value="">{t("list.allCategories")}</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {t(`category.${category}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="ticket-list-control">
+            <label
+              className="ticket-list-control__label"
+              htmlFor="ticket-list-priority"
+            >
+              {t("list.priorityFilter")}
+            </label>
+            <select
+              className="ticket-list-select"
+              id="ticket-list-priority"
+              onChange={(event) =>
+                onChange({
+                  priority: (event.currentTarget.value ||
+                    null) as TicketPriority | null,
+                })
+              }
+              value={filters.priority ?? ""}
+            >
+              <option value="">{t("list.allPriorities")}</option>
+              {priorities.map((priority) => (
+                <option key={priority} value={priority}>
+                  {t(`priority.${priority}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          {isAdmin ? (
+            <div className="ticket-list-control">
+              <label
+                className="ticket-list-control__label"
+                htmlFor="ticket-list-assignee"
+              >
+                {t("list.assigneeFilter")}
+              </label>
+              <select
+                className="ticket-list-select"
+                id="ticket-list-assignee"
+                onChange={(event) =>
+                  onChange({ assigneeId: event.currentTarget.value || null })
+                }
+                value={filters.assigneeId ?? ""}
+              >
+                <option value="">{t("list.allAssignees")}</option>
+                <option value="unassigned">{t("unassigned")}</option>
+                {selectedAssigneeIsMissing ? (
+                  <option value={filters.assigneeId ?? ""}>
+                    {filters.assigneeId}
+                  </option>
+                ) : null}
+                {assigneeOptions.map((assignee) => (
+                  <option key={assignee.id} value={assignee.id}>
+                    {assignee.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -187,12 +357,35 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
   const locale = useLocale();
   const currentUser = useQuery(currentUserQueryOptions());
   const userId = currentUser.data?.id ?? "";
-  const [selectedStatus, setSelectedStatus] = useState<TicketStatus | null>(
-    null,
+  const role = currentUser.data?.role;
+  const identityKey = userId && role ? `${userId}:${role}` : null;
+  const previousIdentityKey = useRef<string | null>(null);
+  const [filters, setFilters] = useState<TicketListFilters>(
+    emptyTicketListFilters,
   );
   const [page, setPage] = useState(1);
-  const list = useQuery(ticketListQueryOptions(userId, page, selectedStatus));
+  useEffect(() => {
+    if (!identityKey) return;
+    if (
+      previousIdentityKey.current !== null &&
+      previousIdentityKey.current !== identityKey
+    ) {
+      setFilters(emptyTicketListFilters());
+      setPage(1);
+    }
+    previousIdentityKey.current = identityKey;
+  }, [identityKey]);
+
+  const requestFilters =
+    role === "customer"
+      ? { ...filters, category: null, priority: null, assigneeId: null }
+      : role === "agent"
+        ? { ...filters, assigneeId: null }
+        : filters;
+  const list = useQuery(ticketListQueryOptions(userId, page, requestFilters));
   const data = list.data;
+  const assigneeOptions =
+    data?.viewerRole === "admin" ? data.assigneeOptions : [];
   const totalItems = data?.pagination.totalItems ?? 0;
   const totalPages = data?.pagination.totalPages ?? 0;
   const waitingCount = data?.counts.byStatus.waiting_customer ?? 0;
@@ -200,10 +393,22 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
   const lastItem = Math.min(page * pageSize, totalItems);
   const numberFormat = new Intl.NumberFormat(locale);
 
-  function selectStatus(status: TicketStatus | null) {
-    setSelectedStatus(status);
+  function updateFilters(update: Partial<TicketListFilters>) {
+    setFilters((previous) => ({ ...previous, ...update }));
     setPage(1);
   }
+
+  function clearFilters() {
+    setFilters(emptyTicketListFilters());
+    setPage(1);
+  }
+
+  const hasActiveFilters =
+    filters.status !== null ||
+    filters.category !== null ||
+    filters.priority !== null ||
+    filters.assigneeId !== null ||
+    filters.search.trim().length > 0;
 
   const headerSummary = customer
     ? t("list.customerSummary", {
@@ -234,19 +439,24 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
           </Link>
         ) : null}
       </div>
-      {data ? (
-        <TicketFilters
-          counts={data.counts}
-          onSelect={selectStatus}
-          selectedStatus={selectedStatus}
-        />
-      ) : null}
+      <TicketListControls
+        customer
+        filters={filters}
+        isAdmin={false}
+        assigneeOptions={assigneeOptions}
+        onChange={updateFilters}
+      />
+      <TicketFilters
+        counts={data?.counts}
+        onSelect={(status) => updateFilters({ status })}
+        selectedStatus={filters.status}
+      />
       <ListContent
         customer
         error={list.isError}
-        filtered={selectedStatus !== null}
+        filtered={hasActiveFilters}
         isPending={list.isPending}
-        onClear={() => selectStatus(null)}
+        onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={currentUser.data?.businessWritesAllowed ?? false}
         data={data}
@@ -264,19 +474,24 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
         <h1>{tw("deskHeading")}</h1>
         <p>{list.isPending ? t("list.loadingSummary") : headerSummary}</p>
       </header>
-      {data ? (
-        <TicketFilters
-          counts={data.counts}
-          onSelect={selectStatus}
-          selectedStatus={selectedStatus}
-        />
-      ) : null}
+      <TicketListControls
+        customer={false}
+        filters={filters}
+        isAdmin={role === "admin"}
+        assigneeOptions={assigneeOptions}
+        onChange={updateFilters}
+      />
+      <TicketFilters
+        counts={data?.counts}
+        onSelect={(status) => updateFilters({ status })}
+        selectedStatus={filters.status}
+      />
       <ListContent
         customer={false}
         error={list.isError}
-        filtered={selectedStatus !== null}
+        filtered={hasActiveFilters}
         isPending={list.isPending}
-        onClear={() => selectStatus(null)}
+        onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={false}
         data={data}

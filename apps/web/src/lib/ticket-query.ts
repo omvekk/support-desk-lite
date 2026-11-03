@@ -1,4 +1,4 @@
-import type { TicketMessageCursor, TicketStatus } from "@repo/contracts";
+import type { TicketMessageCursor } from "@repo/contracts";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
 import {
@@ -8,6 +8,11 @@ import {
   fetchTicketList,
   fetchTicketMessages,
 } from "@/lib/api-client";
+import {
+  type TicketListFilters,
+  ticketListFiltersSchema,
+} from "./ticket-list-filters";
+import { ticketListPageSize, ticketListQueryKey } from "./ticket-query-key";
 
 export function ticketDetailQueryKey(userId: string, ticketId: string) {
   return ["tickets", userId, "detail", ticketId] as const;
@@ -81,28 +86,37 @@ export function ticketMessagesQueryOptions(userId: string, ticketId: string) {
   });
 }
 
-export function ticketListQueryKey(
-  userId: string,
-  page: number,
-  status: TicketStatus | null,
-) {
-  return ["tickets", userId, "list", { page, pageSize: 10, status }] as const;
-}
+export { ticketListQueryKey } from "./ticket-query-key";
 
 export function ticketListQueryOptions(
   userId: string,
   page: number,
-  status: TicketStatus | null,
+  filters: TicketListFilters,
 ) {
+  const normalizedFilters = ticketListFiltersSchema.parse(filters);
   return queryOptions({
-    queryKey: ticketListQueryKey(userId, page, status),
+    queryKey: ticketListQueryKey(userId, page, normalizedFilters),
     queryFn: ({ signal }) =>
       fetchTicketList(
         clientEnv.NEXT_PUBLIC_API_URL,
         {
           page: String(page),
-          pageSize: "10",
-          ...(status ? { status } : {}),
+          pageSize: String(ticketListPageSize),
+          ...(normalizedFilters.status
+            ? { status: normalizedFilters.status }
+            : {}),
+          ...(normalizedFilters.category
+            ? { category: normalizedFilters.category }
+            : {}),
+          ...(normalizedFilters.priority
+            ? { priority: normalizedFilters.priority }
+            : {}),
+          ...(normalizedFilters.assigneeId
+            ? { assigneeId: normalizedFilters.assigneeId }
+            : {}),
+          ...(normalizedFilters.search
+            ? { search: normalizedFilters.search }
+            : {}),
         },
         signal,
       ),

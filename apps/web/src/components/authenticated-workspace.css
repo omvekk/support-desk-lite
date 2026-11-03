@@ -415,9 +415,11 @@
 }
 
 .desk-topbar__current {
+  flex: none;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .desk-scope-tag {
@@ -504,6 +506,16 @@
 
   .desk-topbar {
     padding: 0 16px;
+  }
+
+  .desk-scope-tag {
+    min-width: 0;
+  }
+
+  .desk-scope-tag__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .desk-list-main {

@@ -41,6 +41,7 @@ if (!testDatabaseUrl) {
     const disabledCustomerId = `ticket-04-disabled-customer-${suffix}`;
     const agentId = `ticket-04-agent-${suffix}`;
     const otherAgentId = `ticket-04-other-agent-${suffix}`;
+    const idleAgentId = `ticket-04-idle-agent-${suffix}`;
     const adminId = `ticket-04-admin-${suffix}`;
     const users: CurrentUser[] = [
       {
@@ -75,6 +76,13 @@ if (!testDatabaseUrl) {
         id: otherAgentId,
         name: 'Ticket 04 Other Agent',
         email: `ticket-04-other-agent-${suffix}@example.test`,
+        role: 'agent',
+        status: 'active',
+      },
+      {
+        id: idleAgentId,
+        name: 'Ticket 04 Idle Agent',
+        email: `ticket-04-idle-agent-${suffix}@example.test`,
         role: 'agent',
         status: 'active',
       },
@@ -123,6 +131,14 @@ if (!testDatabaseUrl) {
 
     async function getList(id: string, query = '') {
       const response = await app.request(`/api/v1/tickets${query}`, {
+        headers: { 'x-ticket-04-user': id },
+      });
+      expect(response.status).toBe(200);
+      return ticketListSuccessResponseSchema.parse(await response.json()).data;
+    }
+
+    async function getReadOnlyList(id: string, query = '') {
+      const response = await readOnlyApp.request(`/api/v1/tickets${query}`, {
         headers: { 'x-ticket-04-user': id },
       });
       expect(response.status).toBe(200);
@@ -266,6 +282,12 @@ if (!testDatabaseUrl) {
         ['assigneeName', 'createdAt', 'id', 'number', 'status', 'subject', 'updatedAt'].sort(),
       );
       expect(JSON.stringify(customer.items)).not.toContain(scenario.otherCustomerAssigned);
+      const customerSearchLeak = await getList(
+        customerId,
+        `?search=${encodeURIComponent(scenario.otherAgentAssigned)}`,
+      );
+      expect(customerSearchLeak.items).toHaveLength(0);
+      expect(customerSearchLeak.counts.all).toBe(0);
 
       const agent = await getList(agentId);
       expect(agent.viewerRole).toBe('agent');
@@ -280,19 +302,38 @@ if (!testDatabaseUrl) {
       );
       expect(JSON.stringify(agent.items)).not.toContain(scenario.otherAgentAssigned);
       expect(JSON.stringify(agent.items)).not.toContain(scenario.globalUnassigned);
+      const agentSearchLeak = await getList(
+        agentId,
+        `?search=${encodeURIComponent(scenario.otherAgentAssigned)}`,
+      );
+      expect(agentSearchLeak.items).toHaveLength(0);
+      expect(agentSearchLeak.counts.all).toBe(0);
 
       const admin = await getList(adminId);
       if (admin.viewerRole !== 'admin') throw new Error('The Admin list must return its role DTO');
       expect(admin.counts.all).toBe(7);
       expect(admin.items).toHaveLength(7);
+      expect(admin.assigneeOptions).toEqual(
+        expect.arrayContaining([
+          { id: agentId, name: 'Ticket 04 Agent' },
+          { id: otherAgentId, name: 'Ticket 04 Other Agent' },
+          { id: idleAgentId, name: 'Ticket 04 Idle Agent' },
+        ]),
+      );
       expect(
         admin.items.find((item) => item.subject === scenario.globalUnassigned)?.assigneeId,
       ).toBe(null);
     });
 
     it('filters by status and paginates in the role-specific activity order', async () => {
-      const customerPageOne = await getList(customerId, '?status=open&page=1&pageSize=1');
-      const customerPageTwo = await getList(customerId, '?status=open&page=2&pageSize=1');
+      const customerPageOne = await getList(
+        customerId,
+        '?status=open&search=ticket%2004&page=1&pageSize=1',
+      );
+      const customerPageTwo = await getList(
+        customerId,
+        '?status=open&search=ticket%2004&page=2&pageSize=1',
+      );
       expect(customerPageOne.pagination).toEqual({
         page: 1,
         pageSize: 1,
@@ -310,8 +351,14 @@ if (!testDatabaseUrl) {
         customerPageOne.items[0]?.id,
       );
 
-      const agentPageOne = await getList(agentId, '?status=open&page=1&pageSize=1');
-      const agentPageTwo = await getList(agentId, '?status=open&page=2&pageSize=1');
+      const agentPageOne = await getList(
+        agentId,
+        '?status=open&search=ticket%2004&page=1&pageSize=1',
+      );
+      const agentPageTwo = await getList(
+        agentId,
+        '?status=open&search=ticket%2004&page=2&pageSize=1',
+      );
       expect(agentPageOne.items[0]?.subject).toBe(scenario.customerOlderSupportNewer);
       expect(agentPageTwo.items[0]?.subject).toBe(scenario.customerNewerSupportOlder);
       expect(agentPageOne.items[0]?.updatedAt).toBe('2026-11-03T08:00:00.000Z');
@@ -322,14 +369,144 @@ if (!testDatabaseUrl) {
       expect(adminOpen.counts.all).toBe(7);
     });
 
-    it('rejects unauthenticated, disabled, and unsupported P1 query access', async () => {
+    it('combines ticket filters before counting and pagination and searches by ticket number', async () => {
+      const filtered = await getList(
+        adminId,
+        `?status=open&category=technical&priority=high&assigneeId=${agentId}&search=${encodeURIComponent('ticket 04 old customer clock')}&page=1&pageSize=1`,
+      );
+      expect(filtered.items.map((item) => item.subject)).toEqual([
+        scenario.customerOlderSupportNewer,
+      ]);
+      expect(filtered.counts).toEqual({
+        all: 1,
+        byStatus: {
+          open: 1,
+          in_progress: 0,
+          waiting_customer: 0,
+          resolved: 0,
+          closed: 0,
+        },
+      });
+      expect(filtered.pagination).toEqual({
+        page: 1,
+        pageSize: 1,
+        totalItems: 1,
+        totalPages: 1,
+      });
+
+      const number = filtered.items[0]?.number;
+      if (!number) throw new Error('The filtered ticket must include its public ticket number');
+      const byNumber = await getList(
+        adminId,
+        `?search=${encodeURIComponent(number.toLowerCase())}`,
+      );
+      expect(byNumber.items.map((item) => item.number)).toContain(number);
+    });
+
+    it('allows role-scoped combined reads in public read-only mode', async () => {
+      const customer = await getReadOnlyList(
+        customerId,
+        `?status=closed&search=${encodeURIComponent(scenario.customerUnassigned)}`,
+      );
+      expect(customer.items.map((item) => item.subject)).toEqual([scenario.customerUnassigned]);
+
+      const agent = await getReadOnlyList(
+        agentId,
+        `?category=technical&priority=high&search=${encodeURIComponent(scenario.customerOlderSupportNewer)}`,
+      );
+      expect(agent.items.map((item) => item.subject)).toEqual([scenario.customerOlderSupportNewer]);
+
+      const admin = await getReadOnlyList(
+        adminId,
+        `?assigneeId=${agentId}&search=${encodeURIComponent(scenario.customerOlderSupportNewer)}`,
+      );
+      if (admin.viewerRole !== 'admin') {
+        throw new Error('Admin list requests must return the Admin DTO');
+      }
+      expect(admin.items.map((item) => item.subject)).toEqual([scenario.customerOlderSupportNewer]);
+    });
+
+    it('rejects list filters that are outside the caller’s role', async () => {
+      const customerCategory = await app.request('/api/v1/tickets?category=technical', {
+        headers: { 'x-ticket-04-user': customerId },
+      });
+      expect(customerCategory.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await customerCategory.json()).error.code).toBe(
+        'FORBIDDEN',
+      );
+
+      const agentAssignee = await app.request(`/api/v1/tickets?assigneeId=${otherAgentId}`, {
+        headers: { 'x-ticket-04-user': agentId },
+      });
+      expect(agentAssignee.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await agentAssignee.json()).error.code).toBe('FORBIDDEN');
+    });
+
+    it('paginates Admin unassigned filters while keeping counts scoped to the other filters', async () => {
+      const pageOne = await getList(adminId, '?assigneeId=unassigned&page=1&pageSize=1');
+      const pageTwo = await getList(adminId, '?assigneeId=unassigned&page=2&pageSize=1');
+
+      if (pageOne.viewerRole !== 'admin' || pageTwo.viewerRole !== 'admin') {
+        throw new Error('Admin list requests must return the Admin DTO');
+      }
+      expect(pageOne.counts).toEqual({
+        all: 2,
+        byStatus: {
+          open: 1,
+          in_progress: 0,
+          waiting_customer: 0,
+          resolved: 0,
+          closed: 1,
+        },
+      });
+      expect(pageOne.pagination).toEqual({
+        page: 1,
+        pageSize: 1,
+        totalItems: 2,
+        totalPages: 2,
+      });
+      expect(pageOne.items[0]?.assigneeId).toBe(null);
+      expect(pageTwo.items[0]?.subject).toBe(scenario.customerUnassigned);
+      expect(pageTwo.items[0]?.assigneeId).toBe(null);
+    });
+
+    it('shows a reassigned ticket to its new Agent and hides it from the former Agent', async () => {
+      const ticketId = idsBySubject.get(scenario.customerNewerSupportOlder);
+      if (!ticketId) throw new Error('The reassignment fixture ticket must exist');
+
+      const reassignment = await app.request(`/api/v1/tickets/${ticketId}/assignee`, {
+        method: 'PATCH',
+        headers: { 'x-ticket-04-user': adminId, 'content-type': 'application/json' },
+        body: JSON.stringify({ assigneeId: otherAgentId }),
+      });
+      expect(reassignment.status).toBe(200);
+
+      const search = `?search=${encodeURIComponent(scenario.customerNewerSupportOlder)}`;
+      const formerAgent = await getList(agentId, search);
+      const newAgent = await getList(otherAgentId, search);
+      const filteredAdmin = await getList(
+        adminId,
+        `?assigneeId=${otherAgentId}&search=${encodeURIComponent(scenario.customerNewerSupportOlder)}`,
+      );
+
+      expect(formerAgent.items).toHaveLength(0);
+      expect(newAgent.items.map((item) => item.subject)).toEqual([
+        scenario.customerNewerSupportOlder,
+      ]);
+      if (filteredAdmin.viewerRole !== 'admin') {
+        throw new Error('Admin list requests must return the Admin DTO');
+      }
+      expect(filteredAdmin.items[0]?.assigneeId).toBe(otherAgentId);
+    });
+
+    it('rejects unauthenticated, disabled, and malformed list query access', async () => {
       const anonymous = await app.request('/api/v1/tickets');
       expect(anonymous.status).toBe(401);
       const disabled = await app.request('/api/v1/tickets', {
         headers: { 'x-ticket-04-user': disabledCustomerId },
       });
       expect(disabled.status).toBe(401);
-      const unsupported = await app.request('/api/v1/tickets?search=not-a-p0-filter', {
+      const unsupported = await app.request('/api/v1/tickets?page=0', {
         headers: { 'x-ticket-04-user': customerId },
       });
       expect(unsupported.status).toBe(400);

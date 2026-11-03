@@ -476,12 +476,29 @@ const ticketListPageSizeQuerySchema = z
   .optional()
   .transform((value) => Number(value ?? '10'))
   .pipe(z.number().int().min(1).max(50));
+const ticketListSearchQuerySchema = z
+  .string()
+  .trim()
+  .max(200)
+  .optional()
+  .transform((value) => value || undefined)
+  .describe('Case-insensitive substring match on the ticket number or subject.');
+const ticketListAssigneeQuerySchema = z
+  .string()
+  .min(1)
+  .max(128)
+  .optional()
+  .describe('Admin-only current assignee ID, or `unassigned`.');
 
 export const ticketListQuerySchema = z
   .object({
     page: ticketListPageQuerySchema,
     pageSize: ticketListPageSizeQuerySchema,
     status: ticketStatusSchema.optional(),
+    category: ticketCategorySchema.optional(),
+    priority: ticketPrioritySchema.optional(),
+    assigneeId: ticketListAssigneeQuerySchema,
+    search: ticketListSearchQuerySchema,
   })
   .strict();
 
@@ -523,6 +540,12 @@ const staffTicketListItemSchema = customerTicketListItemSchema
     assigneeId: z.string().nullable(),
   })
   .strict();
+const ticketListAssigneeOptionSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string(),
+  })
+  .strict();
 
 export const ticketListSchema = z.discriminatedUnion('viewerRole', [
   z
@@ -535,8 +558,17 @@ export const ticketListSchema = z.discriminatedUnion('viewerRole', [
     .strict(),
   z
     .object({
-      viewerRole: z.enum(['agent', 'admin']),
+      viewerRole: z.literal('agent'),
       items: z.array(staffTicketListItemSchema),
+      counts: ticketListCountsSchema,
+      pagination: ticketListPaginationSchema,
+    })
+    .strict(),
+  z
+    .object({
+      viewerRole: z.literal('admin'),
+      items: z.array(staffTicketListItemSchema),
+      assigneeOptions: z.array(ticketListAssigneeOptionSchema),
       counts: ticketListCountsSchema,
       pagination: ticketListPaginationSchema,
     })
