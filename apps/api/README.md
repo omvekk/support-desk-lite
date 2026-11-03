@@ -4,4 +4,6 @@
 固定应用路径加载，不依赖 cwd；生产仅接受进程环境。WEB_ORIGIN、BETTER_AUTH_URL、BETTER_AUTH_SECRET 和 DATABASE_URL 必填。
 构建后使用 corepack pnpm --filter @repo/api start。
 Better Auth 的 Drizzle 表结构由 `packages/db` 管理；首次启动前应用生成的迁移。
+运行 `corepack pnpm --filter @repo/api seed:demo` 会为当前 `DATABASE_URL` 幂等创建四个展示账号和一个隔离 Customer。公开演示账号使用 `support-demo` 密码；隔离账号的密码由服务端 Better Auth secret 派生，不输出在日志或页面中。Seed 不清空数据，也不会重置已有账号的 Disabled 状态。
+登录 API 只开放 `POST /api/auth/sign-in/email`、`GET /api/auth/get-session` 和 `POST /api/auth/sign-out`。Better Auth 的注册、资料、凭证、账户链接和会话管理端点由 `disabledPaths` 与 API HTTP 入口 allowlist 双重拒绝；新增端点时需显式审查，不得默认转发。
 参见 [配置契约](../../docs/environment.md)。

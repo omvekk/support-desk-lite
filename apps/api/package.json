@@ -23,16 +23,21 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run src",
+    "seed:demo": "tsx scripts/seed-demo.ts",
     "test:fixture": "tsx scripts/test-auth-fixture.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.14",
+    "@casl/ability": "7.1.1",
     "@hono/node-server": "^2.1.5",
+    "@hono/zod-openapi": "1.6.3",
     "@hono/zod-validator": "^0.9.1",
     "@repo/contracts": "workspace:*",
     "@repo/db": "workspace:*",
+    "@scalar/hono-api-reference": "0.12.17",
     "better-auth": "1.7.14",
+    "drizzle-orm": "1.0.0-rc.5",
     "hono": "^4.13.14",
     "zod": "^4.6.7"
   },

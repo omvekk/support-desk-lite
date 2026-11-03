@@ -6,6 +6,8 @@ import {
   apiHealthQuerySchema,
   apiHealthResponseSchema,
   apiHealthSuccessResponseSchema,
+  currentUserSchema,
+  currentUserSuccessResponseSchema,
 } from './index.js';
 
 describe('API contracts', () => {
@@ -51,5 +53,28 @@ describe('API contracts', () => {
     expect(
       apiErrorResponseSchema.safeParse({ ...response, error: { code: 'UNKNOWN' } }).success,
     ).toBe(false);
+  });
+
+  it('validates the server-controlled current-user role and status contract', () => {
+    const currentUser = {
+      id: 'user-123',
+      name: 'Lin Zhixia',
+      email: 'lin@example.test',
+      role: 'customer',
+      status: 'active',
+    } as const;
+
+    expect(currentUserSchema.parse(currentUser)).toEqual(currentUser);
+    expect(
+      currentUserSuccessResponseSchema.parse({
+        success: true,
+        data: currentUser,
+        meta: { requestId: 'request-123' },
+      }),
+    ).toMatchObject({ data: currentUser });
+    expect(currentUserSchema.safeParse({ ...currentUser, role: 'owner' }).success).toBe(false);
+    expect(currentUserSchema.safeParse({ ...currentUser, status: 'suspended' }).success).toBe(
+      false,
+    );
   });
 });

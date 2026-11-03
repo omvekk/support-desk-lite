@@ -5,6 +5,7 @@ import {
   type ApiValidationIssue,
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
+  currentUserSuccessResponseSchema,
 } from "@repo/contracts";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -117,6 +118,24 @@ export function fetchApiHealth(baseUrl: string) {
     () =>
       client.api.v1.health.$get({ query: {} }, { init: { cache: "no-store" } }),
     apiHealthSuccessResponseSchema,
+  );
+}
+
+export function fetchCurrentUser(baseUrl: string, signal?: AbortSignal) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi(
+    () =>
+      client.api.v1.me.$get(
+        {},
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    currentUserSuccessResponseSchema,
   );
 }
 

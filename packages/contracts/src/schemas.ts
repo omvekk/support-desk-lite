@@ -66,6 +66,19 @@ export const apiSuccessResponseSchema = <T extends z.ZodType>(dataSchema: T) =>
 
 export const apiHealthSuccessResponseSchema = apiSuccessResponseSchema(apiHealthResponseSchema);
 
+export const userRoleSchema = z.enum(['customer', 'agent', 'admin']);
+export const userStatusSchema = z.enum(['active', 'disabled']);
+
+export const currentUserSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  email: z.email(),
+  role: userRoleSchema,
+  status: userStatusSchema,
+});
+
+export const currentUserSuccessResponseSchema = apiSuccessResponseSchema(currentUserSchema);
+
 export type ApiHealthQuery = z.infer<typeof apiHealthQuerySchema>;
 export type ApiHealthResponse = z.infer<typeof apiHealthResponseSchema>;
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>;
@@ -77,3 +90,7 @@ export type ApiSuccessResponse<T> = z.infer<
   ReturnType<typeof apiSuccessResponseSchema<z.ZodType<T>>>
 >;
 export type ApiHealthSuccessResponse = z.infer<typeof apiHealthSuccessResponseSchema>;
+export type UserRole = z.infer<typeof userRoleSchema>;
+export type UserStatus = z.infer<typeof userStatusSchema>;
+export type CurrentUser = z.infer<typeof currentUserSchema>;
+export type CurrentUserSuccessResponse = z.infer<typeof currentUserSuccessResponseSchema>;

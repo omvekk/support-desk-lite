@@ -5,6 +5,7 @@ import {
   type ApiValidationIssue,
   apiErrorResponseSchema,
   apiValidationIssueSchema,
+  type CurrentUser,
 } from '@repo/contracts';
 import type { Context, MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -12,8 +13,14 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { ZodIssue, ZodType } from 'zod';
 
 export type ApiEnv = {
+  Bindings: {
+    incoming?: {
+      socket?: { remoteAddress?: string };
+    };
+  };
   Variables: {
     requestId: string;
+    currentUser: CurrentUser;
   };
 };
 
@@ -126,7 +133,7 @@ export function successResponse<T>(
   });
 
   context.header('X-Request-Id', body.meta.requestId);
-  return context.json(body);
+  return context.json(body, 200);
 }
 
 function httpErrorDetails(status: number): { code: ApiErrorCode; message: string } {

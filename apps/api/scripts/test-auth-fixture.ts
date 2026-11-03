@@ -38,6 +38,8 @@ try {
       id: testUserId,
       name: 'Ticket 01 browser fixture',
       email: testEmail,
+      role: 'agent',
+      status: 'active',
       emailVerified: true,
       createdAt: now,
       updatedAt: now,

@@ -1,0 +1,263 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Building2, LogOut, Menu, ShieldCheck, Ticket, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { LanguageSwitch } from "@/components/language-switch";
+import { clearAccountScopedCache } from "@/lib/account-cache";
+import { ApiHttpError } from "@/lib/api-client";
+import { authClient } from "@/lib/auth-client";
+import { currentUserQueryOptions } from "@/lib/current-user-query";
+import "./authenticated-workspace.css";
+
+type WorkspaceKind = "customer" | "support";
+
+function destinationForRole(role: string): string {
+  return role === "customer" ? "/portal/tickets" : "/desk/tickets";
+}
+
+export function AuthenticatedWorkspace({ kind }: { kind: WorkspaceKind }) {
+  const t = useTranslations("workspace");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const currentUser = useQuery({
+    ...currentUserQueryOptions(),
+    enabled: Boolean(session),
+    refetchOnMount: "always",
+  });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutPending, setSignOutPending] = useState(false);
+
+  useEffect(() => {
+    if (!sessionPending && !session) router.replace("/login");
+  }, [router, session, sessionPending]);
+
+  useEffect(() => {
+    if (!currentUser.isError) return;
+    if (
+      currentUser.error instanceof ApiHttpError &&
+      currentUser.error.status === 401
+    ) {
+      void clearAccountScopedCache(queryClient).then(() =>
+        router.replace("/login"),
+      );
+    }
+  }, [currentUser.error, currentUser.isError, queryClient, router]);
+
+  useEffect(() => {
+    if (!currentUser.data) return;
+    const isCustomer = currentUser.data.role === "customer";
+    if (isCustomer !== (kind === "customer")) {
+      router.replace(destinationForRole(currentUser.data.role));
+    }
+  }, [currentUser.data, kind, router]);
+
+  async function signOut() {
+    setSignOutPending(true);
+    await clearAccountScopedCache(queryClient);
+    const result = await authClient.signOut();
+    if (result.error) {
+      setSignOutPending(false);
+      return;
+    }
+    router.replace("/login");
+  }
+
+  if (
+    sessionPending ||
+    !session ||
+    currentUser.isPending ||
+    currentUser.isError ||
+    !currentUser.data ||
+    (currentUser.data.role === "customer") !== (kind === "customer")
+  ) {
+    return (
+      <main aria-live="polite" className="workspace-loading" role="status">
+        {currentUser.isError ? t("loadingError") : t("loading")}
+      </main>
+    );
+  }
+
+  const user = currentUser.data;
+  const isCustomer = kind === "customer";
+  const roleLabel = t(user.role);
+  const roleScope = t(user.role === "admin" ? "allTickets" : "myTickets");
+  const nameInitial = [...user.name][0] ?? "?";
+
+  if (isCustomer) {
+    return (
+      <div className="portal-shell">
+        <header className="portal-nav">
+          <div className="portal-nav__inner">
+            <Link
+              aria-label={t("brandTaglinePortal")}
+              className="workspace-brand workspace-brand--portal"
+              href="/portal/tickets"
+            >
+              <span aria-hidden="true" className="workspace-brand__mark">
+                S
+              </span>
+              <span className="workspace-brand__text">
+                Support Desk Lite
+                <small>{t("brandTaglinePortal")}</small>
+              </span>
+            </Link>
+            <nav aria-label={t("portalNavLabel")} className="portal-nav__links">
+              <Link aria-current="page" href="/portal/tickets">
+                {t("myTickets")}
+              </Link>
+            </nav>
+            <span className="portal-nav__spacer" />
+            <div className="portal-user">
+              <span
+                aria-hidden="true"
+                className="workspace-avatar workspace-avatar--customer"
+              >
+                {nameInitial}
+              </span>
+              <span className="portal-user__name">{user.name}</span>
+              <button
+                aria-label={t("signOut")}
+                className="workspace-icon-button"
+                disabled={signOutPending}
+                onClick={() => void signOut()}
+                type="button"
+              >
+                <LogOut aria-hidden="true" size={16} />
+              </button>
+            </div>
+            <LanguageSwitch />
+          </div>
+        </header>
+        <main className="portal-main">
+          <div className="portal-head">
+            <div>
+              <h1>{t("portalHeading")}</h1>
+              <p className="portal-sub">{t("portalIntro")}</p>
+            </div>
+          </div>
+          <section aria-label={t("myTickets")} className="portal-empty-card">
+            <Ticket aria-hidden="true" size={24} />
+            <p>{t("portalIntro")}</p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const sidebarClasses = menuOpen ? "desk-sidebar is-open" : "desk-sidebar";
+  const deskNav = (
+    <nav aria-label={t("deskNavLabel")} className="desk-nav">
+      <p className="desk-nav__label">{t("workspace")}</p>
+      <Link
+        aria-current="page"
+        className="desk-nav__item"
+        href="/desk/tickets"
+        onClick={() => setMenuOpen(false)}
+      >
+        <Ticket aria-hidden="true" size={16} />
+        <span>{t("tickets")}</span>
+      </Link>
+    </nav>
+  );
+
+  return (
+    <div className="desk-shell">
+      <aside
+        aria-label={t("deskNavLabel")}
+        className={sidebarClasses}
+        id="desk-sidebar"
+      >
+        <Link
+          aria-label={t("brandTaglineDesk")}
+          className="workspace-brand"
+          href="/desk/tickets"
+        >
+          <span aria-hidden="true" className="workspace-brand__mark">
+            S
+          </span>
+          <span className="workspace-brand__text">
+            Support Desk Lite
+            <small>{t("brandTaglineDesk")}</small>
+          </span>
+        </Link>
+        <div className="workspace-chip">
+          <Building2 aria-hidden="true" size={15} />
+          <span>{t("workspaceName")}</span>
+          <span aria-hidden="true" className="workspace-chip__dot" />
+        </div>
+        {deskNav}
+        <div className="desk-sidebar__spacer" />
+        <div className="desk-demo-note">
+          <strong>{t("fictionalData")}</strong>
+          {t("fictionalDataDescription")}
+        </div>
+        <div className="desk-user-card">
+          <span aria-hidden="true" className="workspace-avatar">
+            {nameInitial}
+          </span>
+          <span className="desk-user-card__meta">
+            <span className="desk-user-card__name">{user.name}</span>
+            <span className="desk-user-card__role">{roleLabel}</span>
+          </span>
+          <button
+            aria-label={t("signOut")}
+            className="workspace-icon-button workspace-icon-button--dark"
+            disabled={signOutPending}
+            onClick={() => void signOut()}
+            type="button"
+          >
+            <LogOut aria-hidden="true" size={15} />
+          </button>
+        </div>
+      </aside>
+      {menuOpen ? (
+        <button
+          aria-label={t("closeNavigation")}
+          className="desk-sidebar-scrim"
+          onClick={() => setMenuOpen(false)}
+          type="button"
+        />
+      ) : null}
+      <div className="desk-main">
+        <header className="desk-topbar">
+          <button
+            aria-controls="desk-sidebar"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? t("closeNavigation") : t("openNavigation")}
+            className="workspace-icon-button desk-menu-button"
+            onClick={() => setMenuOpen(!menuOpen)}
+            type="button"
+          >
+            {menuOpen ? (
+              <X aria-hidden="true" size={19} />
+            ) : (
+              <Menu aria-hidden="true" size={19} />
+            )}
+          </button>
+          <span className="desk-topbar__current">{t("tickets")}</span>
+          <span className="desk-topbar__spacer" />
+          <span className="desk-scope-tag">
+            <ShieldCheck aria-hidden="true" size={13} />
+            {t("role", { role: roleLabel, scope: roleScope })}
+          </span>
+          <LanguageSwitch />
+        </header>
+        <main className="desk-list-main">
+          <header className="desk-page-head">
+            <h1>{t("deskHeading")}</h1>
+            <p>{t("deskIntro")}</p>
+          </header>
+          <section aria-label={t("tickets")} className="desk-empty-card">
+            <Ticket aria-hidden="true" size={24} />
+            <p>{t("deskIntro")}</p>
+          </section>
+        </main>
+      </div>
+    </div>
+  );
+}

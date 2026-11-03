@@ -8,6 +8,10 @@ export type {
   ApiResponseMeta,
   ApiSuccessResponse,
   ApiValidationIssue,
+  CurrentUser,
+  CurrentUserSuccessResponse,
+  UserRole,
+  UserStatus,
 } from './schemas.js';
 export {
   apiErrorCodeSchema,
@@ -19,4 +23,8 @@ export {
   apiResponseMetaSchema,
   apiSuccessResponseSchema,
   apiValidationIssueSchema,
+  currentUserSchema,
+  currentUserSuccessResponseSchema,
+  userRoleSchema,
+  userStatusSchema,
 } from './schemas.js';

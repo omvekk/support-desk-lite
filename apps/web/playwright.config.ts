@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { e2eAuthSecret } from "./e2e/auth-fixture";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) {
@@ -28,8 +29,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
-        BETTER_AUTH_SECRET:
-          "ticket-01-playwright-secret-with-at-least-32-characters",
+        BETTER_AUTH_SECRET: e2eAuthSecret,
         BETTER_AUTH_URL: apiOrigin,
         DATABASE_URL: testDatabaseUrl,
         HOST: "127.0.0.1",
@@ -47,6 +47,7 @@ export default defineConfig({
         API_INTERNAL_URL: apiOrigin,
         E2E_ENABLE_FIXTURES: "true",
         HOSTNAME: "127.0.0.1",
+        NEXT_PUBLIC_API_URL: apiOrigin,
         PORT: "3410",
       },
     },

@@ -117,7 +117,7 @@ test("switching language keeps the URL and entered login values", async ({
   ).toBe("zh-CN");
 });
 
-test("signs in, retrieves the Better Auth session, and signs out", async ({
+test("signs in, resolves the API current user, and signs out", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -125,14 +125,47 @@ test("signs in, retrieves the Better Auth session, and signs out", async ({
   await page.locator("#password").fill(authFixture.password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(
-    page.getByText(`Signed in as ${authFixture.email}`),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByText(`Signed in as ${authFixture.email}`)).toHaveCount(
-    0,
-  );
+});
+
+test("shows only public demo identities and switches into each role workspace", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/login");
+  const accounts = page.getByRole("region", { name: "Demo accounts" });
+  await expect(accounts.getByRole("button")).toHaveCount(4);
+  await expect(
+    page.getByText("isolation.customer@northwind.example"),
+  ).toHaveCount(0);
+
+  await accounts.getByRole("button", { name: /林知夏/ }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/portal\/tickets$/);
+  await expect(page.getByRole("heading", { name: "My tickets" })).toBeVisible();
+  await expect(page.getByText("林知夏", { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.getByRole("heading", { name: "我的工单" })).toBeVisible();
+  await page.goto("/login");
+  await page
+    .getByRole("region", { name: "演示账号" })
+    .getByRole("button", { name: /陈牧/ })
+    .click();
+  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page.getByRole("heading", { name: "工单" })).toBeVisible();
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
+  await expect(page.getByText("Agent · My tickets")).toBeVisible();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.locator("#desk-sidebar")).toHaveClass(/is-open/);
 });
 
 test("keeps two independent local draft states when the locale refreshes", async ({

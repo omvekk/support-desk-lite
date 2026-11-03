@@ -67,6 +67,7 @@ Compose 要求这些变量显式设置。Web build arg 固定公开地址；同�
 API 健康检查通过后才启动 Web。生产 Compose 只打包和启动 API/Web 应用，不包含 PostgreSQL；生产 `DATABASE_URL` 应指向单独部署的数据库。
 本地开发数据库仅由 compose.dev.yaml 启动。与应用容器一起运行时使用 `docker compose -f compose.yaml -f compose.dev.yaml up --build`，DATABASE_URL 中主机名应为 `postgres`。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。
+Better Auth 的登录速率限制按 Node API 收到的直接 socket peer 分桶；API 会丢弃请求自带的 `X-Forwarded-For` 并用该 peer 覆盖，避免客户端伪造限流身份。若部署在反向代理之后，当前限制会按代理地址分桶；在明确代理地址与可信转发契约之前，不要信任转发头或开放多跳代理链。
 
 ## 隔离测试服务
 

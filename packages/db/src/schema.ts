@@ -1,9 +1,14 @@
-import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+
+export const userRoleEnum = pgEnum('user_role', ['customer', 'agent', 'admin']);
+export const userStatusEnum = pgEnum('user_status', ['active', 'disabled']);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   email: text('email').notNull().unique(),
+  role: userRoleEnum('role').default('customer').notNull(),
+  status: userStatusEnum('status').default('active').notNull(),
   emailVerified: boolean('email_verified').default(false).notNull(),
   image: text('image'),
   createdAt: timestamp('created_at').defaultNow().notNull(),

@@ -90,18 +90,6 @@ export default async function LoginPage() {
 
           <LoginForm />
 
-          <section
-            aria-labelledby="demo-accounts-heading"
-            className="login-demo-accounts"
-          >
-            <div className="login-demo-accounts__heading">
-              <h3 id="demo-accounts-heading">{t("demoAccountsHeading")}</h3>
-            </div>
-            <p className="login-demo-accounts__empty">
-              {t("demoAccountsEmpty")}
-            </p>
-          </section>
-
           <aside className="login-notice" role="note">
             <LockKeyhole aria-hidden="true" size={15} strokeWidth={1.8} />
             <p>

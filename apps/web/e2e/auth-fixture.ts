@@ -5,6 +5,9 @@ export const authFixture = {
   userId: "ticket-01-playwright-user",
 } as const;
 
+export const e2eAuthSecret =
+  "ticket-01-playwright-secret-with-at-least-32-characters";
+
 export function getTestDatabaseUrl(): string {
   const value = process.env.TEST_DATABASE_URL;
   if (!value) {

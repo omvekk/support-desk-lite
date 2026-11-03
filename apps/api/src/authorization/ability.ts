@@ -1,0 +1,53 @@
+import {
+  AbilityBuilder,
+  createMongoAbility,
+  type ForcedSubject,
+  type MongoAbility,
+} from '@casl/ability';
+import type { CurrentUser } from '@repo/contracts';
+
+export type BusinessAction =
+  | 'read'
+  | 'create'
+  | 'reply'
+  | 'addInternalNote'
+  | 'changeStatus'
+  | 'assign'
+  | 'close';
+
+export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
+export type TicketSubject = ForcedSubject<'Ticket'> & {
+  id: string;
+  customerId: string;
+  assigneeId: string | null;
+  status: string;
+};
+export type TicketMessageSubject = ForcedSubject<'TicketMessage'> & {
+  id: string;
+  ticketId: string;
+  authorId: string;
+  visibility: 'public' | 'internal';
+};
+
+export type BusinessSubject =
+  | 'CurrentUser'
+  | CurrentUserSubject
+  | 'Ticket'
+  | TicketSubject
+  | 'TicketMessage'
+  | TicketMessageSubject;
+export type BusinessAbility = MongoAbility<[BusinessAction, BusinessSubject]>;
+
+export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): BusinessAbility {
+  const { can, build } = new AbilityBuilder<BusinessAbility>(createMongoAbility);
+
+  switch (user.role) {
+    case 'customer':
+    case 'agent':
+    case 'admin':
+      can('read', 'CurrentUser', { id: user.id });
+      break;
+  }
+
+  return build();
+}
