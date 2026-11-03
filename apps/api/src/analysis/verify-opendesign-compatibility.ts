@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { opendesignEndpointEnvSchema, opendesignProviderEnvSchema } from '../config/worker-env.js';
 
 type PackageManifest = { name: string; version: string };
 
@@ -60,9 +61,38 @@ const samples = [
 
 function printUsage(): void {
   console.log(
-    'Usage: corepack pnpm --filter @repo/api verify:deepseek --live\n' +
-      'This sends three sequential requests to the official DeepSeek API and may incur charges. ' +
-      'Use fictional sample content only.',
+    'Usage: corepack pnpm --filter @repo/api verify:opendesign --preflight\n' +
+      '       corepack pnpm --filter @repo/api verify:opendesign --live\n' +
+      '--preflight validates server configuration without a provider request. --live sends three sequential fictional examples and may use account quota.',
+  );
+}
+
+function printPreflight(
+  dependencies: Record<string, string>,
+  liveCallsPlanned: number,
+  apiKeyConfigured: boolean,
+  timeoutMs: number,
+  sdkMaxRetries: number,
+): void {
+  console.log(
+    JSON.stringify(
+      {
+        event: 'preflight',
+        provider: 'OpenDesign Cloud Chat Completions API',
+        modelFamily: 'DeepSeek V4.1 Flash',
+        configuredValues: ['OPENDESIGN_API_KEY', 'OPENDESIGN_API_BASE_URL', 'OPENDESIGN_MODEL'],
+        liveCallsPlanned,
+        apiKeyConfigured,
+        timeoutMs,
+        sdkMaxRetries,
+        dependencies,
+        outputContract: ['category', 'priority', 'summary', 'suggestedReply'],
+        schemaValidation: 'production createTicketAnalyzer Zod schema',
+        languageAdherence: 'manual review required; expected languages are printed per sample',
+      },
+      null,
+      2,
+    ),
   );
 }
 
@@ -72,75 +102,92 @@ async function main(): Promise<void> {
     printUsage();
     return;
   }
-  if (args.length !== 1 || args[0] !== '--live') {
+  const mode = args[0];
+  if (args.length !== 1 || (mode !== '--preflight' && mode !== '--live')) {
     console.error(
-      'Live validation requires an explicit --live argument. No credentials were loaded and no requests were sent.',
+      'Choose exactly one explicit mode. No credentials were loaded and no provider request was sent.',
     );
     printUsage();
     process.exitCode = 2;
     return;
   }
-
   if (process.env.NODE_ENV !== 'production') await import('../config/load-env.js');
 
   if (process.env.BUSINESS_READ_ONLY !== 'false') {
     console.error(
-      'Live validation requires BUSINESS_READ_ONLY=false. No provider request was sent.',
+      'OpenDesign validation requires BUSINESS_READ_ONLY=false in a local or controlled writable environment. No provider request was sent.',
     );
     process.exitCode = 1;
     return;
   }
 
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-  if (!apiKey) {
+  const endpointConfig = opendesignEndpointEnvSchema.safeParse(process.env);
+  if (!endpointConfig.success) {
+    const names = [...new Set(endpointConfig.error.issues.map((issue) => String(issue.path[0])))];
     console.error(
-      'DEEPSEEK_API_KEY is required in the server process environment or apps/api/.env.local. No provider request was sent.',
+      `Set or correct ${names.join(', ')} in apps/api/.env.local or the server process environment. No provider request was sent.`,
     );
     process.exitCode = 1;
     return;
   }
 
-  const model = process.env.DEEPSEEK_MODEL?.trim() || 'deepseek-flash';
-  if (model !== 'deepseek-flash') {
+  const apiKey = process.env.OPENDESIGN_API_KEY?.trim();
+  if (mode === '--live' && !apiKey) {
     console.error(
-      'This compatibility check is scoped to the initial model deepseek-flash. No provider request was sent.',
+      'OPENDESIGN_API_KEY is missing from apps/api/.env.local or the server process environment. No provider request was sent.',
     );
     process.exitCode = 1;
     return;
   }
 
-  const [aiSdkVersion, deepseekVersion, zodVersion, analyzer] = await Promise.all([
+  globalThis.AI_SDK_LOG_WARNINGS = false;
+  const [aiSdkVersion, compatibleVersion, zodVersion, analyzer] = await Promise.all([
     installedPackageVersion('ai'),
-    installedPackageVersion('@ai-sdk/deepseek'),
+    installedPackageVersion('@ai-sdk/openai-compatible'),
     installedPackageVersion('zod'),
     import('./analyzer.js'),
   ]);
+  const dependencies = {
+    ai: aiSdkVersion,
+    '@ai-sdk/openai-compatible': compatibleVersion,
+    zod: zodVersion,
+  };
 
-  console.log(
-    JSON.stringify(
-      {
-        event: 'preflight',
-        provider: 'official DeepSeek API',
-        model,
-        sequentialCalls: samples.length,
-        thinking: 'disabled',
-        timeoutMs: analyzer.ticketAnalysisTimeoutMs,
-        sdkMaxRetries: 0,
-        dependencies: {
-          ai: aiSdkVersion,
-          '@ai-sdk/deepseek': deepseekVersion,
-          zod: zodVersion,
-        },
-        outputContract: ['category', 'priority', 'summary', 'suggestedReply'],
-        schemaValidation: 'production createTicketAnalyzer Zod schema',
-        languageAdherence: 'manual review required; expected languages are printed per sample',
-      },
-      null,
-      2,
-    ),
+  if (mode === '--preflight') {
+    printPreflight(
+      dependencies,
+      0,
+      Boolean(apiKey),
+      analyzer.ticketAnalysisTimeoutMs,
+      analyzer.ticketAnalysisSdkMaxRetries,
+    );
+    if (!apiKey) {
+      console.log(
+        'OPENDESIGN_API_KEY is not configured. Set it in apps/api/.env.local before --live.',
+      );
+    }
+    console.log('No provider request was sent.');
+    return;
+  }
+
+  const providerConfig = opendesignProviderEnvSchema.parse({
+    ...endpointConfig.data,
+    OPENDESIGN_API_KEY: apiKey ?? '',
+  });
+
+  printPreflight(
+    dependencies,
+    samples.length,
+    true,
+    analyzer.ticketAnalysisTimeoutMs,
+    analyzer.ticketAnalysisSdkMaxRetries,
   );
 
-  const analyze = analyzer.createTicketAnalyzer({ apiKey, model });
+  const analyze = analyzer.createTicketAnalyzer({
+    apiKey: providerConfig.OPENDESIGN_API_KEY,
+    baseURL: providerConfig.OPENDESIGN_API_BASE_URL,
+    model: providerConfig.OPENDESIGN_MODEL,
+  });
   for (const sample of samples) {
     try {
       const output = await analyze({ subject: sample.subject, description: sample.description });
@@ -182,7 +229,7 @@ async function main(): Promise<void> {
 
 main().catch(() => {
   console.error(
-    'DeepSeek compatibility check could not start. Raw configuration and provider diagnostics were omitted.',
+    'OpenDesign compatibility check could not start. Raw configuration and provider diagnostics were omitted.',
   );
   process.exitCode = 1;
 });

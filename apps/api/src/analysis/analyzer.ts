@@ -1,4 +1,4 @@
-import { createDeepSeek } from '@ai-sdk/deepseek';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { ticketCategorySchema, ticketPrioritySchema } from '@repo/contracts';
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output } from 'ai';
 import { z } from 'zod';
@@ -16,6 +16,7 @@ export type TicketAnalysisOutput = z.infer<typeof ticketAnalysisOutputSchema>;
 export type TicketAnalysisInput = { subject: string; description: string };
 export type AnalysisFailureReason = 'provider_unavailable' | 'invalid_response' | 'timed_out';
 export const ticketAnalysisTimeoutMs = 30_000;
+export const ticketAnalysisSdkMaxRetries = 0;
 
 export class TicketAnalysisError extends Error {
   constructor(readonly failureReason: AnalysisFailureReason) {
@@ -33,25 +34,26 @@ Return fixed enum values for category and priority. Do not include explanations 
 
 export function createTicketAnalyzer(options: {
   apiKey: string;
-  model?: string;
+  baseURL: string;
+  model: string;
   fetch?: typeof fetch;
 }) {
-  const deepseek = createDeepSeek({
+  const opendesign = createOpenAICompatible({
+    name: 'opendesign',
     apiKey: options.apiKey,
+    baseURL: options.baseURL,
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
-  const model = options.model ?? 'deepseek-flash';
 
   return async (input: TicketAnalysisInput): Promise<TicketAnalysisOutput> => {
     try {
       const result = await generateText({
-        model: deepseek(model),
+        model: opendesign.chatModel(options.model),
         system: systemPrompt,
         prompt: `Original subject:\n${input.subject}\n\nOriginal initial description:\n${input.description}`,
         output: Output.object({ schema: ticketAnalysisOutputSchema }),
-        providerOptions: { deepseek: { thinking: { type: 'disabled' } } },
         timeout: ticketAnalysisTimeoutMs,
-        maxRetries: 0,
+        maxRetries: ticketAnalysisSdkMaxRetries,
       });
       if (result.finishReason === 'length') throw new TicketAnalysisError('invalid_response');
       return ticketAnalysisOutputSchema.parse(result.output);
