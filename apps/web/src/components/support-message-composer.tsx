@@ -17,7 +17,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { clientEnv } from "@/config/env.client";
 import {
@@ -40,13 +40,18 @@ export function SupportMessageComposer({
   status,
   replyRequiredStatus,
   onClearStatusRequest,
+  replySuggestionRequest,
+  onReplySuggestionHandled,
 }: {
   ticketId: string;
   status: string;
   replyRequiredStatus?: "waiting_customer" | "resolved" | null;
   onClearStatusRequest?: () => void;
+  replySuggestionRequest?: { id: number; text: string } | null;
+  onReplySuggestionHandled?: () => void;
 }) {
   const t = useTranslations("tickets");
+  const tAnalysis = useTranslations("tickets.analysis");
   const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
   const userId = currentUser.data?.id;
@@ -58,6 +63,14 @@ export function SupportMessageComposer({
   const [replySent, setReplySent] = useState(false);
   const [noteSent, setNoteSent] = useState(false);
   const [sendMenuOpen, setSendMenuOpen] = useState(false);
+  const [pendingSuggestedReply, setPendingSuggestedReply] = useState<
+    string | null
+  >(null);
+  const [replySuggestionApplied, setReplySuggestionApplied] = useState(false);
+  const [focusReplyAfterSuggestion, setFocusReplyAfterSuggestion] =
+    useState(false);
+  const handledSuggestionId = useRef<number | null>(null);
+  const replaceSuggestionDialogRef = useRef<HTMLDialogElement>(null);
   const replyForm = useForm<CreatePublicReplyRequest>({
     defaultValues: { body: "" },
     resolver: zodResolver(createPublicReplyRequestSchema),
@@ -70,6 +83,50 @@ export function SupportMessageComposer({
   });
   const replyBody = replyForm.watch("body");
   const noteBody = noteForm.watch("body");
+
+  useEffect(() => {
+    const request = replySuggestionRequest;
+    if (!request || handledSuggestionId.current === request.id) return;
+    handledSuggestionId.current = request.id;
+    onReplySuggestionHandled?.();
+
+    if (isClosed || !writesAllowed) return;
+
+    setMode("reply");
+    setFocusReplyAfterSuggestion(true);
+    setReplyError(undefined);
+    setReplySent(false);
+    const currentDraft = replyForm.getValues("body");
+    if (currentDraft.length > 0) {
+      setPendingSuggestedReply(request.text);
+      return;
+    }
+
+    replyForm.setValue("body", request.text, { shouldDirty: true });
+    replyForm.clearErrors("body");
+    setReplySuggestionApplied(true);
+  }, [
+    isClosed,
+    onReplySuggestionHandled,
+    replyForm,
+    replySuggestionRequest,
+    writesAllowed,
+  ]);
+
+  useEffect(() => {
+    if (!focusReplyAfterSuggestion || mode !== "reply") return;
+    replyForm.setFocus("body");
+    setFocusReplyAfterSuggestion(false);
+  }, [focusReplyAfterSuggestion, mode, replyForm]);
+
+  useEffect(() => {
+    const dialog = replaceSuggestionDialogRef.current;
+    if (pendingSuggestedReply && dialog && !dialog.open) {
+      dialog.showModal();
+    } else if (!pendingSuggestedReply && dialog?.open) {
+      dialog.close();
+    }
+  }, [pendingSuggestedReply]);
 
   useEffect(() => {
     if (!replyRequiredStatus) return;
@@ -116,6 +173,7 @@ export function SupportMessageComposer({
     onSuccess: async () => {
       setReplyError(undefined);
       setReplySent(true);
+      setReplySuggestionApplied(false);
       replyForm.reset({ body: "" });
       setSendMenuOpen(false);
       onClearStatusRequest?.();
@@ -251,6 +309,11 @@ export function SupportMessageComposer({
           onSubmit={replyForm.handleSubmit((values) => submitReply(values))}
           role="tabpanel"
         >
+          {replySuggestionApplied ? (
+            <p className="ticket-reply-success" role="status">
+              {tAnalysis("inserted")}
+            </p>
+          ) : null}
           <div className="ticket-reply-box">
             <label className="ticket-sr-only" htmlFor="ticket-public-reply">
               {t("replyLabel")}
@@ -265,7 +328,9 @@ export function SupportMessageComposer({
               maxLength={4000}
               placeholder={t("replyPlaceholder")}
               rows={4}
-              {...replyForm.register("body")}
+              {...replyForm.register("body", {
+                onChange: () => setReplySuggestionApplied(false),
+              })}
             />
             {replyRequiredStatus ? (
               <p className="ticket-reply-status-hint" role="status">
@@ -431,6 +496,48 @@ export function SupportMessageComposer({
           ) : null}
         </form>
       )}
+      <dialog
+        aria-describedby="ticket-reply-suggestion-dialog-description"
+        aria-labelledby="ticket-reply-suggestion-dialog-title"
+        className="ticket-confirm-dialog"
+        onCancel={(event) => {
+          event.preventDefault();
+          setPendingSuggestedReply(null);
+        }}
+        ref={replaceSuggestionDialogRef}
+      >
+        <h2 id="ticket-reply-suggestion-dialog-title">
+          {tAnalysis("replaceTitle")}
+        </h2>
+        <p id="ticket-reply-suggestion-dialog-description">
+          {tAnalysis("replaceDescription")}
+        </p>
+        <div className="ticket-confirm-dialog__actions">
+          <button
+            className="ticket-button ticket-button--quiet"
+            onClick={() => setPendingSuggestedReply(null)}
+            type="button"
+          >
+            {tAnalysis("cancel")}
+          </button>
+          <button
+            className="ticket-button ticket-button--primary"
+            onClick={() => {
+              if (pendingSuggestedReply === null) return;
+              replyForm.setValue("body", pendingSuggestedReply, {
+                shouldDirty: true,
+              });
+              replyForm.clearErrors("body");
+              setReplySuggestionApplied(true);
+              setPendingSuggestedReply(null);
+              setFocusReplyAfterSuggestion(true);
+            }}
+            type="button"
+          >
+            {tAnalysis("replaceDraft")}
+          </button>
+        </div>
+      </dialog>
     </section>
   );
 }

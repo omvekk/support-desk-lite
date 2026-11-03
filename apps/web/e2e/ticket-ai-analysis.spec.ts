@@ -136,9 +136,56 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     fullPage: true,
   });
 
+  const publicReply = adminPage.locator("#ticket-public-reply");
+  await expect(publicReply).toHaveValue("");
+  await panel.getByRole("button", { name: "Insert into reply" }).click();
+  await expect(publicReply).toHaveValue(results.suggestedReply);
+  await expect(adminPage.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    adminPage.getByRole("status").filter({
+      hasText: "AI suggestion added to the Public Reply draft.",
+    }),
+  ).toBeVisible();
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+
+  await publicReply.fill("");
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  const internalDraft = "Internal draft stays private while using AI.";
+  await adminPage.locator("#ticket-internal-note").fill(internalDraft);
+  await panel.getByRole("button", { name: "Insert into reply" }).click();
+  await expect(publicReply).toHaveValue(results.suggestedReply);
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
+
+  const existingReplyDraft = "A reply already being written.";
+  await publicReply.fill(existingReplyDraft);
+  await panel.getByRole("button", { name: "Insert into reply" }).click();
+  const replaceDialog = adminPage.getByRole("dialog", {
+    name: "Replace the public reply draft?",
+  });
+  await expect(replaceDialog).toBeVisible();
+  await replaceDialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(publicReply).toHaveValue(existingReplyDraft);
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+
+  await panel.getByRole("button", { name: "Insert into reply" }).click();
+  await expect(replaceDialog).toBeVisible();
+  await replaceDialog.getByRole("button", { name: "Replace draft" }).click();
+  await expect(publicReply).toHaveValue(results.suggestedReply);
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
+
   const replyDraft =
     "Draft remains local while the interface language changes.";
-  await adminPage.locator("#ticket-public-reply").fill(replyDraft);
+  await publicReply.fill(replyDraft);
   await adminPage
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
@@ -147,20 +194,63 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     adminPage.getByRole("heading", { name: "AI 辅助" }),
   ).toBeVisible();
   await expect(panel.getByText("建议回复")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "填入回复" })).toBeVisible();
   await expect(
     panel.getByText(results.suggestedReply, { exact: true }),
   ).toBeVisible();
-  await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
-    replyDraft,
+  await expect(publicReply).toHaveValue(replyDraft);
+  await adminPage.getByRole("tab", { name: "内部备注" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
   );
-  await adminPage.locator("#ticket-public-reply").fill("");
+  await adminPage.getByRole("tab", { name: "公开回复" }).click();
+
+  const chineseExistingDraft = "正在撰写的公开回复。";
+  await publicReply.fill(chineseExistingDraft);
+  await panel.getByRole("button", { name: "填入回复" }).click();
+  const chineseReplaceDialog = adminPage.getByRole("dialog", {
+    name: "替换当前公开回复草稿？",
+  });
+  await expect(chineseReplaceDialog).toBeVisible();
+  await expect(
+    chineseReplaceDialog.getByText(
+      "这会替换当前公开回复草稿，内部备注草稿会保持不变。",
+    ),
+  ).toBeVisible();
+  await chineseReplaceDialog.getByRole("button", { name: "取消" }).click();
+  await expect(publicReply).toHaveValue(chineseExistingDraft);
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+
+  const refreshConversation = adminPage.locator(".ticket-refresh-button");
+  await refreshConversation.click();
+  await expect(refreshConversation).toBeEnabled();
+  await expect(publicReply).toHaveValue(chineseExistingDraft);
+  await adminPage.getByRole("tab", { name: "内部备注" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "公开回复" }).click();
+  await adminPage.waitForTimeout(16_000);
+  await expect(publicReply).toHaveValue(chineseExistingDraft);
+  await adminPage.getByRole("tab", { name: "内部备注" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "公开回复" }).click();
+
+  await adminPage.setViewportSize({ width: 1440, height: 1000 });
+  await expectNoHorizontalOverflow(adminPage, 1440);
   await adminPage.screenshot({
     path: "test-results/ticket-analysis-completed-zh-desktop.png",
     fullPage: true,
   });
-
   await adminPage.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(adminPage, 390);
+  await publicReply.fill("");
+  await panel.getByRole("button", { name: "填入回复" }).click();
+  await expect(publicReply).toHaveValue(results.suggestedReply);
+  await expect(publicReply).toBeInViewport();
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
   await adminPage.screenshot({
     path: "test-results/ticket-analysis-completed-zh-narrow.png",
     fullPage: true,
@@ -173,6 +263,48 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     fullPage: true,
   });
   await adminPage.setViewportSize({ width: 1440, height: 1000 });
+
+  const reviewedReply = `Reviewed: ${results.suggestedReply}`;
+  await publicReply.fill(reviewedReply);
+  const replyMessagesUrl = `**/api/v1/tickets/${ticketId}/messages`;
+  await adminPage.route(replyMessagesUrl, async (route) => {
+    if (route.request().method() === "POST") {
+      await route.abort();
+    } else {
+      await route.continue();
+    }
+  });
+  await adminPage
+    .getByRole("button", { name: "Send reply", exact: true })
+    .click();
+  await expect(
+    adminPage
+      .getByRole("alert")
+      .filter({ hasText: /Could not reach the server/ }),
+  ).toBeVisible();
+  await expect(publicReply).toHaveValue(reviewedReply);
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(1);
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
+  await adminPage.unroute(replyMessagesUrl);
+  await adminPage
+    .getByRole("button", { name: "Send reply", exact: true })
+    .click();
+  await expect(
+    adminPage.locator(".ticket-message__text").filter({
+      hasText: reviewedReply,
+    }),
+  ).toBeVisible();
+  await expect(adminPage.locator(".ticket-message__text")).toHaveCount(2);
+  await expect(publicReply).toHaveValue("");
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    internalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
 
   analysisState = "failed";
   await adminPage.reload();
@@ -197,6 +329,9 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   await expect(
     panel.getByText("This deployment is read-only; replies cannot be sent."),
   ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Insert into reply" }),
+  ).toHaveCount(0);
   await adminPage.screenshot({
     path: "test-results/ticket-analysis-readonly-en-desktop.png",
     fullPage: true,
@@ -209,6 +344,9 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   await expect(
     panel.getByText("This closed ticket keeps its analysis."),
   ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Insert into reply" }),
+  ).toHaveCount(0);
   const officialFields = adminPage.locator(".ticket-properties");
   await expect(
     officialFields
