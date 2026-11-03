@@ -61,6 +61,51 @@ test("a saved preference takes precedence over Accept-Language", async ({
   await context.close();
 });
 
+test("an invalid cookie falls back through Accept-Language and English default", async ({
+  browser,
+}) => {
+  const cases = [
+    {
+      expectedHeading: "可追踪的进展",
+      expectedLocale: "zh-CN",
+      locale: "zh-TW",
+    },
+    {
+      expectedHeading: "trackable progress",
+      expectedLocale: "en",
+      locale: "fr-CA",
+    },
+  ] as const;
+
+  for (const scenario of cases) {
+    const context = await browser.newContext({
+      locale: scenario.locale,
+    });
+    const page = await context.newPage();
+    await context.addCookies([
+      {
+        name: "support-desk-locale",
+        value: "fr",
+        url: "http://127.0.0.1:3410",
+      },
+    ]);
+
+    const response = await page.goto("/login");
+    expect(response?.status()).toBe(200);
+    expect(await response?.text()).toContain(
+      `<html lang="${scenario.expectedLocale}"`,
+    );
+    await expect(page.locator("html")).toHaveAttribute(
+      "lang",
+      scenario.expectedLocale,
+    );
+    await expect(page.locator(".login-hero h1")).toContainText(
+      scenario.expectedHeading,
+    );
+    await context.close();
+  }
+});
+
 test("sequential requests with different locales do not share cached language", async ({
   browser,
 }) => {

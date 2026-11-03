@@ -1,6 +1,8 @@
 import {
   apiErrorResponseSchema,
+  apiHealthSuccessResponseSchema,
   createTicketRequestSchema,
+  currentUserSuccessResponseSchema,
   ticketAssigneeUpdateRequestSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
@@ -55,6 +57,59 @@ function getRequestExample(operation: Operation, name: string) {
 }
 
 describe('Scalar OpenAPI presentation', () => {
+  it('serves authenticated and anonymous safe reads in both deployment modes', async () => {
+    const currentUser = {
+      id: 'openapi-mode-admin',
+      name: 'OpenAPI Mode Admin',
+      email: 'openapi-mode-admin@example.test',
+      role: 'admin' as const,
+      status: 'active' as const,
+    };
+
+    for (const businessWritesAllowed of [true, false]) {
+      const deploymentApp = createApp(
+        'http://localhost:3000',
+        async () => new Response(null, { status: 404 }),
+        async () => currentUser,
+        { businessWritesAllowed },
+      );
+      const anonymousApp = createApp(
+        'http://localhost:3000',
+        async () => new Response(null, { status: 404 }),
+        async () => null,
+        { businessWritesAllowed },
+      );
+
+      const healthResponse = await deploymentApp.request('/api/v1/health');
+      const health = apiHealthSuccessResponseSchema.parse(await healthResponse.json());
+      expect(healthResponse.status).toBe(200);
+      expect(healthResponse.headers.get('X-Request-Id')).toBe(health.meta.requestId);
+
+      const identityResponse = await deploymentApp.request('/api/v1/me');
+      const identity = currentUserSuccessResponseSchema.parse(await identityResponse.json());
+      expect(identityResponse.status).toBe(200);
+      expect(identity.data).toMatchObject({
+        ...currentUser,
+        businessWritesAllowed,
+      });
+
+      const anonymousResponse = await anonymousApp.request('/api/v1/me');
+      const anonymousError = apiErrorResponseSchema.parse(await anonymousResponse.json());
+      expect(anonymousResponse.status).toBe(401);
+      expect(anonymousError.error.code).toBe('UNAUTHORIZED');
+      expect(anonymousResponse.headers.get('X-Request-Id')).toBe(anonymousError.meta.requestId);
+
+      const openApiResponse = await deploymentApp.request('/api/v1/openapi.json');
+      expect(openApiResponse.status).toBe(200);
+      expect(openApiResponse.headers.get('content-type')).toContain('application/json');
+
+      const scalarResponse = await deploymentApp.request('/reference');
+      expect(scalarResponse.status).toBe(200);
+      expect(scalarResponse.headers.get('content-type')).toContain('text/html');
+      expect(await scalarResponse.text()).toContain('Scalar');
+    }
+  });
+
   it('groups documented operations and explains session, origins, and deployment modes', async () => {
     const document = await readOpenApiDocument();
     const operations = Object.values(document.paths).flatMap((path) => Object.values(path));
