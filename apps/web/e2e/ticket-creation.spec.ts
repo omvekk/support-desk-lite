@@ -37,7 +37,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   browser,
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   // The preceding login journey uses all three production sign-in attempts
   // allowed per IP in ten seconds. Let that real Better Auth window expire
   // before this independent Customer/Admin journey begins.
@@ -91,6 +91,8 @@ test("customer creates a ticket and both roles open its localized responsive det
 
   await expect(page).toHaveURL(/\/portal\/tickets\/[0-9a-f-]+$/);
   const ticketUrl = page.url();
+  const ticketId = new URL(ticketUrl).pathname.match(/([0-9a-f-]+)$/)?.[1];
+  if (!ticketId) throw new Error("The browser-created ticket id is missing.");
   await expect(
     page.getByRole("heading", { name: ticketSubject }),
   ).toBeVisible();
@@ -164,7 +166,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     await route.continue();
   };
   await page.route(messagesRoute, routeMessages);
-  await page.getByRole("button", { name: "Send reply" }).click();
+  await page.getByRole("button", { name: "Send reply", exact: true }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "Could not send the reply" }),
   ).toBeVisible();
@@ -192,7 +194,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(replyInput).toHaveValue(publicReply);
   await page.unroute(messagesRoute, routeMessages);
 
-  await page.getByRole("button", { name: "Send reply" }).click();
+  await page.getByRole("button", { name: "Send reply", exact: true }).click();
   await expect(page.getByText(publicReply, { exact: true })).toBeVisible();
   await expect(replyInput).toHaveValue("");
   await expect(
@@ -342,7 +344,9 @@ test("customer creates a ticket and both roles open its localized responsive det
   await staffNoteInput.fill(secondInternalDraft);
   await staff.page.getByRole("tab", { name: "Public reply" }).click();
   await staffReplyInput.fill(staffPublicReply);
-  await staff.page.getByRole("button", { name: "Send reply" }).click();
+  await staff.page
+    .getByRole("button", { name: "Send reply", exact: true })
+    .click();
   await expect(
     staff.page.locator(".ticket-message__text").filter({
       hasText: staffPublicReply,
@@ -383,8 +387,6 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(staff.page.getByRole("tab")).toHaveCount(0);
   await staff.page.unroute("**/api/v1/me");
 
-  const ticketId = new URL(ticketUrl).pathname.match(/([0-9a-f-]+)$/)?.[1];
-  if (!ticketId) throw new Error("The browser-created ticket id is missing.");
   await staff.page.route(`**/api/v1/tickets/${ticketId}`, async (route) => {
     const response = await route.fetch();
     const payload = await response.json();
@@ -399,5 +401,194 @@ test("customer creates a ticket and both roles open its localized responsive det
     }),
   ).toBeVisible();
   await expect(staff.page.getByRole("tab")).toHaveCount(0);
+
+  await staff.page.unroute(`**/api/v1/tickets/${ticketId}`);
+  await staff.page.reload();
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await staffNoteInput.fill(secondInternalDraft);
+  const resolveReply =
+    "I replaced the expired invoice link. Please confirm this resolves the issue.";
+  await staff.page
+    .getByLabel("Status", { exact: true })
+    .selectOption("resolved");
+  await expect(
+    staff.page.getByRole("tab", { name: "Public reply" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(staff.page.locator("#ticket-public-reply")).toBeFocused();
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(
+    staff.page.getByRole("status").filter({
+      hasText: "Send a public reply to change the ticket to Resolved.",
+    }),
+  ).toBeVisible();
+  const resolveReplyInput = staff.page.locator("#ticket-public-reply");
+  await resolveReplyInput.fill(resolveReply);
+  let rejectResolveReply = true;
+  const rejectResolve = async (route: Route) => {
+    if (route.request().method() === "POST" && rejectResolveReply) {
+      rejectResolveReply = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Simulated temporary failure",
+          },
+          meta: { requestId: "ticket-07-e2e-failure" },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  };
+  await staff.page.route(
+    `**/api/v1/tickets/${ticketId}/messages**`,
+    rejectResolve,
+  );
+  await staff.page
+    .getByRole("button", { name: "Send reply and change status" })
+    .click();
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-status-menu-en-desktop.png",
+    fullPage: true,
+  });
+  const staffSidebar = staff.page.locator("#desk-sidebar");
+  await staff.page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() =>
+      staffSidebar.evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+  await expect
+    .poll(() => staff.page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(390);
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-status-menu-en-narrow.png",
+    fullPage: true,
+  });
+  await staff.page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(staff.page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-status-menu-zh-narrow.png",
+    fullPage: true,
+  });
+  await staff.page.setViewportSize({ width: 1440, height: 1000 });
+  await expect
+    .poll(() =>
+      staffSidebar.evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeGreaterThan(0);
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-status-menu-zh-desktop.png",
+    fullPage: true,
+  });
+  await staff.page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(staff.page.locator("html")).toHaveAttribute("lang", "en");
+  await staff.page.setViewportSize({ width: 1440, height: 1000 });
+  await staff.page
+    .getByRole("button", { name: "Send and mark Resolved" })
+    .click();
+  await expect(
+    staff.page.getByRole("alert").filter({
+      hasText: "Could not send the reply",
+    }),
+  ).toBeVisible();
+  await expect(resolveReplyInput).toHaveValue(resolveReply);
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await expect(staffNoteInput).toHaveValue(secondInternalDraft);
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await expect(resolveReplyInput).toHaveValue(resolveReply);
+  await staff.page.unroute(
+    `**/api/v1/tickets/${ticketId}/messages**`,
+    rejectResolve,
+  );
+  await staff.page
+    .getByRole("button", { name: "Send and mark Resolved" })
+    .click();
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Resolved/);
+  await expect(
+    staff.page.locator(".ticket-message__text").filter({
+      hasText: resolveReply,
+    }),
+  ).toHaveText(resolveReply);
+  await expect(resolveReplyInput).toHaveValue("");
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await expect(staffNoteInput).toHaveValue(secondInternalDraft);
+
+  await page.reload();
+  await expect(page.locator(".ticket-status")).toHaveText(/Resolved/);
+  await expect(
+    page.getByRole("button", { name: "Confirm resolved" }),
+  ).toBeVisible();
+  await expect(page.getByText(resolveReply, { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({
+    path: "test-results/ticket-customer-resolved-en-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "test-results/ticket-customer-resolved-en-narrow.png",
+    fullPage: true,
+  });
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await page.screenshot({
+    path: "test-results/ticket-customer-resolved-zh-narrow.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({
+    path: "test-results/ticket-customer-resolved-zh-desktop.png",
+    fullPage: true,
+  });
+  const closeDialog = page.getByRole("dialog");
+  await page.getByRole("button", { name: "确认已解决" }).click();
+  await expect(closeDialog).toBeVisible();
+  await expect(
+    closeDialog.getByRole("heading", { name: "确认问题已解决？" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/ticket-customer-close-confirm-zh-desktop.png",
+    fullPage: true,
+  });
+  await closeDialog.getByRole("button", { name: "取消" }).click();
+  await expect(page.locator(".ticket-status")).toHaveText(/已解决/);
+  await page.getByRole("button", { name: "确认已解决" }).click();
+  await closeDialog.getByRole("button", { name: "确认已解决" }).click();
+  await expect(page.locator(".ticket-status")).toHaveText(/已关闭/);
+  await expect(page.getByRole("button", { name: "确认已解决" })).toHaveCount(0);
+  await expect(
+    page.getByText("已关闭工单无法继续回复。如有新问题，请创建新工单。"),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/ticket-customer-closed-zh-desktop.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "test-results/ticket-customer-closed-zh-narrow.png",
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".ticket-status")).toHaveText(/Closed/);
+  await page.screenshot({
+    path: "test-results/ticket-customer-closed-en-narrow.png",
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({
+    path: "test-results/ticket-customer-closed-en-desktop.png",
+    fullPage: true,
+  });
   await staff.context.close();
 });

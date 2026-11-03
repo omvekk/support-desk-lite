@@ -106,4 +106,35 @@ describe('API business ability', () => {
     expect(agentAbility.can('addInternalNote', closedTicket)).toBe(false);
     expect(adminAbility.can('addInternalNote', closedTicket)).toBe(false);
   });
+
+  it('limits state changes to authorized support and closure to the owning Customer of a Resolved ticket', () => {
+    const ticketData = {
+      id: 'ticket-123',
+      customerId: 'customer-123',
+      assigneeId: 'agent-123',
+      status: 'resolved',
+    };
+    const resolved = subject('Ticket', ticketData);
+    const open = subject('Ticket', { ...ticketData, status: 'open' });
+    const closed = subject('Ticket', { ...ticketData, status: 'closed' });
+    const unassigned = subject('Ticket', { ...ticketData, assigneeId: null });
+    const customer = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+    const otherCustomer = defineBusinessAbility({ id: 'customer-456', role: 'customer' });
+    const agent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const otherAgent = defineBusinessAbility({ id: 'agent-456', role: 'agent' });
+    const admin = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+
+    expect(agent.can('changeStatus', resolved)).toBe(true);
+    expect(otherAgent.can('changeStatus', resolved)).toBe(false);
+    expect(admin.can('changeStatus', unassigned)).toBe(true);
+    expect(customer.can('changeStatus', resolved)).toBe(false);
+    expect(agent.can('changeStatus', closed)).toBe(false);
+    expect(admin.can('changeStatus', closed)).toBe(false);
+
+    expect(customer.can('close', resolved)).toBe(true);
+    expect(customer.can('close', open)).toBe(false);
+    expect(otherCustomer.can('close', resolved)).toBe(false);
+    expect(agent.can('close', resolved)).toBe(false);
+    expect(admin.can('close', resolved)).toBe(false);
+  });
 });

@@ -6,10 +6,15 @@ import {
   apiHealthQuerySchema,
   apiHealthResponseSchema,
   apiHealthSuccessResponseSchema,
+  createPublicReplyRequestSchema,
+  createPublicReplyWithStatusRequestSchema,
   createTicketRequestSchema,
+  createTicketStatusChangeRequestSchema,
   currentUserSchema,
   currentUserSuccessResponseSchema,
+  publicReplyOperationRequestSchema,
   ticketCreateSuccessResponseSchema,
+  ticketStateChangeSchema,
 } from './index.js';
 
 describe('API contracts', () => {
@@ -141,5 +146,40 @@ describe('API contracts', () => {
         meta: { requestId: 'request-123' },
       }).success,
     ).toBe(false);
+  });
+
+  it('keeps customer replies body-only while defining staff reply intents and direct in-progress transitions', () => {
+    const ordinaryReply = { body: 'The issue is still happening.' };
+    expect(createPublicReplyRequestSchema.parse(ordinaryReply)).toEqual(ordinaryReply);
+    expect(
+      createPublicReplyRequestSchema.safeParse({ ...ordinaryReply, intent: 'resolved' }).success,
+    ).toBe(false);
+
+    expect(
+      createPublicReplyWithStatusRequestSchema.parse({ ...ordinaryReply, intent: 'resolved' }),
+    ).toEqual({ ...ordinaryReply, intent: 'resolved' });
+    expect(
+      publicReplyOperationRequestSchema.safeParse({ ...ordinaryReply, intent: 'open' }).success,
+    ).toBe(false);
+
+    expect(createTicketStatusChangeRequestSchema.parse({ status: 'in_progress' })).toEqual({
+      status: 'in_progress',
+    });
+    expect(
+      createTicketStatusChangeRequestSchema.safeParse({ status: 'waiting_customer' }).success,
+    ).toBe(false);
+    expect(
+      createTicketStatusChangeRequestSchema.safeParse({ status: 'in_progress', reply: 'x' })
+        .success,
+    ).toBe(false);
+
+    expect(
+      ticketStateChangeSchema.parse({
+        id: '123e4567-e89b-42d3-a456-426614174000',
+        previousStatus: 'resolved',
+        status: 'closed',
+        updatedAt: '2026-11-03T08:30:00.000Z',
+      }).status,
+    ).toBe('closed');
   });
 });

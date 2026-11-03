@@ -290,6 +290,31 @@ export const createPublicReplyRequestSchema = z
   .object({ body: z.string().trim().min(2).max(4000) })
   .strict();
 
+export const createPublicReplyWithStatusRequestSchema = createPublicReplyRequestSchema
+  .extend({ intent: z.enum(['waiting_customer', 'resolved']) })
+  .strict();
+
+export const publicReplyOperationRequestSchema = z.union([
+  createPublicReplyRequestSchema,
+  createPublicReplyWithStatusRequestSchema,
+]);
+
+export const createTicketStatusChangeRequestSchema = z
+  .object({ status: z.literal('in_progress') })
+  .strict();
+
+export const ticketStateChangeSchema = z
+  .object({
+    id: z.uuid(),
+    previousStatus: ticketStatusSchema,
+    status: ticketStatusSchema,
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const ticketStateChangeSuccessResponseSchema =
+  apiSuccessResponseSchema(ticketStateChangeSchema);
+
 export const ticketPublicReplySuccessResponseSchema =
   apiSuccessResponseSchema(ticketPublicReplySchema);
 
@@ -423,6 +448,15 @@ export type TicketMessagesQueryInput = z.input<typeof ticketMessagesQuerySchema>
 export type TicketMessages = z.infer<typeof ticketMessagesSchema>;
 export type TicketMessagesSuccessResponse = z.infer<typeof ticketMessagesSuccessResponseSchema>;
 export type CreatePublicReplyRequest = z.infer<typeof createPublicReplyRequestSchema>;
+export type CreatePublicReplyWithStatusRequest = z.infer<
+  typeof createPublicReplyWithStatusRequestSchema
+>;
+export type PublicReplyOperationRequest = z.infer<typeof publicReplyOperationRequestSchema>;
+export type CreateTicketStatusChangeRequest = z.infer<typeof createTicketStatusChangeRequestSchema>;
+export type TicketStateChange = z.infer<typeof ticketStateChangeSchema>;
+export type TicketStateChangeSuccessResponse = z.infer<
+  typeof ticketStateChangeSuccessResponseSchema
+>;
 export type TicketPublicReply = z.infer<typeof ticketPublicReplySchema>;
 export type CreateInternalNoteRequest = z.infer<typeof createInternalNoteRequestSchema>;
 export type TicketInternalNote = z.infer<typeof ticketInternalNoteSchema>;

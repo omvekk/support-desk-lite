@@ -143,6 +143,15 @@
     "internalNoteReadOnlyDescription": "当前部署已停用公开回复和内部备注。",
     "closedStaffComposerDescription": "已关闭工单无法继续回复或添加内部备注。",
     "sendReply": "发送回复",
+    "replyStatusActions": "发送回复并更新状态",
+    "sendAndMarkWaiting": "发送并标记为待客户回复",
+    "sendAndMarkResolved": "发送并标记为已解决",
+    "statusReplyChangeHint": "进入待客户回复或已解决时需要发送公开回复。",
+    "statusReplyRequired": "发送一条公开回复后，工单才能进入{status}。",
+    "confirmResolved": "确认已解决",
+    "confirmResolvedTitle": "确认问题已解决？",
+    "confirmResolvedDescription": "确认后工单会关闭并进入只读。如果问题还未解决，请取消关闭操作并继续回复。",
+    "closingTicket": "正在关闭…",
     "sendingReply": "正在发送…",
     "replySent": "回复已发送。",
     "replyInvalid": "请输入 2 到 4,000 个字符的回复。",
@@ -234,7 +243,10 @@
       "internalNoteReadOnly": "只读部署中已停用内部备注。你输入的内容仍保留。",
       "internalNoteForbidden": "你没有为这张工单添加内部备注的权限。你输入的内容仍保留。",
       "internalNoteConflict": "工单已发生变化或已关闭。你输入的内容仍保留，请刷新后重试。",
-      "internalNote": "无法添加内部备注。你输入的内容仍保留，请重试。"
+      "internalNote": "无法添加内部备注。你输入的内容仍保留，请重试。",
+      "statusForbidden": "你没有修改这张工单状态的权限。",
+      "statusConflict": "工单已发生变化或已关闭，请刷新后重试。",
+      "statusChange": "无法更新工单状态，请重试。"
     }
   },
   "draftFixture": {

@@ -143,6 +143,15 @@
     "internalNoteReadOnlyDescription": "Replies and internal notes are disabled in this deployment.",
     "closedStaffComposerDescription": "Closed tickets cannot receive replies or internal notes.",
     "sendReply": "Send reply",
+    "replyStatusActions": "Send reply and change status",
+    "sendAndMarkWaiting": "Send and mark Waiting Customer",
+    "sendAndMarkResolved": "Send and mark Resolved",
+    "statusReplyChangeHint": "Changing to Waiting Customer or Resolved requires a public reply.",
+    "statusReplyRequired": "Send a public reply to change the ticket to {status}.",
+    "confirmResolved": "Confirm resolved",
+    "confirmResolvedTitle": "Confirm the issue is resolved?",
+    "confirmResolvedDescription": "Confirming closes this ticket and makes it read-only. If you still need help, cancel and reply to the ticket instead.",
+    "closingTicket": "Closing…",
     "sendingReply": "Sending…",
     "replySent": "Your reply was sent.",
     "replyInvalid": "Enter a reply between 2 and 4,000 characters.",
@@ -234,7 +243,10 @@
       "internalNoteReadOnly": "Internal notes are disabled in this read-only deployment. Your text is still here.",
       "internalNoteForbidden": "You do not have permission to add an internal note to this ticket. Your text is still here.",
       "internalNoteConflict": "This ticket changed or is closed. Your text is still here; refresh and try again.",
-      "internalNote": "Could not add the internal note. Your text is still here; please try again."
+      "internalNote": "Could not add the internal note. Your text is still here; please try again.",
+      "statusForbidden": "You do not have permission to change this ticket's status.",
+      "statusConflict": "This ticket changed or is closed. Refresh and try again.",
+      "statusChange": "Could not change the ticket status. Please try again."
     }
   },
   "draftFixture": {

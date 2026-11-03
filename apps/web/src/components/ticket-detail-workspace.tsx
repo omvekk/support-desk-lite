@@ -1,7 +1,12 @@
 "use client";
 
 import type { TicketDetail, TicketStatus } from "@repo/contracts";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -14,12 +19,22 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PublicReplyComposer } from "@/components/public-reply-composer";
 import { SupportMessageComposer } from "@/components/support-message-composer";
+import { clientEnv } from "@/config/env.client";
+import {
+  ApiHttpError,
+  ApiNetworkError,
+  closeResolvedTicket,
+  startOrReopenTicket,
+} from "@/lib/api-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import {
+  ticketDetailQueryKey,
   ticketDetailQueryOptions,
+  ticketListQueryKey,
+  ticketMessagesQueryKey,
   ticketMessagesQueryOptions,
 } from "@/lib/ticket-query";
 import "./ticket-workflows.css";
@@ -81,8 +96,14 @@ export function TicketDetailWorkspace({
 }) {
   const t = useTranslations("tickets");
   const locale = useLocale();
+  const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
   const userId = currentUser.data?.id ?? "";
+  const writesAllowed = currentUser.data?.businessWritesAllowed ?? false;
+  const [replyRequiredStatus, setReplyRequiredStatus] = useState<
+    "waiting_customer" | "resolved" | null
+  >(null);
+  const closeDialogRef = useRef<HTMLDialogElement>(null);
   const query = useQuery(ticketDetailQueryOptions(userId, ticketId));
   const messagesQuery = useInfiniteQuery(
     ticketMessagesQueryOptions(userId, ticketId),
@@ -118,6 +139,58 @@ export function TicketDetailWorkspace({
             : 1),
     );
   }, [detail, messages]);
+
+  const invalidateTicket = useCallback(async () => {
+    const invalidations = [
+      queryClient.invalidateQueries({
+        queryKey: ticketDetailQueryKey(userId, ticketId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ticketMessagesQueryKey(userId, ticketId),
+      }),
+    ];
+    if (userId) {
+      invalidations.push(
+        queryClient.invalidateQueries({
+          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
+        }),
+      );
+    }
+    await Promise.all(invalidations);
+  }, [queryClient, ticketId, userId]);
+
+  const statusMutation = useMutation({
+    mutationFn: () =>
+      startOrReopenTicket(clientEnv.NEXT_PUBLIC_API_URL, ticketId, {
+        status: "in_progress",
+      }),
+    onSuccess: invalidateTicket,
+  });
+  const closeMutation = useMutation({
+    mutationFn: () =>
+      closeResolvedTicket(clientEnv.NEXT_PUBLIC_API_URL, ticketId),
+    onSuccess: async () => {
+      closeDialogRef.current?.close();
+      await invalidateTicket();
+    },
+  });
+
+  const actionErrorMessage = (error: unknown) => {
+    if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+      return t("errors.replyReadOnly");
+    }
+    if (error instanceof ApiHttpError && error.status === 401) {
+      return t("errors.sessionExpired");
+    }
+    if (error instanceof ApiHttpError && error.status === 403) {
+      return t("errors.statusForbidden");
+    }
+    if (error instanceof ApiHttpError && error.status === 409) {
+      return t("errors.statusConflict");
+    }
+    if (error instanceof ApiNetworkError) return t("errors.network");
+    return t("errors.statusChange");
+  };
 
   const refresh = useCallback(async () => {
     await Promise.all([query.refetch(), messagesQuery.refetch()]);
@@ -162,6 +235,21 @@ export function TicketDetailWorkspace({
   const categoryLabel = t(`category.${ticket.category}`);
   const backHref = customerView ? "/portal/tickets" : "/desk/tickets";
   const staffData = detail.viewerRole === "customer" ? null : detail.ticket;
+  const canChangeStatus =
+    writesAllowed &&
+    ticket.status !== "closed" &&
+    (detail.viewerRole === "admin" ||
+      (detail.viewerRole === "agent" && staffData?.assigneeId === userId));
+  const statusChoices: TicketStatus[] =
+    ticket.status === "open"
+      ? ["open", "in_progress", "waiting_customer", "resolved"]
+      : ticket.status === "in_progress"
+        ? ["in_progress", "waiting_customer", "resolved"]
+        : ticket.status === "waiting_customer"
+          ? ["waiting_customer", "in_progress", "resolved"]
+          : ticket.status === "resolved"
+            ? ["resolved", "in_progress"]
+            : ["closed"];
 
   const ticketHeader = (
     <header className="ticket-detail-head">
@@ -200,6 +288,16 @@ export function TicketDetailWorkspace({
           <CircleDot aria-hidden="true" size={11} />
           {statusLabel}
         </span>
+        {customerView && ticket.status === "resolved" && writesAllowed ? (
+          <button
+            className="ticket-button ticket-button--primary"
+            onClick={() => closeDialogRef.current?.showModal()}
+            type="button"
+          >
+            <CheckCircle2 aria-hidden="true" size={14} />
+            {t("confirmResolved")}
+          </button>
+        ) : null}
       </div>
     </header>
   );
@@ -324,7 +422,12 @@ export function TicketDetailWorkspace({
           ticketId={ticket.id}
         />
       ) : (
-        <SupportMessageComposer status={ticket.status} ticketId={ticket.id} />
+        <SupportMessageComposer
+          onClearStatusRequest={() => setReplyRequiredStatus(null)}
+          replyRequiredStatus={replyRequiredStatus}
+          status={ticket.status}
+          ticketId={ticket.id}
+        />
       )}
     </section>
   );
@@ -350,7 +453,51 @@ export function TicketDetailWorkspace({
           </div>
           <div>
             <dt>{t("statusLabel")}</dt>
-            <dd>{statusLabel}</dd>
+            <dd>
+              {canChangeStatus ? (
+                <>
+                  <select
+                    aria-describedby="ticket-status-hint"
+                    aria-label={t("statusLabel")}
+                    className="ticket-status-select"
+                    disabled={statusMutation.isPending}
+                    onChange={(event) => {
+                      const nextStatus = event.currentTarget
+                        .value as TicketStatus;
+                      if (
+                        nextStatus === "waiting_customer" ||
+                        nextStatus === "resolved"
+                      ) {
+                        setReplyRequiredStatus(nextStatus);
+                      } else if (
+                        nextStatus === "in_progress" &&
+                        ticket.status !== "in_progress"
+                      ) {
+                        setReplyRequiredStatus(null);
+                        statusMutation.mutate();
+                      }
+                    }}
+                    value={ticket.status}
+                  >
+                    {statusChoices.map((choice) => (
+                      <option key={choice} value={choice}>
+                        {t(`status.${choice}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="ticket-status-hint" id="ticket-status-hint">
+                    {t("statusReplyChangeHint")}
+                  </span>
+                  {statusMutation.error ? (
+                    <span className="ticket-field-error" role="alert">
+                      {actionErrorMessage(statusMutation.error)}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                statusLabel
+              )}
+            </dd>
           </div>
           <div>
             <dt>{t("categoryLabel")}</dt>
@@ -417,6 +564,38 @@ export function TicketDetailWorkspace({
           </div>
           {information}
         </div>
+        <dialog
+          aria-labelledby="ticket-close-dialog-title"
+          className="ticket-confirm-dialog"
+          ref={closeDialogRef}
+        >
+          <h2 id="ticket-close-dialog-title">{t("confirmResolvedTitle")}</h2>
+          <p>{t("confirmResolvedDescription")}</p>
+          {closeMutation.error ? (
+            <p className="ticket-field-error" role="alert">
+              {actionErrorMessage(closeMutation.error)}
+            </p>
+          ) : null}
+          <div className="ticket-confirm-dialog__actions">
+            <button
+              className="ticket-button ticket-button--quiet"
+              onClick={() => closeDialogRef.current?.close()}
+              type="button"
+            >
+              {t("cancel")}
+            </button>
+            <button
+              className="ticket-button ticket-button--primary"
+              disabled={closeMutation.isPending}
+              onClick={() => closeMutation.mutate()}
+              type="button"
+            >
+              {closeMutation.isPending
+                ? t("closingTicket")
+                : t("confirmResolved")}
+            </button>
+          </div>
+        </dialog>
       </main>
     );
   }

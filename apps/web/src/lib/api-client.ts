@@ -6,9 +6,10 @@ import {
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
   type CreateInternalNoteRequest,
-  type CreatePublicReplyRequest,
   type CreateTicketRequest,
+  type CreateTicketStatusChangeRequest,
   currentUserSuccessResponseSchema,
+  type PublicReplyOperationRequest,
   type TicketCreated,
   type TicketDetail,
   type TicketInternalNote,
@@ -17,12 +18,14 @@ import {
   type TicketMessages,
   type TicketMessagesQueryInput,
   type TicketPublicReply,
+  type TicketStateChange,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketInternalNoteSuccessResponseSchema,
   ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
+  ticketStateChangeSuccessResponseSchema,
 } from "@repo/contracts";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -225,7 +228,7 @@ export function fetchTicketMessages(
 export function sendPublicReply(
   baseUrl: string,
   ticketId: string,
-  input: CreatePublicReplyRequest,
+  input: PublicReplyOperationRequest,
 ) {
   const client = hc<ApiApp>(baseUrl);
   return requestApi<TicketPublicReply>(
@@ -235,6 +238,34 @@ export function sendPublicReply(
         { init: { credentials: "include" } },
       ),
     ticketPublicReplySuccessResponseSchema,
+  );
+}
+
+export function startOrReopenTicket(
+  baseUrl: string,
+  ticketId: string,
+  input: CreateTicketStatusChangeRequest,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketStateChange>(
+    () =>
+      client.api.v1.tickets[":ticketId"].status.$patch(
+        { param: { ticketId }, json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketStateChangeSuccessResponseSchema,
+  );
+}
+
+export function closeResolvedTicket(baseUrl: string, ticketId: string) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketStateChange>(
+    () =>
+      client.api.v1.tickets[":ticketId"].close.$post(
+        { param: { ticketId } },
+        { init: { credentials: "include" } },
+      ),
+    ticketStateChangeSuccessResponseSchema,
   );
 }
 

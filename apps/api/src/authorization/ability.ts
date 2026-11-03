@@ -47,23 +47,27 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('create', 'Ticket');
       can('read', 'Ticket', { customerId: user.id });
       can('reply', 'Ticket', { customerId: user.id });
+      can('close', 'Ticket', { customerId: user.id, status: 'resolved' });
       break;
     case 'agent':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket', { assigneeId: user.id });
       can('reply', 'Ticket', { assigneeId: user.id });
       can('addInternalNote', 'Ticket', { assigneeId: user.id });
+      can('changeStatus', 'Ticket', { assigneeId: user.id });
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket');
       can('reply', 'Ticket');
       can('addInternalNote', 'Ticket');
+      can('changeStatus', 'Ticket');
       break;
   }
 
   cannot('reply', 'Ticket', { status: 'closed' });
   cannot('addInternalNote', 'Ticket', { status: 'closed' });
+  cannot('changeStatus', 'Ticket', { status: 'closed' });
 
   return build();
 }

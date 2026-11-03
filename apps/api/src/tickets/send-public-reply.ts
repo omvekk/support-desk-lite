@@ -1,7 +1,7 @@
 import { subject } from '@casl/ability';
 import type {
-  CreatePublicReplyRequest,
   CurrentUser,
+  PublicReplyOperationRequest,
   TicketPublicReply,
   TicketStatus,
 } from '@repo/contracts';
@@ -21,7 +21,7 @@ export async function sendPublicReply(
   database: DatabaseClient['db'],
   ticketId: string,
   currentUser: CurrentUser,
-  request: CreatePublicReplyRequest,
+  request: PublicReplyOperationRequest,
 ): Promise<PublicReplyResult> {
   return database.transaction(async (transaction) => {
     const scope = [eq(ticket.id, ticketId)];
@@ -48,9 +48,24 @@ export async function sendPublicReply(
       return { status: 'forbidden' };
     }
 
-    const nextStatus: TicketStatus =
-      currentUser.role === 'customer' &&
-      (current.status === 'waiting_customer' || current.status === 'resolved')
+    const intent = 'intent' in request ? request.intent : undefined;
+    if (intent && currentUser.role === 'customer') return { status: 'forbidden' };
+    if (intent && !ability.can('changeStatus', subject('Ticket', current))) {
+      return { status: 'forbidden' };
+    }
+
+    if (intent) {
+      const allowedIntent =
+        current.status === 'open' ||
+        current.status === 'in_progress' ||
+        (current.status === 'waiting_customer' && intent === 'resolved');
+      if (!allowedIntent) return { status: 'conflict' };
+    }
+
+    const nextStatus: TicketStatus = intent
+      ? intent
+      : currentUser.role === 'customer' &&
+          (current.status === 'waiting_customer' || current.status === 'resolved')
         ? 'in_progress'
         : current.status;
     const now = new Date();

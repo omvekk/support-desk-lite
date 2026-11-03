@@ -7,9 +7,10 @@ import {
   apiHealthSuccessResponseSchema,
   type CurrentUser,
   createInternalNoteRequestSchema,
-  createPublicReplyRequestSchema,
   createTicketRequestSchema,
+  createTicketStatusChangeRequestSchema,
   currentUserSuccessResponseSchema,
+  publicReplyOperationRequestSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketIdParamsSchema,
@@ -19,6 +20,7 @@ import {
   ticketMessagesQuerySchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
+  ticketStateChangeSuccessResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
@@ -42,6 +44,7 @@ import {
   successResponse,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
+import { closeResolvedTicket, startOrReopenTicket } from './tickets/change-ticket-status.js';
 import { createInternalNote } from './tickets/create-internal-note.js';
 import { createTicket } from './tickets/create-ticket.js';
 import { listTickets } from './tickets/list-tickets.js';
@@ -347,19 +350,20 @@ export function createApp(
     method: 'post',
     path: '/api/v1/tickets/{ticketId}/messages',
     tags: ['Tickets'],
-    summary: 'Send a Public Reply to an authorized ticket',
+    summary: 'Send a Public Reply, optionally with an allowed support status transition',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       params: ticketIdParamsSchema,
       body: {
-        content: { 'application/json': { schema: createPublicReplyRequestSchema } },
+        content: { 'application/json': { schema: publicReplyOperationRequestSchema } },
         required: true,
       },
     },
     responses: {
       201: {
         content: { 'application/json': { schema: ticketPublicReplySuccessResponseSchema } },
-        description: 'The Public Reply and any Customer reopen transition were committed.',
+        description:
+          'The Public Reply and any Customer reopen or Staff reply-and-status transition were committed.',
       },
       400: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -544,7 +548,170 @@ export function createApp(
     return createdResponse(context, result.note, ticketInternalNoteSuccessResponseSchema);
   });
 
-  ticketNotesApp.doc('/api/v1/openapi.json', {
+  const ticketStartWorkRoute = createRoute({
+    method: 'patch',
+    path: '/api/v1/tickets/{ticketId}/status',
+    tags: ['Tickets'],
+    summary: 'Start or resume work on an authorized ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: createTicketStatusChangeRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketStateChangeSuccessResponseSchema } },
+        description:
+          'The status changed to In Progress and the event/activity timestamps were committed.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier or requested status is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The caller cannot change status or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is Closed or a concurrent/state conflict prevented the change.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketStatusApp = ticketNotesApp.openapi(ticketStartWorkRoute, async (context) => {
+    if (!options.database) throw new Error('Ticket status changes require a database connection');
+    const currentUser = context.get('currentUser');
+    const ticketId = context.req.valid('param').ticketId;
+    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
+    if (!scoped) return notFoundResponse(context);
+
+    const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
+    if (writeRestriction) {
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+    if (scoped.detail.ticket.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot change status');
+    }
+
+    const ability = defineBusinessAbility(currentUser);
+    if (!ability.can('changeStatus', subject('Ticket', scoped.resource))) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+
+    const result = await startOrReopenTicket(options.database, ticketId, currentUser);
+    if (result.status === 'not_found') return notFoundResponse(context);
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot change status');
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(context, 409, 'CONFLICT', 'The ticket changed before the status update');
+    }
+    return successResponse(context, result.change, ticketStateChangeSuccessResponseSchema);
+  });
+
+  const closeResolvedTicketRoute = createRoute({
+    method: 'post',
+    path: '/api/v1/tickets/{ticketId}/close',
+    tags: ['Tickets'],
+    summary: 'Confirm resolution and close the owning Customer ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: { params: ticketIdParamsSchema },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketStateChangeSuccessResponseSchema } },
+        description:
+          'The owning Customer closed a Resolved ticket and a state event was committed.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only the owning Customer can close a ticket or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description:
+          'The ticket is not Resolved, is Closed, or a concurrent change prevented closure.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketLifecycleApp = ticketStatusApp.openapi(closeResolvedTicketRoute, async (context) => {
+    if (!options.database) throw new Error('Ticket closure requires a database connection');
+    const currentUser = context.get('currentUser');
+    const ticketId = context.req.valid('param').ticketId;
+    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
+    if (!scoped) return notFoundResponse(context);
+
+    const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
+    if (writeRestriction) {
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+    if (scoped.detail.ticket.status !== 'resolved') {
+      const message =
+        scoped.detail.ticket.status === 'closed'
+          ? 'Closed tickets cannot be changed'
+          : 'Only Resolved tickets can be closed';
+      return errorResponse(context, 409, 'CONFLICT', message);
+    }
+
+    const ability = defineBusinessAbility(currentUser);
+    if (!ability.can('close', subject('Ticket', scoped.resource))) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+
+    const result = await closeResolvedTicket(options.database, ticketId, currentUser);
+    if (result.status === 'not_found') return notFoundResponse(context);
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be changed');
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(context, 409, 'CONFLICT', 'The ticket changed before closure');
+    }
+    return successResponse(context, result.change, ticketStateChangeSuccessResponseSchema);
+  });
+
+  ticketLifecycleApp.doc('/api/v1/openapi.json', {
     openapi: '3.1.0',
     info: {
       title: 'Support Desk Lite API',
@@ -552,7 +719,10 @@ export function createApp(
       description: 'Versioned Support Desk Lite business API contracts.',
     },
   });
-  const documentedApp = ticketNotesApp.get('/reference', Scalar({ url: '/api/v1/openapi.json' }));
+  const documentedApp = ticketLifecycleApp.get(
+    '/reference',
+    Scalar({ url: '/api/v1/openapi.json' }),
+  );
 
   return documentedApp;
 }

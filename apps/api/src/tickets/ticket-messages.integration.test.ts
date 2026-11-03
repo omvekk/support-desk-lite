@@ -6,6 +6,7 @@ import {
   ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
+  ticketStateChangeSuccessResponseSchema,
 } from '@repo/contracts';
 import { createDbClient, ticket, ticketEvent, ticketMessage, user } from '@repo/db';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -876,6 +877,494 @@ if (!testDatabaseUrl) {
           .from(ticketEvent)
           .where(and(eq(ticketEvent.ticketId, ticketId), eq(ticketEvent.type, 'status_changed'))),
       ).toEqual([]);
+    });
+
+    it('lets assigned staff start work and records the visible state event without a message', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'open');
+      const response = await app.request(`/api/v1/tickets/${ticketId}/status`, {
+        method: 'PATCH',
+        headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in_progress' }),
+      });
+
+      expect(response.status).toBe(200);
+      const change = ticketStateChangeSuccessResponseSchema.parse(await response.json()).data;
+      expect(change).toMatchObject({
+        id: ticketId,
+        previousStatus: 'open',
+        status: 'in_progress',
+      });
+
+      const detailResponse = await app.request(`/api/v1/tickets/${ticketId}`, {
+        headers: userHeaders(customerId),
+      });
+      const detail = ticketDetailSuccessResponseSchema.parse(await detailResponse.json()).data;
+      expect(detail.ticket.status).toBe('in_progress');
+      expect(detail.ticket.updatedAt).toBe(change.updatedAt);
+      expect(detail.events).toContainEqual(
+        expect.objectContaining({
+          type: 'status_changed',
+          previousValue: 'open',
+          newValue: 'in_progress',
+        }),
+      );
+      const staffDetail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(agentId) })
+        ).json(),
+      ).data;
+      expect(staffDetail.ticket.updatedAt).toBe(change.updatedAt);
+
+      const messagesResponse = await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+        headers: userHeaders(customerId),
+      });
+      expect(
+        ticketMessagesSuccessResponseSchema.parse(await messagesResponse.json()).data.messages,
+      ).toEqual([]);
+    });
+
+    it.each([
+      { startingStatus: 'waiting_customer' as const, actorId: agentId, assigneeId: agentId },
+      { startingStatus: 'resolved' as const, actorId: adminId, assigneeId: null },
+    ])(
+      'allows support to resume a $startingStatus ticket without adding a message',
+      async ({ startingStatus, actorId, assigneeId }) => {
+        const ticketId = await createFixtureTicket(customerId, assigneeId, startingStatus);
+        const response = await app.request(`/api/v1/tickets/${ticketId}/status`, {
+          method: 'PATCH',
+          headers: { ...userHeaders(actorId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'in_progress' }),
+        });
+        expect(response.status).toBe(200);
+        const change = ticketStateChangeSuccessResponseSchema.parse(await response.json()).data;
+        expect(change).toMatchObject({
+          previousStatus: startingStatus,
+          status: 'in_progress',
+        });
+
+        const detail = ticketDetailSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+          ).json(),
+        ).data;
+        expect(detail.ticket.status).toBe('in_progress');
+        expect(detail.events).toContainEqual(
+          expect.objectContaining({
+            type: 'status_changed',
+            previousValue: startingStatus,
+            newValue: 'in_progress',
+          }),
+        );
+        expect(
+          ticketMessagesSuccessResponseSchema.parse(
+            await (
+              await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+                headers: userHeaders(customerId),
+              })
+            ).json(),
+          ).data.messages,
+        ).toEqual([]);
+      },
+    );
+
+    it('rejects invalid, repeated, closed, unauthorized, and read-only direct status changes', async () => {
+      const openTicketId = await createFixtureTicket(customerId, agentId, 'open');
+      const inProgressTicketId = await createFixtureTicket(customerId, agentId, 'in_progress');
+      const closedTicketId = await createFixtureTicket(customerId, agentId, 'closed');
+      const postStatus = (ticketId: string, actorId: string, status: string, targetApp = app) =>
+        targetApp.request(`/api/v1/tickets/${ticketId}/status`, {
+          method: 'PATCH',
+          headers: { ...userHeaders(actorId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        });
+
+      const repeated = await postStatus(inProgressTicketId, agentId, 'in_progress');
+      expect(repeated.status).toBe(409);
+      const illegalTarget = await postStatus(openTicketId, agentId, 'waiting_customer');
+      expect(illegalTarget.status).toBe(400);
+      expect(apiErrorResponseSchema.parse(await illegalTarget.json()).error.code).toBe(
+        'VALIDATION_ERROR',
+      );
+      const closed = await postStatus(closedTicketId, agentId, 'in_progress');
+      expect(closed.status).toBe(409);
+      const customer = await postStatus(openTicketId, customerId, 'in_progress');
+      expect(customer.status).toBe(403);
+      const otherCustomer = await postStatus(openTicketId, otherCustomerId, 'in_progress');
+      expect(otherCustomer.status).toBe(404);
+      const otherAgent = await postStatus(openTicketId, otherAgentId, 'in_progress');
+      expect(otherAgent.status).toBe(404);
+      const disabledAgent = await postStatus(openTicketId, disabledAgentId, 'in_progress');
+      expect(disabledAgent.status).toBe(401);
+      const readOnly = await postStatus(openTicketId, adminId, 'in_progress', readOnlyApp);
+      expect(readOnly.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
+
+      const currentState = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${openTicketId}`, { headers: userHeaders(customerId) })
+        ).json(),
+      ).data;
+      expect(currentState.ticket.status).toBe('open');
+      expect(currentState.events.filter((event) => event.type === 'status_changed')).toEqual([]);
+    });
+
+    it('rolls back reply-and-status, direct status, and Customer closure when the state event cannot persist', async () => {
+      const replyTicketId = await createFixtureTicket(customerId, agentId, 'open');
+      const statusTicketId = await createFixtureTicket(customerId, agentId, 'open');
+      const closeTicketId = await createFixtureTicket(customerId, agentId, 'resolved');
+      const guardedTicketIds = [replyTicketId, statusTicketId, closeTicketId];
+      const values = guardedTicketIds.map((id) => `'${id}'::uuid`).join(', ');
+      const functionName = `ticket_07_reject_state_event_${suffix.replaceAll('-', '')}`;
+      const triggerName = `ticket_07_reject_state_event_${suffix.replaceAll('-', '')}`;
+      const before = await database.db
+        .select({
+          id: ticket.id,
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(inArray(ticket.id, guardedTicketIds));
+
+      try {
+        await database.pool.query(`
+          CREATE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF NEW.type = 'status_changed' AND NEW.ticket_id IN (${values}) THEN
+              RAISE EXCEPTION 'ticket 07 integration state event rollback';
+            END IF;
+            RETURN NEW;
+          END;
+          $$
+        `);
+        await database.pool.query(`
+          CREATE TRIGGER ${triggerName}
+          BEFORE INSERT ON ticket_event
+          FOR EACH ROW EXECUTE FUNCTION ${functionName}()
+        `);
+
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        try {
+          const replyAndResolve = await app.request(`/api/v1/tickets/${replyTicketId}/messages`, {
+            method: 'POST',
+            headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              body: 'This resolve reply must roll back.',
+              intent: 'resolved',
+            }),
+          });
+          expect(replyAndResolve.status).toBe(500);
+
+          const status = await app.request(`/api/v1/tickets/${statusTicketId}/status`, {
+            method: 'PATCH',
+            headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'in_progress' }),
+          });
+          expect(status.status).toBe(500);
+
+          const close = await app.request(`/api/v1/tickets/${closeTicketId}/close`, {
+            method: 'POST',
+            headers: userHeaders(customerId),
+          });
+          expect(close.status).toBe(500);
+        } finally {
+          errorSpy.mockRestore();
+        }
+      } finally {
+        await database.pool.query(`DROP TRIGGER IF EXISTS ${triggerName} ON ticket_event`);
+        await database.pool.query(`DROP FUNCTION IF EXISTS ${functionName}()`);
+      }
+
+      const after = await database.db
+        .select({
+          id: ticket.id,
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(inArray(ticket.id, guardedTicketIds));
+      expect(after).toEqual(before);
+
+      for (const ticketId of guardedTicketIds) {
+        const detail = ticketDetailSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+          ).json(),
+        ).data;
+        expect(detail.events.filter((event) => event.type === 'status_changed')).toEqual([]);
+        const messages = ticketMessagesSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+              headers: userHeaders(customerId),
+            })
+          ).json(),
+        ).data.messages;
+        expect(messages).toEqual([]);
+      }
+    });
+
+    it.each([
+      {
+        startingStatus: 'open' as const,
+        intent: 'waiting_customer' as const,
+        expectedStatus: 'waiting_customer' as const,
+        actorId: agentId,
+        assigneeId: agentId,
+      },
+      {
+        startingStatus: 'open' as const,
+        intent: 'resolved' as const,
+        expectedStatus: 'resolved' as const,
+        actorId: adminId,
+        assigneeId: null,
+      },
+      {
+        startingStatus: 'in_progress' as const,
+        intent: 'waiting_customer' as const,
+        expectedStatus: 'waiting_customer' as const,
+        actorId: agentId,
+        assigneeId: agentId,
+      },
+      {
+        startingStatus: 'in_progress' as const,
+        intent: 'resolved' as const,
+        expectedStatus: 'resolved' as const,
+        actorId: adminId,
+        assigneeId: null,
+      },
+      {
+        startingStatus: 'waiting_customer' as const,
+        intent: 'resolved' as const,
+        expectedStatus: 'resolved' as const,
+        actorId: agentId,
+        assigneeId: agentId,
+      },
+    ])(
+      'commits a new Public Reply with $startingStatus → $expectedStatus atomically',
+      async ({ startingStatus, intent, expectedStatus, actorId, assigneeId }) => {
+        const ticketId = await createFixtureTicket(customerId, assigneeId, startingStatus);
+        const response = await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+          method: 'POST',
+          headers: { ...userHeaders(actorId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: 'Here is the latest customer-facing update.', intent }),
+        });
+        expect(response.status).toBe(201);
+        const reply = ticketPublicReplySuccessResponseSchema.parse(await response.json()).data;
+        expect(reply.status).toBe(expectedStatus);
+
+        const detailResponse = await app.request(`/api/v1/tickets/${ticketId}`, {
+          headers: userHeaders(customerId),
+        });
+        const detail = ticketDetailSuccessResponseSchema.parse(await detailResponse.json()).data;
+        expect(detail.ticket.status).toBe(expectedStatus);
+        expect(detail.ticket.updatedAt).toBe(reply.updatedAt);
+        expect(detail.events).toContainEqual(
+          expect.objectContaining({
+            type: 'status_changed',
+            previousValue: startingStatus,
+            newValue: expectedStatus,
+          }),
+        );
+        const staffDetail = ticketDetailSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(actorId) })
+          ).json(),
+        ).data;
+        expect(staffDetail.ticket.updatedAt).toBe(reply.updatedAt);
+        const messages = ticketMessagesSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+              headers: userHeaders(customerId),
+            })
+          ).json(),
+        ).data.messages;
+        expect(messages).toHaveLength(1);
+        expect(messages[0]?.body).toBe('Here is the latest customer-facing update.');
+      },
+    );
+
+    it.each([
+      { startingStatus: 'waiting_customer' as const, intent: 'waiting_customer' as const },
+      { startingStatus: 'resolved' as const, intent: 'waiting_customer' as const },
+      { startingStatus: 'resolved' as const, intent: 'resolved' as const },
+      { startingStatus: 'closed' as const, intent: 'resolved' as const },
+    ])(
+      'rejects Staff reply-and-$intent from $startingStatus without a partial write',
+      async ({ startingStatus, intent }) => {
+        const ticketId = await createFixtureTicket(customerId, agentId, startingStatus);
+        const response = await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+          method: 'POST',
+          headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: 'This unsupported transition must not save.', intent }),
+        });
+        expect(response.status).toBe(409);
+        expect(apiErrorResponseSchema.parse(await response.json()).error.code).toBe('CONFLICT');
+
+        const detail = ticketDetailSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+          ).json(),
+        ).data;
+        expect(detail.ticket.status).toBe(startingStatus);
+        const messages = ticketMessagesSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+              headers: userHeaders(customerId),
+            })
+          ).json(),
+        ).data.messages;
+        expect(messages).toEqual([]);
+      },
+    );
+
+    it('does not accept Customer-supplied Staff reply intents and enforces the complete closure boundary', async () => {
+      const openTicketId = await createFixtureTicket(customerId, agentId, 'open');
+      const customerIntent = await app.request(`/api/v1/tickets/${openTicketId}/messages`, {
+        method: 'POST',
+        headers: { ...userHeaders(customerId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: 'Customers cannot transition directly.', intent: 'resolved' }),
+      });
+      expect(customerIntent.status).toBe(403);
+
+      const resolvedTicketId = await createFixtureTicket(customerId, agentId, 'resolved');
+      const adminClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(adminId),
+      });
+      expect(adminClose.status).toBe(403);
+      const agentClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(agentId),
+      });
+      expect(agentClose.status).toBe(403);
+
+      const otherCustomerClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(otherCustomerId),
+      });
+      expect(otherCustomerClose.status).toBe(404);
+
+      const ownerClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(customerId),
+      });
+      expect(ownerClose.status).toBe(200);
+      const closedChange = ticketStateChangeSuccessResponseSchema.parse(
+        await ownerClose.json(),
+      ).data;
+      expect(closedChange).toMatchObject({
+        previousStatus: 'resolved',
+        status: 'closed',
+      });
+      const closedDetail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${resolvedTicketId}`, {
+            headers: userHeaders(customerId),
+          })
+        ).json(),
+      ).data;
+      expect(closedDetail.ticket.status).toBe('closed');
+      expect(closedDetail.ticket.updatedAt).toBe(closedChange.updatedAt);
+      const closedStaffDetail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${resolvedTicketId}`, {
+            headers: userHeaders(adminId),
+          })
+        ).json(),
+      ).data;
+      expect(closedStaffDetail.ticket.updatedAt).toBe(closedChange.updatedAt);
+      expect(closedDetail.events).toContainEqual(
+        expect.objectContaining({
+          type: 'status_changed',
+          previousValue: 'resolved',
+          newValue: 'closed',
+        }),
+      );
+      const repeatClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(customerId),
+      });
+      expect(repeatClose.status).toBe(409);
+
+      const wrongStateClose = await app.request(`/api/v1/tickets/${openTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(customerId),
+      });
+      expect(wrongStateClose.status).toBe(409);
+
+      const disabledClose = await app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+        method: 'POST',
+        headers: userHeaders(disabledCustomerId),
+      });
+      expect(disabledClose.status).toBe(401);
+
+      const readonlyCloseTicketId = await createFixtureTicket(customerId, agentId, 'resolved');
+      const readonlyClose = await readOnlyApp.request(
+        `/api/v1/tickets/${readonlyCloseTicketId}/close`,
+        {
+          method: 'POST',
+          headers: userHeaders(customerId),
+        },
+      );
+      expect(readonlyClose.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await readonlyClose.json()).error.code).toBe(
+        'READ_ONLY_MODE',
+      );
+    });
+
+    it('serializes concurrent reply-and-resolve requests and preserves only one message and transition', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'open');
+      const postResolve = () =>
+        app.request(`/api/v1/tickets/${ticketId}/messages`, {
+          method: 'POST',
+          headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: 'Resolving this request.', intent: 'resolved' }),
+        });
+      const responses = await Promise.all([postResolve(), postResolve()]);
+      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+
+      const detail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+        ).json(),
+      ).data;
+      expect(detail.ticket.status).toBe('resolved');
+      expect(
+        detail.events.filter(
+          (event) => event.type === 'status_changed' && event.newValue === 'resolved',
+        ),
+      ).toHaveLength(1);
+      const messages = ticketMessagesSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${ticketId}/messages`, {
+            headers: userHeaders(customerId),
+          })
+        ).json(),
+      ).data.messages;
+      expect(messages).toHaveLength(1);
+
+      const resolvedTicketId = await createFixtureTicket(customerId, agentId, 'resolved');
+      const close = () =>
+        app.request(`/api/v1/tickets/${resolvedTicketId}/close`, {
+          method: 'POST',
+          headers: userHeaders(customerId),
+        });
+      const closeResponses = await Promise.all([close(), close()]);
+      expect(closeResponses.map((response) => response.status).sort()).toEqual([200, 409]);
+      const closedDetail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${resolvedTicketId}`, {
+            headers: userHeaders(customerId),
+          })
+        ).json(),
+      ).data;
+      expect(closedDetail.ticket.status).toBe('closed');
+      expect(
+        closedDetail.events.filter(
+          (event) => event.type === 'status_changed' && event.newValue === 'closed',
+        ),
+      ).toHaveLength(1);
     });
   });
 }

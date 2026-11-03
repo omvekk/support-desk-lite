@@ -6,11 +6,18 @@ import {
   type CreatePublicReplyRequest,
   createInternalNoteRequestSchema,
   createPublicReplyRequestSchema,
+  type PublicReplyOperationRequest,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, MessageSquare, Send, ShieldCheck } from "lucide-react";
+import {
+  ChevronDown,
+  LockKeyhole,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { clientEnv } from "@/config/env.client";
 import {
@@ -31,9 +38,13 @@ type MessageMode = "reply" | "note";
 export function SupportMessageComposer({
   ticketId,
   status,
+  replyRequiredStatus,
+  onClearStatusRequest,
 }: {
   ticketId: string;
   status: string;
+  replyRequiredStatus?: "waiting_customer" | "resolved" | null;
+  onClearStatusRequest?: () => void;
 }) {
   const t = useTranslations("tickets");
   const queryClient = useQueryClient();
@@ -46,6 +57,7 @@ export function SupportMessageComposer({
   const [noteError, setNoteError] = useState<string | undefined>();
   const [replySent, setReplySent] = useState(false);
   const [noteSent, setNoteSent] = useState(false);
+  const [sendMenuOpen, setSendMenuOpen] = useState(false);
   const replyForm = useForm<CreatePublicReplyRequest>({
     defaultValues: { body: "" },
     resolver: zodResolver(createPublicReplyRequestSchema),
@@ -58,6 +70,26 @@ export function SupportMessageComposer({
   });
   const replyBody = replyForm.watch("body");
   const noteBody = noteForm.watch("body");
+
+  useEffect(() => {
+    if (!replyRequiredStatus) return;
+    setMode("reply");
+  }, [replyRequiredStatus]);
+
+  useEffect(() => {
+    if (replyRequiredStatus && mode === "reply") {
+      replyForm.setFocus("body");
+    }
+  }, [mode, replyForm, replyRequiredStatus]);
+
+  useEffect(() => {
+    if (!sendMenuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSendMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sendMenuOpen]);
 
   const invalidateTicket = async () => {
     const invalidations = [
@@ -79,12 +111,14 @@ export function SupportMessageComposer({
   };
 
   const replyMutation = useMutation({
-    mutationFn: (values: CreatePublicReplyRequest) =>
+    mutationFn: (values: PublicReplyOperationRequest) =>
       sendPublicReply(clientEnv.NEXT_PUBLIC_API_URL, ticketId, values),
     onSuccess: async () => {
       setReplyError(undefined);
       setReplySent(true);
       replyForm.reset({ body: "" });
+      setSendMenuOpen(false);
+      onClearStatusRequest?.();
       await invalidateTicket();
     },
     onError: (error: unknown) => {
@@ -158,10 +192,16 @@ export function SupportMessageComposer({
     );
   }
 
-  function submitReply(values: CreatePublicReplyRequest) {
+  function submitReply(
+    values: CreatePublicReplyRequest,
+    intent?: "waiting_customer" | "resolved",
+  ) {
     setReplyError(undefined);
     setReplySent(false);
-    replyMutation.mutate({ body: values.body.trim() });
+    replyMutation.mutate({
+      body: values.body.trim(),
+      ...(intent ? { intent } : {}),
+    });
   }
 
   function submitNote(values: CreateInternalNoteRequest) {
@@ -208,7 +248,7 @@ export function SupportMessageComposer({
           aria-labelledby="ticket-reply-tab"
           className="ticket-reply-panel"
           key="public-reply-panel"
-          onSubmit={replyForm.handleSubmit(submitReply)}
+          onSubmit={replyForm.handleSubmit((values) => submitReply(values))}
           role="tabpanel"
         >
           <div className="ticket-reply-box">
@@ -227,6 +267,13 @@ export function SupportMessageComposer({
               rows={4}
               {...replyForm.register("body")}
             />
+            {replyRequiredStatus ? (
+              <p className="ticket-reply-status-hint" role="status">
+                {t("statusReplyRequired", {
+                  status: t(`status.${replyRequiredStatus}`),
+                })}
+              </p>
+            ) : null}
             <div className="ticket-reply-foot">
               <span className="ticket-reply-hint" id="ticket-public-reply-hint">
                 <ShieldCheck aria-hidden="true" size={13} />
@@ -235,14 +282,57 @@ export function SupportMessageComposer({
               <span aria-live="polite" className="ticket-reply-count">
                 {replyBody.length} / 4000
               </span>
-              <button
-                className="ticket-button ticket-button--primary"
-                disabled={disabled}
-                type="submit"
-              >
-                <Send aria-hidden="true" size={14} />
-                {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
-              </button>
+              <div className="ticket-send-actions">
+                <button
+                  className="ticket-button ticket-button--primary"
+                  disabled={disabled}
+                  type="submit"
+                >
+                  <Send aria-hidden="true" size={14} />
+                  {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
+                </button>
+                <button
+                  aria-expanded={sendMenuOpen}
+                  aria-label={t("replyStatusActions")}
+                  className="ticket-button ticket-button--primary ticket-send-menu-toggle"
+                  disabled={disabled}
+                  onClick={() => setSendMenuOpen((open) => !open)}
+                  type="button"
+                >
+                  <ChevronDown aria-hidden="true" size={14} />
+                </button>
+                {sendMenuOpen ? (
+                  <fieldset className="ticket-send-menu">
+                    <legend className="ticket-sr-only">
+                      {t("replyStatusActions")}
+                    </legend>
+                    <button
+                      className="ticket-send-menu__item"
+                      disabled={disabled}
+                      onClick={() =>
+                        void replyForm.handleSubmit((values) =>
+                          submitReply(values, "waiting_customer"),
+                        )()
+                      }
+                      type="button"
+                    >
+                      {t("sendAndMarkWaiting")}
+                    </button>
+                    <button
+                      className="ticket-send-menu__item"
+                      disabled={disabled}
+                      onClick={() =>
+                        void replyForm.handleSubmit((values) =>
+                          submitReply(values, "resolved"),
+                        )()
+                      }
+                      type="button"
+                    >
+                      {t("sendAndMarkResolved")}
+                    </button>
+                  </fieldset>
+                ) : null}
+              </div>
             </div>
           </div>
           {replyForm.formState.errors.body ? (
