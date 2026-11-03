@@ -1,0 +1,346 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  type CreateInternalNoteRequest,
+  type CreatePublicReplyRequest,
+  createInternalNoteRequestSchema,
+  createPublicReplyRequestSchema,
+} from "@repo/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LockKeyhole, MessageSquare, Send, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { clientEnv } from "@/config/env.client";
+import {
+  ApiHttpError,
+  ApiNetworkError,
+  sendInternalNote,
+  sendPublicReply,
+} from "@/lib/api-client";
+import { currentUserQueryOptions } from "@/lib/current-user-query";
+import {
+  ticketDetailQueryKey,
+  ticketListQueryKey,
+  ticketMessagesQueryKey,
+} from "@/lib/ticket-query";
+
+type MessageMode = "reply" | "note";
+
+export function SupportMessageComposer({
+  ticketId,
+  status,
+}: {
+  ticketId: string;
+  status: string;
+}) {
+  const t = useTranslations("tickets");
+  const queryClient = useQueryClient();
+  const currentUser = useQuery(currentUserQueryOptions());
+  const userId = currentUser.data?.id;
+  const isClosed = status === "closed";
+  const writesAllowed = currentUser.data?.businessWritesAllowed ?? false;
+  const [mode, setMode] = useState<MessageMode>("reply");
+  const [replyError, setReplyError] = useState<string | undefined>();
+  const [noteError, setNoteError] = useState<string | undefined>();
+  const [replySent, setReplySent] = useState(false);
+  const [noteSent, setNoteSent] = useState(false);
+  const replyForm = useForm<CreatePublicReplyRequest>({
+    defaultValues: { body: "" },
+    resolver: zodResolver(createPublicReplyRequestSchema),
+    mode: "onSubmit",
+  });
+  const noteForm = useForm<CreateInternalNoteRequest>({
+    defaultValues: { body: "" },
+    resolver: zodResolver(createInternalNoteRequestSchema),
+    mode: "onSubmit",
+  });
+  const replyBody = replyForm.watch("body");
+  const noteBody = noteForm.watch("body");
+
+  const invalidateTicket = async () => {
+    const invalidations = [
+      queryClient.invalidateQueries({
+        queryKey: ticketMessagesQueryKey(userId ?? "", ticketId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: ticketDetailQueryKey(userId ?? "", ticketId),
+      }),
+    ];
+    if (userId) {
+      invalidations.push(
+        queryClient.invalidateQueries({
+          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
+        }),
+      );
+    }
+    await Promise.all(invalidations);
+  };
+
+  const replyMutation = useMutation({
+    mutationFn: (values: CreatePublicReplyRequest) =>
+      sendPublicReply(clientEnv.NEXT_PUBLIC_API_URL, ticketId, values),
+    onSuccess: async () => {
+      setReplyError(undefined);
+      setReplySent(true);
+      replyForm.reset({ body: "" });
+      await invalidateTicket();
+    },
+    onError: (error: unknown) => {
+      setReplySent(false);
+      if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+        setReplyError(t("errors.replyReadOnly"));
+      } else if (error instanceof ApiHttpError && error.status === 401) {
+        setReplyError(t("errors.sessionExpired"));
+      } else if (error instanceof ApiHttpError && error.status === 403) {
+        setReplyError(t("errors.replyForbidden"));
+      } else if (error instanceof ApiHttpError && error.status === 409) {
+        setReplyError(t("errors.replyConflict"));
+      } else if (error instanceof ApiNetworkError) {
+        setReplyError(t("errors.network"));
+      } else {
+        setReplyError(t("errors.reply"));
+      }
+    },
+  });
+  const noteMutation = useMutation({
+    mutationFn: (values: CreateInternalNoteRequest) =>
+      sendInternalNote(clientEnv.NEXT_PUBLIC_API_URL, ticketId, values),
+    onSuccess: async () => {
+      setNoteError(undefined);
+      setNoteSent(true);
+      noteForm.reset({ body: "" });
+      await invalidateTicket();
+    },
+    onError: (error: unknown) => {
+      setNoteSent(false);
+      if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+        setNoteError(t("errors.internalNoteReadOnly"));
+      } else if (error instanceof ApiHttpError && error.status === 401) {
+        setNoteError(t("errors.sessionExpired"));
+      } else if (error instanceof ApiHttpError && error.status === 403) {
+        setNoteError(t("errors.internalNoteForbidden"));
+      } else if (error instanceof ApiHttpError && error.status === 409) {
+        setNoteError(t("errors.internalNoteConflict"));
+      } else if (error instanceof ApiNetworkError) {
+        setNoteError(t("errors.network"));
+      } else {
+        setNoteError(t("errors.internalNote"));
+      }
+    },
+  });
+
+  const disabled =
+    isClosed ||
+    !writesAllowed ||
+    currentUser.isPending ||
+    replyMutation.isPending;
+  const noteDisabled =
+    isClosed ||
+    !writesAllowed ||
+    currentUser.isPending ||
+    noteMutation.isPending;
+
+  if (isClosed || (!writesAllowed && !currentUser.isPending)) {
+    return (
+      <div className="ticket-readonly-composer" role="status">
+        <LockKeyhole aria-hidden="true" size={16} />
+        <p>
+          <strong>
+            {isClosed ? t("closedReplyTitle") : t("readOnlyTitle")}
+          </strong>{" "}
+          {isClosed
+            ? t("closedStaffComposerDescription")
+            : t("internalNoteReadOnlyDescription")}
+        </p>
+      </div>
+    );
+  }
+
+  function submitReply(values: CreatePublicReplyRequest) {
+    setReplyError(undefined);
+    setReplySent(false);
+    replyMutation.mutate({ body: values.body.trim() });
+  }
+
+  function submitNote(values: CreateInternalNoteRequest) {
+    setNoteError(undefined);
+    setNoteSent(false);
+    noteMutation.mutate({ body: values.body.trim() });
+  }
+
+  return (
+    <section
+      aria-label={t("messageComposerLabel")}
+      className="ticket-reply-composer"
+    >
+      <div
+        aria-label={t("messageComposerLabel")}
+        className="ticket-reply-tabs"
+        role="tablist"
+      >
+        <button
+          aria-selected={mode === "reply"}
+          className="ticket-reply-tab"
+          id="ticket-reply-tab"
+          onClick={() => setMode("reply")}
+          role="tab"
+          type="button"
+        >
+          <MessageSquare aria-hidden="true" size={13} />
+          {t("replyLabel")}
+        </button>
+        <button
+          aria-selected={mode === "note"}
+          className="ticket-reply-tab"
+          id="ticket-note-tab"
+          onClick={() => setMode("note")}
+          role="tab"
+          type="button"
+        >
+          <LockKeyhole aria-hidden="true" size={13} />
+          {t("internalNote")}
+        </button>
+      </div>
+      {mode === "reply" ? (
+        <form
+          aria-labelledby="ticket-reply-tab"
+          className="ticket-reply-panel"
+          key="public-reply-panel"
+          onSubmit={replyForm.handleSubmit(submitReply)}
+          role="tabpanel"
+        >
+          <div className="ticket-reply-box">
+            <label className="ticket-sr-only" htmlFor="ticket-public-reply">
+              {t("replyLabel")}
+            </label>
+            <textarea
+              aria-describedby="ticket-public-reply-hint ticket-public-reply-validation ticket-public-reply-error"
+              aria-invalid={Boolean(
+                replyForm.formState.errors.body || replyError,
+              )}
+              disabled={disabled}
+              id="ticket-public-reply"
+              maxLength={4000}
+              placeholder={t("replyPlaceholder")}
+              rows={4}
+              {...replyForm.register("body")}
+            />
+            <div className="ticket-reply-foot">
+              <span className="ticket-reply-hint" id="ticket-public-reply-hint">
+                <ShieldCheck aria-hidden="true" size={13} />
+                {t("replyHint")}
+              </span>
+              <span aria-live="polite" className="ticket-reply-count">
+                {replyBody.length} / 4000
+              </span>
+              <button
+                className="ticket-button ticket-button--primary"
+                disabled={disabled}
+                type="submit"
+              >
+                <Send aria-hidden="true" size={14} />
+                {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
+              </button>
+            </div>
+          </div>
+          {replyForm.formState.errors.body ? (
+            <p
+              className="ticket-form-alert"
+              id="ticket-public-reply-validation"
+              role="alert"
+            >
+              {t("replyInvalid")}
+            </p>
+          ) : null}
+          {replyError ? (
+            <p
+              className="ticket-form-alert"
+              id="ticket-public-reply-error"
+              role="alert"
+            >
+              {replyError}
+            </p>
+          ) : null}
+          {replySent ? (
+            <p className="ticket-reply-success" role="status">
+              {t("replySent")}
+            </p>
+          ) : null}
+        </form>
+      ) : (
+        <form
+          aria-labelledby="ticket-note-tab"
+          className="ticket-reply-panel ticket-reply-panel--note"
+          key="internal-note-panel"
+          onSubmit={noteForm.handleSubmit(submitNote)}
+          role="tabpanel"
+        >
+          <div className="ticket-reply-box ticket-reply-box--note">
+            <label className="ticket-sr-only" htmlFor="ticket-internal-note">
+              {t("internalNote")}
+            </label>
+            <textarea
+              aria-describedby="ticket-internal-note-hint ticket-internal-note-validation ticket-internal-note-error"
+              aria-invalid={Boolean(
+                noteForm.formState.errors.body || noteError,
+              )}
+              disabled={noteDisabled}
+              id="ticket-internal-note"
+              maxLength={4000}
+              placeholder={t("internalNotePlaceholder")}
+              rows={4}
+              {...noteForm.register("body")}
+            />
+            <div className="ticket-reply-foot">
+              <span
+                className="ticket-reply-hint"
+                id="ticket-internal-note-hint"
+              >
+                <LockKeyhole aria-hidden="true" size={13} />
+                {t("internalNoteHint")}
+              </span>
+              <span aria-live="polite" className="ticket-reply-count">
+                {noteBody.length} / 4000
+              </span>
+              <button
+                className="ticket-button ticket-button--primary"
+                disabled={noteDisabled}
+                type="submit"
+              >
+                <Send aria-hidden="true" size={14} />
+                {noteMutation.isPending
+                  ? t("sendingInternalNote")
+                  : t("sendInternalNote")}
+              </button>
+            </div>
+          </div>
+          {noteForm.formState.errors.body ? (
+            <p
+              className="ticket-form-alert"
+              id="ticket-internal-note-validation"
+              role="alert"
+            >
+              {t("internalNoteInvalid")}
+            </p>
+          ) : null}
+          {noteError ? (
+            <p
+              className="ticket-form-alert"
+              id="ticket-internal-note-error"
+              role="alert"
+            >
+              {noteError}
+            </p>
+          ) : null}
+          {noteSent ? (
+            <p className="ticket-reply-success" role="status">
+              {t("internalNoteSent")}
+            </p>
+          ) : null}
+        </form>
+      )}
+    </section>
+  );
+}

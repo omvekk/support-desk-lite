@@ -5,11 +5,13 @@ import {
   type ApiValidationIssue,
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
+  type CreateInternalNoteRequest,
   type CreatePublicReplyRequest,
   type CreateTicketRequest,
   currentUserSuccessResponseSchema,
   type TicketCreated,
   type TicketDetail,
+  type TicketInternalNote,
   type TicketList,
   type TicketListQueryInput,
   type TicketMessages,
@@ -17,6 +19,7 @@ import {
   type TicketPublicReply,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
+  ticketInternalNoteSuccessResponseSchema,
   ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
@@ -232,6 +235,22 @@ export function sendPublicReply(
         { init: { credentials: "include" } },
       ),
     ticketPublicReplySuccessResponseSchema,
+  );
+}
+
+export function sendInternalNote(
+  baseUrl: string,
+  ticketId: string,
+  input: CreateInternalNoteRequest,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketInternalNote>(
+    () =>
+      client.api.v1.tickets[":ticketId"]["internal-notes"].$post(
+        { param: { ticketId }, json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketInternalNoteSuccessResponseSchema,
   );
 }
 

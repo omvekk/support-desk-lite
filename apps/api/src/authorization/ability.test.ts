@@ -81,4 +81,29 @@ describe('API business ability', () => {
     expect(agentAbility.can('reply', closedTicket)).toBe(false);
     expect(adminAbility.can('reply', closedTicket)).toBe(false);
   });
+
+  it('allows Internal Notes to authorized staff only on non-Closed tickets', () => {
+    const ticketData = {
+      id: 'ticket-123',
+      customerId: 'customer-123',
+      assigneeId: 'agent-123',
+      status: 'open',
+    };
+    const ownTicket = subject('Ticket', ticketData);
+    const unassignedTicket = subject('Ticket', { ...ticketData, assigneeId: null });
+    const otherAssignment = subject('Ticket', { ...ticketData, assigneeId: 'agent-456' });
+    const closedTicket = subject('Ticket', { ...ticketData, status: 'closed' });
+    const customerAbility = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+    const agentAbility = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const otherAgentAbility = defineBusinessAbility({ id: 'agent-456', role: 'agent' });
+    const adminAbility = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+
+    expect(customerAbility.can('addInternalNote', ownTicket)).toBe(false);
+    expect(agentAbility.can('addInternalNote', ownTicket)).toBe(true);
+    expect(otherAgentAbility.can('addInternalNote', ownTicket)).toBe(false);
+    expect(agentAbility.can('addInternalNote', otherAssignment)).toBe(false);
+    expect(adminAbility.can('addInternalNote', unassignedTicket)).toBe(true);
+    expect(agentAbility.can('addInternalNote', closedTicket)).toBe(false);
+    expect(adminAbility.can('addInternalNote', closedTicket)).toBe(false);
+  });
 });

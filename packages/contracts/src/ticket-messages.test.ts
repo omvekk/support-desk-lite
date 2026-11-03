@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createInternalNoteRequestSchema,
   createPublicReplyRequestSchema,
   ticketDetailSchema,
+  ticketInternalNoteSuccessResponseSchema,
   ticketMessagesQuerySchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
@@ -109,6 +111,51 @@ describe('ticket message contracts', () => {
       ticketPublicReplySuccessResponseSchema.safeParse({
         ...response,
         data: { ...response.data, updatedAt: '2026-11-03 08:30:00' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('accepts only an Internal Note body without client-controlled visibility', () => {
+    expect(
+      createInternalNoteRequestSchema.parse({ body: '  Please check the retry path.  ' }),
+    ).toEqual({
+      body: 'Please check the retry path.',
+    });
+    expect(createInternalNoteRequestSchema.safeParse({ body: '  ' }).success).toBe(false);
+    expect(
+      createInternalNoteRequestSchema.safeParse({ body: 'A valid note', visibility: 'public' })
+        .success,
+    ).toBe(false);
+    expect(createInternalNoteRequestSchema.safeParse({ body: 'A'.repeat(4001) }).success).toBe(
+      false,
+    );
+  });
+
+  it('validates Internal Note responses as staff-only internal messages', () => {
+    const response = {
+      success: true as const,
+      data: {
+        id: '123e4567-e89b-42d3-a456-426614174002',
+        authorName: 'Chen Mu',
+        authorRole: 'agent' as const,
+        visibility: 'internal' as const,
+        body: 'Please check the retry path.',
+        createdAt: '2026-11-03T08:30:00.000Z',
+      },
+      meta: { requestId: 'request-123' },
+    };
+
+    expect(ticketInternalNoteSuccessResponseSchema.parse(response)).toEqual(response);
+    expect(
+      ticketInternalNoteSuccessResponseSchema.safeParse({
+        ...response,
+        data: { ...response.data, authorRole: 'customer' },
+      }).success,
+    ).toBe(false);
+    expect(
+      ticketInternalNoteSuccessResponseSchema.safeParse({
+        ...response,
+        data: { ...response.data, visibility: 'public' },
       }).success,
     ).toBe(false);
   });

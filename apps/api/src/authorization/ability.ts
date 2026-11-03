@@ -52,15 +52,18 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket', { assigneeId: user.id });
       can('reply', 'Ticket', { assigneeId: user.id });
+      can('addInternalNote', 'Ticket', { assigneeId: user.id });
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket');
       can('reply', 'Ticket');
+      can('addInternalNote', 'Ticket');
       break;
   }
 
   cannot('reply', 'Ticket', { status: 'closed' });
+  cannot('addInternalNote', 'Ticket', { status: 'closed' });
 
   return build();
 }

@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PublicReplyComposer } from "@/components/public-reply-composer";
+import { SupportMessageComposer } from "@/components/support-message-composer";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import {
   ticketDetailQueryOptions,
@@ -249,7 +250,10 @@ export function TicketDetailWorkspace({
               </span>
             </li>
           ) : (
-            <li className="ticket-message" key={item.id}>
+            <li
+              className={`ticket-message${"visibility" in item.message && item.message.visibility === "internal" ? " ticket-message--internal" : ""}`}
+              key={item.id}
+            >
               <span
                 aria-hidden="true"
                 className={
@@ -313,11 +317,15 @@ export function TicketDetailWorkspace({
           </button>
         </div>
       ) : null}
-      <PublicReplyComposer
-        kind={customerView ? "customer" : "support"}
-        status={ticket.status}
-        ticketId={ticket.id}
-      />
+      {customerView ? (
+        <PublicReplyComposer
+          kind="customer"
+          status={ticket.status}
+          ticketId={ticket.id}
+        />
+      ) : (
+        <SupportMessageComposer status={ticket.status} ticketId={ticket.id} />
+      )}
     </section>
   );
 

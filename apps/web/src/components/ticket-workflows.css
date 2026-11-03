@@ -576,6 +576,27 @@
   font-weight: 550;
 }
 
+.ticket-reply-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ticket-reply-tabs .ticket-reply-tab {
+  cursor: pointer;
+}
+
+.ticket-reply-tabs .ticket-reply-tab[aria-selected="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ticket-reply-panel {
+  display: grid;
+  gap: 8px;
+}
+
 .ticket-reply-box {
   overflow: hidden;
   border: 1px solid var(--line-strong);
@@ -586,6 +607,11 @@
 .ticket-reply-box:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgb(13 107 92 / 9%);
+}
+
+.ticket-reply-box--note {
+  border-color: var(--amber-line);
+  background: #fffdf7;
 }
 
 .ticket-reply-box textarea {
@@ -620,6 +646,11 @@
   padding: 8px 10px;
   border-top: 1px solid var(--line-soft);
   background: #fdfdfc;
+}
+
+.ticket-reply-panel--note .ticket-reply-foot {
+  border-top-color: var(--amber-line);
+  background: #fffdf7;
 }
 
 .ticket-reply-hint {
@@ -721,6 +752,11 @@
   display: flex;
   gap: 10px;
   padding: 15px 18px;
+}
+
+.ticket-message--internal {
+  border-top: 1px solid var(--amber-line);
+  background: #fffdf7;
 }
 
 .ticket-message + .ticket-message {

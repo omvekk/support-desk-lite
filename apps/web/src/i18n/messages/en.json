@@ -130,9 +130,18 @@
     "loadOlderMessages": "Load older messages",
     "loadingOlderMessages": "Loading older messages…",
     "replyLabel": "Public reply",
+    "messageComposerLabel": "Write a message",
     "replyPlaceholder": "Reply to the customer and continue the conversation.",
     "replyReopensPlaceholder": "Still need help? Reply to return this ticket to In Progress.",
     "replyHint": "Public reply · visible to the customer and support staff",
+    "internalNotePlaceholder": "Write a note for the support team.",
+    "internalNoteHint": "Only support staff can see this note",
+    "sendInternalNote": "Add internal note",
+    "sendingInternalNote": "Saving…",
+    "internalNoteSent": "Internal note added.",
+    "internalNoteInvalid": "Enter an internal note between 2 and 4,000 characters.",
+    "internalNoteReadOnlyDescription": "Replies and internal notes are disabled in this deployment.",
+    "closedStaffComposerDescription": "Closed tickets cannot receive replies or internal notes.",
     "sendReply": "Send reply",
     "sendingReply": "Sending…",
     "replySent": "Your reply was sent.",
@@ -221,7 +230,11 @@
       "replyReadOnly": "Replies are disabled in this read-only deployment. Your text is still here.",
       "replyForbidden": "You do not have permission to reply to this ticket. Your text is still here.",
       "replyConflict": "This ticket changed or is closed. Your text is still here; refresh and try again.",
-      "reply": "Could not send the reply. Your text is still here; please try again."
+      "reply": "Could not send the reply. Your text is still here; please try again.",
+      "internalNoteReadOnly": "Internal notes are disabled in this read-only deployment. Your text is still here.",
+      "internalNoteForbidden": "You do not have permission to add an internal note to this ticket. Your text is still here.",
+      "internalNoteConflict": "This ticket changed or is closed. Your text is still here; refresh and try again.",
+      "internalNote": "Could not add the internal note. Your text is still here; please try again."
     }
   },
   "draftFixture": {

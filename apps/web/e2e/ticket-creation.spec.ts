@@ -7,6 +7,9 @@ import {
 } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
 
+const ticketSubject =
+  "Ticket 06 browser fixture: Export report timeout from browser";
+
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
   await page.locator("#email").fill(email);
@@ -42,7 +45,11 @@ test("customer creates a ticket and both roles open its localized responsive det
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page, "lin.zhixia@northwind.example", "support-demo");
   await expect(page).toHaveURL(/\/portal\/tickets$/);
-  await page.getByRole("link", { name: "Create ticket" }).click();
+  await page
+    .getByRole("main")
+    .locator(".ticket-list-heading")
+    .getByRole("link", { name: "Create ticket" })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Create a ticket" }),
   ).toBeVisible();
@@ -51,7 +58,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
 
-  await page.getByLabel("Subject").fill("Export report timeout from browser");
+  await page.getByLabel("Subject").fill(ticketSubject);
   await page
     .getByLabel("Description")
     .fill("The report export timed out while preparing the file.");
@@ -59,9 +66,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(page.getByRole("heading", { name: "创建工单" })).toBeVisible();
-  await expect(page.locator("#ticket-subject")).toHaveValue(
-    "Export report timeout from browser",
-  );
+  await expect(page.locator("#ticket-subject")).toHaveValue(ticketSubject);
   await expect(page.locator("#ticket-description")).toHaveValue(
     "The report export timed out while preparing the file.",
   );
@@ -87,7 +92,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(page).toHaveURL(/\/portal\/tickets\/[0-9a-f-]+$/);
   const ticketUrl = page.url();
   await expect(
-    page.getByRole("heading", { name: "Export report timeout from browser" }),
+    page.getByRole("heading", { name: ticketSubject }),
   ).toBeVisible();
   await expect(
     page.getByText("The report export timed out while preparing the file."),
@@ -113,7 +118,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     .click();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(
-    page.getByRole("heading", { name: "Export report timeout from browser" }),
+    page.getByRole("heading", { name: ticketSubject }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/ticket-customer-detail-zh-narrow.png",
@@ -200,7 +205,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   });
   await expect(
     staff.page.getByRole("heading", {
-      name: "Export report timeout from browser",
+      name: ticketSubject,
     }),
   ).toBeVisible();
   await expect(
@@ -210,6 +215,18 @@ test("customer creates a ticket and both roles open its localized responsive det
     staff.page.getByText(publicReply, { exact: true }),
   ).toBeVisible();
   await expect(staff.page.getByText(/Assigned to/)).toBeVisible();
+  const publicDraft = "Draft for the customer, not submitted yet.";
+  const internalDraft = "Private investigation draft, not submitted yet.";
+  const internalNote = "INTERNAL ONLY: verified the export worker recovered.";
+  const staffReplyInput = staff.page.locator("#ticket-public-reply");
+  await staffReplyInput.fill(publicDraft);
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  const staffNoteInput = staff.page.locator("#ticket-internal-note");
+  await staffNoteInput.fill(internalDraft);
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await expect(staffReplyInput).toHaveValue(publicDraft);
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await expect(staffNoteInput).toHaveValue(internalDraft);
   const staffDetails = staff.page.getByRole("complementary", {
     name: "Ticket details",
   });
@@ -219,13 +236,26 @@ test("customer creates a ticket and both roles open its localized responsive det
     path: "test-results/ticket-staff-detail-en-desktop.png",
     fullPage: true,
   });
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-note-en-desktop.png",
+    fullPage: true,
+  });
   await staff.page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(staff.page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(staffNoteInput).toHaveValue(internalDraft);
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-note-zh-desktop.png",
+    fullPage: true,
+  });
+  await staff.page.getByRole("tab", { name: "公开回复" }).click();
+  await expect(staffReplyInput).toHaveValue(publicDraft);
+  await staff.page.getByRole("tab", { name: "内部备注" }).click();
+  await expect(staffNoteInput).toHaveValue(internalDraft);
   await expect(
     staff.page.getByRole("heading", {
-      name: "Export report timeout from browser",
+      name: ticketSubject,
     }),
   ).toBeVisible();
   await staff.page.screenshot({
@@ -244,8 +274,13 @@ test("customer creates a ticket and both roles open its localized responsive det
     path: "test-results/ticket-staff-detail-zh-narrow.png",
     fullPage: true,
   });
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-note-zh-narrow.png",
+    fullPage: true,
+  });
   await staff.page.getByRole("button", { name: "切换到英文" }).click();
   await expect(staff.page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(staffNoteInput).toHaveValue(internalDraft);
   await staff.page.screenshot({
     path: "test-results/ticket-staff-detail-en-narrow.png",
     fullPage: true,
@@ -253,5 +288,116 @@ test("customer creates a ticket and both roles open its localized responsive det
   expect(
     await staff.page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+
+  await staff.page.setViewportSize({ width: 1440, height: 1000 });
+  await staff.page.screenshot({
+    path: "test-results/ticket-staff-note-en-desktop-draft.png",
+    fullPage: true,
+  });
+  let staffMessageGets = 0;
+  staff.page.on("response", (response) => {
+    if (
+      response.request().method() === "GET" &&
+      response.url().includes("/api/v1/tickets/") &&
+      response.url().includes("/messages")
+    ) {
+      staffMessageGets += 1;
+    }
+  });
+  const staffRefreshResponse = staff.page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      response.url().includes("/api/v1/tickets/") &&
+      response.url().includes("/messages"),
+  );
+  await staff.page
+    .getByRole("button", { name: "Refresh conversation" })
+    .click();
+  await staffRefreshResponse;
+  await expect(staffNoteInput).toHaveValue(internalDraft);
+  const staffGetsAfterRefresh = staffMessageGets;
+  await staff.page.waitForTimeout(15_500);
+  await expect
+    .poll(() => staffMessageGets, { timeout: 5_000 })
+    .toBeGreaterThan(staffGetsAfterRefresh);
+  await expect(staffNoteInput).toHaveValue(internalDraft);
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await expect(staffReplyInput).toHaveValue(publicDraft);
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await expect(staffNoteInput).toHaveValue(internalDraft);
+
+  await staffNoteInput.fill(internalNote);
+  await staff.page.getByRole("button", { name: "Add internal note" }).click();
+  await expect(
+    staff.page.locator(".ticket-message--internal .ticket-message__text"),
+  ).toHaveText(internalNote);
+  await expect(staffNoteInput).toHaveValue("");
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await expect(staffReplyInput).toHaveValue(publicDraft);
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+
+  const secondInternalDraft = "Unsent private follow-up for the support team.";
+  const staffPublicReply = "Support confirms the export is available again.";
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await staffNoteInput.fill(secondInternalDraft);
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await staffReplyInput.fill(staffPublicReply);
+  await staff.page.getByRole("button", { name: "Send reply" }).click();
+  await expect(
+    staff.page.locator(".ticket-message__text").filter({
+      hasText: staffPublicReply,
+    }),
+  ).toHaveText(staffPublicReply);
+  await expect(staffReplyInput).toHaveValue("");
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await expect(staffNoteInput).toHaveValue(secondInternalDraft);
+
+  const customerMessagesResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      response.url().includes("/api/v1/tickets/") &&
+      response.url().includes("/messages"),
+  );
+  await page.getByRole("button", { name: "Refresh conversation" }).click();
+  const customerPayload = await (await customerMessagesResponse).json();
+  const customerPayloadText = JSON.stringify(customerPayload);
+  expect(customerPayloadText).not.toContain(internalNote);
+  expect(customerPayloadText).not.toContain(secondInternalDraft);
+  expect(customerPayloadText).not.toContain('"visibility"');
+  await expect(page.locator(".ticket-message--internal")).toHaveCount(0);
+  await expect(page.locator("#ticket-public-reply")).toHaveValue("");
+  await expect(page.getByText(staffPublicReply, { exact: true })).toBeVisible();
+
+  await staff.page.route("**/api/v1/me", async (route) => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    payload.data.businessWritesAllowed = false;
+    await route.fulfill({ response, body: JSON.stringify(payload) });
+  });
+  await staff.page.reload();
+  await expect(
+    staff.page.getByRole("status").filter({
+      hasText: "Replies and internal notes are disabled in this deployment.",
+    }),
+  ).toBeVisible();
+  await expect(staff.page.getByRole("tab")).toHaveCount(0);
+  await staff.page.unroute("**/api/v1/me");
+
+  const ticketId = new URL(ticketUrl).pathname.match(/([0-9a-f-]+)$/)?.[1];
+  if (!ticketId) throw new Error("The browser-created ticket id is missing.");
+  await staff.page.route(`**/api/v1/tickets/${ticketId}`, async (route) => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    payload.data.ticket.status = "closed";
+    await route.fulfill({ response, body: JSON.stringify(payload) });
+  });
+  await staff.page.reload();
+  await expect(staff.page.locator(".ticket-status")).toHaveText(/Closed/);
+  await expect(
+    staff.page.getByRole("status").filter({
+      hasText: "Closed tickets cannot receive replies or internal notes.",
+    }),
+  ).toBeVisible();
+  await expect(staff.page.getByRole("tab")).toHaveCount(0);
   await staff.context.close();
 });

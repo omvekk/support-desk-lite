@@ -2,6 +2,8 @@ import {
   apiErrorResponseSchema,
   type CurrentUser,
   ticketDetailSuccessResponseSchema,
+  ticketInternalNoteSuccessResponseSchema,
+  ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
   ticketPublicReplySuccessResponseSchema,
 } from '@repo/contracts';
@@ -42,6 +44,7 @@ if (!testDatabaseUrl) {
     const otherCustomerId = `ticket-05-other-customer-${suffix}`;
     const disabledCustomerId = `ticket-05-disabled-customer-${suffix}`;
     const agentId = `ticket-05-agent-${suffix}`;
+    const disabledAgentId = `ticket-05-disabled-agent-${suffix}`;
     const otherAgentId = `ticket-05-other-agent-${suffix}`;
     const adminId = `ticket-05-admin-${suffix}`;
     const fixtures: CurrentUser[] = [
@@ -72,6 +75,13 @@ if (!testDatabaseUrl) {
         email: `ticket-05-agent-${suffix}@example.test`,
         role: 'agent',
         status: 'active',
+      },
+      {
+        id: disabledAgentId,
+        name: 'Ticket 05 Disabled Agent',
+        email: `ticket-05-disabled-agent-${suffix}@example.test`,
+        role: 'agent',
+        status: 'disabled',
       },
       {
         id: otherAgentId,
@@ -560,6 +570,277 @@ if (!testDatabaseUrl) {
             method: 'POST',
             headers: { ...userHeaders(customerId), 'Content-Type': 'application/json' },
             body: JSON.stringify({ body: 'This reply triggers a rollback.' }),
+          });
+          expect(response.status).toBe(500);
+          expect(apiErrorResponseSchema.parse(await response.json()).error.code).toBe(
+            'INTERNAL_SERVER_ERROR',
+          );
+        } finally {
+          errorSpy.mockRestore();
+        }
+      } finally {
+        await database.pool.query(`DROP TRIGGER IF EXISTS ${triggerName} ON ticket_message`);
+        await database.pool.query(`DROP FUNCTION IF EXISTS ${functionName}()`);
+      }
+
+      const [after] = await database.db
+        .select({
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(eq(ticket.id, ticketId))
+        .limit(1);
+      expect(after).toEqual(before);
+      expect(
+        await database.db
+          .select({ id: ticketMessage.id })
+          .from(ticketMessage)
+          .where(eq(ticketMessage.ticketId, ticketId)),
+      ).toEqual([]);
+      expect(
+        await database.db
+          .select({ id: ticketEvent.id })
+          .from(ticketEvent)
+          .where(and(eq(ticketEvent.ticketId, ticketId), eq(ticketEvent.type, 'status_changed'))),
+      ).toEqual([]);
+    });
+
+    it('stores Internal Notes for assigned staff and Admin without changing Customer-visible data', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'waiting_customer');
+      const [before] = await database.db
+        .select({
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(eq(ticket.id, ticketId))
+        .limit(1);
+      if (!before) throw new Error('Fixture ticket was not found');
+
+      const customerListBefore = ticketListSuccessResponseSchema.parse(
+        await (await app.request('/api/v1/tickets', { headers: userHeaders(customerId) })).json(),
+      ).data;
+      const staffListBefore = ticketListSuccessResponseSchema.parse(
+        await (await app.request('/api/v1/tickets', { headers: userHeaders(agentId) })).json(),
+      ).data;
+      const noteBody = 'Please check the worker retry path with engineering.';
+      const response = await app.request(`/api/v1/tickets/${ticketId}/internal-notes`, {
+        method: 'POST',
+        headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: noteBody }),
+      });
+      expect(response.status).toBe(201);
+      expect(
+        ticketInternalNoteSuccessResponseSchema.parse(await response.json()).data,
+      ).toMatchObject({
+        authorName: 'Ticket 05 Agent',
+        authorRole: 'agent',
+        body: noteBody,
+        visibility: 'internal',
+      });
+
+      const [after] = await database.db
+        .select({
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(eq(ticket.id, ticketId))
+        .limit(1);
+      expect(after?.status).toBe(before.status);
+      expect(after?.customerUpdatedAt).toEqual(before.customerUpdatedAt);
+      expect(after?.supportUpdatedAt.getTime()).toBeGreaterThan(before.supportUpdatedAt.getTime());
+
+      const customerPageResponse = await app.request(
+        `/api/v1/tickets/${ticketId}/messages?limit=10`,
+        { headers: userHeaders(customerId) },
+      );
+      const customerPage = ticketMessagesSuccessResponseSchema.parse(
+        await customerPageResponse.json(),
+      ).data;
+      expect(customerPage.viewerRole).toBe('customer');
+      expect(customerPage.messages).toEqual([]);
+      expect(JSON.stringify(customerPage)).not.toContain(noteBody);
+      expect(customerPage.messages.every((message) => !('visibility' in message))).toBe(true);
+
+      const staffPageResponse = await app.request(`/api/v1/tickets/${ticketId}/messages?limit=10`, {
+        headers: userHeaders(agentId),
+      });
+      const staffPage = ticketMessagesSuccessResponseSchema.parse(
+        await staffPageResponse.json(),
+      ).data;
+      expect(staffPage.viewerRole).toBe('agent');
+      expect(staffPage.messages).toContainEqual(
+        expect.objectContaining({ body: noteBody, visibility: 'internal' }),
+      );
+
+      const customerDetail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+        ).json(),
+      ).data;
+      expect(customerDetail.events.map((event) => event.type)).toEqual(['created']);
+      expect(JSON.stringify(customerDetail)).not.toContain(noteBody);
+
+      const customerListAfter = ticketListSuccessResponseSchema.parse(
+        await (await app.request('/api/v1/tickets', { headers: userHeaders(customerId) })).json(),
+      ).data;
+      const staffListAfter = ticketListSuccessResponseSchema.parse(
+        await (await app.request('/api/v1/tickets', { headers: userHeaders(agentId) })).json(),
+      ).data;
+      expect(customerListAfter.counts).toEqual(customerListBefore.counts);
+      expect(staffListAfter.counts).toEqual(staffListBefore.counts);
+
+      const unassignedTicketId = await createFixtureTicket(otherCustomerId, null, 'open');
+      const adminNote = await app.request(`/api/v1/tickets/${unassignedTicketId}/internal-notes`, {
+        method: 'POST',
+        headers: { ...userHeaders(adminId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: 'I reviewed this unassigned issue.' }),
+      });
+      expect(adminNote.status).toBe(201);
+      expect(
+        ticketInternalNoteSuccessResponseSchema.parse(await adminNote.json()).data,
+      ).toMatchObject({ authorRole: 'admin', visibility: 'internal' });
+    });
+
+    it('rejects Customer, cross-scope, former-Assignee, and Disabled Internal Note writes', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'open');
+      const noteBody = 'This note must stay within support.';
+      const post = (userId: string, targetTicketId = ticketId) =>
+        app.request(`/api/v1/tickets/${targetTicketId}/internal-notes`, {
+          method: 'POST',
+          headers: { ...userHeaders(userId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: noteBody }),
+        });
+
+      const customer = await post(customerId);
+      expect(customer.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await customer.json()).error.code).toBe('FORBIDDEN');
+
+      const otherCustomerTicketId = await createFixtureTicket(otherCustomerId, agentId, 'open');
+      const crossCustomer = await post(customerId, otherCustomerTicketId);
+      expect(crossCustomer.status).toBe(404);
+      expect(apiErrorResponseSchema.parse(await crossCustomer.json()).error.code).toBe('NOT_FOUND');
+
+      const otherAgent = await post(otherAgentId);
+      expect(otherAgent.status).toBe(404);
+      expect(apiErrorResponseSchema.parse(await otherAgent.json()).error.code).toBe('NOT_FOUND');
+
+      await database.db
+        .update(ticket)
+        .set({ assigneeId: otherAgentId })
+        .where(eq(ticket.id, ticketId));
+      const formerAssignee = await post(agentId);
+      expect(formerAssignee.status).toBe(404);
+      expect(apiErrorResponseSchema.parse(await formerAssignee.json()).error.code).toBe(
+        'NOT_FOUND',
+      );
+
+      const disabledTicketId = await createFixtureTicket(customerId, disabledAgentId, 'open');
+      const disabledAgent = await post(disabledAgentId, disabledTicketId);
+      expect(disabledAgent.status).toBe(401);
+      expect(apiErrorResponseSchema.parse(await disabledAgent.json()).error.code).toBe(
+        'UNAUTHORIZED',
+      );
+
+      const notes = await database.db
+        .select({ body: ticketMessage.body })
+        .from(ticketMessage)
+        .where(
+          inArray(ticketMessage.ticketId, [ticketId, otherCustomerTicketId, disabledTicketId]),
+        );
+      expect(notes).toEqual([]);
+    });
+
+    it('rejects Internal Notes on Closed and read-only tickets without changing ticket data', async () => {
+      const closedTicketId = await createFixtureTicket(customerId, agentId, 'closed');
+      const openTicketId = await createFixtureTicket(customerId, agentId, 'open');
+      const before = await database.db
+        .select({
+          id: ticket.id,
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(inArray(ticket.id, [closedTicketId, openTicketId]))
+        .orderBy(ticket.id);
+      const post = (targetApp: typeof app, ticketId: string) =>
+        targetApp.request(`/api/v1/tickets/${ticketId}/internal-notes`, {
+          method: 'POST',
+          headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ body: 'This note must not persist.' }),
+        });
+
+      const closed = await post(app, closedTicketId);
+      expect(closed.status).toBe(409);
+      expect(apiErrorResponseSchema.parse(await closed.json()).error.code).toBe('CONFLICT');
+
+      const readOnly = await post(readOnlyApp, openTicketId);
+      expect(readOnly.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
+
+      const after = await database.db
+        .select({
+          id: ticket.id,
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(inArray(ticket.id, [closedTicketId, openTicketId]))
+        .orderBy(ticket.id);
+      expect(after).toEqual(before);
+      expect(
+        await database.db
+          .select({ id: ticketMessage.id })
+          .from(ticketMessage)
+          .where(inArray(ticketMessage.ticketId, [closedTicketId, openTicketId])),
+      ).toEqual([]);
+    });
+
+    it('rolls back an Internal Note and Support activity clock when message insertion fails', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'open');
+      const functionName = `ticket_06_reject_note_${suffix.replaceAll('-', '')}`;
+      const triggerName = `ticket_06_reject_note_${suffix.replaceAll('-', '')}`;
+      const [before] = await database.db
+        .select({
+          status: ticket.status,
+          customerUpdatedAt: ticket.customerUpdatedAt,
+          supportUpdatedAt: ticket.supportUpdatedAt,
+        })
+        .from(ticket)
+        .where(eq(ticket.id, ticketId))
+        .limit(1);
+      if (!before) throw new Error('Fixture ticket was not found');
+
+      try {
+        await database.pool.query(`
+          CREATE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF NEW.ticket_id = '${ticketId}'::uuid AND NEW.visibility = 'internal' THEN
+              RAISE EXCEPTION 'ticket 06 integration rollback';
+            END IF;
+            RETURN NEW;
+          END;
+          $$
+        `);
+        await database.pool.query(`
+          CREATE TRIGGER ${triggerName}
+          BEFORE INSERT ON ticket_message
+          FOR EACH ROW EXECUTE FUNCTION ${functionName}()
+        `);
+
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        try {
+          const response = await app.request(`/api/v1/tickets/${ticketId}/internal-notes`, {
+            method: 'POST',
+            headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ body: 'This note must roll back.' }),
           });
           expect(response.status).toBe(500);
           expect(apiErrorResponseSchema.parse(await response.json()).error.code).toBe(

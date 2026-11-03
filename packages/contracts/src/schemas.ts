@@ -293,6 +293,24 @@ export const createPublicReplyRequestSchema = z
 export const ticketPublicReplySuccessResponseSchema =
   apiSuccessResponseSchema(ticketPublicReplySchema);
 
+export const createInternalNoteRequestSchema = z
+  .object({ body: z.string().trim().min(2).max(4000) })
+  .strict();
+
+export const ticketInternalNoteSchema = z
+  .object({
+    id: z.uuid(),
+    authorName: z.string(),
+    authorRole: z.enum(['agent', 'admin']),
+    body: z.string(),
+    visibility: z.literal('internal'),
+    createdAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const ticketInternalNoteSuccessResponseSchema =
+  apiSuccessResponseSchema(ticketInternalNoteSchema);
+
 const ticketListPageQuerySchema = z
   .string()
   .regex(/^\d+$/)
@@ -406,6 +424,11 @@ export type TicketMessages = z.infer<typeof ticketMessagesSchema>;
 export type TicketMessagesSuccessResponse = z.infer<typeof ticketMessagesSuccessResponseSchema>;
 export type CreatePublicReplyRequest = z.infer<typeof createPublicReplyRequestSchema>;
 export type TicketPublicReply = z.infer<typeof ticketPublicReplySchema>;
+export type CreateInternalNoteRequest = z.infer<typeof createInternalNoteRequestSchema>;
+export type TicketInternalNote = z.infer<typeof ticketInternalNoteSchema>;
+export type TicketInternalNoteSuccessResponse = z.infer<
+  typeof ticketInternalNoteSuccessResponseSchema
+>;
 export type TicketPublicReplySuccessResponse = z.infer<
   typeof ticketPublicReplySuccessResponseSchema
 >;

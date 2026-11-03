@@ -130,9 +130,18 @@
     "loadOlderMessages": "加载更早的消息",
     "loadingOlderMessages": "正在加载更早的消息…",
     "replyLabel": "公开回复",
+    "messageComposerLabel": "撰写消息",
     "replyPlaceholder": "回复客户，继续沟通。",
     "replyReopensPlaceholder": "还有问题？回复后工单会重新进入进行中。",
     "replyHint": "公开回复 · 客户与客服均可见",
+    "internalNotePlaceholder": "写下仅供客服团队查看的备注。",
+    "internalNoteHint": "只有客服团队可以查看这条备注",
+    "sendInternalNote": "添加内部备注",
+    "sendingInternalNote": "正在保存…",
+    "internalNoteSent": "内部备注已添加。",
+    "internalNoteInvalid": "请输入 2 到 4,000 个字符的内部备注。",
+    "internalNoteReadOnlyDescription": "当前部署已停用公开回复和内部备注。",
+    "closedStaffComposerDescription": "已关闭工单无法继续回复或添加内部备注。",
     "sendReply": "发送回复",
     "sendingReply": "正在发送…",
     "replySent": "回复已发送。",
@@ -221,7 +230,11 @@
       "replyReadOnly": "只读部署中已停用回复功能。你输入的内容仍保留。",
       "replyForbidden": "你没有回复这张工单的权限。你输入的内容仍保留。",
       "replyConflict": "工单已发生变化或已关闭。你输入的内容仍保留，请刷新后重试。",
-      "reply": "无法发送回复。你输入的内容仍保留，请重试。"
+      "reply": "无法发送回复。你输入的内容仍保留，请重试。",
+      "internalNoteReadOnly": "只读部署中已停用内部备注。你输入的内容仍保留。",
+      "internalNoteForbidden": "你没有为这张工单添加内部备注的权限。你输入的内容仍保留。",
+      "internalNoteConflict": "工单已发生变化或已关闭。你输入的内容仍保留，请刷新后重试。",
+      "internalNote": "无法添加内部备注。你输入的内容仍保留，请重试。"
     }
   },
   "draftFixture": {

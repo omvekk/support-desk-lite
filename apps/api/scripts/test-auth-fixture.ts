@@ -8,6 +8,8 @@ const testUserId = 'ticket-01-playwright-user';
 const testAdminEmail = 'ticket-03-playwright-admin@supportdesk.test';
 const testAdminPassword = 'ticket-03-playwright-admin-password';
 const testAdminUserId = 'ticket-03-playwright-admin';
+const testTicketSubject = 'Ticket 06 browser fixture: Export report timeout from browser';
+const legacyTestTicketSubject = 'Export report timeout from browser';
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
 if (mode !== 'up' && mode !== 'down') {
@@ -32,8 +34,35 @@ if (
 
 const database = createDbClient(testDatabaseUrl);
 
+async function cleanupFixtures() {
+  const fixtureUserIds = [testUserId, testAdminUserId];
+  await database.pool.query('DELETE FROM ticket_message WHERE author_id = ANY($1)', [
+    fixtureUserIds,
+  ]);
+  await database.pool.query(
+    `DELETE FROM ticket
+     WHERE subject = ANY($1)
+       OR customer_id = ANY($2)
+       OR assignee_id = ANY($2)
+       OR id IN (
+         SELECT ticket_id
+         FROM ticket_event
+         WHERE actor_user_id = ANY($2) OR new_value = ANY($2)
+       )`,
+    [[testTicketSubject, legacyTestTicketSubject], fixtureUserIds],
+  );
+  await database.pool.query('DELETE FROM ticket_message WHERE author_id = ANY($1)', [
+    fixtureUserIds,
+  ]);
+  await database.pool.query(
+    'UPDATE round_robin_state SET last_agent_id = NULL WHERE last_agent_id = ANY($1)',
+    [fixtureUserIds],
+  );
+}
+
 try {
   if (mode === 'up') {
+    await cleanupFixtures();
     await database.pool.query('DELETE FROM "user" WHERE email = $1', [testEmail]);
     await database.pool.query('DELETE FROM "user" WHERE email = $1', [testAdminEmail]);
 
@@ -77,6 +106,7 @@ try {
       updatedAt: now,
     });
   } else {
+    await cleanupFixtures();
     await database.pool.query('DELETE FROM "user" WHERE id = $1', [testUserId]);
     await database.pool.query('DELETE FROM "user" WHERE id = $1', [testAdminUserId]);
   }

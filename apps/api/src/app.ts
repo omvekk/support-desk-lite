@@ -6,12 +6,14 @@ import {
   apiHealthResponseSchema,
   apiHealthSuccessResponseSchema,
   type CurrentUser,
+  createInternalNoteRequestSchema,
   createPublicReplyRequestSchema,
   createTicketRequestSchema,
   currentUserSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketIdParamsSchema,
+  ticketInternalNoteSuccessResponseSchema,
   ticketListQuerySchema,
   ticketListSuccessResponseSchema,
   ticketMessagesQuerySchema,
@@ -40,6 +42,7 @@ import {
   successResponse,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
+import { createInternalNote } from './tickets/create-internal-note.js';
 import { createTicket } from './tickets/create-ticket.js';
 import { listTickets } from './tickets/list-tickets.js';
 import { readTicketDetail } from './tickets/read-ticket.js';
@@ -435,7 +438,113 @@ export function createApp(
     return createdResponse(context, result.reply, ticketPublicReplySuccessResponseSchema);
   });
 
-  ticketConversationApp.doc('/api/v1/openapi.json', {
+  const internalNoteRoute = createRoute({
+    method: 'post',
+    path: '/api/v1/tickets/{ticketId}/internal-notes',
+    tags: ['Tickets'],
+    summary: 'Add an Internal Note to an authorized ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: createInternalNoteRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      201: {
+        content: { 'application/json': { schema: ticketInternalNoteSuccessResponseSchema } },
+        description: 'The Internal Note and Support activity timestamp were committed.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The request body or ticket identifier is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The caller cannot add an Internal Note or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is Closed or a concurrent change prevented the note.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketNotesApp = ticketConversationApp.openapi(internalNoteRoute, async (context) => {
+    if (!options.database) throw new Error('Internal Notes require a database connection');
+    const currentUser = context.get('currentUser');
+    const ticketId = context.req.valid('param').ticketId;
+    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
+    if (!scoped) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+
+    const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
+    if (writeRestriction) {
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+    if (scoped.detail.ticket.status === 'closed') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'Closed tickets cannot receive Internal Notes',
+      );
+    }
+
+    const ability = defineBusinessAbility(currentUser);
+    if (!ability.can('addInternalNote', subject('Ticket', scoped.resource))) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+
+    const result = await createInternalNote(
+      options.database,
+      ticketId,
+      currentUser,
+      context.req.valid('json'),
+    );
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+    }
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'closed') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'Closed tickets cannot receive Internal Notes',
+      );
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'The ticket changed before the Internal Note was saved',
+      );
+    }
+
+    return createdResponse(context, result.note, ticketInternalNoteSuccessResponseSchema);
+  });
+
+  ticketNotesApp.doc('/api/v1/openapi.json', {
     openapi: '3.1.0',
     info: {
       title: 'Support Desk Lite API',
@@ -443,10 +552,7 @@ export function createApp(
       description: 'Versioned Support Desk Lite business API contracts.',
     },
   });
-  const documentedApp = ticketConversationApp.get(
-    '/reference',
-    Scalar({ url: '/api/v1/openapi.json' }),
-  );
+  const documentedApp = ticketNotesApp.get('/reference', Scalar({ url: '/api/v1/openapi.json' }));
 
   return documentedApp;
 }
