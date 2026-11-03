@@ -2,6 +2,7 @@ services:
   api:
     environment:
       BUSINESS_READ_ONLY: "false"
+      DATABASE_URL: postgresql://dev:dev@postgres:5432/dev
       REDIS_URL: redis://redis:6379/0
     depends_on:
       postgres:
@@ -16,7 +17,9 @@ services:
       POSTGRES_USER: dev
       POSTGRES_PASSWORD: dev
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
+    networks:
+      - backend
     volumes:
       - postgres-dev-data:/var/lib/postgresql
     healthcheck:
@@ -29,7 +32,9 @@ services:
     image: redis:8.2-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+    networks:
+      - backend
     volumes:
       - redis-dev-data:/data
     healthcheck:
@@ -39,11 +44,6 @@ services:
       retries: 10
 
   worker:
-    profiles: ["analysis"]
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-    command: ["node", "dist/worker.js"]
     environment:
       BUSINESS_READ_ONLY: "false"
       DATABASE_URL: postgresql://dev:dev@postgres:5432/dev
@@ -56,6 +56,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - backend
+      - provider_egress
 
 volumes:
   postgres-dev-data:

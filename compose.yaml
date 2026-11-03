@@ -1,5 +1,6 @@
 services:
   api:
+    image: support-desk-lite-api
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -10,7 +11,10 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
-      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:-true}
+      BUSINESS_READ_ONLY: "true"
+    networks:
+      - frontend
+      - backend
     ports:
       - "4000:4000"
     healthcheck:
@@ -33,8 +37,29 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
     environment:
       API_INTERNAL_URL: http://api:4000
+    networks:
+      - frontend
     ports:
       - "3000:3000"
     depends_on:
       api:
         condition: service_healthy
+
+  worker:
+    profiles: ["analysis"]
+    image: support-desk-lite-api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ["node", "dist/worker.js"]
+    environment:
+      BUSINESS_READ_ONLY: "true"
+    networks:
+      - backend
+      - provider_egress
+
+networks:
+  frontend:
+  backend:
+    internal: true
+  provider_egress:

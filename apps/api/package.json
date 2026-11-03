@@ -26,7 +26,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run src --no-file-parallelism",
     "verify:opendesign": "tsx src/analysis/verify-opendesign-compatibility.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:demo": "node dist/demo/seed-cli.js",
     "test:fixture": "tsx scripts/test-auth-fixture.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
