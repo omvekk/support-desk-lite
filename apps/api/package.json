@@ -25,6 +25,7 @@
     "start:worker": "node dist/worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run src --no-file-parallelism",
+    "verify:deepseek": "tsx src/analysis/verify-deepseek-compatibility.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "test:fixture": "tsx scripts/test-auth-fixture.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
