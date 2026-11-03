@@ -149,6 +149,30 @@ export const ticketAssigneeUpdateSuccessResponseSchema = apiSuccessResponseSchem
   ticketAssigneeUpdateSchema,
 );
 
+export const ticketFieldsUpdateRequestSchema = z
+  .object({
+    category: ticketCategorySchema.optional(),
+    priority: ticketPrioritySchema.optional(),
+  })
+  .strict()
+  .refine((fields) => fields.category !== undefined || fields.priority !== undefined, {
+    message: 'At least one ticket field must be submitted',
+  });
+
+export const ticketFieldsUpdateSchema = z
+  .object({
+    ticketId: z.uuid(),
+    category: ticketCategorySchema,
+    priority: ticketPrioritySchema,
+    categoryManuallyConfirmed: z.boolean(),
+    priorityManuallyConfirmed: z.boolean(),
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const ticketFieldsUpdateSuccessResponseSchema =
+  apiSuccessResponseSchema(ticketFieldsUpdateSchema);
+
 export const ticketCreatedSchema = z.object({
   id: z.uuid(),
   number: z.string().regex(/^SD-\d{4,}$/),
@@ -215,6 +239,8 @@ const customerTicketSchema = z
 
 const staffTicketSchema = customerTicketSchema.extend({
   priority: ticketPrioritySchema,
+  categoryManuallyConfirmed: z.boolean(),
+  priorityManuallyConfirmed: z.boolean(),
   customerId: z.string().min(1),
   customerName: z.string(),
   assigneeId: z.string().nullable(),
@@ -481,6 +507,11 @@ export type TicketAssigneeUpdateRequest = z.infer<typeof ticketAssigneeUpdateReq
 export type TicketAssigneeUpdate = z.infer<typeof ticketAssigneeUpdateSchema>;
 export type TicketAssigneeUpdateSuccessResponse = z.infer<
   typeof ticketAssigneeUpdateSuccessResponseSchema
+>;
+export type TicketFieldsUpdateRequest = z.infer<typeof ticketFieldsUpdateRequestSchema>;
+export type TicketFieldsUpdate = z.infer<typeof ticketFieldsUpdateSchema>;
+export type TicketFieldsUpdateSuccessResponse = z.infer<
+  typeof ticketFieldsUpdateSuccessResponseSchema
 >;
 export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
 export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;

@@ -463,6 +463,45 @@
   opacity: 0.65;
 }
 
+.ticket-field-select {
+  display: block;
+  width: 100%;
+}
+
+.ticket-field-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ticket-field-confirm {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.ticket-field-confirm:hover:not(:disabled) {
+  color: var(--accent-ink);
+}
+
+.ticket-field-confirm:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .ticket-status-hint,
 .ticket-reply-status-hint {
   display: block;

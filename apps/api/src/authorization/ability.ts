@@ -13,6 +13,7 @@ export type BusinessAction =
   | 'addInternalNote'
   | 'changeStatus'
   | 'assign'
+  | 'updateFields'
   | 'close';
 
 export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
@@ -55,6 +56,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('reply', 'Ticket', { assigneeId: user.id });
       can('addInternalNote', 'Ticket', { assigneeId: user.id });
       can('changeStatus', 'Ticket', { assigneeId: user.id });
+      can('updateFields', 'Ticket', { assigneeId: user.id });
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
@@ -63,12 +65,14 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('addInternalNote', 'Ticket');
       can('changeStatus', 'Ticket');
       can('assign', 'Ticket');
+      can('updateFields', 'Ticket');
       break;
   }
 
   cannot('reply', 'Ticket', { status: 'closed' });
   cannot('addInternalNote', 'Ticket', { status: 'closed' });
   cannot('changeStatus', 'Ticket', { status: 'closed' });
+  cannot('updateFields', 'Ticket', { status: 'closed' });
 
   return build();
 }

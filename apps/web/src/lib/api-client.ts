@@ -15,6 +15,8 @@ import {
   type TicketAssigneeUpdateRequest,
   type TicketCreated,
   type TicketDetail,
+  type TicketFieldsUpdate,
+  type TicketFieldsUpdateRequest,
   type TicketInternalNote,
   type TicketList,
   type TicketListQueryInput,
@@ -26,6 +28,7 @@ import {
   ticketAssigneeUpdateSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
+  ticketFieldsUpdateSuccessResponseSchema,
   ticketInternalNoteSuccessResponseSchema,
   ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
@@ -233,6 +236,22 @@ export function updateTicketAssignee(
         { init: { credentials: "include" } },
       ),
     ticketAssigneeUpdateSuccessResponseSchema,
+  );
+}
+
+export function updateTicketFields(
+  baseUrl: string,
+  ticketId: string,
+  input: TicketFieldsUpdateRequest,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketFieldsUpdate>(
+    () =>
+      client.api.v1.tickets[":ticketId"].fields.$patch(
+        { param: { ticketId }, json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketFieldsUpdateSuccessResponseSchema,
   );
 }
 

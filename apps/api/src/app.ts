@@ -16,6 +16,8 @@ import {
   ticketAssigneeUpdateSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
+  ticketFieldsUpdateRequestSchema,
+  ticketFieldsUpdateSuccessResponseSchema,
   ticketIdParamsSchema,
   ticketInternalNoteSuccessResponseSchema,
   ticketListQuerySchema,
@@ -56,6 +58,7 @@ import { readTicketDetail } from './tickets/read-ticket.js';
 import { readTicketMessages } from './tickets/read-ticket-messages.js';
 import { sendPublicReply } from './tickets/send-public-reply.js';
 import { updateTicketAssignee } from './tickets/update-ticket-assignee.js';
+import { updateTicketFields } from './tickets/update-ticket-fields.js';
 
 type CreateAppOptions = {
   database?: DatabaseClient['db'];
@@ -444,6 +447,85 @@ export function createApp(
     return successResponse(context, result.update, ticketAssigneeUpdateSuccessResponseSchema);
   });
 
+  const updateTicketFieldsRoute = createRoute({
+    method: 'patch',
+    path: '/api/v1/tickets/{ticketId}/fields',
+    tags: ['Tickets'],
+    summary: 'Manually confirm ticket category and priority fields',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: ticketFieldsUpdateRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketFieldsUpdateSuccessResponseSchema } },
+        description: 'Submitted values and their independent manual confirmation flags.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier or field update is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The user cannot update fields or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Closed tickets cannot be updated or a concurrent change occurred.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketFieldsApp = ticketAssignmentApp.openapi(updateTicketFieldsRoute, async (context) => {
+    if (!options.database) throw new Error('Ticket field update requires a database connection');
+    const result = await updateTicketFields(
+      options.database,
+      context.req.valid('param').ticketId,
+      context.get('currentUser'),
+      context.req.valid('json'),
+      businessWritesAllowed,
+    );
+    if (result.status === 'not_found') return notFoundResponse(context);
+    if (result.status === 'inactive_user') {
+      return errorResponse(context, 401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'read_only') {
+      const writeRestriction = readOnlyBusinessWriteFailure(false);
+      if (!writeRestriction) throw new Error('Read-only mode restriction was not configured');
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be updated');
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(context, 409, 'CONFLICT', 'The ticket changed before field update');
+    }
+    return successResponse(context, result.update, ticketFieldsUpdateSuccessResponseSchema);
+  });
+
   const ticketMessagesRoute = createRoute({
     method: 'get',
     path: '/api/v1/tickets/{ticketId}/messages',
@@ -477,7 +559,7 @@ export function createApp(
       },
     },
   });
-  const ticketMessagesApp = ticketAssignmentApp.openapi(ticketMessagesRoute, async (context) => {
+  const ticketMessagesApp = ticketFieldsApp.openapi(ticketMessagesRoute, async (context) => {
     if (!options.database)
       throw new Error('Ticket message retrieval requires a database connection');
     const messages = await readTicketMessages(

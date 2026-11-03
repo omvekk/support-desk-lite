@@ -1,6 +1,11 @@
 "use client";
 
-import type { TicketDetail, TicketStatus } from "@repo/contracts";
+import type {
+  TicketCategory,
+  TicketDetail,
+  TicketPriority,
+  TicketStatus,
+} from "@repo/contracts";
 import {
   useInfiniteQuery,
   useMutation,
@@ -29,6 +34,7 @@ import {
   closeResolvedTicket,
   startOrReopenTicket,
   updateTicketAssignee,
+  updateTicketFields,
 } from "@/lib/api-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import {
@@ -43,6 +49,15 @@ import "./ticket-workflows.css";
 
 type WorkspaceKind = "customer" | "support";
 type TimelineEvent = TicketDetail["events"][number];
+const ticketCategories: TicketCategory[] = [
+  "account",
+  "usage",
+  "technical",
+  "billing",
+  "feature",
+  "other",
+];
+const ticketPriorities: TicketPriority[] = ["low", "medium", "high"];
 
 function formatDate(date: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
@@ -120,6 +135,12 @@ export function TicketDetailWorkspace({
     ticketId: string;
     assigneeId: string | null;
   } | null>(null);
+  const [pendingCategory, setPendingCategory] = useState<TicketCategory | null>(
+    null,
+  );
+  const [pendingPriority, setPendingPriority] = useState<TicketPriority | null>(
+    null,
+  );
   const closeDialogRef = useRef<HTMLDialogElement>(null);
   const query = useQuery(ticketDetailQueryOptions(userId, ticketId));
   const detail = query.data;
@@ -213,6 +234,22 @@ export function TicketDetailWorkspace({
     },
     onError: () => setPendingAssignee(null),
   });
+  const categoryMutation = useMutation({
+    mutationFn: (category: TicketCategory) =>
+      updateTicketFields(clientEnv.NEXT_PUBLIC_API_URL, ticketId, { category }),
+    onSuccess: async () => {
+      setPendingCategory(null);
+      await invalidateTicket();
+    },
+  });
+  const priorityMutation = useMutation({
+    mutationFn: (priority: TicketPriority) =>
+      updateTicketFields(clientEnv.NEXT_PUBLIC_API_URL, ticketId, { priority }),
+    onSuccess: async () => {
+      setPendingPriority(null);
+      await invalidateTicket();
+    },
+  });
 
   const actionErrorMessage = (error: unknown) => {
     if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
@@ -252,6 +289,26 @@ export function TicketDetailWorkspace({
     }
     if (error instanceof ApiNetworkError) return t("errors.network");
     return t("errors.assignment");
+  };
+
+  const fieldErrorMessage = (error: unknown) => {
+    if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+      return t("fields.errors.readOnly");
+    }
+    if (error instanceof ApiHttpError && error.status === 401) {
+      return t("errors.sessionExpired");
+    }
+    if (error instanceof ApiHttpError && error.status === 403) {
+      return t("fields.errors.forbidden");
+    }
+    if (error instanceof ApiHttpError && error.status === 404) {
+      return t("fields.errors.notFound");
+    }
+    if (error instanceof ApiHttpError && error.status === 409) {
+      return t("fields.errors.conflict");
+    }
+    if (error instanceof ApiNetworkError) return t("errors.network");
+    return t("fields.errors.save");
   };
 
   const refresh = useCallback(async () => {
@@ -312,6 +369,13 @@ export function TicketDetailWorkspace({
     ticket.status !== "closed" &&
     (detail.viewerRole === "admin" ||
       (detail.viewerRole === "agent" && staffData?.assigneeId === userId));
+  const canUpdateFields = Boolean(
+    writesAllowed &&
+      ticket.status !== "closed" &&
+      staffData &&
+      (detail.viewerRole === "admin" ||
+        (detail.viewerRole === "agent" && staffData.assigneeId === userId)),
+  );
   const statusChoices: TicketStatus[] =
     ticket.status === "open"
       ? ["open", "in_progress", "waiting_customer", "resolved"]
@@ -573,7 +637,66 @@ export function TicketDetailWorkspace({
           </div>
           <div>
             <dt>{t("categoryLabel")}</dt>
-            <dd>{categoryLabel}</dd>
+            <dd>
+              {staffData && canUpdateFields ? (
+                <>
+                  <select
+                    aria-label={t("categoryLabel")}
+                    className="ticket-status-select ticket-field-select"
+                    disabled={categoryMutation.isPending}
+                    onChange={(event) =>
+                      setPendingCategory(
+                        event.currentTarget.value as TicketCategory,
+                      )
+                    }
+                    value={pendingCategory ?? staffData.category}
+                  >
+                    {ticketCategories.map((category) => (
+                      <option key={category} value={category}>
+                        {t(`category.${category}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="ticket-field-state" aria-live="polite">
+                    <span>
+                      {staffData.categoryManuallyConfirmed
+                        ? t("fields.confirmed")
+                        : t("fields.unconfirmed")}
+                    </span>
+                    <button
+                      className="ticket-field-confirm"
+                      disabled={categoryMutation.isPending}
+                      onClick={() =>
+                        categoryMutation.mutate(
+                          pendingCategory ?? staffData.category,
+                        )
+                      }
+                      type="button"
+                    >
+                      {categoryMutation.isPending
+                        ? t("fields.saving")
+                        : t("fields.confirm")}
+                    </button>
+                  </div>
+                  {categoryMutation.error ? (
+                    <span className="ticket-field-error" role="alert">
+                      {fieldErrorMessage(categoryMutation.error)}
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  {categoryLabel}
+                  {staffData ? (
+                    <span className="ticket-status-hint">
+                      {staffData.categoryManuallyConfirmed
+                        ? t("fields.confirmed")
+                        : t("fields.unconfirmed")}
+                    </span>
+                  ) : null}
+                </>
+              )}
+            </dd>
           </div>
           {customerView ? (
             <div>
@@ -585,7 +708,64 @@ export function TicketDetailWorkspace({
             <>
               <div>
                 <dt>{t("priorityLabel")}</dt>
-                <dd>{t(`priority.${staffData.priority}`)}</dd>
+                <dd>
+                  {canUpdateFields ? (
+                    <>
+                      <select
+                        aria-label={t("priorityLabel")}
+                        className="ticket-status-select ticket-field-select"
+                        disabled={priorityMutation.isPending}
+                        onChange={(event) =>
+                          setPendingPriority(
+                            event.currentTarget.value as TicketPriority,
+                          )
+                        }
+                        value={pendingPriority ?? staffData.priority}
+                      >
+                        {ticketPriorities.map((priority) => (
+                          <option key={priority} value={priority}>
+                            {t(`priority.${priority}`)}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="ticket-field-state" aria-live="polite">
+                        <span>
+                          {staffData.priorityManuallyConfirmed
+                            ? t("fields.confirmed")
+                            : t("fields.unconfirmed")}
+                        </span>
+                        <button
+                          className="ticket-field-confirm"
+                          disabled={priorityMutation.isPending}
+                          onClick={() =>
+                            priorityMutation.mutate(
+                              pendingPriority ?? staffData.priority,
+                            )
+                          }
+                          type="button"
+                        >
+                          {priorityMutation.isPending
+                            ? t("fields.saving")
+                            : t("fields.confirm")}
+                        </button>
+                      </div>
+                      {priorityMutation.error ? (
+                        <span className="ticket-field-error" role="alert">
+                          {fieldErrorMessage(priorityMutation.error)}
+                        </span>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      {t(`priority.${staffData.priority}`)}
+                      <span className="ticket-status-hint">
+                        {staffData.priorityManuallyConfirmed
+                          ? t("fields.confirmed")
+                          : t("fields.unconfirmed")}
+                      </span>
+                    </>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>{t("assigneeLabel")}</dt>

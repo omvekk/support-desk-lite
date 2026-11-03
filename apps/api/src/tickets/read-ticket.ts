@@ -41,6 +41,8 @@ export async function readTicketDetail(
       status: ticket.status,
       category: ticket.category,
       priority: ticket.priority,
+      categoryManuallyConfirmed: ticket.categoryManuallyConfirmed,
+      priorityManuallyConfirmed: ticket.priorityManuallyConfirmed,
       customerId: ticket.customerId,
       customerName: user.name,
       assigneeId: ticket.assigneeId,
@@ -125,6 +127,8 @@ export async function readTicketDetail(
           ticket: {
             ...commonTicket,
             priority: record.priority,
+            categoryManuallyConfirmed: record.categoryManuallyConfirmed,
+            priorityManuallyConfirmed: record.priorityManuallyConfirmed,
             customerId: record.customerId,
             customerName: record.customerName,
             assigneeId: record.assigneeId,
