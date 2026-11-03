@@ -70,6 +70,16 @@ const ticketCategories: TicketCategory[] = [
 ];
 const ticketPriorities: TicketPriority[] = ["low", "medium", "high"];
 
+export function TicketDetailLoading() {
+  const t = useTranslations("tickets");
+
+  return (
+    <main aria-live="polite" className="ticket-detail-loading" role="status">
+      {t("loading")}
+    </main>
+  );
+}
+
 function statusClass(status: TicketStatus): string {
   switch (status) {
     case "open":
@@ -390,11 +400,7 @@ export function TicketDetailWorkspace({
   }
 
   if (!detail || currentUser.isPending || query.isPending) {
-    return (
-      <main aria-live="polite" className="ticket-detail-loading" role="status">
-        {t("loading")}
-      </main>
-    );
+    return <TicketDetailLoading />;
   }
 
   const ticket = detail.ticket;

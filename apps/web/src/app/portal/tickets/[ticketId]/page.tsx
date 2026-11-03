@@ -1,15 +1,30 @@
+import { Suspense } from "react";
 import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
-import { TicketDetailWorkspace } from "@/components/ticket-detail-workspace";
+import {
+  TicketDetailLoading,
+  TicketDetailWorkspace,
+} from "@/components/ticket-detail-workspace";
 
-export default async function CustomerTicketDetailPage({
+export default function CustomerTicketDetailPage({
+  params,
+}: {
+  params: Promise<{ ticketId: string }>;
+}) {
+  return (
+    <AuthenticatedWorkspace kind="customer">
+      <Suspense fallback={<TicketDetailLoading />}>
+        <ResolvedCustomerTicketDetail params={params} />
+      </Suspense>
+    </AuthenticatedWorkspace>
+  );
+}
+
+async function ResolvedCustomerTicketDetail({
   params,
 }: {
   params: Promise<{ ticketId: string }>;
 }) {
   const { ticketId } = await params;
-  return (
-    <AuthenticatedWorkspace kind="customer">
-      <TicketDetailWorkspace kind="customer" ticketId={ticketId} />
-    </AuthenticatedWorkspace>
-  );
+
+  return <TicketDetailWorkspace kind="customer" ticketId={ticketId} />;
 }
