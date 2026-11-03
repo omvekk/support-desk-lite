@@ -24,13 +24,50 @@ const redisUrlSchema = z
     }
   }, 'Expected redis:// or rediss:// URL');
 
-export const workerEnvSchema = z.object({
-  BUSINESS_READ_ONLY: z.literal('false'),
-  DATABASE_URL: databaseUrlSchema,
-  REDIS_URL: redisUrlSchema,
-  DEEPSEEK_API_KEY: z.string().trim().min(1),
-  DEEPSEEK_MODEL: z.string().trim().min(1).default('deepseek-flash'),
+export const opendesignApiBaseURL = 'https://amr-link.open-design.ai/v1';
+export const opendesignModelId = 'deepseek-v4.1-flash';
+
+const opendesignBaseUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        value === opendesignApiBaseURL &&
+        ['http:', 'https:'].includes(url.protocol) &&
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash
+      );
+    } catch {
+      return false;
+    }
+  }, 'Must match the configured OpenDesign Cloud Chat Completions Base URL');
+
+const opendesignModelSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === opendesignModelId, 'Must match the configured OpenDesign model ID');
+
+export const opendesignEndpointEnvSchema = z.object({
+  OPENDESIGN_API_BASE_URL: opendesignBaseUrlSchema,
+  OPENDESIGN_MODEL: opendesignModelSchema,
 });
+
+export const opendesignProviderEnvSchema = z
+  .object({ OPENDESIGN_API_KEY: z.string().trim().min(1) })
+  .extend(opendesignEndpointEnvSchema.shape);
+
+export const workerEnvSchema = z
+  .object({
+    BUSINESS_READ_ONLY: z.literal('false'),
+    DATABASE_URL: databaseUrlSchema,
+    REDIS_URL: redisUrlSchema,
+  })
+  .extend(opendesignProviderEnvSchema.shape);
 
 export function parseWorkerEnv(input: Record<string, string | undefined>) {
   const result = workerEnvSchema.safeParse(input);

@@ -83,13 +83,13 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 自动化测试必须覆盖跨 Customer、跨 Agent 访问，负责人变更后的权限失效和并发写入，角色操作边界，以及数据库查询范围、条件更新与 CASL 规则的一致性；继续验证账号禁用、Closed、公开只读模式和响应数据隔离。既有业务规则与错误语义保持不变。决策理由见 [ADR](adr/0002-api-local-casl-authorization.md)，验收边界见 [Spec](../.scratch/support-desk-mvp/spec.md)。选型已确认，实施与验收由已发布票据承接；具体版本及运行兼容性留待后续获准实施时验证，本轮不安装依赖或编码。
 
-## AI 调用方案（已决策，尚未实现）
+## AI 调用方案
 
-Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`），优先使用 `generateText` + `Output.object` + Zod，在一次调用中生成并校验分类、优先级、问题摘要和建议回复。确定使用 DeepSeek 官方 API，Provider 优先采用 `@ai-sdk/deepseek`，首版模型为 `deepseek-flash`，显式关闭 Thinking 模式。API Key 和模型名称通过服务端环境变量配置，不向 Web 或浏览器暴露密钥。
+Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，通过 OpenDesign Cloud 账户提供的 Chat Completions Base URL 调用 DeepSeek V4.1 Flash。当前账户的 Base URL 为 `https://amr-link.open-design.ai/v1`，模型 ID 为 `deepseek-v4.1-flash`；Worker 从 `OPENDESIGN_API_BASE_URL` 与 `OPENDESIGN_MODEL` 读取这些值，并在启动时验证其精确匹配。API Key 通过服务端 `OPENDESIGN_API_KEY` 读取，不向 Web 或浏览器暴露。
 
-采用 JSON Output + 应用侧 Zod 校验，Prompt 明确要求 JSON 并提供必要的结构示例，不假定 DeepSeek 提供严格 JSON Schema 约束。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
+使用 `generateText` + `Output.object` + Zod，在一次调用中生成并校验分类、优先级、问题摘要和建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验四字段，不假定 OpenDesign Cloud 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送未经账户文档确认的 reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
 
-MVP 只接入这一家供应商、一个模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。用户将自行充值开发测试额度；当前不需要 API Key，也尚未验证实际额度和端点可用性。后续实施阶段需通过真实 API 调用验证 `@ai-sdk/deepseek`、`Output.object` 与这四个业务字段的兼容性；若有适配问题，优先做保持已确认边界的最小必要调整，不扩展架构或建立通用评测系统。依赖版本在获准安装时选用与当前项目兼容的稳定版本。选型已确认，运行兼容性仍待验证；实施与验收已拆入独立票据，尚未安装依赖或编码，详见 [Spec](../.scratch/support-desk-mvp/spec.md)。
+MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
 
 ## 请求地址和部署
 

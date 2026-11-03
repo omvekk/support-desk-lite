@@ -48,8 +48,9 @@ services:
       BUSINESS_READ_ONLY: "false"
       DATABASE_URL: postgresql://dev:dev@postgres:5432/dev
       REDIS_URL: redis://redis:6379/0
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?Set DEEPSEEK_API_KEY for the AI Worker}
-      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:?Set OPENDESIGN_API_KEY for the AI Worker}
+      OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:?Set OPENDESIGN_API_BASE_URL for the AI Worker}
+      OPENDESIGN_MODEL: ${OPENDESIGN_MODEL:?Set OPENDESIGN_MODEL for the AI Worker}
     depends_on:
       postgres:
         condition: service_healthy

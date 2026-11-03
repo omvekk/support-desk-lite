@@ -25,13 +25,13 @@
     "start:worker": "node dist/worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run src --no-file-parallelism",
-    "verify:deepseek": "tsx src/analysis/verify-deepseek-compatibility.ts",
+    "verify:opendesign": "tsx src/analysis/verify-opendesign-compatibility.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "test:fixture": "tsx scripts/test-auth-fixture.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
-    "@ai-sdk/deepseek": "3.0.77",
+    "@ai-sdk/openai-compatible": "3.0.77",
     "@better-auth/drizzle-adapter": "1.7.14",
     "@casl/ability": "7.1.1",
     "@hono/node-server": "^2.1.5",

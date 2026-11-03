@@ -10,8 +10,9 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);
   const analyze = createTicketAnalyzer({
-    apiKey: workerEnv.DEEPSEEK_API_KEY,
-    model: workerEnv.DEEPSEEK_MODEL,
+    apiKey: workerEnv.OPENDESIGN_API_KEY,
+    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
+    model: workerEnv.OPENDESIGN_MODEL,
   });
   const worker = createTicketAnalysisWorker({
     database: database.db,
