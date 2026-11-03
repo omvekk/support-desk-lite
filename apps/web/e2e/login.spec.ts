@@ -208,7 +208,9 @@ test("shows only public demo identities and switches into each role workspace", 
   await expect(page.getByRole("heading", { name: "工单" })).toBeVisible();
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
-  await expect(page.getByText("Agent · My tickets")).toBeVisible();
+  await expect(
+    page.getByText("Agent · Only tickets assigned to you"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.locator("#desk-sidebar")).toHaveClass(/is-open/);
 });

@@ -19,6 +19,8 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import {
   ApiHttpError,
@@ -278,7 +280,7 @@ export function SupportMessageComposer({
         className="ticket-reply-tabs"
         role="tablist"
       >
-        <button
+        <Button
           aria-selected={mode === "reply"}
           className="ticket-reply-tab"
           id="ticket-reply-tab"
@@ -288,8 +290,8 @@ export function SupportMessageComposer({
         >
           <MessageSquare aria-hidden="true" size={13} />
           {t("replyLabel")}
-        </button>
-        <button
+        </Button>
+        <Button
           aria-selected={mode === "note"}
           className="ticket-reply-tab"
           id="ticket-note-tab"
@@ -299,7 +301,7 @@ export function SupportMessageComposer({
         >
           <LockKeyhole aria-hidden="true" size={13} />
           {t("internalNote")}
-        </button>
+        </Button>
       </div>
       {mode === "reply" ? (
         <form
@@ -318,7 +320,7 @@ export function SupportMessageComposer({
             <label className="ticket-sr-only" htmlFor="ticket-public-reply">
               {t("replyLabel")}
             </label>
-            <textarea
+            <Textarea
               aria-describedby="ticket-public-reply-hint ticket-public-reply-validation ticket-public-reply-error"
               aria-invalid={Boolean(
                 replyForm.formState.errors.body || replyError,
@@ -348,15 +350,15 @@ export function SupportMessageComposer({
                 {replyBody.length} / 4000
               </span>
               <div className="ticket-send-actions">
-                <button
+                <Button
                   className="ticket-button ticket-button--primary"
                   disabled={disabled}
                   type="submit"
                 >
                   <Send aria-hidden="true" size={14} />
                   {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
-                </button>
-                <button
+                </Button>
+                <Button
                   aria-expanded={sendMenuOpen}
                   aria-label={t("replyStatusActions")}
                   className="ticket-button ticket-button--primary ticket-send-menu-toggle"
@@ -365,13 +367,13 @@ export function SupportMessageComposer({
                   type="button"
                 >
                   <ChevronDown aria-hidden="true" size={14} />
-                </button>
+                </Button>
                 {sendMenuOpen ? (
                   <fieldset className="ticket-send-menu">
                     <legend className="ticket-sr-only">
                       {t("replyStatusActions")}
                     </legend>
-                    <button
+                    <Button
                       className="ticket-send-menu__item"
                       disabled={disabled}
                       onClick={() =>
@@ -382,8 +384,8 @@ export function SupportMessageComposer({
                       type="button"
                     >
                       {t("sendAndMarkWaiting")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       className="ticket-send-menu__item"
                       disabled={disabled}
                       onClick={() =>
@@ -394,7 +396,7 @@ export function SupportMessageComposer({
                       type="button"
                     >
                       {t("sendAndMarkResolved")}
-                    </button>
+                    </Button>
                   </fieldset>
                 ) : null}
               </div>
@@ -436,7 +438,7 @@ export function SupportMessageComposer({
             <label className="ticket-sr-only" htmlFor="ticket-internal-note">
               {t("internalNote")}
             </label>
-            <textarea
+            <Textarea
               aria-describedby="ticket-internal-note-hint ticket-internal-note-validation ticket-internal-note-error"
               aria-invalid={Boolean(
                 noteForm.formState.errors.body || noteError,
@@ -459,7 +461,7 @@ export function SupportMessageComposer({
               <span aria-live="polite" className="ticket-reply-count">
                 {noteBody.length} / 4000
               </span>
-              <button
+              <Button
                 className="ticket-button ticket-button--primary"
                 disabled={noteDisabled}
                 type="submit"
@@ -468,7 +470,7 @@ export function SupportMessageComposer({
                 {noteMutation.isPending
                   ? t("sendingInternalNote")
                   : t("sendInternalNote")}
-              </button>
+              </Button>
             </div>
           </div>
           {noteForm.formState.errors.body ? (
@@ -513,14 +515,14 @@ export function SupportMessageComposer({
           {tAnalysis("replaceDescription")}
         </p>
         <div className="ticket-confirm-dialog__actions">
-          <button
+          <Button
             className="ticket-button ticket-button--quiet"
             onClick={() => setPendingSuggestedReply(null)}
             type="button"
           >
             {tAnalysis("cancel")}
-          </button>
-          <button
+          </Button>
+          <Button
             className="ticket-button ticket-button--primary"
             onClick={() => {
               if (pendingSuggestedReply === null) return;
@@ -535,7 +537,7 @@ export function SupportMessageComposer({
             type="button"
           >
             {tAnalysis("replaceDraft")}
-          </button>
+          </Button>
         </div>
       </dialog>
     </section>

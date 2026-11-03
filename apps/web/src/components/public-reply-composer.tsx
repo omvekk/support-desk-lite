@@ -10,6 +10,8 @@ import { LockKeyhole, MessageSquare, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import {
   ApiHttpError,
@@ -137,7 +139,7 @@ export function PublicReplyComposer({
         <label className="ticket-sr-only" htmlFor="ticket-public-reply">
           {t("replyLabel")}
         </label>
-        <textarea
+        <Textarea
           aria-describedby="ticket-public-reply-hint ticket-public-reply-validation ticket-public-reply-error"
           aria-invalid={Boolean(form.formState.errors.body || submitError)}
           disabled={disabled}
@@ -155,14 +157,14 @@ export function PublicReplyComposer({
           <span className="ticket-reply-count" aria-live="polite">
             {body.length} / 4000
           </span>
-          <button
+          <Button
             className="ticket-button ticket-button--primary"
             disabled={disabled}
             type="submit"
           >
             <Send aria-hidden="true" size={14} />
             {mutation.isPending ? t("sendingReply") : t("sendReply")}
-          </button>
+          </Button>
         </div>
       </div>
       {form.formState.errors.body ? (

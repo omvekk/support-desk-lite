@@ -10,7 +10,7 @@
 - shadcn/ui 是组件实现方案，不锁定默认视觉风格；组件外观依据用户确认后的规范调整。不提前建立独立共享 UI 包或复杂组件抽象体系。
 - 独立 HTML 原型参考 shadcn/ui 的组件结构、视觉状态与交互习惯，不要求安装或运行真实 React 组件。考虑后续转换为 shadcn/ui React 组件的可行性，同时保留正常视觉探索空间；不为原型修改 Next.js 依赖或构建配置，正式 React 实现由后续 Codex 接手。
 - Lucide 是默认图标体系，保持线条、尺寸与文字对齐方式一致，不随意混用图标库；正式 React 实现按需使用 lucide-react。
-- 当前工程已接入 Tailwind CSS v4，尚未安装 shadcn/ui 和 Lucide；本阶段不安装这些依赖。
+- 独立 HTML 原型仅加载 Tailwind CSS v4 浏览器版，不安装或运行 React 版 shadcn/ui、Base UI 或 Lucide。正式 Next.js 应用采用 shadcn/ui 的 Base UI 组件方案，并按页面实际使用的组件引入依赖。
 
 ## 主题与视觉层级
 

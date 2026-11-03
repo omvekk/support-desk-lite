@@ -10,6 +10,33 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: /Sign in|登录/ }).click();
 }
 
+async function selectOption(page: Page, label: string, optionLabel: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: optionLabel, exact: true }).click();
+}
+
+async function selectedOption(page: Page, label: string) {
+  return (
+    (await page.getByRole("combobox", { name: label }).textContent())?.trim() ??
+    ""
+  ).replace("▼", "");
+}
+
+const chineseCategoryLabels: Record<string, string> = {
+  "Account & login": "账户与登录",
+  "Product usage": "功能使用",
+  "Technical issue": "技术故障",
+  "Billing & payments": "账单与支付",
+  "Feature request": "功能建议",
+  Other: "其他",
+};
+
+const chinesePriorityLabels: Record<string, string> = {
+  Low: "低",
+  Medium: "中",
+  High: "高",
+};
+
 async function openAsAdmin(browser: Browser) {
   const context = await browser.newContext({
     locale: "en-US",
@@ -237,17 +264,13 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
             .textContent()
         )?.trim() ?? "")
       : "Unassigned";
-  await admin.page
-    .getByLabel("Category")
-    .selectOption({ label: categoryLabel });
-  await admin.page
-    .getByLabel("Priority")
-    .selectOption({ label: priorityLabel });
-  await admin.page.getByLabel("Assignee").selectOption({ label: assigneeName });
+  await selectOption(admin.page, "Category", categoryLabel);
+  await selectOption(admin.page, "Priority", priorityLabel);
+  await selectOption(admin.page, "Assignee", assigneeName);
   await expect(filteredAdminRow).toHaveCount(1);
-  const selectedCategory = await admin.page.getByLabel("Category").inputValue();
-  const selectedPriority = await admin.page.getByLabel("Priority").inputValue();
-  const selectedAssignee = await admin.page.getByLabel("Assignee").inputValue();
+  const selectedCategory = await selectedOption(admin.page, "Category");
+  const selectedPriority = await selectedOption(admin.page, "Priority");
+  const selectedAssignee = await selectedOption(admin.page, "Assignee");
   await admin.page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() =>
@@ -276,9 +299,17 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await expect(admin.page.getByLabel("搜索工单")).toHaveValue(
     "Ticket list pagination check",
   );
-  await expect(admin.page.getByLabel("分类")).toHaveValue(selectedCategory);
-  await expect(admin.page.getByLabel("优先级")).toHaveValue(selectedPriority);
-  await expect(admin.page.getByLabel("负责人")).toHaveValue(selectedAssignee);
+  await expect(
+    admin.page.getByRole("combobox", { name: "分类" }),
+  ).toContainText(chineseCategoryLabels[selectedCategory]);
+  await expect(
+    admin.page.getByRole("combobox", { name: "优先级" }),
+  ).toContainText(chinesePriorityLabels[selectedPriority]);
+  await expect(
+    admin.page.getByRole("combobox", { name: "负责人" }),
+  ).toContainText(
+    selectedAssignee === "Unassigned" ? "未分配" : selectedAssignee,
+  );
   await expect(
     admin.page.getByText("Ticket list pagination check"),
   ).toBeVisible();
@@ -360,8 +391,8 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   const agentPriority =
     (await agentRow.locator("td").nth(4).textContent())?.trim() ?? "";
   await agentPage.getByLabel("Search tickets").fill(agentSubject);
-  await agentPage.getByLabel("Category").selectOption({ label: agentCategory });
-  await agentPage.getByLabel("Priority").selectOption({ label: agentPriority });
+  await selectOption(agentPage, "Category", agentCategory);
+  await selectOption(agentPage, "Priority", agentPriority);
   await expect(
     agentPage
       .locator(".ticket-list-table tbody tr")

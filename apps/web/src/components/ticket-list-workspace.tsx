@@ -17,6 +17,18 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Table } from "@/components/ui/table";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import {
   emptyTicketListFilters,
@@ -58,10 +70,10 @@ function formattedCount(value: number, locale: string) {
 function TicketStatusBadge({ status }: { status: TicketStatus }) {
   const t = useTranslations("tickets");
   return (
-    <span className={`ticket-list-status ticket-list-status--${status}`}>
+    <Badge className={`ticket-list-status ticket-list-status--${status}`}>
       <span aria-hidden="true" className="ticket-list-status__dot" />
       {t(`status.${status}`)}
-    </span>
+    </Badge>
   );
 }
 
@@ -143,10 +155,11 @@ function TicketFilters({
   return (
     <fieldset
       aria-label={t("list.filterLabel")}
-      className="ticket-list-filters"
+      className="mb-[14px] flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
     >
       <legend className="ticket-list-sr-only">{t("list.filterLabel")}</legend>
-      <button
+      <Button
+        variant="outline"
         aria-pressed={selectedStatus === null}
         className="ticket-list-filter"
         onClick={() => onSelect(null)}
@@ -154,9 +167,10 @@ function TicketFilters({
       >
         {t("list.allStatuses")}
         {counts ? <span>{formattedCount(counts.all, locale)}</span> : null}
-      </button>
+      </Button>
       {statuses.map((status) => (
-        <button
+        <Button
+          variant="outline"
           aria-pressed={selectedStatus === status}
           className="ticket-list-filter"
           key={status}
@@ -167,7 +181,7 @@ function TicketFilters({
           {counts ? (
             <span>{formattedCount(counts.byStatus[status], locale)}</span>
           ) : null}
-        </button>
+        </Button>
       ))}
     </fieldset>
   );
@@ -191,12 +205,42 @@ function TicketListControls({
     filters.assigneeId !== null &&
     filters.assigneeId !== "unassigned" &&
     !assigneeOptions.some((assignee) => assignee.id === filters.assigneeId);
+  const categorySelectItems = [
+    { value: "all", label: t("list.allCategories") },
+    ...categories.map((category) => ({
+      value: category,
+      label: t(`category.${category}`),
+    })),
+  ];
+  const prioritySelectItems = [
+    { value: "all", label: t("list.allPriorities") },
+    ...priorities.map((priority) => ({
+      value: priority,
+      label: t(`priority.${priority}`),
+    })),
+  ];
+  const assigneeSelectItems = [
+    { value: "all", label: t("list.allAssignees") },
+    { value: "unassigned", label: t("unassigned") },
+    ...(selectedAssigneeIsMissing
+      ? [
+          {
+            value: filters.assigneeId ?? "missing-assignee",
+            label: filters.assigneeId ?? "",
+          },
+        ]
+      : []),
+    ...assigneeOptions.map((assignee) => ({
+      value: assignee.id,
+      label: assignee.name,
+    })),
+  ];
 
   return (
-    <div
-      className={`ticket-list-controls${customer ? " ticket-list-controls--customer" : " ticket-list-controls--staff"}`}
-    >
-      <div className="ticket-list-control ticket-list-control--search">
+    <div className="mb-[10px] flex min-w-0 flex-wrap items-end gap-2 max-[620px]:grid max-[620px]:grid-cols-2">
+      <div
+        className={`grid min-w-[220px] flex-[1_1_260px] gap-1 max-[620px]:col-span-2 max-[620px]:min-w-0${customer ? " max-w-[420px] max-[620px]:max-w-none" : ""}`}
+      >
         <label
           className="ticket-list-control__label"
           htmlFor="ticket-list-search"
@@ -205,7 +249,7 @@ function TicketListControls({
         </label>
         <div className="ticket-list-search">
           <Search aria-hidden="true" size={15} />
-          <input
+          <Input
             autoComplete="off"
             className="ticket-list-search__input"
             id="ticket-list-search"
@@ -221,87 +265,114 @@ function TicketListControls({
       </div>
       {!customer ? (
         <>
-          <div className="ticket-list-control">
+          <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
             <label
               className="ticket-list-control__label"
               htmlFor="ticket-list-category"
             >
               {t("list.categoryFilter")}
             </label>
-            <select
-              className="ticket-list-select"
-              id="ticket-list-category"
-              onChange={(event) =>
+            <Select
+              items={categorySelectItems}
+              value={filters.category ?? "all"}
+              onValueChange={(value) =>
                 onChange({
-                  category: (event.currentTarget.value ||
-                    null) as TicketCategory | null,
+                  category: value === "all" ? null : (value as TicketCategory),
                 })
               }
-              value={filters.category ?? ""}
             >
-              <option value="">{t("list.allCategories")}</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {t(`category.${category}`)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label={t("list.categoryFilter")}
+                className="ticket-list-select"
+                id="ticket-list-category"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("list.allCategories")}</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {t(`category.${category}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="ticket-list-control">
+          <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
             <label
               className="ticket-list-control__label"
               htmlFor="ticket-list-priority"
             >
               {t("list.priorityFilter")}
             </label>
-            <select
-              className="ticket-list-select"
-              id="ticket-list-priority"
-              onChange={(event) =>
+            <Select
+              items={prioritySelectItems}
+              value={filters.priority ?? "all"}
+              onValueChange={(value) =>
                 onChange({
-                  priority: (event.currentTarget.value ||
-                    null) as TicketPriority | null,
+                  priority: value === "all" ? null : (value as TicketPriority),
                 })
               }
-              value={filters.priority ?? ""}
             >
-              <option value="">{t("list.allPriorities")}</option>
-              {priorities.map((priority) => (
-                <option key={priority} value={priority}>
-                  {t(`priority.${priority}`)}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label={t("list.priorityFilter")}
+                className="ticket-list-select"
+                id="ticket-list-priority"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("list.allPriorities")}</SelectItem>
+                {priorities.map((priority) => (
+                  <SelectItem key={priority} value={priority}>
+                    {t(`priority.${priority}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           {isAdmin ? (
-            <div className="ticket-list-control">
+            <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
               <label
                 className="ticket-list-control__label"
                 htmlFor="ticket-list-assignee"
               >
                 {t("list.assigneeFilter")}
               </label>
-              <select
-                className="ticket-list-select"
-                id="ticket-list-assignee"
-                onChange={(event) =>
-                  onChange({ assigneeId: event.currentTarget.value || null })
+              <Select
+                items={assigneeSelectItems}
+                value={filters.assigneeId ?? "all"}
+                onValueChange={(value) =>
+                  onChange({
+                    assigneeId:
+                      value === null || value === "all" ? null : String(value),
+                  })
                 }
-                value={filters.assigneeId ?? ""}
               >
-                <option value="">{t("list.allAssignees")}</option>
-                <option value="unassigned">{t("unassigned")}</option>
-                {selectedAssigneeIsMissing ? (
-                  <option value={filters.assigneeId ?? ""}>
-                    {filters.assigneeId}
-                  </option>
-                ) : null}
-                {assigneeOptions.map((assignee) => (
-                  <option key={assignee.id} value={assignee.id}>
-                    {assignee.name}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  aria-label={t("list.assigneeFilter")}
+                  className="ticket-list-select"
+                  id="ticket-list-assignee"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("list.allAssignees")}</SelectItem>
+                  <SelectItem value="unassigned">{t("unassigned")}</SelectItem>
+                  {selectedAssigneeIsMissing ? (
+                    <SelectItem
+                      value={filters.assigneeId ?? "missing-assignee"}
+                    >
+                      {filters.assigneeId}
+                    </SelectItem>
+                  ) : null}
+                  {assigneeOptions.map((assignee) => (
+                    <SelectItem key={assignee.id} value={assignee.id}>
+                      {assignee.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           ) : null}
         </>
@@ -332,13 +403,14 @@ function TicketListEmpty({
         {filtered ? t("list.noMatchesDescription") : t("list.emptyDescription")}
       </p>
       {filtered ? (
-        <button
+        <Button
+          variant="outline"
           className="ticket-list-secondary-button"
           onClick={onClear}
           type="button"
         >
           {t("list.clearFilter")}
-        </button>
+        </Button>
       ) : canCreate && customer ? (
         <Link
           className="ticket-list-secondary-button"
@@ -420,7 +492,7 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
       });
 
   return customer ? (
-    <main className="portal-main ticket-list-main ticket-list-main--customer">
+    <main className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
       {!currentUser.data?.businessWritesAllowed ? (
         <div className="ticket-list-readonly" role="status">
           <strong>{t("readOnlyTitle")}</strong> {t("list.readOnlyMessage")}
@@ -469,7 +541,7 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
       />
     </main>
   ) : (
-    <main className="ticket-list-main ticket-list-main--staff">
+    <main className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pt-[26px] pb-14 max-[820px]:px-4 max-[820px]:pt-5 max-[820px]:pb-[44px]">
       <header className="ticket-list-page-head">
         <h1>{tw("deskHeading")}</h1>
         <p>{list.isPending ? t("list.loadingSummary") : headerSummary}</p>
@@ -544,14 +616,15 @@ function ListContent({
     return (
       <section className="ticket-list-state" role="alert">
         <p>{t("list.loadError")}</p>
-        <button
+        <Button
+          variant="outline"
           className="ticket-list-secondary-button"
           onClick={onRetry}
           type="button"
         >
           <RotateCw aria-hidden="true" size={14} />
           {t("list.retry")}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -631,8 +704,8 @@ function ListContent({
     </>
   ) : (
     <>
-      <div className="ticket-list-table-wrap">
-        <table className="ticket-list-table">
+      <Card className="ticket-list-table-wrap flex! gap-0! p-0!">
+        <Table className="ticket-list-table">
           <caption className="ticket-list-sr-only">
             {t("list.staffTicketsLabel")}
           </caption>
@@ -692,14 +765,14 @@ function ListContent({
                 ))
               : null}
           </tbody>
-        </table>
+        </Table>
         <ListFooter
           firstItem={firstItem}
           lastItem={lastItem}
           locale={locale}
           totalItems={totalItems}
         />
-      </div>
+      </Card>
       <Pagination page={page} totalPages={totalPages} onPage={setPage} />
     </>
   );
@@ -708,14 +781,14 @@ function ListContent({
 function PriorityLabel({ priority }: { priority: "low" | "medium" | "high" }) {
   const t = useTranslations("tickets");
   return (
-    <span className={`ticket-list-priority ticket-list-priority--${priority}`}>
+    <Badge className={`ticket-list-priority ticket-list-priority--${priority}`}>
       <span aria-hidden="true" className="ticket-list-priority__bars">
         <i />
         <i />
         <i />
       </span>
       {t(`priority.${priority}`)}
-    </span>
+    </Badge>
   );
 }
 
@@ -762,28 +835,30 @@ function Pagination({
       aria-label={t("list.paginationLabel")}
       className="ticket-list-pagination"
     >
-      <button
+      <Button
+        variant="outline"
         aria-label={t("list.previousPage")}
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
         type="button"
       >
         <ChevronLeft aria-hidden="true" size={15} />
-      </button>
+      </Button>
       <span>
         {t("list.pageSummary", {
           page: formattedCount(page, locale),
           total: formattedCount(totalPages, locale),
         })}
       </span>
-      <button
+      <Button
+        variant="outline"
         aria-label={t("list.nextPage")}
         disabled={page >= totalPages}
         onClick={() => onPage(page + 1)}
         type="button"
       >
         <ChevronRight aria-hidden="true" size={15} />
-      </button>
+      </Button>
     </nav>
   );
 }

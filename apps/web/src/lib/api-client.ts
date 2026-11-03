@@ -144,19 +144,30 @@ export async function requestApi<T>(
   return decodeApiResponse(response, successSchema);
 }
 
-export function fetchApiHealth(baseUrl: string) {
+type ApiRpcClient = ReturnType<typeof hc<ApiApp>>;
+
+export function requestWithApiClient<T>(
+  baseUrl: string,
+  request: (client: ApiRpcClient) => Promise<Response>,
+  successSchema: z.ZodType<ApiSuccessResponse<T>>,
+): Promise<T> {
   const client = hc<ApiApp>(baseUrl);
-  return requestApi(
-    () =>
+  return requestApi(() => request(client), successSchema);
+}
+
+export function fetchApiHealth(baseUrl: string) {
+  return requestWithApiClient(
+    baseUrl,
+    (client) =>
       client.api.v1.health.$get({ query: {} }, { init: { cache: "no-store" } }),
     apiHealthSuccessResponseSchema,
   );
 }
 
 export function fetchCurrentUser(baseUrl: string, signal?: AbortSignal) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi(
-    () =>
+  return requestWithApiClient(
+    baseUrl,
+    (client) =>
       client.api.v1.me.$get(
         {},
         {
@@ -172,9 +183,9 @@ export function fetchCurrentUser(baseUrl: string, signal?: AbortSignal) {
 }
 
 export function createTicket(baseUrl: string, input: CreateTicketRequest) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketCreated>(
-    () =>
+  return requestWithApiClient<TicketCreated>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets.$post(
         { json: input },
         { init: { credentials: "include" } },
@@ -188,9 +199,9 @@ export function fetchTicketDetail(
   ticketId: string,
   signal?: AbortSignal,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketDetail>(
-    () =>
+  return requestWithApiClient<TicketDetail>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].$get(
         { param: { ticketId } },
         {
@@ -210,9 +221,9 @@ export function fetchTicketAssignableAgents(
   ticketId: string,
   signal?: AbortSignal,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketAssignableAgents>(
-    () =>
+  return requestWithApiClient<TicketAssignableAgents>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].assignees.$get(
         { param: { ticketId } },
         {
@@ -232,9 +243,9 @@ export function updateTicketAssignee(
   ticketId: string,
   input: TicketAssigneeUpdateRequest,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketAssigneeUpdate>(
-    () =>
+  return requestWithApiClient<TicketAssigneeUpdate>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].assignee.$patch(
         { param: { ticketId }, json: input },
         { init: { credentials: "include" } },
@@ -248,9 +259,9 @@ export function updateTicketFields(
   ticketId: string,
   input: TicketFieldsUpdateRequest,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketFieldsUpdate>(
-    () =>
+  return requestWithApiClient<TicketFieldsUpdate>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].fields.$patch(
         { param: { ticketId }, json: input },
         { init: { credentials: "include" } },
@@ -260,9 +271,9 @@ export function updateTicketFields(
 }
 
 export function resubmitTicketAnalysis(baseUrl: string, ticketId: string) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketAnalysisSubmission>(
-    () =>
+  return requestWithApiClient<TicketAnalysisSubmission>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"]["analysis-submissions"].$post(
         { param: { ticketId } },
         { init: { credentials: "include" } },
@@ -277,9 +288,9 @@ export function fetchTicketMessages(
   input: TicketMessagesQueryInput,
   signal?: AbortSignal,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketMessages>(
-    () =>
+  return requestWithApiClient<TicketMessages>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].messages.$get(
         {
           param: { ticketId },
@@ -308,9 +319,9 @@ export function sendPublicReply(
   ticketId: string,
   input: PublicReplyOperationRequest,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketPublicReply>(
-    () =>
+  return requestWithApiClient<TicketPublicReply>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].messages.$post(
         { param: { ticketId }, json: input },
         { init: { credentials: "include" } },
@@ -324,9 +335,9 @@ export function startOrReopenTicket(
   ticketId: string,
   input: CreateTicketStatusChangeRequest,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketStateChange>(
-    () =>
+  return requestWithApiClient<TicketStateChange>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].status.$patch(
         { param: { ticketId }, json: input },
         { init: { credentials: "include" } },
@@ -336,9 +347,9 @@ export function startOrReopenTicket(
 }
 
 export function closeResolvedTicket(baseUrl: string, ticketId: string) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketStateChange>(
-    () =>
+  return requestWithApiClient<TicketStateChange>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"].close.$post(
         { param: { ticketId } },
         { init: { credentials: "include" } },
@@ -352,9 +363,9 @@ export function sendInternalNote(
   ticketId: string,
   input: CreateInternalNoteRequest,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketInternalNote>(
-    () =>
+  return requestWithApiClient<TicketInternalNote>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets[":ticketId"]["internal-notes"].$post(
         { param: { ticketId }, json: input },
         { init: { credentials: "include" } },
@@ -368,9 +379,9 @@ export function fetchTicketList(
   input: TicketListQueryInput,
   signal?: AbortSignal,
 ) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<TicketList>(
-    () =>
+  return requestWithApiClient<TicketList>(
+    baseUrl,
+    (client) =>
       client.api.v1.tickets.$get(
         {
           query: {
@@ -396,9 +407,9 @@ export function fetchTicketList(
 }
 
 export function fetchSupportOverview(baseUrl: string, signal?: AbortSignal) {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi<SupportOverview>(
-    () =>
+  return requestWithApiClient<SupportOverview>(
+    baseUrl,
+    (client) =>
       client.api.v1.overview.$get(
         {},
         {

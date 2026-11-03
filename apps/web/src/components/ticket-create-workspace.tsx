@@ -19,6 +19,9 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { ApiHttpError, ApiNetworkError, createTicket } from "@/lib/api-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
@@ -78,7 +81,7 @@ export function TicketCreateWorkspace() {
   }
 
   return (
-    <main className="portal-main ticket-create-main">
+    <main className="mx-auto w-full max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
       {!businessWritesAllowed ? (
         <div className="ticket-readonly-banner" role="status">
           <LockKeyhole aria-hidden="true" size={16} />
@@ -101,7 +104,7 @@ export function TicketCreateWorkspace() {
         </div>
       </div>
 
-      <div className="ticket-create-grid">
+      <div className="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-5 max-[1024px]:grid-cols-1">
         <section
           aria-labelledby="ticket-create-form-title"
           className="ticket-card"
@@ -129,7 +132,7 @@ export function TicketCreateWorkspace() {
                     {subject.length} / 120
                   </span>
                 </div>
-                <input
+                <Input
                   aria-describedby="ticket-subject-hint ticket-subject-error"
                   aria-invalid={Boolean(form.formState.errors.subject)}
                   autoComplete="off"
@@ -159,7 +162,7 @@ export function TicketCreateWorkspace() {
                     {description.length} / 2000
                   </span>
                 </div>
-                <textarea
+                <Textarea
                   aria-describedby="ticket-description-hint ticket-description-error"
                   aria-invalid={Boolean(form.formState.errors.description)}
                   id="ticket-description"
@@ -195,14 +198,14 @@ export function TicketCreateWorkspace() {
               >
                 {t("cancel")}
               </Link>
-              <button
+              <Button
                 className="ticket-button ticket-button--primary"
                 disabled={disabled}
                 type="submit"
               >
                 <Send aria-hidden="true" size={14} />
                 {mutation.isPending ? t("submitting") : t("submit")}
-              </button>
+              </Button>
             </div>
           </form>
         </section>

@@ -15,6 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
+import { Button } from "@/components/ui/button";
 import { clearAccountScopedCache } from "@/lib/account-cache";
 import { ApiHttpError } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
@@ -108,9 +109,9 @@ export function AuthenticatedWorkspace({
 
   if (isCustomer) {
     return (
-      <div className="portal-shell">
+      <div className="flex min-h-screen flex-col">
         <header className="portal-nav">
-          <div className="portal-nav__inner">
+          <div className="mx-auto flex min-h-[62px] w-full max-w-[1080px] items-center gap-5 px-6 max-[820px]:gap-3 max-[820px]:px-4">
             <Link
               aria-label={t("brandTaglinePortal")}
               className="workspace-brand workspace-brand--portal"
@@ -138,7 +139,7 @@ export function AuthenticatedWorkspace({
                 {nameInitial}
               </span>
               <span className="portal-user__name">{user.name}</span>
-              <button
+              <Button
                 aria-label={t("signOut")}
                 className="workspace-icon-button"
                 disabled={signOutPending}
@@ -146,13 +147,13 @@ export function AuthenticatedWorkspace({
                 type="button"
               >
                 <LogOut aria-hidden="true" size={16} />
-              </button>
+              </Button>
             </div>
             <LanguageSwitch />
           </div>
         </header>
         {children ?? (
-          <main className="portal-main">
+          <main className="mx-auto w-full max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
             <div className="portal-head">
               <div>
                 <h1>{t("portalHeading")}</h1>
@@ -203,7 +204,7 @@ export function AuthenticatedWorkspace({
   );
 
   return (
-    <div className="desk-shell">
+    <div className="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[1024px]:grid-cols-1">
       <aside
         aria-label={t("deskNavLabel")}
         className={sidebarClasses}
@@ -241,7 +242,7 @@ export function AuthenticatedWorkspace({
             <span className="desk-user-card__name">{user.name}</span>
             <span className="desk-user-card__role">{roleLabel}</span>
           </span>
-          <button
+          <Button
             aria-label={t("signOut")}
             className="workspace-icon-button workspace-icon-button--dark"
             disabled={signOutPending}
@@ -249,20 +250,20 @@ export function AuthenticatedWorkspace({
             type="button"
           >
             <LogOut aria-hidden="true" size={15} />
-          </button>
+          </Button>
         </div>
       </aside>
       {menuOpen ? (
-        <button
+        <Button
           aria-label={t("closeNavigation")}
           className="desk-sidebar-scrim"
           onClick={() => setMenuOpen(false)}
           type="button"
         />
       ) : null}
-      <div className="desk-main">
+      <div className="flex min-w-0 flex-col">
         <header className="desk-topbar">
-          <button
+          <Button
             aria-controls="desk-sidebar"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? t("closeNavigation") : t("openNavigation")}
@@ -275,7 +276,7 @@ export function AuthenticatedWorkspace({
             ) : (
               <Menu aria-hidden="true" size={19} />
             )}
-          </button>
+          </Button>
           <span className="desk-topbar__current">
             {isOverview ? t("overview") : t("tickets")}
           </span>
@@ -289,7 +290,7 @@ export function AuthenticatedWorkspace({
           <LanguageSwitch />
         </header>
         {children ?? (
-          <main className="desk-list-main">
+          <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-14 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-11">
             <header className="desk-page-head">
               <h1>{t("deskHeading")}</h1>
               <p>{t("deskIntro")}</p>

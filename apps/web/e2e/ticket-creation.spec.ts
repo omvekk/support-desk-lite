@@ -17,6 +17,11 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: /Sign in|登录/ }).click();
 }
 
+async function selectOption(page: Page, label: string, optionLabel: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: optionLabel, exact: true }).click();
+}
+
 async function openAsAdmin(
   browser: Browser,
   ticketUrl: string,
@@ -409,9 +414,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await staffNoteInput.fill(secondInternalDraft);
   const resolveReply =
     "I replaced the expired invoice link. Please confirm this resolves the issue.";
-  await staff.page
-    .getByLabel("Status", { exact: true })
-    .selectOption("resolved");
+  await selectOption(staff.page, "Status", "Resolved");
   await expect(
     staff.page.getByRole("tab", { name: "Public reply" }),
   ).toHaveAttribute("aria-selected", "true");

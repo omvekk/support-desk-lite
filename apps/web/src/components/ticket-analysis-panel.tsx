@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { LocalDate } from "@/components/local-date";
+import { Button } from "@/components/ui/button";
 
 type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
@@ -122,7 +123,7 @@ export function TicketAnalysisPanel({
             </p>
             {canResubmitAnalysis ? (
               <div className="ticket-analysis-error__actions">
-                <button
+                <Button
                   className="ticket-button ticket-button--quiet"
                   data-testid="retry-analysis"
                   disabled={isResubmitting}
@@ -137,7 +138,7 @@ export function TicketAnalysisPanel({
                     size={14}
                   />
                   {t(isResubmitting ? "retrySubmitting" : "retryAnalysis")}
-                </button>
+                </Button>
               </div>
             ) : null}
           </div>
@@ -203,14 +204,14 @@ export function TicketAnalysisPanel({
                 {writesAllowed &&
                 status !== "closed" &&
                 typeof suggestedReply === "string" ? (
-                  <button
+                  <Button
                     className="ticket-button ticket-button--quiet"
                     onClick={() => onInsertSuggestion(suggestedReply)}
                     type="button"
                   >
                     <CornerDownRight aria-hidden="true" size={14} />
                     {t("insertReply")}
-                  </button>
+                  </Button>
                 ) : null}
                 <span className="ticket-analysis-tag">
                   {t("neverAutoSend")}

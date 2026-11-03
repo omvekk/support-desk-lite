@@ -29,6 +29,14 @@ import { LocalDate } from "@/components/local-date";
 import { PublicReplyComposer } from "@/components/public-reply-composer";
 import { SupportMessageComposer } from "@/components/support-message-composer";
 import { TicketAnalysisPanel } from "@/components/ticket-analysis-panel";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { clientEnv } from "@/config/env.client";
 import {
   ApiHttpError,
@@ -355,7 +363,11 @@ export function TicketDetailWorkspace({
   if (currentUser.isError || query.isError) {
     return (
       <main
-        className={kind === "customer" ? "portal-main" : "desk-detail-main"}
+        className={
+          kind === "customer"
+            ? "mx-auto w-full max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]"
+            : "mx-auto w-full flex-1 px-6 pt-[26px] pb-[52px] max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-11"
+        }
       >
         <section className="ticket-error-card" role="alert">
           <h1>
@@ -471,14 +483,14 @@ export function TicketDetailWorkspace({
           {statusLabel}
         </span>
         {customerView && ticket.status === "resolved" && writesAllowed ? (
-          <button
+          <Button
             className="ticket-button ticket-button--primary"
             onClick={() => closeDialogRef.current?.showModal()}
             type="button"
           >
             <CheckCircle2 aria-hidden="true" size={14} />
             {t("confirmResolved")}
-          </button>
+          </Button>
         ) : null}
       </div>
     </header>
@@ -500,7 +512,7 @@ export function TicketDetailWorkspace({
             {t("customerVisibility")}
           </span>
         ) : null}
-        <button
+        <Button
           aria-label={t("refreshConversation")}
           className="ticket-refresh-button"
           disabled={query.isFetching || messagesQuery.isFetching}
@@ -517,7 +529,7 @@ export function TicketDetailWorkspace({
             size={13}
           />
           <span>{t("refresh")}</span>
-        </button>
+        </Button>
       </header>
       <ol className="ticket-timeline">
         {timeline.map((item) =>
@@ -574,18 +586,18 @@ export function TicketDetailWorkspace({
       {messagesQuery.isError && !messagesQuery.data ? (
         <div className="ticket-timeline-state" role="alert">
           <span>{t("messagesLoadError")}</span>
-          <button
+          <Button
             className="ticket-button ticket-button--quiet"
             onClick={() => void refresh()}
             type="button"
           >
             {t("list.retry")}
-          </button>
+          </Button>
         </div>
       ) : null}
       {messagesQuery.hasNextPage ? (
         <div className="ticket-older-messages">
-          <button
+          <Button
             className="ticket-button ticket-button--quiet"
             disabled={messagesQuery.isFetchingNextPage}
             onClick={() => void messagesQuery.fetchNextPage()}
@@ -594,7 +606,7 @@ export function TicketDetailWorkspace({
             {messagesQuery.isFetchingNextPage
               ? t("loadingOlderMessages")
               : t("loadOlderMessages")}
-          </button>
+          </Button>
         </div>
       ) : null}
       {customerView ? (
@@ -656,14 +668,15 @@ export function TicketDetailWorkspace({
             <dd>
               {canChangeStatus ? (
                 <>
-                  <select
-                    aria-describedby="ticket-status-hint"
-                    aria-label={t("statusLabel")}
-                    className="ticket-status-select"
-                    disabled={statusMutation.isPending}
-                    onChange={(event) => {
-                      const nextStatus = event.currentTarget
-                        .value as TicketStatus;
+                  <Select
+                    items={statusChoices.map((choice) => ({
+                      value: choice,
+                      label: t(`status.${choice}`),
+                    }))}
+                    value={ticket.status}
+                    onValueChange={(value) => {
+                      if (!value) return;
+                      const nextStatus = value as TicketStatus;
                       if (
                         nextStatus === "waiting_customer" ||
                         nextStatus === "resolved"
@@ -677,14 +690,23 @@ export function TicketDetailWorkspace({
                         statusMutation.mutate();
                       }
                     }}
-                    value={ticket.status}
+                    disabled={statusMutation.isPending}
                   >
-                    {statusChoices.map((choice) => (
-                      <option key={choice} value={choice}>
-                        {t(`status.${choice}`)}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      aria-describedby="ticket-status-hint"
+                      aria-label={t("statusLabel")}
+                      className="ticket-status-select"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {statusChoices.map((choice) => (
+                        <SelectItem key={choice} value={choice}>
+                          {t(`status.${choice}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <span className="ticket-status-hint" id="ticket-status-hint">
                     {t("statusReplyChangeHint")}
                   </span>
@@ -704,30 +726,38 @@ export function TicketDetailWorkspace({
             <dd>
               {staffData && canUpdateFields ? (
                 <>
-                  <select
-                    aria-label={t("categoryLabel")}
-                    className="ticket-status-select ticket-field-select"
-                    disabled={categoryMutation.isPending}
-                    onChange={(event) =>
-                      setPendingCategory(
-                        event.currentTarget.value as TicketCategory,
-                      )
-                    }
+                  <Select
+                    items={ticketCategories.map((category) => ({
+                      value: category,
+                      label: t(`category.${category}`),
+                    }))}
                     value={pendingCategory ?? staffData.category}
+                    onValueChange={(value) => {
+                      if (value) setPendingCategory(value as TicketCategory);
+                    }}
+                    disabled={categoryMutation.isPending}
                   >
-                    {ticketCategories.map((category) => (
-                      <option key={category} value={category}>
-                        {t(`category.${category}`)}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger
+                      aria-label={t("categoryLabel")}
+                      className="ticket-status-select ticket-field-select"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ticketCategories.map((category) => (
+                        <SelectItem key={category} value={category}>
+                          {t(`category.${category}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <div className="ticket-field-state" aria-live="polite">
                     <span>
                       {staffData.categoryManuallyConfirmed
                         ? t("fields.confirmed")
                         : t("fields.unconfirmed")}
                     </span>
-                    <button
+                    <Button
                       className="ticket-field-confirm"
                       disabled={categoryMutation.isPending}
                       onClick={() =>
@@ -740,7 +770,7 @@ export function TicketDetailWorkspace({
                       {categoryMutation.isPending
                         ? t("fields.saving")
                         : t("fields.confirm")}
-                    </button>
+                    </Button>
                   </div>
                   {categoryMutation.error ? (
                     <span className="ticket-field-error" role="alert">
@@ -775,30 +805,39 @@ export function TicketDetailWorkspace({
                 <dd>
                   {canUpdateFields ? (
                     <>
-                      <select
-                        aria-label={t("priorityLabel")}
-                        className="ticket-status-select ticket-field-select"
-                        disabled={priorityMutation.isPending}
-                        onChange={(event) =>
-                          setPendingPriority(
-                            event.currentTarget.value as TicketPriority,
-                          )
-                        }
+                      <Select
+                        items={ticketPriorities.map((priority) => ({
+                          value: priority,
+                          label: t(`priority.${priority}`),
+                        }))}
                         value={pendingPriority ?? staffData.priority}
+                        onValueChange={(value) => {
+                          if (value)
+                            setPendingPriority(value as TicketPriority);
+                        }}
+                        disabled={priorityMutation.isPending}
                       >
-                        {ticketPriorities.map((priority) => (
-                          <option key={priority} value={priority}>
-                            {t(`priority.${priority}`)}
-                          </option>
-                        ))}
-                      </select>
+                        <SelectTrigger
+                          aria-label={t("priorityLabel")}
+                          className="ticket-status-select ticket-field-select"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ticketPriorities.map((priority) => (
+                            <SelectItem key={priority} value={priority}>
+                              {t(`priority.${priority}`)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <div className="ticket-field-state" aria-live="polite">
                         <span>
                           {staffData.priorityManuallyConfirmed
                             ? t("fields.confirmed")
                             : t("fields.unconfirmed")}
                         </span>
-                        <button
+                        <Button
                           className="ticket-field-confirm"
                           disabled={priorityMutation.isPending}
                           onClick={() =>
@@ -811,7 +850,7 @@ export function TicketDetailWorkspace({
                           {priorityMutation.isPending
                             ? t("fields.saving")
                             : t("fields.confirm")}
-                        </button>
+                        </Button>
                       </div>
                       {priorityMutation.error ? (
                         <span className="ticket-field-error" role="alert">
@@ -838,37 +877,60 @@ export function TicketDetailWorkspace({
                   writesAllowed &&
                   ticket.status !== "closed" ? (
                     <>
-                      <select
-                        aria-label={t("assigneeLabel")}
-                        className="ticket-status-select"
+                      <Select
+                        items={[
+                          { value: "unassigned", label: t("unassigned") },
+                          ...(hasCurrentAssigneeOption && staffData.assigneeId
+                            ? [
+                                {
+                                  value: staffData.assigneeId,
+                                  label: `${staffData.assigneeName ?? t("unassigned")} — ${t("assignmentUnavailable")}`,
+                                },
+                              ]
+                            : []),
+                          ...(assignableAgentsQuery.data?.agents ?? []).map(
+                            (agent) => ({ value: agent.id, label: agent.name }),
+                          ),
+                        ]}
+                        value={selectedAssigneeId ?? "unassigned"}
+                        onValueChange={(value) => {
+                          const assigneeId =
+                            value === "unassigned" ? null : value;
+                          if (assigneeId === staffData.assigneeId) return;
+                          setPendingAssignee({ ticketId, assigneeId });
+                          assignmentMutation.mutate(assigneeId);
+                        }}
                         disabled={
                           assignmentMutation.isPending ||
                           assignableAgentsQuery.isPending ||
                           assignableAgentsQuery.isError
                         }
-                        onChange={(event) => {
-                          const assigneeId = event.currentTarget.value || null;
-                          if (assigneeId === staffData.assigneeId) return;
-                          setPendingAssignee({ ticketId, assigneeId });
-                          assignmentMutation.mutate(assigneeId);
-                        }}
-                        value={selectedAssigneeId ?? ""}
                       >
-                        <option value="">{t("unassigned")}</option>
-                        {hasCurrentAssigneeOption && staffData.assigneeId ? (
-                          <option disabled value={staffData.assigneeId}>
-                            {staffData.assigneeName ?? t("unassigned")} —{" "}
-                            {t("assignmentUnavailable")}
-                          </option>
-                        ) : null}
-                        {(assignableAgentsQuery.data?.agents ?? []).map(
-                          (agent) => (
-                            <option key={agent.id} value={agent.id}>
-                              {agent.name}
-                            </option>
-                          ),
-                        )}
-                      </select>
+                        <SelectTrigger
+                          aria-label={t("assigneeLabel")}
+                          className="ticket-status-select"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="unassigned">
+                            {t("unassigned")}
+                          </SelectItem>
+                          {hasCurrentAssigneeOption && staffData.assigneeId ? (
+                            <SelectItem disabled value={staffData.assigneeId}>
+                              {staffData.assigneeName ?? t("unassigned")} —{" "}
+                              {t("assignmentUnavailable")}
+                            </SelectItem>
+                          ) : null}
+                          {(assignableAgentsQuery.data?.agents ?? []).map(
+                            (agent) => (
+                              <SelectItem key={agent.id} value={agent.id}>
+                                {agent.name}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
                       <div
                         aria-live="polite"
                         className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
@@ -955,8 +1017,8 @@ export function TicketDetailWorkspace({
 
   if (customerView) {
     return (
-      <main className="portal-main ticket-detail-main ticket-detail-main--portal">
-        <div className="ticket-detail-layout ticket-detail-layout--portal">
+      <main className="mx-auto w-full max-w-none flex-1 px-6 pt-7 pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
+        <div className="mx-auto grid w-full max-w-[940px] grid-cols-[minmax(0,1fr)_264px] items-start gap-5 max-[1024px]:grid-cols-1">
           <div>
             {ticketHeader}
             {customerView && ticket.status === "resolved" ? (
@@ -982,14 +1044,14 @@ export function TicketDetailWorkspace({
             </p>
           ) : null}
           <div className="ticket-confirm-dialog__actions">
-            <button
+            <Button
               className="ticket-button ticket-button--quiet"
               onClick={() => closeDialogRef.current?.close()}
               type="button"
             >
               {t("cancel")}
-            </button>
-            <button
+            </Button>
+            <Button
               className="ticket-button ticket-button--primary"
               disabled={closeMutation.isPending}
               onClick={() => closeMutation.mutate()}
@@ -998,7 +1060,7 @@ export function TicketDetailWorkspace({
               {closeMutation.isPending
                 ? t("closingTicket")
                 : t("confirmResolved")}
-            </button>
+            </Button>
           </div>
         </dialog>
       </main>
@@ -1006,8 +1068,8 @@ export function TicketDetailWorkspace({
   }
 
   return (
-    <main className="desk-detail-main">
-      <div className="ticket-detail-layout ticket-detail-layout--staff">
+    <main className="mx-auto w-full flex-1 px-6 pt-[26px] pb-[52px] max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-11">
+      <div className="mx-auto grid w-full max-w-[1360px] grid-cols-[minmax(0,1fr)_368px] items-start gap-5 max-[1120px]:grid-cols-[minmax(0,1fr)_320px] max-[1024px]:grid-cols-1">
         <div>
           {ticketHeader}
           {conversation}

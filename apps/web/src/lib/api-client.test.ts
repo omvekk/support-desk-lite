@@ -2,16 +2,41 @@ import {
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
 } from "@repo/contracts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ApiHttpError,
   ApiNetworkError,
   ApiResponseError,
   decodeApiResponse,
   requestApi,
+  requestWithApiClient,
 } from "./api-client.js";
 
 describe("API client response decoding", () => {
+  it("runs typed RPC requests through the shared response entry", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        success: true,
+        data: { status: "ok", apiVersion: "v1" },
+        meta: { requestId: "request-123" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      await expect(
+        requestWithApiClient(
+          "http://api.test",
+          (client) => client.api.v1.health.$get({ query: {} }),
+          apiHealthSuccessResponseSchema,
+        ),
+      ).resolves.toEqual({ status: "ok", apiVersion: "v1" });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("unwraps and validates successful data", async () => {
     const response = Response.json({
       success: true,

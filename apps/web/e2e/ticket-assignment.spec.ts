@@ -20,6 +20,11 @@ async function expectDeskSidebarClosed(page: Page) {
     .toBeLessThanOrEqual(0);
 }
 
+async function selectOption(page: Page, label: string, optionLabel: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: optionLabel, exact: true }).click();
+}
+
 test("Admin can transfer an open ticket and the former Agent's next request is denied", async ({
   browser,
   page,
@@ -96,8 +101,8 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     publicDraft,
   );
 
-  await assignee.selectOption("");
-  await expect(assignee).toHaveValue("");
+  await selectOption(adminPage, "Assignee", "Unassigned");
+  await expect(assignee).toContainText("Unassigned");
   await expect(adminPage.locator(".ticket-assignee-current")).toHaveText(
     "Unassigned",
   );
@@ -109,10 +114,12 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     fullPage: true,
   });
 
-  await assignee.selectOption(authFixture.userId);
-  await expect(assignee).toHaveValue(authFixture.userId);
+  await selectOption(adminPage, "Assignee", authFixture.name);
+  await expect(assignee).toContainText(authFixture.name);
   await expect(
-    adminPage.getByText(`Assigned to ${authFixture.name}`, { exact: true }),
+    adminPage
+      .locator(".ticket-assignee-current")
+      .getByText(authFixture.name, { exact: true }),
   ).toBeVisible();
   await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
@@ -165,8 +172,8 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     fullPage: true,
   });
 
-  await assignee.selectOption("demo-agent-chen");
-  await expect(assignee).toHaveValue("demo-agent-chen");
+  await selectOption(adminPage, "Assignee", "陈牧");
+  await expect(assignee).toContainText("陈牧");
   await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );

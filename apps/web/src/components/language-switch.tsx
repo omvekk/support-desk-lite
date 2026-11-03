@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { languageCookieName } from "@/i18n/constants";
 import type { Locale } from "@/i18n/locale";
 
@@ -32,7 +33,7 @@ export function LanguageSwitch() {
 
   return (
     <fieldset aria-label={t("languageGroupLabel")} className="language-switch">
-      <button
+      <Button
         aria-label={t("switchToChinese")}
         aria-pressed={locale === "zh-CN"}
         className="language-switch__button"
@@ -40,8 +41,8 @@ export function LanguageSwitch() {
         type="button"
       >
         中
-      </button>
-      <button
+      </Button>
+      <Button
         aria-label={t("switchToEnglish")}
         aria-pressed={locale === "en"}
         className="language-switch__button"
@@ -49,7 +50,7 @@ export function LanguageSwitch() {
         type="button"
       >
         EN
-      </button>
+      </Button>
     </fieldset>
   );
 }

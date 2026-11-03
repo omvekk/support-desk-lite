@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { clearAccountScopedCache } from "@/lib/account-cache";
 import { authClient } from "@/lib/auth-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
@@ -201,22 +203,22 @@ export function LoginForm() {
               {authError}
             </p>
           ) : null}
-          <button
+          <Button
             className="login-submit"
             disabled={busy || !currentUser.data}
             onClick={() => void navigateForCurrentUser()}
             type="button"
           >
             {t("continueToWorkspace")}
-          </button>
-          <button
+          </Button>
+          <Button
             className="login-secondary"
             disabled={busy}
             onClick={() => void signOut()}
             type="button"
           >
             {busy ? t("signingOut") : t("signOut")}
-          </button>
+          </Button>
         </section>
       ) : (
         <form
@@ -231,7 +233,7 @@ export function LoginForm() {
           ) : null}
           <div className="login-field">
             <label htmlFor="email">{t("emailLabel")}</label>
-            <input
+            <Input
               aria-describedby={emailError ? "email-error" : undefined}
               aria-invalid={emailError !== undefined}
               autoComplete="username"
@@ -250,7 +252,7 @@ export function LoginForm() {
           <div className="login-field">
             <label htmlFor="password">{t("passwordLabel")}</label>
             <div className="login-password">
-              <input
+              <Input
                 aria-describedby={passwordError ? "password-error" : undefined}
                 aria-invalid={passwordError !== undefined}
                 autoComplete="current-password"
@@ -260,7 +262,7 @@ export function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 {...register("password")}
               />
-              <button
+              <Button
                 aria-label={t(showPassword ? "hidePassword" : "showPassword")}
                 className="login-password__toggle"
                 onClick={() => setShowPassword(!showPassword)}
@@ -271,7 +273,7 @@ export function LoginForm() {
                 ) : (
                   <Eye aria-hidden="true" />
                 )}
-              </button>
+              </Button>
             </div>
             {passwordError ? (
               <p
@@ -284,9 +286,9 @@ export function LoginForm() {
             ) : null}
             <p className="login-field__hint">{t("demoPasswordHint")}</p>
           </div>
-          <button className="login-submit" disabled={busy} type="submit">
+          <Button className="login-submit" disabled={busy} type="submit">
             {busy ? t("submitting") : t("submit")}
-          </button>
+          </Button>
         </form>
       )}
 
@@ -299,13 +301,13 @@ export function LoginForm() {
         </div>
         <div className="login-demo-list">
           {demoAccounts.map((account) => (
-            <button
+            <Button
               aria-pressed={
                 session
                   ? session.user.email === account.email
                   : selectedEmail === account.email
               }
-              className={`login-demo-account login-demo-account--${account.role}`}
+              className={`login-demo-account login-demo-account--${account.role} h-auto`}
               disabled={busy}
               key={account.email}
               onClick={() => void switchAccount(account.email)}
@@ -326,7 +328,7 @@ export function LoginForm() {
                 </span>
               </span>
               <ArrowRight aria-hidden="true" size={14} />
-            </button>
+            </Button>
           ))}
         </div>
       </section>

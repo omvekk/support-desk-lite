@@ -39,6 +39,11 @@ async function expectDeskSidebarClosed(page: Page) {
     .toBeLessThanOrEqual(0);
 }
 
+async function selectOption(page: Page, label: string, optionLabel: string) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: optionLabel, exact: true }).click();
+}
+
 test("staff can independently confirm ticket fields while drafts survive errors and locale changes", async ({
   browser,
   page,
@@ -131,14 +136,14 @@ test("staff can independently confirm ticket fields while drafts survive errors 
     },
   );
 
-  await category.selectOption("billing");
+  await selectOption(staffPage, "Category", "Billing & payments");
   await staffPage.getByRole("button", { name: "Confirm value" }).nth(0).click();
   await expect(
     staffPage
       .getByRole("alert")
       .filter({ hasText: "This ticket changed or is closed" }),
   ).toBeVisible();
-  await expect(category).toHaveValue("billing");
+  await expect(category).toContainText("Billing & payments");
   await expect(staffPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );
@@ -159,7 +164,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   await expect(
     staffPage.getByText(/Manually confirmed · AI will not overwrite/),
   ).toBeVisible();
-  await expect(priority).toHaveValue("medium");
+  await expect(priority).toContainText("Medium");
   await expect(
     staffPage.getByRole("button", { name: "Confirm value" }),
   ).toHaveCount(2);
@@ -170,10 +175,10 @@ test("staff can independently confirm ticket fields while drafts survive errors 
       response.url().endsWith(`/api/v1/tickets/${ticketId}/fields`) &&
       response.status() === 200,
   );
-  await priority.selectOption("high");
+  await selectOption(staffPage, "Priority", "High");
   await staffPage.getByRole("button", { name: "Confirm value" }).nth(1).click();
   await priorityUpdate;
-  await expect(priority).toHaveValue("high");
+  await expect(priority).toContainText("High");
   await expect(staffPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );
