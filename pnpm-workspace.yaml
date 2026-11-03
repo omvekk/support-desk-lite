@@ -19,3 +19,4 @@ allowBuilds:
   "@parcel/watcher": false
   esbuild: true
   "@swc/core": true
+  msgpackr-extract: false
