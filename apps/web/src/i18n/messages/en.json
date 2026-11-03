@@ -220,7 +220,6 @@
       "allAssignees": "All assignees",
       "allStatuses": "All tickets",
       "customerSummary": "{total} matching tickets · {waiting} waiting for your reply",
-      "staffSummary": "{total} tickets match the current filters",
       "loadingSummary": "Loading ticket counts…",
       "readOnlyMessage": "You can browse your tickets; updates are disabled in this public demo.",
       "emptyHeading": "No tickets yet",

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { languageCookieName } from "@/i18n/constants";
 import type { Locale } from "@/i18n/locale";
+import "./language-switch.css";
 
 export function LanguageSwitch() {
   const locale = useLocale();
@@ -39,6 +40,7 @@ export function LanguageSwitch() {
         className="language-switch__button"
         onClick={() => switchLocale("zh-CN")}
         type="button"
+        variant="ghost"
       >
         中
       </Button>
@@ -48,6 +50,7 @@ export function LanguageSwitch() {
         className="language-switch__button"
         onClick={() => switchLocale("en")}
         type="button"
+        variant="ghost"
       >
         EN
       </Button>

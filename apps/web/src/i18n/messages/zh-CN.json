@@ -220,7 +220,6 @@
       "allAssignees": "全部负责人",
       "allStatuses": "全部工单",
       "customerSummary": "共 {total} 张符合条件的工单 · {waiting} 张等待你的回复",
-      "staffSummary": "当前筛选条件匹配 {total} 张工单",
       "loadingSummary": "正在加载工单数量…",
       "readOnlyMessage": "你可以浏览自己的工单；此公开演示环境已停用工单更新。",
       "emptyHeading": "还没有工单",

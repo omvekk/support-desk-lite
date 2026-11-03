@@ -482,14 +482,10 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     filters.assigneeId !== null ||
     filters.search.trim().length > 0;
 
-  const headerSummary = customer
-    ? t("list.customerSummary", {
-        total: numberFormat.format(data?.counts.all ?? 0),
-        waiting: numberFormat.format(waitingCount),
-      })
-    : t("list.staffSummary", {
-        total: numberFormat.format(data?.counts.all ?? 0),
-      });
+  const customerSummary = t("list.customerSummary", {
+    total: numberFormat.format(data?.counts.all ?? 0),
+    waiting: numberFormat.format(waitingCount),
+  });
 
   return customer ? (
     <main className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
@@ -502,7 +498,7 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
         <div>
           <h1>{tw("portalHeading")}</h1>
           <p className="portal-sub">
-            {list.isPending ? t("list.loadingSummary") : headerSummary}
+            {list.isPending ? t("list.loadingSummary") : customerSummary}
           </p>
         </div>
         {currentUser.data?.businessWritesAllowed ? (
@@ -544,7 +540,6 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     <main className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pt-[26px] pb-14 max-[820px]:px-4 max-[820px]:pt-5 max-[820px]:pb-[44px]">
       <header className="ticket-list-page-head">
         <h1>{tw("deskHeading")}</h1>
-        <p>{list.isPending ? t("list.loadingSummary") : headerSummary}</p>
       </header>
       <TicketListControls
         customer={false}
@@ -781,14 +776,14 @@ function ListContent({
 function PriorityLabel({ priority }: { priority: "low" | "medium" | "high" }) {
   const t = useTranslations("tickets");
   return (
-    <Badge className={`ticket-list-priority ticket-list-priority--${priority}`}>
+    <span className={`ticket-list-priority ticket-list-priority--${priority}`}>
       <span aria-hidden="true" className="ticket-list-priority__bars">
         <i />
         <i />
         <i />
       </span>
       {t(`priority.${priority}`)}
-    </Badge>
+    </span>
   );
 }
 
