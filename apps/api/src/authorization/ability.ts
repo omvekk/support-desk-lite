@@ -14,6 +14,7 @@ export type BusinessAction =
   | 'changeStatus'
   | 'assign'
   | 'updateFields'
+  | 'resubmitAnalysis'
   | 'close';
 
 export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
@@ -57,6 +58,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('addInternalNote', 'Ticket', { assigneeId: user.id });
       can('changeStatus', 'Ticket', { assigneeId: user.id });
       can('updateFields', 'Ticket', { assigneeId: user.id });
+      can('resubmitAnalysis', 'Ticket', { assigneeId: user.id });
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
@@ -66,6 +68,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('changeStatus', 'Ticket');
       can('assign', 'Ticket');
       can('updateFields', 'Ticket');
+      can('resubmitAnalysis', 'Ticket');
       break;
   }
 
@@ -73,6 +76,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
   cannot('addInternalNote', 'Ticket', { status: 'closed' });
   cannot('changeStatus', 'Ticket', { status: 'closed' });
   cannot('updateFields', 'Ticket', { status: 'closed' });
+  cannot('resubmitAnalysis', 'Ticket', { status: 'closed' });
 
   return build();
 }

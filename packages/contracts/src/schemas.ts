@@ -254,6 +254,20 @@ export const ticketAnalysisFailureSchema = z.enum([
   'timed_out',
 ]);
 
+export const ticketAnalysisSubmissionSchema = z
+  .object({
+    ticketId: z.uuid(),
+    submissionId: z.uuid(),
+    status: z.enum(['pending', 'failed']),
+    failureReason: ticketAnalysisFailureSchema.nullable(),
+    createdAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const ticketAnalysisSubmissionSuccessResponseSchema = apiSuccessResponseSchema(
+  ticketAnalysisSubmissionSchema,
+);
+
 const staffTicketAnalysisSchema = z
   .object({
     status: ticketAnalysisStatusSchema,
@@ -541,6 +555,10 @@ export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResp
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 export type TicketAnalysisStatus = z.infer<typeof ticketAnalysisStatusSchema>;
 export type TicketAnalysisFailure = z.infer<typeof ticketAnalysisFailureSchema>;
+export type TicketAnalysisSubmission = z.infer<typeof ticketAnalysisSubmissionSchema>;
+export type TicketAnalysisSubmissionSuccessResponse = z.infer<
+  typeof ticketAnalysisSubmissionSuccessResponseSchema
+>;
 export type TicketDetailSuccessResponse = z.infer<typeof ticketDetailSuccessResponseSchema>;
 export type TicketMessageCursor = z.infer<typeof ticketMessageCursorSchema>;
 export type TicketMessagesQuery = z.infer<typeof ticketMessagesQuerySchema>;

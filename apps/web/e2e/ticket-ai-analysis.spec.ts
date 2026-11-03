@@ -18,6 +18,18 @@ async function expectNoHorizontalOverflow(page: Page, width: number) {
   ).toBeLessThanOrEqual(width);
 }
 
+async function expectMobileSidebarClosed(page: Page) {
+  await expect(page.locator(".desk-sidebar")).not.toHaveClass(/is-open/);
+  await expect(page.locator(".desk-sidebar-scrim")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page
+        .locator(".desk-sidebar")
+        .evaluate((sidebar) => sidebar.getBoundingClientRect().right),
+    )
+    .toBeLessThanOrEqual(0);
+}
+
 test("staff detail displays safe AI analysis states in both locales and responsive views", async ({
   browser,
   page,
@@ -101,6 +113,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   const panel = adminPage.locator(".ticket-analysis-card");
   await expect(adminPage.getByRole("heading", { name: subject })).toBeVisible();
   await expect(panel.getByText("Waiting for the Worker")).toBeVisible();
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
   await expect(
     panel.getByText("Analysis runs in the background"),
   ).toBeVisible();
@@ -112,6 +125,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   analysisState = "processing";
   await adminPage.reload();
   await expect(panel.getByText("Analyzing this ticket…")).toBeVisible();
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
   await expect(
     panel.getByText("Reading the subject and original description"),
   ).toBeVisible();
@@ -131,6 +145,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     panel.getByText(results.suggestedReply, { exact: true }),
   ).toBeVisible();
   await expect(panel.getByText("Never sent automatically")).toBeVisible();
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
   await adminPage.screenshot({
     path: "test-results/ticket-analysis-completed-en-desktop.png",
     fullPage: true,
@@ -246,6 +261,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   });
   await adminPage.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(adminPage, 390);
+  await expectMobileSidebarClosed(adminPage);
   await publicReply.fill("");
   await panel.getByRole("button", { name: "填入回复" }).click();
   await expect(publicReply).toHaveValue(results.suggestedReply);
@@ -312,13 +328,118 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     panel.getByText("Analysis could not be completed"),
   ).toBeVisible();
   await expect(panel.getByText("the analysis request timed out")).toBeVisible();
+  const retryButton = panel.getByTestId("retry-analysis");
+  await expect(retryButton).toBeVisible();
   await expect(panel.getByText(/provider|private/i)).toHaveCount(0);
   await adminPage.screenshot({
     path: "test-results/ticket-analysis-failed-en-desktop.png",
     fullPage: true,
   });
+  await adminPage.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(adminPage, 390);
+  await expectMobileSidebarClosed(adminPage);
+  await panel.scrollIntoViewIfNeeded();
+  await adminPage.screenshot({
+    path: "test-results/ticket-analysis-failed-en-narrow.png",
+    fullPage: false,
+  });
+  await adminPage
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(adminPage.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(panel.getByTestId("retry-analysis")).toHaveText("重新分析");
+  await expectNoHorizontalOverflow(adminPage, 390);
+  await expectMobileSidebarClosed(adminPage);
+  await panel.scrollIntoViewIfNeeded();
+  await adminPage.screenshot({
+    path: "test-results/ticket-analysis-failed-zh-narrow.png",
+    fullPage: false,
+  });
+  await adminPage.getByRole("button", { name: "切换到英文" }).click();
+  await expect(adminPage.locator("html")).toHaveAttribute("lang", "en");
+  await adminPage.setViewportSize({ width: 1440, height: 1000 });
 
-  analysisState = "completed";
+  const retryPublicDraft = "A bilingual draft stays while analysis is retried.";
+  const retryInternalDraft = "重试时内部备注草稿仍会保留。";
+  await publicReply.fill(retryPublicDraft);
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await adminPage.locator("#ticket-internal-note").fill(retryInternalDraft);
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
+  let retryRequests = 0;
+  await adminPage.route(
+    `**/api/v1/tickets/${ticketId}/analysis-submissions`,
+    async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      retryRequests += 1;
+      analysisState = "pending";
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          data: {
+            ticketId,
+            submissionId: "123e4567-e89b-42d3-a456-426614174001",
+            status: "pending",
+            failureReason: null,
+            createdAt: "2026-11-03T08:30:00.000Z",
+          },
+          meta: { requestId: "ticket-12-playwright-request" },
+        }),
+      });
+      setTimeout(() => {
+        analysisState = "processing";
+      }, 4_000);
+    },
+  );
+  await retryButton.click();
+  await expect(retryButton).toBeDisabled();
+  await expect(panel.getByText("Waiting for the Worker")).toBeVisible();
+  expect(retryRequests).toBe(1);
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
+  await expect(publicReply).toHaveValue(retryPublicDraft);
+  await adminPage.getByRole("tab", { name: "Internal note" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    retryInternalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "Public reply" }).click();
+  await adminPage.screenshot({
+    path: "test-results/ticket-analysis-retry-pending-en-desktop.png",
+    fullPage: true,
+  });
+  await adminPage
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(adminPage.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(panel.getByText("等待 Worker 处理")).toBeVisible();
+  await expect(publicReply).toHaveValue(retryPublicDraft);
+  await adminPage.getByRole("tab", { name: "内部备注" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    retryInternalDraft,
+  );
+  await adminPage.screenshot({
+    path: "test-results/ticket-analysis-retry-pending-zh-desktop.png",
+    fullPage: true,
+  });
+  await expect(panel.getByText("正在分析这张工单…")).toBeVisible({
+    timeout: 7_000,
+  });
+  await adminPage.getByRole("tab", { name: "公开回复" }).click();
+  await expect(publicReply).toHaveValue(retryPublicDraft);
+  await adminPage.getByRole("tab", { name: "内部备注" }).click();
+  await expect(adminPage.locator("#ticket-internal-note")).toHaveValue(
+    retryInternalDraft,
+  );
+  await adminPage.getByRole("tab", { name: "公开回复" }).click();
+  await adminPage.getByRole("button", { name: "切换到英文" }).click();
+  await expect(adminPage.locator("html")).toHaveAttribute("lang", "en");
+  await adminPage.unroute(`**/api/v1/tickets/${ticketId}/analysis-submissions`);
+
+  analysisState = "failed";
   await adminPage.route("**/api/v1/me", async (route) => {
     const response = await route.fetch();
     const payload = await response.json();
@@ -327,8 +448,10 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   });
   await adminPage.reload();
   await expect(
-    panel.getByText("This deployment is read-only; replies cannot be sent."),
+    panel.getByText("Read-only deployment", { exact: true }),
   ).toBeVisible();
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
+  await expect(panel.getByText("Read-only deployment")).toBeVisible();
   await expect(
     panel.getByRole("button", { name: "Insert into reply" }),
   ).toHaveCount(0);
@@ -341,9 +464,8 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   closed = true;
   await adminPage.reload();
   await expect(adminPage.locator(".ticket-status")).toHaveText(/Closed/);
-  await expect(
-    panel.getByText("This closed ticket keeps its analysis."),
-  ).toBeVisible();
+  await expect(panel.getByText("Ticket closed", { exact: true })).toBeVisible();
+  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
   await expect(
     panel.getByRole("button", { name: "Insert into reply" }),
   ).toHaveCount(0);

@@ -13,6 +13,7 @@ import {
   currentUserSchema,
   currentUserSuccessResponseSchema,
   publicReplyOperationRequestSchema,
+  ticketAnalysisSubmissionSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
   ticketStateChangeSchema,
 } from './index.js';
@@ -144,6 +145,34 @@ describe('API contracts', () => {
           createdAt: '2026-11-03 08:30:00',
         },
         meta: { requestId: 'request-123' },
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates the durable manual analysis submission receipt', () => {
+    const response = {
+      success: true as const,
+      data: {
+        ticketId: '123e4567-e89b-42d3-a456-426614174000',
+        submissionId: '123e4567-e89b-42d3-a456-426614174001',
+        status: 'pending' as const,
+        failureReason: null,
+        createdAt: '2026-11-03T08:30:00.000Z',
+      },
+      meta: { requestId: 'request-123' },
+    };
+
+    expect(ticketAnalysisSubmissionSuccessResponseSchema.parse(response)).toEqual(response);
+    expect(
+      ticketAnalysisSubmissionSuccessResponseSchema.safeParse({
+        ...response,
+        data: { ...response.data, status: 'completed' },
+      }).success,
+    ).toBe(false);
+    expect(
+      ticketAnalysisSubmissionSuccessResponseSchema.safeParse({
+        ...response,
+        data: { ...response.data, unexpected: 'provider detail' },
       }).success,
     ).toBe(false);
   });

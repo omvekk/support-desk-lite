@@ -263,6 +263,13 @@
       "failedTitle": "分析未能完成",
       "failedDescription": "分析失败：{reason}。工单本身不受影响。",
       "failedFootnote": "未保存部分结果。失败原因已脱敏，仅供客服查看。",
+      "retryAnalysis": "重新分析",
+      "retrySubmitting": "正在提交…",
+      "retryReadOnly": "只读部署中已停用重新分析。",
+      "retryForbidden": "你没有重新发起此分析的权限。",
+      "retryNotFound": "你已无法访问这张工单，请刷新页面。",
+      "retryConflict": "此分析已不能重试，请刷新页面。",
+      "retryError": "无法重新发起分析，请重试。",
       "failure": {
         "provider_unavailable": "分析服务暂不可用",
         "invalid_response": "模型回复不符合要求的格式",

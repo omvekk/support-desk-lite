@@ -10,6 +10,7 @@ import {
   type CreateTicketStatusChangeRequest,
   currentUserSuccessResponseSchema,
   type PublicReplyOperationRequest,
+  type TicketAnalysisSubmission,
   type TicketAssignableAgents,
   type TicketAssigneeUpdate,
   type TicketAssigneeUpdateRequest,
@@ -24,6 +25,7 @@ import {
   type TicketMessagesQueryInput,
   type TicketPublicReply,
   type TicketStateChange,
+  ticketAnalysisSubmissionSuccessResponseSchema,
   ticketAssignableAgentsSuccessResponseSchema,
   ticketAssigneeUpdateSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
@@ -252,6 +254,18 @@ export function updateTicketFields(
         { init: { credentials: "include" } },
       ),
     ticketFieldsUpdateSuccessResponseSchema,
+  );
+}
+
+export function resubmitTicketAnalysis(baseUrl: string, ticketId: string) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketAnalysisSubmission>(
+    () =>
+      client.api.v1.tickets[":ticketId"]["analysis-submissions"].$post(
+        { param: { ticketId } },
+        { init: { credentials: "include" } },
+      ),
+    ticketAnalysisSubmissionSuccessResponseSchema,
   );
 }
 

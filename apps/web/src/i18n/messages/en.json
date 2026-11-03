@@ -263,6 +263,13 @@
       "failedTitle": "Analysis could not be completed",
       "failedDescription": "The analysis failed: {reason}. The ticket itself is unchanged.",
       "failedFootnote": "No partial result was saved. The failure reason is sanitized for support staff.",
+      "retryAnalysis": "Retry analysis",
+      "retrySubmitting": "Submitting…",
+      "retryReadOnly": "Analysis retries are disabled in this read-only deployment.",
+      "retryForbidden": "You do not have permission to retry this analysis.",
+      "retryNotFound": "You no longer have access to this ticket. Refresh the page.",
+      "retryConflict": "This analysis is no longer eligible for retry. Refresh the page.",
+      "retryError": "Could not retry the analysis. Please try again.",
       "failure": {
         "provider_unavailable": "the analysis service was unavailable",
         "invalid_response": "the response did not match the required format",

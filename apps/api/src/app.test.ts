@@ -219,6 +219,30 @@ describe('current-user route contract', () => {
   });
 });
 
+describe('manual analysis resubmission route contract', () => {
+  it('publishes the explicit submission operation and its success and failure responses', async () => {
+    const app = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      async () => null,
+    );
+    const response = await app.request('/api/v1/openapi.json');
+    const openApi = (await response.json()) as {
+      paths: Record<string, { post?: { responses: Record<string, unknown> } }>;
+    };
+    const operation = openApi.paths['/api/v1/tickets/{ticketId}/analysis-submissions']?.post;
+
+    expect(response.status).toBe(200);
+    expect(operation?.responses).toHaveProperty('201');
+    expect(operation?.responses).toHaveProperty('400');
+    expect(operation?.responses).toHaveProperty('401');
+    expect(operation?.responses).toHaveProperty('403');
+    expect(operation?.responses).toHaveProperty('404');
+    expect(operation?.responses).toHaveProperty('409');
+    expect(operation?.responses).toHaveProperty('500');
+  });
+});
+
 describe('Better Auth rate-limit client identity', () => {
   it('replaces spoofable forwarded IP with the direct Node socket peer', async () => {
     let observedForwardedFor: string | null = null;

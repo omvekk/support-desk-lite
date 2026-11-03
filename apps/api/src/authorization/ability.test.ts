@@ -135,6 +135,34 @@ describe('API business ability', () => {
     expect(assignedAgent.can('updateFields', closed)).toBe(false);
   });
 
+  it('allows only Admins and the current assigned Agent to resubmit analysis before closure', () => {
+    const assigned = subject('Ticket', {
+      id: 'ticket-123',
+      customerId: 'customer-123',
+      assigneeId: 'agent-123',
+      status: 'resolved',
+    });
+    const unassigned = subject('Ticket', {
+      id: 'ticket-456',
+      customerId: 'customer-123',
+      assigneeId: null,
+      status: 'open',
+    });
+    const closed = subject('Ticket', { ...assigned, status: 'closed' });
+    const customer = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+    const assignedAgent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const otherAgent = defineBusinessAbility({ id: 'agent-456', role: 'agent' });
+    const admin = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+
+    expect(customer.can('resubmitAnalysis', assigned)).toBe(false);
+    expect(assignedAgent.can('resubmitAnalysis', assigned)).toBe(true);
+    expect(otherAgent.can('resubmitAnalysis', assigned)).toBe(false);
+    expect(assignedAgent.can('resubmitAnalysis', unassigned)).toBe(false);
+    expect(admin.can('resubmitAnalysis', unassigned)).toBe(true);
+    expect(admin.can('resubmitAnalysis', closed)).toBe(false);
+    expect(assignedAgent.can('resubmitAnalysis', closed)).toBe(false);
+  });
+
   it('limits state changes to authorized support and closure to the owning Customer of a Resolved ticket', () => {
     const ticketData = {
       id: 'ticket-123',

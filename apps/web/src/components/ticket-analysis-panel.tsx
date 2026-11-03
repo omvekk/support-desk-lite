@@ -7,6 +7,7 @@ import {
   Clock3,
   CornerDownRight,
   MessageSquare,
+  RefreshCw,
   Sparkles,
   Tag,
 } from "lucide-react";
@@ -18,11 +19,19 @@ type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 export function TicketAnalysisPanel({
   analysis,
   onInsertSuggestion,
+  canResubmitAnalysis,
+  isResubmitting,
+  onRetryAnalysis,
+  retryError,
   status,
   writesAllowed,
 }: {
   analysis: StaffDetail["analysis"];
   onInsertSuggestion: (suggestion: string) => void;
+  canResubmitAnalysis: boolean;
+  isResubmitting: boolean;
+  onRetryAnalysis: () => void;
+  retryError: string | null;
   status: TicketStatus;
   writesAllowed: boolean;
 }) {
@@ -111,8 +120,38 @@ export function TicketAnalysisPanel({
                 ),
               })}
             </p>
+            {canResubmitAnalysis ? (
+              <div className="ticket-analysis-error__actions">
+                <button
+                  className="ticket-button ticket-button--quiet"
+                  data-testid="retry-analysis"
+                  disabled={isResubmitting}
+                  onClick={onRetryAnalysis}
+                  type="button"
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    className={
+                      isResubmitting ? "ticket-analysis-spinner" : undefined
+                    }
+                    size={14}
+                  />
+                  {t(isResubmitting ? "retrySubmitting" : "retryAnalysis")}
+                </button>
+              </div>
+            ) : null}
           </div>
           <p className="ticket-analysis-note">{t("failedFootnote")}</p>
+          {status === "closed" ? (
+            <p className="ticket-analysis-note">{t("closedNotice")}</p>
+          ) : !writesAllowed ? (
+            <p className="ticket-analysis-note">{t("readOnlyNotice")}</p>
+          ) : null}
+          {retryError ? (
+            <p className="ticket-analysis-note" role="alert">
+              {retryError}
+            </p>
+          ) : null}
         </div>
       ) : !analysis?.category ||
         !analysis.priority ||

@@ -11,6 +11,8 @@ import {
   createTicketStatusChangeRequestSchema,
   currentUserSuccessResponseSchema,
   publicReplyOperationRequestSchema,
+  type TicketAnalysisSubmission,
+  ticketAnalysisSubmissionSuccessResponseSchema,
   ticketAssignableAgentsSuccessResponseSchema,
   ticketAssigneeUpdateRequestSchema,
   ticketAssigneeUpdateSuccessResponseSchema,
@@ -32,6 +34,7 @@ import { Scalar } from '@scalar/hono-api-reference';
 import { and, eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
+import { resubmitTicketAnalysis } from './analysis/resubmit-ticket-analysis.js';
 import { type CurrentUserResolver, requireActiveUser } from './auth/identity.js';
 import type { AuthHandler } from './auth/index.js';
 import { defineBusinessAbility } from './authorization/ability.js';
@@ -968,7 +971,151 @@ export function createApp(
     return successResponse(context, result.change, ticketStateChangeSuccessResponseSchema);
   });
 
-  ticketLifecycleApp.doc('/api/v1/openapi.json', {
+  const ticketAnalysisResubmissionRoute = createRoute({
+    method: 'post',
+    path: '/api/v1/tickets/{ticketId}/analysis-submissions',
+    tags: ['Tickets'],
+    summary: 'Resubmit a finally failed analysis for an authorized ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: { params: ticketIdParamsSchema },
+    responses: {
+      201: {
+        content: { 'application/json': { schema: ticketAnalysisSubmissionSuccessResponseSchema } },
+        description: 'A new analysis submission was committed and queued or marked failed.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The caller cannot resubmit analysis or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The latest analysis is not failed, the ticket is Closed, or state changed.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketAnalysisApp = ticketLifecycleApp.openapi(
+    ticketAnalysisResubmissionRoute,
+    async (context) => {
+      if (!options.database) throw new Error('Ticket analysis resubmission requires a database');
+      const currentUser = context.get('currentUser');
+      const ticketId = context.req.valid('param').ticketId;
+      const scoped = await readTicketDetail(options.database, ticketId, currentUser);
+      if (!scoped) return notFoundResponse(context);
+
+      const ability = defineBusinessAbility(currentUser);
+      if (!ability.can('read', subject('Ticket', scoped.resource)))
+        return notFoundResponse(context);
+      if (scoped.resource.status === 'closed') {
+        return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be changed');
+      }
+      if (!ability.can('resubmitAnalysis', subject('Ticket', scoped.resource))) {
+        return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+      }
+
+      const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
+      if (writeRestriction) {
+        return errorResponse(
+          context,
+          writeRestriction.status,
+          writeRestriction.code,
+          writeRestriction.message,
+        );
+      }
+
+      const result = await resubmitTicketAnalysis(
+        options.database,
+        ticketId,
+        currentUser,
+        businessWritesAllowed,
+      );
+      if (result.status === 'not_found') return notFoundResponse(context);
+      if (result.status === 'forbidden') {
+        return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+      }
+      if (result.status === 'inactive_user') {
+        return errorResponse(context, 401, 'UNAUTHORIZED', 'Authentication is required');
+      }
+      if (result.status === 'read_only') {
+        return errorResponse(
+          context,
+          403,
+          'READ_ONLY_MODE',
+          'Business writes are disabled in read-only mode',
+        );
+      }
+      if (result.status === 'closed') {
+        return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be changed');
+      }
+      if (result.status === 'conflict') {
+        return errorResponse(
+          context,
+          409,
+          'CONFLICT',
+          'Only a finally failed analysis can be resubmitted',
+        );
+      }
+
+      let submission: TicketAnalysisSubmission = result.submission;
+      try {
+        if (!options.analysisQueue) throw new Error('Analysis queue is unavailable');
+        await options.analysisQueue.add(
+          'analyze-ticket',
+          { ticketId, submissionId: submission.submissionId },
+          { jobId: submission.submissionId },
+        );
+      } catch {
+        try {
+          const [failed] = await options.database
+            .update(ticketAnalysis)
+            .set({
+              status: 'failed',
+              failureReason: 'provider_unavailable',
+              finishedAt: new Date(),
+            })
+            .where(
+              and(
+                eq(ticketAnalysis.id, submission.submissionId),
+                eq(ticketAnalysis.status, 'pending'),
+              ),
+            )
+            .returning({
+              failureReason: ticketAnalysis.failureReason,
+              createdAt: ticketAnalysis.createdAt,
+            });
+          if (failed) {
+            submission = {
+              ...submission,
+              status: 'failed',
+              failureReason: failed.failureReason,
+              createdAt: failed.createdAt.toISOString(),
+            };
+          }
+        } catch {
+          // The committed ticket and submission stay available for diagnosis.
+        }
+      }
+
+      return createdResponse(context, submission, ticketAnalysisSubmissionSuccessResponseSchema);
+    },
+  );
+
+  ticketAnalysisApp.doc('/api/v1/openapi.json', {
     openapi: '3.1.0',
     info: {
       title: 'Support Desk Lite API',
@@ -976,7 +1123,7 @@ export function createApp(
       description: 'Versioned Support Desk Lite business API contracts.',
     },
   });
-  const documentedApp = ticketLifecycleApp.get(
+  const documentedApp = ticketAnalysisApp.get(
     '/reference',
     Scalar({ url: '/api/v1/openapi.json' }),
   );

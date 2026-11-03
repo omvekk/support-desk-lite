@@ -34,6 +34,7 @@ import {
   ApiHttpError,
   ApiNetworkError,
   closeResolvedTicket,
+  resubmitTicketAnalysis,
   startOrReopenTicket,
   updateTicketAssignee,
   updateTicketFields,
@@ -112,6 +113,7 @@ export function TicketDetailWorkspace({
   kind: WorkspaceKind;
 }) {
   const t = useTranslations("tickets");
+  const tAnalysis = useTranslations("tickets.analysis");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
@@ -255,6 +257,16 @@ export function TicketDetailWorkspace({
       await invalidateTicket();
     },
   });
+  const resubmitAnalysisMutation = useMutation({
+    mutationFn: () =>
+      resubmitTicketAnalysis(clientEnv.NEXT_PUBLIC_API_URL, ticketId),
+    onSuccess: async () => {
+      await query.refetch();
+    },
+    onError: async () => {
+      await query.refetch();
+    },
+  });
 
   const actionErrorMessage = (error: unknown) => {
     if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
@@ -314,6 +326,26 @@ export function TicketDetailWorkspace({
     }
     if (error instanceof ApiNetworkError) return t("errors.network");
     return t("fields.errors.save");
+  };
+
+  const analysisRetryErrorMessage = (error: unknown) => {
+    if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
+      return tAnalysis("retryReadOnly");
+    }
+    if (error instanceof ApiHttpError && error.status === 401) {
+      return t("errors.sessionExpired");
+    }
+    if (error instanceof ApiHttpError && error.status === 403) {
+      return tAnalysis("retryForbidden");
+    }
+    if (error instanceof ApiHttpError && error.status === 404) {
+      return tAnalysis("retryNotFound");
+    }
+    if (error instanceof ApiHttpError && error.status === 409) {
+      return tAnalysis("retryConflict");
+    }
+    if (error instanceof ApiNetworkError) return t("errors.network");
+    return tAnalysis("retryError");
   };
 
   const refresh = useCallback(async () => {
@@ -376,6 +408,13 @@ export function TicketDetailWorkspace({
     ticket.status !== "closed" &&
     (detail.viewerRole === "admin" ||
       (detail.viewerRole === "agent" && staffData?.assigneeId === userId));
+  const canResubmitAnalysis = Boolean(
+    writesAllowed &&
+      ticket.status !== "closed" &&
+      staffData &&
+      (detail.viewerRole === "admin" ||
+        (detail.viewerRole === "agent" && staffData.assigneeId === userId)),
+  );
   const canUpdateFields = Boolean(
     writesAllowed &&
       ticket.status !== "closed" &&
@@ -589,7 +628,15 @@ export function TicketDetailWorkspace({
       {staffData ? (
         <TicketAnalysisPanel
           analysis={staffAnalysis}
+          canResubmitAnalysis={canResubmitAnalysis}
+          isResubmitting={resubmitAnalysisMutation.isPending}
           onInsertSuggestion={requestReplySuggestion}
+          onRetryAnalysis={() => resubmitAnalysisMutation.mutate()}
+          retryError={
+            resubmitAnalysisMutation.error
+              ? analysisRetryErrorMessage(resubmitAnalysisMutation.error)
+              : null
+          }
           status={ticket.status}
           writesAllowed={writesAllowed}
         />
