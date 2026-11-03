@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "title": "登录 · Support Desk Lite",
+    "description": "登录 Support Desk Lite。系统不允许公开注册。"
+  },
+  "login": {
+    "brandName": "Support Desk Lite",
+    "brandTagline": "AI 辅助客服",
+    "heroTitleLead": "把每一次求助，",
+    "heroTitleBridge": "变成",
+    "heroTitleAccent": "可追踪的进展",
+    "heroTitleTail": "。",
+    "heroDescription": "一个轻量工单系统：客户提交问题，客服在同一处处理对话、内部协作与 AI 建议。没有复杂流程配置，只有清晰的状态和可靠的权限边界。",
+    "featureLifecycleTitle": "完整生命周期",
+    "featureLifecycleDescription": "从待处理到已关闭，每一次状态变化都有明确的业务规则。",
+    "featureVisibilityTitle": "公开回复与内部备注隔离",
+    "featureVisibilityDescription": "客户只能看到公开消息，内部讨论留在工作台。",
+    "featureAiTitle": "AI 只做建议",
+    "featureAiDescription": "分类、优先级与回复草稿由客服确认，AI 不会自动发送。",
+    "heroFooter": "虚构演示数据 · 无公开注册 · 公开部署默认只读",
+    "languageGroupLabel": "切换语言",
+    "switchToChinese": "切换到简体中文",
+    "switchToEnglish": "切换到英文",
+    "eyebrow": "统一登录",
+    "heading": "进入 Support Desk Lite",
+    "intro": "请使用已创建的账户登录。系统不允许公开注册。",
+    "emailLabel": "邮箱",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "密码",
+    "passwordPlaceholder": "输入密码",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "submit": "登录",
+    "submitting": "正在登录…",
+    "demoAccountsHeading": "演示账号",
+    "demoAccountsEmpty": "演示账号配置完成后会显示在这里。",
+    "noticeTitle": "公开演示访问说明",
+    "notice": "登录、退出和切换账号保持可用。业务写入限制由 API 部署配置决定。",
+    "sessionLoading": "正在检查登录状态…",
+    "signedInAs": "当前登录账号：{email}",
+    "signOut": "退出登录",
+    "signingOut": "正在退出…",
+    "validation": {
+      "invalidEmail": "请输入有效的邮箱地址。",
+      "passwordRequired": "请输入密码。"
+    },
+    "errors": {
+      "signInFailed": "邮箱或密码不正确。",
+      "signOutFailed": "退出登录失败，请重试。"
+    }
+  },
+  "draftFixture": {
+    "heading": "语言切换草稿验证",
+    "publicLabel": "公开回复草稿",
+    "internalLabel": "内部备注草稿"
+  }
+}

@@ -1,7 +1,8 @@
-import Link from "next/link";
-import "./starter.css";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
+import type { ReactNode } from "react";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,22 +16,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Fullstack starter",
-  description: "Next.js and Hono RPC starter",
+  title: "Support Desk Lite",
+  description: "Support Desk Lite support workspace.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// <html lang> must match request-specific locale before the HTML is sent. The
+// root segment is allowed to block on that value, as documented by Next's
+// Cache Components `instant` route-segment configuration.
+export const instant = false;
+
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const locale = await getLocale();
+
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      lang={locale}
+      className={`${geistSans.variable} ${geistMono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">
-        <nav>
-          <Link href="/">Home</Link>
-          <Link href="/app">Interactive demo</Link>
-        </nav>
-        {children}
+      <body className="min-h-full">
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

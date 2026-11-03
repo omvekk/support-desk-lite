@@ -1,0 +1,57 @@
+{
+  "metadata": {
+    "title": "Sign in · Support Desk Lite",
+    "description": "Sign in to Support Desk Lite. Public registration is disabled."
+  },
+  "login": {
+    "brandName": "Support Desk Lite",
+    "brandTagline": "AI-assisted support",
+    "heroTitleLead": "Turn every request into",
+    "heroTitleBridge": "",
+    "heroTitleAccent": "trackable progress",
+    "heroTitleTail": ".",
+    "heroDescription": "A lightweight ticketing system: customers submit issues, and support staff handle conversations, internal collaboration, and AI suggestions in one place. No complex workflow configuration, just clear statuses and reliable permission boundaries.",
+    "featureLifecycleTitle": "Full lifecycle",
+    "featureLifecycleDescription": "Every status change from Open to Closed follows explicit business rules.",
+    "featureVisibilityTitle": "Public replies and internal notes stay separate",
+    "featureVisibilityDescription": "Customers only see public messages; internal discussion stays in the workspace.",
+    "featureAiTitle": "AI only suggests",
+    "featureAiDescription": "Support staff confirm categories, priorities, and reply drafts; AI never sends on its own.",
+    "heroFooter": "Fictional demo data · No public registration · Public deployment defaults to read-only",
+    "languageGroupLabel": "Switch language",
+    "switchToChinese": "Switch to Simplified Chinese",
+    "switchToEnglish": "Switch to English",
+    "eyebrow": "Unified sign-in",
+    "heading": "Sign in to Support Desk Lite",
+    "intro": "Sign in with an existing account. Public registration is disabled.",
+    "emailLabel": "Email",
+    "emailPlaceholder": "name@example.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "demoAccountsHeading": "Demo accounts",
+    "demoAccountsEmpty": "Demo accounts will appear here after they are configured.",
+    "noticeTitle": "Public demo access",
+    "notice": "Sign-in, sign-out, and account switching remain available. Business writes follow the API deployment settings.",
+    "sessionLoading": "Checking your session…",
+    "signedInAs": "Signed in as {email}",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "validation": {
+      "invalidEmail": "Enter a valid email address.",
+      "passwordRequired": "Enter your password."
+    },
+    "errors": {
+      "signInFailed": "The email or password is incorrect.",
+      "signOutFailed": "Could not sign out. Try again."
+    }
+  },
+  "draftFixture": {
+    "heading": "Language switch draft fixture",
+    "publicLabel": "Public Reply draft",
+    "internalLabel": "Internal Note draft"
+  }
+}

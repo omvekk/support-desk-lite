@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import createNextIntlPlugin from "next-intl/plugin";
 import {
   clientEnvSchema,
   parseConfig,
@@ -9,6 +9,12 @@ import {
 parseConfig(clientEnvSchema, {
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
 });
+
+if (process.env.NODE_ENV === "development") {
+  parseConfig(serverEnvSchema, {
+    API_INTERNAL_URL: process.env.API_INTERNAL_URL,
+  });
+}
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -26,11 +32,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default function config(phase: string): NextConfig {
-  if (phase === PHASE_DEVELOPMENT_SERVER) {
-    parseConfig(serverEnvSchema, {
-      API_INTERNAL_URL: process.env.API_INTERNAL_URL,
-    });
-  }
-  return nextConfig;
-}
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+export default withNextIntl(nextConfig);

@@ -67,3 +67,14 @@ Compose 要求这些变量显式设置。Web build arg 固定公开地址；同�
 API 健康检查通过后才启动 Web。生产 Compose 只打包和启动 API/Web 应用，不包含 PostgreSQL；生产 `DATABASE_URL` 应指向单独部署的数据库。
 本地开发数据库仅由 compose.dev.yaml 启动。与应用容器一起运行时使用 `docker compose -f compose.yaml -f compose.dev.yaml up --build`，DATABASE_URL 中主机名应为 `postgres`。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。
+
+## 隔离测试服务
+
+`compose.test.yaml` 使用固定 Compose 项目 `support-desk-lite-test`、独立 PostgreSQL/Redis 卷与网络，并只将服务端口绑定到本机 `127.0.0.1:55432` 和 `127.0.0.1:56379`。启动脚本先等待健康检查，再只对测试数据库应用迁移：
+
+```sh
+corepack pnpm test:services:up
+TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test corepack pnpm --filter @repo/api test
+```
+
+集成测试只创建并删除自身的随机认证 fixture，不清空数据库。完成后运行 `corepack pnpm test:services:down`；该命令只针对上述固定项目和 `compose.test.yaml`，并移除其测试卷、网络与容器，不会触及开发或 Demo 服务。

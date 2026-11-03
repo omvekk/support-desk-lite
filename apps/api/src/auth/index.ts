@@ -15,7 +15,7 @@ export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
       provider: 'pg',
       schema: authSchema,
     }),
-    emailAndPassword: { enabled: true },
+    emailAndPassword: { enabled: true, disableSignUp: true },
   });
 }
 

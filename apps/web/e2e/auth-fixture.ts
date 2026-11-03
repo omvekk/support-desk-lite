@@ -1,0 +1,30 @@
+export const authFixture = {
+  email: "ticket-01-playwright@supportdesk.test",
+  name: "Ticket 01 browser fixture",
+  password: "ticket-01-playwright-password",
+  userId: "ticket-01-playwright-user",
+} as const;
+
+export function getTestDatabaseUrl(): string {
+  const value = process.env.TEST_DATABASE_URL;
+  if (!value) {
+    throw new Error(
+      "TEST_DATABASE_URL is required. Start the isolated services with `corepack pnpm test:services:up`.",
+    );
+  }
+
+  const url = new URL(value);
+  if (
+    url.protocol !== "postgresql:" ||
+    url.hostname !== "127.0.0.1" ||
+    url.port !== "55432" ||
+    url.pathname !== "/support_desk_test" ||
+    url.username !== "support_desk_test"
+  ) {
+    throw new Error(
+      "TEST_DATABASE_URL must point to the isolated support-desk-test Compose database on 127.0.0.1:55432.",
+    );
+  }
+
+  return value;
+}

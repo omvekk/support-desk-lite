@@ -3,6 +3,8 @@ node_modules/
 .output/
 .next/
 .playwright-cli/
+playwright-report/
+test-results/
 dist/
 coverage/
 .env
