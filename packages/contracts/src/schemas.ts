@@ -20,6 +20,7 @@ export const apiErrorCodeSchema = z.enum([
   'PAYLOAD_TOO_LARGE',
   'REQUEST_ERROR',
   'REQUEST_TIMEOUT',
+  'READ_ONLY_MODE',
   'TOO_MANY_REQUESTS',
   'UNAUTHORIZED',
   'UNPROCESSABLE_ENTITY',
@@ -77,7 +78,121 @@ export const currentUserSchema = z.object({
   status: userStatusSchema,
 });
 
-export const currentUserSuccessResponseSchema = apiSuccessResponseSchema(currentUserSchema);
+export const currentUserResponseSchema = currentUserSchema.extend({
+  businessWritesAllowed: z.boolean(),
+});
+
+export const currentUserSuccessResponseSchema = apiSuccessResponseSchema(currentUserResponseSchema);
+
+export const ticketStatusSchema = z.enum([
+  'open',
+  'in_progress',
+  'waiting_customer',
+  'resolved',
+  'closed',
+]);
+
+export const ticketCategorySchema = z.enum([
+  'account',
+  'usage',
+  'technical',
+  'billing',
+  'feature',
+  'other',
+]);
+
+export const ticketPrioritySchema = z.enum(['low', 'medium', 'high']);
+
+export const createTicketRequestSchema = z
+  .object({
+    subject: z.string().trim().min(4).max(120),
+    description: z.string().trim().min(10).max(2000),
+  })
+  .strict();
+
+export const ticketIdParamsSchema = z.object({ ticketId: z.uuid() });
+
+export const ticketCreatedSchema = z.object({
+  id: z.uuid(),
+  number: z.string().regex(/^SD-\d{4,}$/),
+  subject: z.string(),
+  status: ticketStatusSchema,
+  category: ticketCategorySchema,
+  priority: ticketPrioritySchema,
+  createdAt: z.iso.datetime({ offset: false }),
+});
+
+export const ticketCreateSuccessResponseSchema = apiSuccessResponseSchema(ticketCreatedSchema);
+
+const ticketDetailMessageSchema = z.object({
+  id: z.uuid(),
+  authorName: z.string(),
+  authorRole: userRoleSchema,
+  body: z.string(),
+  createdAt: z.iso.datetime({ offset: false }),
+});
+
+const ticketEventTypeSchema = z.enum(['created', 'assigned', 'status_changed']);
+
+const ticketDetailEventSchema = z.object({
+  id: z.uuid(),
+  type: ticketEventTypeSchema,
+  createdAt: z.iso.datetime({ offset: false }),
+  assigneeName: z.string().nullable().optional(),
+});
+
+const customerTicketSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.string().regex(/^SD-\d{4,}$/),
+    subject: z.string(),
+    status: ticketStatusSchema,
+    category: ticketCategorySchema,
+    createdAt: z.iso.datetime({ offset: false }),
+    updatedAt: z.iso.datetime({ offset: false }),
+    assigneeName: z.string().nullable(),
+  })
+  .strict();
+
+const staffTicketSchema = customerTicketSchema.extend({
+  priority: ticketPrioritySchema,
+  customerId: z.string().min(1),
+  customerName: z.string(),
+  assigneeId: z.string().nullable(),
+});
+
+const customerTicketDetailSchema = z
+  .object({
+    viewerRole: z.literal('customer'),
+    ticket: customerTicketSchema,
+    messages: z.array(ticketDetailMessageSchema),
+    events: z.array(
+      z
+        .object({
+          id: z.uuid(),
+          type: z.enum(['created', 'status_changed']),
+          createdAt: z.iso.datetime({ offset: false }),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+
+const staffTicketDetailSchema = z.object({
+  viewerRole: z.enum(['agent', 'admin']),
+  ticket: staffTicketSchema,
+  messages: z.array(
+    ticketDetailMessageSchema.extend({ visibility: z.enum(['public', 'internal']) }),
+  ),
+  events: z.array(ticketDetailEventSchema),
+});
+
+export const ticketDetailSchema = z.discriminatedUnion('viewerRole', [
+  customerTicketDetailSchema,
+  staffTicketDetailSchema,
+]);
+
+export const ticketDetailSuccessResponseSchema = apiSuccessResponseSchema(ticketDetailSchema);
 
 export type ApiHealthQuery = z.infer<typeof apiHealthQuerySchema>;
 export type ApiHealthResponse = z.infer<typeof apiHealthResponseSchema>;
@@ -93,4 +208,14 @@ export type ApiHealthSuccessResponse = z.infer<typeof apiHealthSuccessResponseSc
 export type UserRole = z.infer<typeof userRoleSchema>;
 export type UserStatus = z.infer<typeof userStatusSchema>;
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+export type CurrentUserResponse = z.infer<typeof currentUserResponseSchema>;
 export type CurrentUserSuccessResponse = z.infer<typeof currentUserSuccessResponseSchema>;
+export type TicketStatus = z.infer<typeof ticketStatusSchema>;
+export type TicketCategory = z.infer<typeof ticketCategorySchema>;
+export type TicketPriority = z.infer<typeof ticketPrioritySchema>;
+export type CreateTicketRequest = z.infer<typeof createTicketRequestSchema>;
+export type TicketIdParams = z.infer<typeof ticketIdParamsSchema>;
+export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
+export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;
+export type TicketDetail = z.infer<typeof ticketDetailSchema>;
+export type TicketDetailSuccessResponse = z.infer<typeof ticketDetailSuccessResponseSchema>;

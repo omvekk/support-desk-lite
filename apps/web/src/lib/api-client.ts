@@ -5,7 +5,12 @@ import {
   type ApiValidationIssue,
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
+  type CreateTicketRequest,
   currentUserSuccessResponseSchema,
+  type TicketCreated,
+  type TicketDetail,
+  ticketCreateSuccessResponseSchema,
+  ticketDetailSuccessResponseSchema,
 } from "@repo/contracts";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -136,6 +141,40 @@ export function fetchCurrentUser(baseUrl: string, signal?: AbortSignal) {
         },
       ),
     currentUserSuccessResponseSchema,
+  );
+}
+
+export function createTicket(baseUrl: string, input: CreateTicketRequest) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketCreated>(
+    () =>
+      client.api.v1.tickets.$post(
+        { json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketCreateSuccessResponseSchema,
+  );
+}
+
+export function fetchTicketDetail(
+  baseUrl: string,
+  ticketId: string,
+  signal?: AbortSignal,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketDetail>(
+    () =>
+      client.api.v1.tickets[":ticketId"].$get(
+        { param: { ticketId } },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    ticketDetailSuccessResponseSchema,
   );
 }
 

@@ -1,7 +1,42 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', ['customer', 'agent', 'admin']);
 export const userStatusEnum = pgEnum('user_status', ['active', 'disabled']);
+export const ticketStatusEnum = pgEnum('ticket_status', [
+  'open',
+  'in_progress',
+  'waiting_customer',
+  'resolved',
+  'closed',
+]);
+export const ticketCategoryEnum = pgEnum('ticket_category', [
+  'account',
+  'usage',
+  'technical',
+  'billing',
+  'feature',
+  'other',
+]);
+export const ticketPriorityEnum = pgEnum('ticket_priority', ['low', 'medium', 'high']);
+export const ticketMessageVisibilityEnum = pgEnum('ticket_message_visibility', [
+  'public',
+  'internal',
+]);
+export const ticketEventTypeEnum = pgEnum('ticket_event_type', [
+  'created',
+  'assigned',
+  'status_changed',
+]);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -66,5 +101,75 @@ export const verification = pgTable(
   },
   (table) => [index('verification_identifier_idx').on(table.identifier)],
 );
+
+export const ticket = pgTable(
+  'ticket',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    number: serial('number').notNull().unique(),
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    assigneeId: text('assignee_id').references(() => user.id, { onDelete: 'set null' }),
+    subject: text('subject').notNull(),
+    status: ticketStatusEnum('status').default('open').notNull(),
+    category: ticketCategoryEnum('category').default('other').notNull(),
+    priority: ticketPriorityEnum('priority').default('medium').notNull(),
+    categoryManuallyConfirmed: boolean('category_manually_confirmed').default(false).notNull(),
+    priorityManuallyConfirmed: boolean('priority_manually_confirmed').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    customerUpdatedAt: timestamp('customer_updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    supportUpdatedAt: timestamp('support_updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('ticket_customer_id_idx').on(table.customerId),
+    index('ticket_assignee_id_idx').on(table.assigneeId),
+    index('ticket_customer_updated_at_idx').on(table.customerId, table.customerUpdatedAt),
+    index('ticket_support_updated_at_idx').on(table.supportUpdatedAt),
+  ],
+);
+
+export const ticketMessage = pgTable(
+  'ticket_message',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => ticket.id, { onDelete: 'cascade' }),
+    authorId: text('author_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'restrict' }),
+    visibility: ticketMessageVisibilityEnum('visibility').notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('ticket_message_ticket_created_idx').on(table.ticketId, table.createdAt)],
+);
+
+export const ticketEvent = pgTable(
+  'ticket_event',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => ticket.id, { onDelete: 'cascade' }),
+    type: ticketEventTypeEnum('type').notNull(),
+    actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
+    previousValue: text('previous_value'),
+    newValue: text('new_value'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('ticket_event_ticket_created_idx').on(table.ticketId, table.createdAt)],
+);
+
+export const roundRobinState = pgTable('round_robin_state', {
+  id: integer('id').primaryKey(),
+  lastAgentId: text('last_agent_id'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
 
 export const authSchema = { user, session, account, verification };

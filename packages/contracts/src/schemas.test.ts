@@ -6,8 +6,10 @@ import {
   apiHealthQuerySchema,
   apiHealthResponseSchema,
   apiHealthSuccessResponseSchema,
+  createTicketRequestSchema,
   currentUserSchema,
   currentUserSuccessResponseSchema,
+  ticketCreateSuccessResponseSchema,
 } from './index.js';
 
 describe('API contracts', () => {
@@ -68,13 +70,76 @@ describe('API contracts', () => {
     expect(
       currentUserSuccessResponseSchema.parse({
         success: true,
-        data: currentUser,
+        data: { ...currentUser, businessWritesAllowed: true },
         meta: { requestId: 'request-123' },
       }),
-    ).toMatchObject({ data: currentUser });
+    ).toMatchObject({ data: { ...currentUser, businessWritesAllowed: true } });
     expect(currentUserSchema.safeParse({ ...currentUser, role: 'owner' }).success).toBe(false);
     expect(currentUserSchema.safeParse({ ...currentUser, status: 'suspended' }).success).toBe(
       false,
     );
+  });
+
+  it('accepts only the customer-provided ticket subject and initial description', () => {
+    expect(
+      createTicketRequestSchema.parse({
+        subject: 'Export report times out',
+        description: 'Exporting more than 5,000 rows returns a 504 error.',
+      }),
+    ).toEqual({
+      subject: 'Export report times out',
+      description: 'Exporting more than 5,000 rows returns a 504 error.',
+    });
+    expect(
+      createTicketRequestSchema.safeParse({
+        subject: 'abc',
+        description: 'short',
+        category: 'technical',
+        assigneeId: 'agent-1',
+      }).success,
+    ).toBe(false);
+    expect(
+      createTicketRequestSchema.safeParse({
+        subject: 'Export report times out',
+        description: 'Exporting more than 5,000 rows returns a 504 error.',
+        category: 'technical',
+        priority: 'high',
+        assigneeId: 'agent-1',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('validates the default values and UTC timestamp returned after ticket creation', () => {
+    expect(
+      ticketCreateSuccessResponseSchema.parse({
+        success: true,
+        data: {
+          id: '123e4567-e89b-42d3-a456-426614174000',
+          number: 'SD-1048',
+          subject: 'Export report times out',
+          status: 'open',
+          category: 'other',
+          priority: 'medium',
+          createdAt: '2026-11-03T08:30:00.000Z',
+        },
+        meta: { requestId: 'request-123' },
+      }).data,
+    ).toMatchObject({ status: 'open', category: 'other', priority: 'medium' });
+
+    expect(
+      ticketCreateSuccessResponseSchema.safeParse({
+        success: true,
+        data: {
+          id: '123e4567-e89b-42d3-a456-426614174000',
+          number: 'SD-1048',
+          subject: 'Export report times out',
+          status: 'open',
+          category: 'other',
+          priority: 'medium',
+          createdAt: '2026-11-03 08:30:00',
+        },
+        meta: { requestId: 'request-123' },
+      }).success,
+    ).toBe(false);
   });
 });

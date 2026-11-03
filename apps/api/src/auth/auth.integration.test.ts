@@ -150,7 +150,7 @@ if (!testDatabaseUrl) {
         .map((cookie) => cookie.split(';', 1)[0])
         .join('; ');
 
-      expect(signIn.ok).toBe(true);
+      expect(signIn.ok, await signIn.clone().text()).toBe(true);
       expect(cookies).toContain('better-auth.session_token=');
 
       const session = await app.request('/api/auth/get-session', {
@@ -184,7 +184,7 @@ if (!testDatabaseUrl) {
         .map((cookie) => cookie.split(';', 1)[0])
         .join('; ');
 
-      expect(signIn.ok).toBe(true);
+      expect(signIn.ok, await signIn.clone().text()).toBe(true);
 
       const activeUser = await app.request('/api/v1/me?role=admin', {
         headers: { Cookie: cookies, Origin: testOrigin },

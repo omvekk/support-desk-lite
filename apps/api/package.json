@@ -22,7 +22,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run src",
+    "test": "vitest run src --no-file-parallelism",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "test:fixture": "tsx scripts/test-auth-fixture.ts",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""

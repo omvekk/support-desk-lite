@@ -103,9 +103,9 @@ function validationMessage(code: ApiValidationIssue['code']): string {
   }
 }
 
-export function errorResponse(
+export function errorResponse<Status extends ContentfulStatusCode>(
   context: Context,
-  status: ContentfulStatusCode,
+  status: Status,
   code: ApiErrorCode,
   message: string,
   issues?: ApiValidationIssue[],
@@ -121,19 +121,32 @@ export function errorResponse(
   return context.json(body, status);
 }
 
+function successBody<T>(context: Context<ApiEnv>, data: T, schema: ZodType<ApiSuccessResponse<T>>) {
+  return schema.parse({
+    success: true,
+    data,
+    meta: { requestId: context.get('requestId') },
+  });
+}
+
 export function successResponse<T>(
   context: Context<ApiEnv>,
   data: T,
   schema: ZodType<ApiSuccessResponse<T>>,
 ) {
-  const body = schema.parse({
-    success: true,
-    data,
-    meta: { requestId: context.get('requestId') },
-  });
-
+  const body = successBody(context, data, schema);
   context.header('X-Request-Id', body.meta.requestId);
   return context.json(body, 200);
+}
+
+export function createdResponse<T>(
+  context: Context<ApiEnv>,
+  data: T,
+  schema: ZodType<ApiSuccessResponse<T>>,
+) {
+  const body = successBody(context, data, schema);
+  context.header('X-Request-Id', body.meta.requestId);
+  return context.json(body, 201);
 }
 
 function httpErrorDetails(status: number): { code: ApiErrorCode; message: string } {

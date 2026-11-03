@@ -195,7 +195,7 @@ describe('current-user route contract', () => {
     };
 
     expect(response.status).toBe(200);
-    expect(body.data).toEqual(currentUser);
+    expect(body.data).toEqual({ ...currentUser, businessWritesAllowed: true });
     expect(body.data.role).not.toBe('admin');
     expect(expectCorsHeaders(response)).toBe(body.meta.requestId);
     expect(openApi.paths['/api/v1/me']?.get?.responses).toHaveProperty('401');

@@ -5,6 +5,13 @@ export const authFixture = {
   userId: "ticket-01-playwright-user",
 } as const;
 
+export const ticketAdminFixture = {
+  email: "ticket-03-playwright-admin@supportdesk.test",
+  name: "Ticket 03 browser admin",
+  password: "ticket-03-playwright-admin-password",
+  userId: "ticket-03-playwright-admin",
+} as const;
+
 export const e2eAuthSecret =
   "ticket-01-playwright-secret-with-at-least-32-characters";
 

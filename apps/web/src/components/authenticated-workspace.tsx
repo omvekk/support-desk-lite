@@ -5,7 +5,7 @@ import { Building2, LogOut, Menu, ShieldCheck, Ticket, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
 import { clearAccountScopedCache } from "@/lib/account-cache";
 import { ApiHttpError } from "@/lib/api-client";
@@ -19,7 +19,13 @@ function destinationForRole(role: string): string {
   return role === "customer" ? "/portal/tickets" : "/desk/tickets";
 }
 
-export function AuthenticatedWorkspace({ kind }: { kind: WorkspaceKind }) {
+export function AuthenticatedWorkspace({
+  kind,
+  children,
+}: {
+  kind: WorkspaceKind;
+  children?: ReactNode;
+}) {
   const t = useTranslations("workspace");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -133,18 +139,28 @@ export function AuthenticatedWorkspace({ kind }: { kind: WorkspaceKind }) {
             <LanguageSwitch />
           </div>
         </header>
-        <main className="portal-main">
-          <div className="portal-head">
-            <div>
-              <h1>{t("portalHeading")}</h1>
-              <p className="portal-sub">{t("portalIntro")}</p>
+        {children ?? (
+          <main className="portal-main">
+            <div className="portal-head">
+              <div>
+                <h1>{t("portalHeading")}</h1>
+                <p className="portal-sub">{t("portalIntro")}</p>
+              </div>
+              {user.businessWritesAllowed ? (
+                <Link
+                  className="workspace-primary-link"
+                  href="/portal/tickets/new"
+                >
+                  {t("newTicket")}
+                </Link>
+              ) : null}
             </div>
-          </div>
-          <section aria-label={t("myTickets")} className="portal-empty-card">
-            <Ticket aria-hidden="true" size={24} />
-            <p>{t("portalIntro")}</p>
-          </section>
-        </main>
+            <section aria-label={t("myTickets")} className="portal-empty-card">
+              <Ticket aria-hidden="true" size={24} />
+              <p>{t("portalIntro")}</p>
+            </section>
+          </main>
+        )}
       </div>
     );
   }
@@ -247,16 +263,18 @@ export function AuthenticatedWorkspace({ kind }: { kind: WorkspaceKind }) {
           </span>
           <LanguageSwitch />
         </header>
-        <main className="desk-list-main">
-          <header className="desk-page-head">
-            <h1>{t("deskHeading")}</h1>
-            <p>{t("deskIntro")}</p>
-          </header>
-          <section aria-label={t("tickets")} className="desk-empty-card">
-            <Ticket aria-hidden="true" size={24} />
-            <p>{t("deskIntro")}</p>
-          </section>
-        </main>
+        {children ?? (
+          <main className="desk-list-main">
+            <header className="desk-page-head">
+              <h1>{t("deskHeading")}</h1>
+              <p>{t("deskIntro")}</p>
+            </header>
+            <section aria-label={t("tickets")} className="desk-empty-card">
+              <Ticket aria-hidden="true" size={24} />
+              <p>{t("deskIntro")}</p>
+            </section>
+          </main>
+        )}
       </div>
     </div>
   );

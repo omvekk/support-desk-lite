@@ -13,6 +13,18 @@ describe('API environment contract', () => {
       valid.WEB_ORIGIN,
     );
     expect(parseApiEnv(valid).PORT).toBe(4000);
+    expect(parseApiEnv(valid).BUSINESS_READ_ONLY).toBe(false);
+  });
+  it.each([
+    ['true', true],
+    ['false', false],
+  ] as const)('parses read-only mode value %s', (BUSINESS_READ_ONLY, expected) => {
+    expect(parseApiEnv({ ...valid, BUSINESS_READ_ONLY }).BUSINESS_READ_ONLY).toBe(expected);
+  });
+  it('rejects ambiguous read-only mode values', () => {
+    expect(() => parseApiEnv({ ...valid, BUSINESS_READ_ONLY: 'yes' })).toThrow(
+      'BUSINESS_READ_ONLY',
+    );
   });
   it('requires origin even in development', () =>
     expect(() => parseApiEnv({})).toThrow('WEB_ORIGIN'));

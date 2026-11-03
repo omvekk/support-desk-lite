@@ -1,0 +1,152 @@
+import { type CurrentUser, type TicketDetail, ticketDetailSchema } from '@repo/contracts';
+import type { DatabaseClient } from '@repo/db';
+import { ticket, ticketEvent, ticketMessage, user } from '@repo/db';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+
+const assigneeUser = alias(user, 'ticket_assignee');
+const eventActor = alias(user, 'event_actor');
+const eventAssignee = alias(user, 'event_assignee');
+
+export type ScopedTicketDetail = {
+  resource: {
+    id: string;
+    customerId: string;
+    assigneeId: string | null;
+    status: string;
+  };
+  detail: TicketDetail;
+};
+
+export async function readTicketDetail(
+  database: DatabaseClient['db'],
+  ticketId: string,
+  currentUser: CurrentUser,
+): Promise<ScopedTicketDetail | null> {
+  const scope = [eq(ticket.id, ticketId)];
+  if (currentUser.role === 'customer') scope.push(eq(ticket.customerId, currentUser.id));
+  if (currentUser.role === 'agent') scope.push(eq(ticket.assigneeId, currentUser.id));
+
+  const [record] = await database
+    .select({
+      id: ticket.id,
+      number: ticket.number,
+      subject: ticket.subject,
+      status: ticket.status,
+      category: ticket.category,
+      priority: ticket.priority,
+      customerId: ticket.customerId,
+      customerName: user.name,
+      assigneeId: ticket.assigneeId,
+      assigneeName: assigneeUser.name,
+      createdAt: ticket.createdAt,
+      customerUpdatedAt: ticket.customerUpdatedAt,
+      supportUpdatedAt: ticket.supportUpdatedAt,
+    })
+    .from(ticket)
+    .innerJoin(user, eq(ticket.customerId, user.id))
+    .leftJoin(assigneeUser, eq(ticket.assigneeId, assigneeUser.id))
+    .where(and(...scope))
+    .limit(1);
+  if (!record) return null;
+
+  const resource = {
+    id: record.id,
+    customerId: record.customerId,
+    assigneeId: record.assigneeId,
+    status: record.status,
+  };
+
+  const visibleMessages = await database
+    .select({
+      id: ticketMessage.id,
+      authorName: user.name,
+      authorRole: user.role,
+      body: ticketMessage.body,
+      visibility: ticketMessage.visibility,
+      createdAt: ticketMessage.createdAt,
+    })
+    .from(ticketMessage)
+    .innerJoin(user, eq(ticketMessage.authorId, user.id))
+    .where(
+      and(
+        eq(ticketMessage.ticketId, ticketId),
+        ...(currentUser.role === 'customer' ? [eq(ticketMessage.visibility, 'public')] : []),
+      ),
+    )
+    .orderBy(asc(ticketMessage.createdAt), asc(ticketMessage.id));
+
+  const visibleEvents = await database
+    .select({
+      id: ticketEvent.id,
+      type: ticketEvent.type,
+      createdAt: ticketEvent.createdAt,
+      actorName: eventActor.name,
+      assigneeName: eventAssignee.name,
+    })
+    .from(ticketEvent)
+    .leftJoin(eventActor, eq(ticketEvent.actorUserId, eventActor.id))
+    .leftJoin(eventAssignee, eq(ticketEvent.newValue, eventAssignee.id))
+    .where(
+      and(
+        eq(ticketEvent.ticketId, ticketId),
+        ...(currentUser.role === 'customer'
+          ? [inArray(ticketEvent.type, ['created', 'status_changed'])]
+          : []),
+      ),
+    )
+    .orderBy(asc(ticketEvent.createdAt), asc(ticketEvent.id));
+
+  const formattedNumber = `SD-${String(record.number).padStart(4, '0')}`;
+  const commonTicket = {
+    id: record.id,
+    number: formattedNumber,
+    subject: record.subject,
+    status: record.status,
+    category: record.category,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: (currentUser.role === 'customer'
+      ? record.customerUpdatedAt
+      : record.supportUpdatedAt
+    ).toISOString(),
+    assigneeName: record.assigneeName,
+  };
+
+  const detail =
+    currentUser.role === 'customer'
+      ? ticketDetailSchema.parse({
+          viewerRole: 'customer',
+          ticket: commonTicket,
+          messages: visibleMessages.map(({ visibility: _visibility, ...message }) => ({
+            ...message,
+            createdAt: message.createdAt.toISOString(),
+          })),
+          events: visibleEvents.map((event) => ({
+            id: event.id,
+            type: event.type,
+            createdAt: event.createdAt.toISOString(),
+          })),
+        })
+      : ticketDetailSchema.parse({
+          viewerRole: currentUser.role,
+          ticket: {
+            ...commonTicket,
+            priority: record.priority,
+            customerId: record.customerId,
+            customerName: record.customerName,
+            assigneeId: record.assigneeId,
+          },
+          messages: visibleMessages.map((message) => ({
+            ...message,
+            createdAt: message.createdAt.toISOString(),
+          })),
+          events: visibleEvents.map((event) => ({
+            id: event.id,
+            type: event.type,
+            createdAt: event.createdAt.toISOString(),
+            ...(event.type === 'assigned' ? { assigneeName: event.assigneeName } : {}),
+          })),
+        });
+
+  return { resource, detail };
+}

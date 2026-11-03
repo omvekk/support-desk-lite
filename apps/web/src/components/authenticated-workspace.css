@@ -92,6 +92,24 @@
   color: white;
 }
 
+.workspace-primary-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--accent);
+  color: white;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.workspace-primary-link:hover {
+  background: var(--accent-strong);
+}
+
 .workspace-avatar {
   display: grid;
   width: 30px;

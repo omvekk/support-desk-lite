@@ -43,9 +43,17 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
 
   switch (user.role) {
     case 'customer':
+      can('read', 'CurrentUser', { id: user.id });
+      can('create', 'Ticket');
+      can('read', 'Ticket', { customerId: user.id });
+      break;
     case 'agent':
+      can('read', 'CurrentUser', { id: user.id });
+      can('read', 'Ticket', { assigneeId: user.id });
+      break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
+      can('read', 'Ticket');
       break;
   }
 

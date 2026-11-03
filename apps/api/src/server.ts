@@ -11,6 +11,7 @@ const app = createApp(
   apiEnv.WEB_ORIGIN,
   (request) => auth.handler(request),
   createCurrentUserResolver(auth, database.db),
+  { database: database.db, businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY },
 );
 const server = serve({ fetch: app.fetch, hostname: apiEnv.HOST, port: apiEnv.PORT }, (info) =>
   console.log(`API listening on http://${info.address}:${info.port}`),

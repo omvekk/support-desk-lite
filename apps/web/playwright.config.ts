@@ -14,6 +14,10 @@ const apiOrigin = "http://127.0.0.1:4410";
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
+  // Better Auth's production IP limiter is shared across browser contexts.
+  // Keep browser journeys sequential so they cannot consume each other's
+  // sign-in allowance.
+  workers: 1,
   reporter: "list",
   globalSetup: "./e2e/global-setup.ts",
   globalTeardown: "./e2e/global-teardown.ts",

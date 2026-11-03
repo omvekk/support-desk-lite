@@ -3,11 +3,56 @@ import { describe, expect, it } from 'vitest';
 import { defineBusinessAbility } from './ability.js';
 
 describe('API business ability', () => {
-  it('limits current-user reads to the authenticated user without blanket ticket grants', () => {
+  it('limits current-user reads to the authenticated user', () => {
     const ability = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
 
     expect(ability.can('read', subject('CurrentUser', { id: 'agent-123' }))).toBe(true);
     expect(ability.can('read', subject('CurrentUser', { id: 'other-user' }))).toBe(false);
-    expect(ability.can('read', 'Ticket')).toBe(false);
+  });
+
+  it('limits Customer ticket creation and reads to the owning Customer', () => {
+    const ability = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+
+    expect(ability.can('create', 'Ticket')).toBe(true);
+    expect(
+      ability.can(
+        'read',
+        subject('Ticket', {
+          id: 'ticket-123',
+          customerId: 'customer-123',
+          assigneeId: null,
+          status: 'open',
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      ability.can(
+        'read',
+        subject('Ticket', {
+          id: 'ticket-123',
+          customerId: 'other-customer',
+          assigneeId: null,
+          status: 'open',
+        }),
+      ),
+    ).toBe(false);
+  });
+
+  it('limits Agent ticket reads to current assignment while Admin can read unassigned tickets', () => {
+    const ticketData = {
+      id: 'ticket-123',
+      customerId: 'customer-123',
+      assigneeId: 'agent-123',
+      status: 'open',
+    };
+    const agentAbility = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const otherAgentAbility = defineBusinessAbility({ id: 'agent-456', role: 'agent' });
+    const adminAbility = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+    const assignedTicket = subject('Ticket', ticketData);
+    const unassignedTicket = subject('Ticket', { ...ticketData, assigneeId: null });
+
+    expect(agentAbility.can('read', assignedTicket)).toBe(true);
+    expect(otherAgentAbility.can('read', assignedTicket)).toBe(false);
+    expect(adminAbility.can('read', unassignedTicket)).toBe(true);
   });
 });
