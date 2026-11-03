@@ -55,4 +55,30 @@ describe('API business ability', () => {
     expect(otherAgentAbility.can('read', assignedTicket)).toBe(false);
     expect(adminAbility.can('read', unassignedTicket)).toBe(true);
   });
+
+  it('allows public replies only within the caller role scope and excludes Closed tickets', () => {
+    const ticketData = {
+      id: 'ticket-123',
+      customerId: 'customer-123',
+      assigneeId: 'agent-123',
+      status: 'open',
+    };
+    const ownTicket = subject('Ticket', ticketData);
+    const unassignedTicket = subject('Ticket', { ...ticketData, assigneeId: null });
+    const closedTicket = subject('Ticket', { ...ticketData, status: 'closed' });
+    const customerAbility = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+    const otherCustomerAbility = defineBusinessAbility({ id: 'customer-456', role: 'customer' });
+    const agentAbility = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const otherAgentAbility = defineBusinessAbility({ id: 'agent-456', role: 'agent' });
+    const adminAbility = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+
+    expect(customerAbility.can('reply', ownTicket)).toBe(true);
+    expect(otherCustomerAbility.can('reply', ownTicket)).toBe(false);
+    expect(agentAbility.can('reply', ownTicket)).toBe(true);
+    expect(otherAgentAbility.can('reply', ownTicket)).toBe(false);
+    expect(adminAbility.can('reply', unassignedTicket)).toBe(true);
+    expect(customerAbility.can('reply', closedTicket)).toBe(false);
+    expect(agentAbility.can('reply', closedTicket)).toBe(false);
+    expect(adminAbility.can('reply', closedTicket)).toBe(false);
+  });
 });

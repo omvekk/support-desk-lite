@@ -123,6 +123,24 @@
     "publicConversation": "Public conversation",
     "conversation": "Conversation",
     "customerVisibility": "Only you and support staff can see these messages",
+    "refresh": "Refresh",
+    "refreshConversation": "Refresh conversation",
+    "loadingMessages": "Loading conversation…",
+    "messagesLoadError": "Could not load the conversation. Try again.",
+    "loadOlderMessages": "Load older messages",
+    "loadingOlderMessages": "Loading older messages…",
+    "replyLabel": "Public reply",
+    "replyPlaceholder": "Reply to the customer and continue the conversation.",
+    "replyReopensPlaceholder": "Still need help? Reply to return this ticket to In Progress.",
+    "replyHint": "Public reply · visible to the customer and support staff",
+    "sendReply": "Send reply",
+    "sendingReply": "Sending…",
+    "replySent": "Your reply was sent.",
+    "replyInvalid": "Enter a reply between 2 and 4,000 characters.",
+    "replyReadOnlyDescription": "Replies are disabled in this deployment.",
+    "resolvedReplyNotice": "The support team marked this ticket as resolved. If you still need help, reply below and it will return to In Progress.",
+    "closedReplyTitle": "This ticket is closed.",
+    "closedReplyDescription": "Closed tickets cannot receive replies. Create a new ticket if you need help with a new issue.",
     "ticketInformation": "Ticket details",
     "ticketNumber": "Ticket ID",
     "statusLabel": "Status",
@@ -132,6 +150,7 @@
     "customerLabel": "Customer",
     "createdAt": "Created",
     "createdAtLabel": "Created",
+    "updatedAtLabel": "Last updated",
     "internalNote": "Internal note",
     "unassigned": "Unassigned",
     "customerDetailPrivacy": "Internal notes and staff assignment history are not shown here.",
@@ -191,14 +210,18 @@
       "created": "Ticket created",
       "assigned": "Assigned to {name}",
       "assignedWithoutName": "Ticket assigned",
-      "statusChanged": "Ticket status updated"
+      "statusChanged": "Status changed from {from} to {to}"
     },
     "errors": {
       "readOnly": "Ticket creation is disabled in this read-only deployment.",
       "sessionExpired": "Your session has expired. Sign in again.",
       "forbidden": "You do not have permission to create this ticket.",
       "network": "Could not reach the server. Check your connection and try again.",
-      "submit": "Could not create the ticket. Your text is still here; please try again."
+      "submit": "Could not create the ticket. Your text is still here; please try again.",
+      "replyReadOnly": "Replies are disabled in this read-only deployment. Your text is still here.",
+      "replyForbidden": "You do not have permission to reply to this ticket. Your text is still here.",
+      "replyConflict": "This ticket changed or is closed. Your text is still here; refresh and try again.",
+      "reply": "Could not send the reply. Your text is still here; please try again."
     }
   },
   "draftFixture": {

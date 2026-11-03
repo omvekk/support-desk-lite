@@ -3,6 +3,7 @@ import {
   type CurrentUser,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
+  ticketMessagesSuccessResponseSchema,
 } from '@repo/contracts';
 import { createDbClient, ticketMessage, user } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
@@ -266,11 +267,20 @@ if (!testDatabaseUrl) {
       expect(customerDetail.ticket).not.toHaveProperty('customerId');
       expect(customerDetail.ticket).not.toHaveProperty('priority');
       expect(customerDetail.ticket).not.toHaveProperty('categoryManuallyConfirmed');
-      expect(customerDetail.messages).toHaveLength(1);
-      expect(customerDetail.messages[0]).not.toHaveProperty('visibility');
-      expect(customerDetail.messages[0]?.body).not.toContain('Internal note');
       expect(customerDetail.events.map((event) => event.type)).toEqual(['created']);
       expect(JSON.stringify(customerDetail)).not.toContain(agentAId);
+
+      const customerMessagesResponse = await primaryApp.request(
+        `/api/v1/tickets/${assignedTicketId}/messages?limit=10`,
+        { headers: { 'x-ticket-03-user': customerId } },
+      );
+      const customerMessages = ticketMessagesSuccessResponseSchema.parse(
+        await customerMessagesResponse.json(),
+      ).data;
+      expect(customerMessagesResponse.status).toBe(200);
+      expect(customerMessages.messages).toHaveLength(1);
+      expect(customerMessages.messages[0]).not.toHaveProperty('visibility');
+      expect(customerMessages.messages[0]?.body).not.toContain('Internal note');
 
       const staffDetailResponse = await primaryApp.request(`/api/v1/tickets/${assignedTicketId}`, {
         headers: { 'x-ticket-03-user': agentAId },
@@ -283,10 +293,19 @@ if (!testDatabaseUrl) {
       if (staffDetail.viewerRole !== 'agent') {
         throw new Error('Agent detail returned a Customer DTO');
       }
-      expect(staffDetail.messages.map((message) => message.visibility)).toEqual([
-        'public',
-        'internal',
-      ]);
+      const staffMessagesResponse = await primaryApp.request(
+        `/api/v1/tickets/${assignedTicketId}/messages?limit=10`,
+        { headers: { 'x-ticket-03-user': agentAId } },
+      );
+      const staffMessages = ticketMessagesSuccessResponseSchema.parse(
+        await staffMessagesResponse.json(),
+      ).data;
+      expect(staffMessagesResponse.status).toBe(200);
+      expect(
+        staffMessages.messages.map((message) =>
+          'visibility' in message ? message.visibility : null,
+        ),
+      ).toEqual(['public', 'internal']);
       expect(staffDetail.events.map((event) => event.type)).toEqual(['created', 'assigned']);
 
       const otherCustomerResponse = await primaryApp.request(

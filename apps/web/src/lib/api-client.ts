@@ -5,15 +5,21 @@ import {
   type ApiValidationIssue,
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
+  type CreatePublicReplyRequest,
   type CreateTicketRequest,
   currentUserSuccessResponseSchema,
   type TicketCreated,
   type TicketDetail,
   type TicketList,
   type TicketListQueryInput,
+  type TicketMessages,
+  type TicketMessagesQueryInput,
+  type TicketPublicReply,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketListSuccessResponseSchema,
+  ticketMessagesSuccessResponseSchema,
+  ticketPublicReplySuccessResponseSchema,
 } from "@repo/contracts";
 import { hc } from "hono/client";
 import type { z } from "zod";
@@ -178,6 +184,54 @@ export function fetchTicketDetail(
         },
       ),
     ticketDetailSuccessResponseSchema,
+  );
+}
+
+export function fetchTicketMessages(
+  baseUrl: string,
+  ticketId: string,
+  input: TicketMessagesQueryInput,
+  signal?: AbortSignal,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketMessages>(
+    () =>
+      client.api.v1.tickets[":ticketId"].messages.$get(
+        {
+          param: { ticketId },
+          query: {
+            limit: String(input.limit ?? 50),
+            ...(input.beforeCreatedAt
+              ? { beforeCreatedAt: input.beforeCreatedAt }
+              : {}),
+            ...(input.beforeId ? { beforeId: input.beforeId } : {}),
+          },
+        },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    ticketMessagesSuccessResponseSchema,
+  );
+}
+
+export function sendPublicReply(
+  baseUrl: string,
+  ticketId: string,
+  input: CreatePublicReplyRequest,
+) {
+  const client = hc<ApiApp>(baseUrl);
+  return requestApi<TicketPublicReply>(
+    () =>
+      client.api.v1.tickets[":ticketId"].messages.$post(
+        { param: { ticketId }, json: input },
+        { init: { credentials: "include" } },
+      ),
+    ticketPublicReplySuccessResponseSchema,
   );
 }
 

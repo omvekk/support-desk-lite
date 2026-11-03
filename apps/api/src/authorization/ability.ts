@@ -39,23 +39,28 @@ export type BusinessSubject =
 export type BusinessAbility = MongoAbility<[BusinessAction, BusinessSubject]>;
 
 export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): BusinessAbility {
-  const { can, build } = new AbilityBuilder<BusinessAbility>(createMongoAbility);
+  const { can, cannot, build } = new AbilityBuilder<BusinessAbility>(createMongoAbility);
 
   switch (user.role) {
     case 'customer':
       can('read', 'CurrentUser', { id: user.id });
       can('create', 'Ticket');
       can('read', 'Ticket', { customerId: user.id });
+      can('reply', 'Ticket', { customerId: user.id });
       break;
     case 'agent':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket', { assigneeId: user.id });
+      can('reply', 'Ticket', { assigneeId: user.id });
       break;
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'Ticket');
+      can('reply', 'Ticket');
       break;
   }
+
+  cannot('reply', 'Ticket', { status: 'closed' });
 
   return build();
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { TicketDetail, TicketStatus } from "@repo/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -9,13 +9,18 @@ import {
   Clock3,
   LockKeyhole,
   MessageSquare,
+  RefreshCw,
   Tag,
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { PublicReplyComposer } from "@/components/public-reply-composer";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { ticketDetailQueryOptions } from "@/lib/ticket-query";
+import {
+  ticketDetailQueryOptions,
+  ticketMessagesQueryOptions,
+} from "@/lib/ticket-query";
 import "./ticket-workflows.css";
 
 type WorkspaceKind = "customer" | "support";
@@ -54,7 +59,12 @@ function eventDescription(
   t: ReturnType<typeof useTranslations<"tickets">>,
 ): string {
   if (event.type === "created") return t("events.created");
-  if (event.type === "status_changed") return t("events.statusChanged");
+  if (event.type === "status_changed") {
+    return t("events.statusChanged", {
+      from: t(`status.${event.previousValue}`),
+      to: t(`status.${event.newValue}`),
+    });
+  }
   const assigneeName = "assigneeName" in event ? event.assigneeName : null;
   return assigneeName
     ? t("events.assigned", { name: assigneeName })
@@ -73,11 +83,18 @@ export function TicketDetailWorkspace({
   const currentUser = useQuery(currentUserQueryOptions());
   const userId = currentUser.data?.id ?? "";
   const query = useQuery(ticketDetailQueryOptions(userId, ticketId));
+  const messagesQuery = useInfiniteQuery(
+    ticketMessagesQueryOptions(userId, ticketId),
+  );
   const detail = query.data;
+  const messages = useMemo(
+    () => messagesQuery.data?.pages.flatMap((page) => page.messages) ?? [],
+    [messagesQuery.data],
+  );
   const timeline = useMemo(() => {
     if (!detail) return [];
     return [
-      ...detail.messages.map((message) => ({
+      ...messages.map((message) => ({
         kind: "message" as const,
         createdAt: message.createdAt,
         id: message.id,
@@ -99,7 +116,11 @@ export function TicketDetailWorkspace({
             ? -1
             : 1),
     );
-  }, [detail]);
+  }, [detail, messages]);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([query.refetch(), messagesQuery.refetch()]);
+  }, [messagesQuery, query]);
 
   if (currentUser.isError || query.isError) {
     return (
@@ -198,6 +219,24 @@ export function TicketDetailWorkspace({
             {t("customerVisibility")}
           </span>
         ) : null}
+        <button
+          aria-label={t("refreshConversation")}
+          className="ticket-refresh-button"
+          disabled={query.isFetching || messagesQuery.isFetching}
+          onClick={() => void refresh()}
+          type="button"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={
+              query.isFetching || messagesQuery.isFetching
+                ? "is-spinning"
+                : undefined
+            }
+            size={13}
+          />
+          <span>{t("refresh")}</span>
+        </button>
       </header>
       <ol className="ticket-timeline">
         {timeline.map((item) =>
@@ -243,6 +282,42 @@ export function TicketDetailWorkspace({
           ),
         )}
       </ol>
+      {messagesQuery.isPending ? (
+        <p className="ticket-timeline-state" role="status">
+          {t("loadingMessages")}
+        </p>
+      ) : null}
+      {messagesQuery.isError && !messagesQuery.data ? (
+        <div className="ticket-timeline-state" role="alert">
+          <span>{t("messagesLoadError")}</span>
+          <button
+            className="ticket-button ticket-button--quiet"
+            onClick={() => void refresh()}
+            type="button"
+          >
+            {t("list.retry")}
+          </button>
+        </div>
+      ) : null}
+      {messagesQuery.hasNextPage ? (
+        <div className="ticket-older-messages">
+          <button
+            className="ticket-button ticket-button--quiet"
+            disabled={messagesQuery.isFetchingNextPage}
+            onClick={() => void messagesQuery.fetchNextPage()}
+            type="button"
+          >
+            {messagesQuery.isFetchingNextPage
+              ? t("loadingOlderMessages")
+              : t("loadOlderMessages")}
+          </button>
+        </div>
+      ) : null}
+      <PublicReplyComposer
+        kind={customerView ? "customer" : "support"}
+        status={ticket.status}
+        ticketId={ticket.id}
+      />
     </section>
   );
 
@@ -301,6 +376,12 @@ export function TicketDetailWorkspace({
               <LocalDate date={ticket.createdAt} locale={locale} />
             </dd>
           </div>
+          <div>
+            <dt>{t("updatedAtLabel")}</dt>
+            <dd>
+              <LocalDate date={ticket.updatedAt} locale={locale} />
+            </dd>
+          </div>
         </dl>
       </section>
       {customerView ? (
@@ -318,6 +399,12 @@ export function TicketDetailWorkspace({
         <div className="ticket-detail-layout ticket-detail-layout--portal">
           <div>
             {ticketHeader}
+            {customerView && ticket.status === "resolved" ? (
+              <div className="ticket-notice ticket-notice--accent ticket-resolved-reply-notice">
+                <CheckCircle2 aria-hidden="true" size={15} />
+                <p>{t("resolvedReplyNotice")}</p>
+              </div>
+            ) : null}
             {conversation}
           </div>
           {information}

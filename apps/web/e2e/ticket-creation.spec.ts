@@ -1,4 +1,10 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import {
+  type Browser,
+  expect,
+  type Page,
+  type Route,
+  test,
+} from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
 
 async function signIn(page: Page, email: string, password: string) {
@@ -28,6 +34,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   browser,
   page,
 }) => {
+  test.setTimeout(90_000);
   // The preceding login journey uses all three production sign-in attempts
   // allowed per IP in ten seconds. Let that real Better Auth window expire
   // before this independent Customer/Admin journey begins.
@@ -104,6 +111,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(
     page.getByRole("heading", { name: "Export report timeout from browser" }),
   ).toBeVisible();
@@ -117,10 +125,74 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
   await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.screenshot({
     path: "test-results/ticket-customer-detail-en-desktop.png",
     fullPage: true,
   });
+
+  const publicReply =
+    "I can now open the invoice link. Please keep this request open.";
+  const replyInput = page.locator("#ticket-public-reply");
+  await replyInput.fill(publicReply);
+  let rejectNextReply = true;
+  let messagePageRequests = 0;
+  const messagesRoute = "**/api/v1/tickets/*/messages**";
+  const routeMessages = async (route: Route) => {
+    if (route.request().method() === "GET") messagePageRequests += 1;
+    if (route.request().method() === "POST" && rejectNextReply) {
+      rejectNextReply = false;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Simulated temporary failure",
+          },
+          meta: { requestId: "ticket-05-e2e-failure" },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  };
+  await page.route(messagesRoute, routeMessages);
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Could not send the reply" }),
+  ).toBeVisible();
+  await expect(replyInput).toHaveValue(publicReply);
+
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(replyInput).toHaveValue(publicReply);
+  const requestsBeforeRefresh = messagePageRequests;
+  await page.getByRole("button", { name: "刷新" }).click();
+  await expect
+    .poll(() => messagePageRequests, { timeout: 5_000 })
+    .toBeGreaterThan(requestsBeforeRefresh);
+  await expect(replyInput).toHaveValue(publicReply);
+  const requestsAfterRefresh = messagePageRequests;
+  await page.waitForTimeout(15_500);
+  await expect
+    .poll(() => messagePageRequests, { timeout: 5_000 })
+    .toBeGreaterThan(requestsAfterRefresh);
+  await expect(replyInput).toHaveValue(publicReply);
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(replyInput).toHaveValue(publicReply);
+  await page.unroute(messagesRoute, routeMessages);
+
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText(publicReply, { exact: true })).toBeVisible();
+  await expect(replyInput).toHaveValue("");
+  await expect(
+    page.locator(".ticket-message__text").filter({ hasText: publicReply }),
+  ).toHaveCount(1);
 
   const staff = await openAsAdmin(browser, ticketUrl, {
     width: 1440,
@@ -133,6 +205,9 @@ test("customer creates a ticket and both roles open its localized responsive det
   ).toBeVisible();
   await expect(
     staff.page.getByText("Ticket created", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    staff.page.getByText(publicReply, { exact: true }),
   ).toBeVisible();
   await expect(staff.page.getByText(/Assigned to/)).toBeVisible();
   const staffDetails = staff.page.getByRole("complementary", {
@@ -147,6 +222,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await staff.page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
+  await expect(staff.page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(
     staff.page.getByRole("heading", {
       name: "Export report timeout from browser",
@@ -169,6 +245,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
   await staff.page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(staff.page.locator("html")).toHaveAttribute("lang", "en");
   await staff.page.screenshot({
     path: "test-results/ticket-staff-detail-en-narrow.png",
     fullPage: true,

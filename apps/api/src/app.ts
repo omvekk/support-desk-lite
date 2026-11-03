@@ -6,6 +6,7 @@ import {
   apiHealthResponseSchema,
   apiHealthSuccessResponseSchema,
   type CurrentUser,
+  createPublicReplyRequestSchema,
   createTicketRequestSchema,
   currentUserSuccessResponseSchema,
   ticketCreateSuccessResponseSchema,
@@ -13,6 +14,9 @@ import {
   ticketIdParamsSchema,
   ticketListQuerySchema,
   ticketListSuccessResponseSchema,
+  ticketMessagesQuerySchema,
+  ticketMessagesSuccessResponseSchema,
+  ticketPublicReplySuccessResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
@@ -21,7 +25,10 @@ import { cors } from 'hono/cors';
 import { type CurrentUserResolver, requireActiveUser } from './auth/identity.js';
 import type { AuthHandler } from './auth/index.js';
 import { defineBusinessAbility } from './authorization/ability.js';
-import { readOnlyBusinessWriteResponse } from './http/business-write.js';
+import {
+  readOnlyBusinessWriteFailure,
+  readOnlyBusinessWriteResponse,
+} from './http/business-write.js';
 import {
   type ApiEnv,
   apiErrorBoundaryMiddleware,
@@ -36,6 +43,8 @@ import { apiValidationHook } from './http/validation.js';
 import { createTicket } from './tickets/create-ticket.js';
 import { listTickets } from './tickets/list-tickets.js';
 import { readTicketDetail } from './tickets/read-ticket.js';
+import { readTicketMessages } from './tickets/read-ticket-messages.js';
+import { sendPublicReply } from './tickets/send-public-reply.js';
 
 type CreateAppOptions = {
   database?: DatabaseClient['db'];
@@ -285,7 +294,148 @@ export function createApp(
     return successResponse(context, scoped.detail, ticketDetailSuccessResponseSchema);
   });
 
-  ticketDetailApp.doc('/api/v1/openapi.json', {
+  const ticketMessagesRoute = createRoute({
+    method: 'get',
+    path: '/api/v1/tickets/{ticketId}/messages',
+    tags: ['Tickets'],
+    summary: 'List public messages and authorized staff messages for a ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      query: ticketMessagesQuerySchema,
+    },
+    responses: {
+      200: {
+        content: { 'application/json': { schema: ticketMessagesSuccessResponseSchema } },
+        description: 'The caller’s chronologically ordered message page and stable older cursor.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket identifier, cursor, or message limit is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketMessagesApp = ticketDetailApp.openapi(ticketMessagesRoute, async (context) => {
+    if (!options.database)
+      throw new Error('Ticket message retrieval requires a database connection');
+    const messages = await readTicketMessages(
+      options.database,
+      context.req.valid('param').ticketId,
+      context.get('currentUser'),
+      context.req.valid('query'),
+    );
+    if (!messages) return notFoundResponse(context);
+    return successResponse(context, messages, ticketMessagesSuccessResponseSchema);
+  });
+
+  const publicReplyRoute = createRoute({
+    method: 'post',
+    path: '/api/v1/tickets/{ticketId}/messages',
+    tags: ['Tickets'],
+    summary: 'Send a Public Reply to an authorized ticket',
+    middleware: requireActiveUser(resolveCurrentUser),
+    request: {
+      params: ticketIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: createPublicReplyRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      201: {
+        content: { 'application/json': { schema: ticketPublicReplySuccessResponseSchema } },
+        description: 'The Public Reply and any Customer reopen transition were committed.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The request body or ticket identifier is invalid.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The caller cannot send a reply or the deployment is read only.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is outside the caller’s resource scope or does not exist.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The ticket is Closed or a concurrent change prevented the reply.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+  const ticketConversationApp = ticketMessagesApp.openapi(publicReplyRoute, async (context) => {
+    if (!options.database) throw new Error('Public replies require a database connection');
+    const currentUser = context.get('currentUser');
+    const ticketId = context.req.valid('param').ticketId;
+    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
+    if (!scoped) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+    const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
+    if (writeRestriction) {
+      return errorResponse(
+        context,
+        writeRestriction.status,
+        writeRestriction.code,
+        writeRestriction.message,
+      );
+    }
+
+    if (scoped.detail.ticket.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot receive replies');
+    }
+    const ability = defineBusinessAbility(currentUser);
+    if (!ability.can('reply', subject('Ticket', scoped.resource))) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+
+    const result = await sendPublicReply(
+      options.database,
+      ticketId,
+      currentUser,
+      context.req.valid('json'),
+    );
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+    }
+    if (result.status === 'forbidden') {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (result.status === 'closed') {
+      return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot receive replies');
+    }
+    if (result.status === 'conflict') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'The ticket changed before the reply was saved',
+      );
+    }
+
+    return createdResponse(context, result.reply, ticketPublicReplySuccessResponseSchema);
+  });
+
+  ticketConversationApp.doc('/api/v1/openapi.json', {
     openapi: '3.1.0',
     info: {
       title: 'Support Desk Lite API',
@@ -293,7 +443,10 @@ export function createApp(
       description: 'Versioned Support Desk Lite business API contracts.',
     },
   });
-  const documentedApp = ticketDetailApp.get('/reference', Scalar({ url: '/api/v1/openapi.json' }));
+  const documentedApp = ticketConversationApp.get(
+    '/reference',
+    Scalar({ url: '/api/v1/openapi.json' }),
+  );
 
   return documentedApp;
 }

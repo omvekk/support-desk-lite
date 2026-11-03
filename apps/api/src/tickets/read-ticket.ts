@@ -1,6 +1,11 @@
-import { type CurrentUser, type TicketDetail, ticketDetailSchema } from '@repo/contracts';
+import {
+  type CurrentUser,
+  type TicketDetail,
+  ticketDetailSchema,
+  ticketStatusSchema,
+} from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
-import { ticket, ticketEvent, ticketMessage, user } from '@repo/db';
+import { ticket, ticketEvent, user } from '@repo/db';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -57,30 +62,13 @@ export async function readTicketDetail(
     status: record.status,
   };
 
-  const visibleMessages = await database
-    .select({
-      id: ticketMessage.id,
-      authorName: user.name,
-      authorRole: user.role,
-      body: ticketMessage.body,
-      visibility: ticketMessage.visibility,
-      createdAt: ticketMessage.createdAt,
-    })
-    .from(ticketMessage)
-    .innerJoin(user, eq(ticketMessage.authorId, user.id))
-    .where(
-      and(
-        eq(ticketMessage.ticketId, ticketId),
-        ...(currentUser.role === 'customer' ? [eq(ticketMessage.visibility, 'public')] : []),
-      ),
-    )
-    .orderBy(asc(ticketMessage.createdAt), asc(ticketMessage.id));
-
   const visibleEvents = await database
     .select({
       id: ticketEvent.id,
       type: ticketEvent.type,
       createdAt: ticketEvent.createdAt,
+      previousValue: ticketEvent.previousValue,
+      newValue: ticketEvent.newValue,
       actorName: eventActor.name,
       assigneeName: eventAssignee.name,
     })
@@ -117,14 +105,16 @@ export async function readTicketDetail(
       ? ticketDetailSchema.parse({
           viewerRole: 'customer',
           ticket: commonTicket,
-          messages: visibleMessages.map(({ visibility: _visibility, ...message }) => ({
-            ...message,
-            createdAt: message.createdAt.toISOString(),
-          })),
           events: visibleEvents.map((event) => ({
             id: event.id,
             type: event.type,
             createdAt: event.createdAt.toISOString(),
+            ...(event.type === 'status_changed'
+              ? {
+                  previousValue: ticketStatusSchema.parse(event.previousValue),
+                  newValue: ticketStatusSchema.parse(event.newValue),
+                }
+              : {}),
           })),
         })
       : ticketDetailSchema.parse({
@@ -136,15 +126,17 @@ export async function readTicketDetail(
             customerName: record.customerName,
             assigneeId: record.assigneeId,
           },
-          messages: visibleMessages.map((message) => ({
-            ...message,
-            createdAt: message.createdAt.toISOString(),
-          })),
           events: visibleEvents.map((event) => ({
             id: event.id,
             type: event.type,
             createdAt: event.createdAt.toISOString(),
             ...(event.type === 'assigned' ? { assigneeName: event.assigneeName } : {}),
+            ...(event.type === 'status_changed'
+              ? {
+                  previousValue: ticketStatusSchema.parse(event.previousValue),
+                  newValue: ticketStatusSchema.parse(event.newValue),
+                }
+              : {}),
           })),
         });
 

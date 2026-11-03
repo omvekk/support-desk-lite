@@ -124,22 +124,43 @@ export const ticketCreatedSchema = z.object({
 
 export const ticketCreateSuccessResponseSchema = apiSuccessResponseSchema(ticketCreatedSchema);
 
-const ticketDetailMessageSchema = z.object({
-  id: z.uuid(),
-  authorName: z.string(),
-  authorRole: userRoleSchema,
-  body: z.string(),
-  createdAt: z.iso.datetime({ offset: false }),
-});
+const ticketCreatedEventSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.literal('created'),
+    createdAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
 
-const ticketEventTypeSchema = z.enum(['created', 'assigned', 'status_changed']);
+const ticketAssignedEventSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.literal('assigned'),
+    createdAt: z.iso.datetime({ offset: false }),
+    assigneeName: z.string().nullable(),
+  })
+  .strict();
 
-const ticketDetailEventSchema = z.object({
-  id: z.uuid(),
-  type: ticketEventTypeSchema,
-  createdAt: z.iso.datetime({ offset: false }),
-  assigneeName: z.string().nullable().optional(),
-});
+const ticketStatusChangedEventSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.literal('status_changed'),
+    previousValue: ticketStatusSchema,
+    newValue: ticketStatusSchema,
+    createdAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+const customerTicketEventSchema = z.discriminatedUnion('type', [
+  ticketCreatedEventSchema,
+  ticketStatusChangedEventSchema,
+]);
+
+const ticketDetailEventSchema = z.discriminatedUnion('type', [
+  ticketCreatedEventSchema,
+  ticketAssignedEventSchema,
+  ticketStatusChangedEventSchema,
+]);
 
 const customerTicketSchema = z
   .object({
@@ -165,25 +186,13 @@ const customerTicketDetailSchema = z
   .object({
     viewerRole: z.literal('customer'),
     ticket: customerTicketSchema,
-    messages: z.array(ticketDetailMessageSchema),
-    events: z.array(
-      z
-        .object({
-          id: z.uuid(),
-          type: z.enum(['created', 'status_changed']),
-          createdAt: z.iso.datetime({ offset: false }),
-        })
-        .strict(),
-    ),
+    events: z.array(customerTicketEventSchema),
   })
   .strict();
 
 const staffTicketDetailSchema = z.object({
   viewerRole: z.enum(['agent', 'admin']),
   ticket: staffTicketSchema,
-  messages: z.array(
-    ticketDetailMessageSchema.extend({ visibility: z.enum(['public', 'internal']) }),
-  ),
   events: z.array(ticketDetailEventSchema),
 });
 
@@ -193,6 +202,96 @@ export const ticketDetailSchema = z.discriminatedUnion('viewerRole', [
 ]);
 
 export const ticketDetailSuccessResponseSchema = apiSuccessResponseSchema(ticketDetailSchema);
+
+export const ticketMessageCursorSchema = z
+  .object({
+    createdAt: z.iso.datetime({ offset: false }),
+    id: z.uuid(),
+  })
+  .strict();
+
+const ticketMessageLimitSchema = z
+  .string()
+  .regex(/^\d+$/)
+  .optional()
+  .transform((value) => Number(value ?? '50'))
+  .pipe(z.number().int().min(1).max(50));
+
+export const ticketMessagesQuerySchema = z
+  .object({
+    limit: ticketMessageLimitSchema,
+    beforeCreatedAt: z.iso.datetime({ offset: false }).optional(),
+    beforeId: z.uuid().optional(),
+  })
+  .strict()
+  .superRefine((query, context) => {
+    if (Boolean(query.beforeCreatedAt) !== Boolean(query.beforeId)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Both cursor values must be provided together',
+        path: ['beforeId'],
+      });
+    }
+  });
+
+const ticketMessagePageSchema = z
+  .object({
+    hasOlder: z.boolean(),
+    nextCursor: ticketMessageCursorSchema.nullable(),
+  })
+  .strict();
+
+const customerTicketMessageSchema = z
+  .object({
+    id: z.uuid(),
+    authorName: z.string(),
+    authorRole: userRoleSchema,
+    body: z.string(),
+    createdAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+const staffTicketMessageSchema = customerTicketMessageSchema
+  .extend({ visibility: z.enum(['public', 'internal']) })
+  .strict();
+
+export const ticketMessagesSchema = z.discriminatedUnion('viewerRole', [
+  z
+    .object({
+      viewerRole: z.literal('customer'),
+      messages: z.array(customerTicketMessageSchema),
+      page: ticketMessagePageSchema,
+    })
+    .strict(),
+  z
+    .object({
+      viewerRole: z.enum(['agent', 'admin']),
+      messages: z.array(staffTicketMessageSchema),
+      page: ticketMessagePageSchema,
+    })
+    .strict(),
+]);
+
+export const ticketMessagesSuccessResponseSchema = apiSuccessResponseSchema(ticketMessagesSchema);
+
+export const ticketPublicReplySchema = z
+  .object({
+    id: z.uuid(),
+    authorName: z.string(),
+    authorRole: userRoleSchema,
+    body: z.string(),
+    createdAt: z.iso.datetime({ offset: false }),
+    status: ticketStatusSchema,
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict();
+
+export const createPublicReplyRequestSchema = z
+  .object({ body: z.string().trim().min(2).max(4000) })
+  .strict();
+
+export const ticketPublicReplySuccessResponseSchema =
+  apiSuccessResponseSchema(ticketPublicReplySchema);
 
 const ticketListPageQuerySchema = z
   .string()
@@ -300,6 +399,16 @@ export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
 export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 export type TicketDetailSuccessResponse = z.infer<typeof ticketDetailSuccessResponseSchema>;
+export type TicketMessageCursor = z.infer<typeof ticketMessageCursorSchema>;
+export type TicketMessagesQuery = z.infer<typeof ticketMessagesQuerySchema>;
+export type TicketMessagesQueryInput = z.input<typeof ticketMessagesQuerySchema>;
+export type TicketMessages = z.infer<typeof ticketMessagesSchema>;
+export type TicketMessagesSuccessResponse = z.infer<typeof ticketMessagesSuccessResponseSchema>;
+export type CreatePublicReplyRequest = z.infer<typeof createPublicReplyRequestSchema>;
+export type TicketPublicReply = z.infer<typeof ticketPublicReplySchema>;
+export type TicketPublicReplySuccessResponse = z.infer<
+  typeof ticketPublicReplySuccessResponseSchema
+>;
 export type TicketListQuery = z.infer<typeof ticketListQuerySchema>;
 export type TicketListQueryInput = z.input<typeof ticketListQuerySchema>;
 export type TicketList = z.infer<typeof ticketListSchema>;
