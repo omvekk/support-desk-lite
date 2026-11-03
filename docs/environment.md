@@ -5,21 +5,24 @@
 所有 .env.example 都只是模板，不会自动加载。应用实际文件被 Git 和 Docker 忽略。
 不将密钥放入 NEXT_PUBLIC_* 或 Docker build args。
 
-| 变量                        | 消费者 / 用途                        | 必填与默认                                                        | 生效阶段            | 敏感     |
-| --------------------------- | ------------------------------------ | ----------------------------------------------------------------- | ------------------- | -------- |
-| NODE_ENV                    | API 加载策略、Node/Next 运行模式     | API 默认 development；容器 production                             | 进程启动            | 否       |
-| PORT                        | API / Web 监听端口                   | API 4000，Web standalone 3000                                     | 启动                | 否       |
-| HOST                        | API 监听地址                         | 0.0.0.0                                                           | 启动                | 否       |
-| HOSTNAME                    | Next standalone 监听地址             | 容器 0.0.0.0；本地按需注入                                        | 启动                | 否       |
-| WEB_ORIGIN                  | API CORS 允许来源                    | 必填，无默认                                                      | 启动                | 否       |
-| BETTER_AUTH_URL             | Better Auth API origin               | 必填，无默认                                                      | API 启动            | 否       |
-| BETTER_AUTH_SECRET          | Better Auth 签名与加密密钥           | 必填，至少 32 字符                                                | API 启动            | 是       |
-| DATABASE_URL                | Better Auth、Drizzle PostgreSQL 连接 | 必填，无默认                                                      | API 启动 / 迁移命令 | 是       |
-| BUSINESS_READ_ONLY          | API 是否拒绝工单等业务写入           | API 默认 false；根 Compose 默认 true；compose.dev.yaml 固定 false | API 启动            | 否       |
-| API_INTERNAL_URL            | Web Server Component 请求 API        | 必填，无默认                                                      | dev 启动 / 生产启动 | 内部地址 |
-| NEXT_PUBLIC_API_URL         | 浏览器 Hono RPC 地址                 | 必填，无默认                                                      | dev / build         | 公开     |
-| POSTGRES_DB / POSTGRES_USER | 开发 Compose 数据库初始化            | compose.dev.yaml 固定为 dev                                       | 数据库初始化        | 否       |
-| POSTGRES_PASSWORD           | 开发 Compose 数据库初始化            | compose.dev.yaml 固定 dev，仅限本地                               | 数据库初始化        | 是       |
+| 变量                        | 消费者 / 用途                           | 必填与默认                                                        | 生效阶段            | 敏感       |
+| --------------------------- | --------------------------------------- | ----------------------------------------------------------------- | ------------------- | ---------- |
+| NODE_ENV                    | API 加载策略、Node/Next 运行模式        | API 默认 development；容器 production                             | 进程启动            | 否         |
+| PORT                        | API / Web 监听端口                      | API 4000，Web standalone 3000                                     | 启动                | 否         |
+| HOST                        | API 监听地址                            | 0.0.0.0                                                           | 启动                | 否         |
+| HOSTNAME                    | Next standalone 监听地址                | 容器 0.0.0.0；本地按需注入                                        | 启动                | 否         |
+| WEB_ORIGIN                  | API CORS 允许来源                       | 必填，无默认                                                      | 启动                | 否         |
+| BETTER_AUTH_URL             | Better Auth API origin                  | 必填，无默认                                                      | API 启动            | 否         |
+| BETTER_AUTH_SECRET          | Better Auth 签名与加密密钥              | 必填，至少 32 字符                                                | API 启动            | 是         |
+| DATABASE_URL                | Better Auth、Drizzle PostgreSQL 连接    | 必填，无默认                                                      | API 启动 / 迁移命令 | 是         |
+| BUSINESS_READ_ONLY          | API 是否拒绝工单等业务写入              | API 默认 false；根 Compose 默认 true；compose.dev.yaml 固定 false | API 启动            | 否         |
+| REDIS_URL                   | 可写 API 的 BullMQ 生产队列与 AI Worker | 只读 API 可省略；可写 API / Worker 必填                           | API / Worker 启动   | 含认证时是 |
+| DEEPSEEK_API_KEY            | 独立 AI Worker 调用 DeepSeek 官方 API   | Worker 可写模式必填                                               | Worker 启动         | 是         |
+| DEEPSEEK_MODEL              | Worker 的模型 ID                        | 默认 `deepseek-flash`                                             | Worker 启动         | 否         |
+| API_INTERNAL_URL            | Web Server Component 请求 API           | 必填，无默认                                                      | dev 启动 / 生产启动 | 内部地址   |
+| NEXT_PUBLIC_API_URL         | 浏览器 Hono RPC 地址                    | 必填，无默认                                                      | dev / build         | 公开       |
+| POSTGRES_DB / POSTGRES_USER | 开发 Compose 数据库初始化               | compose.dev.yaml 固定为 dev                                       | 数据库初始化        | 否         |
+| POSTGRES_PASSWORD           | 开发 Compose 数据库初始化               | compose.dev.yaml 固定 dev，仅限本地                               | 数据库初始化        | 是         |
 
 HTTP 地址限定 http/https，不接受凭据、路径（末尾 / 除外）、查询和 fragment。
 API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql 协议，要求主机和数据库名。
@@ -28,7 +31,8 @@ Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/dr
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
 `BUSINESS_READ_ONLY=true` 时，Hono API 拒绝业务写入并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
 根 `compose.yaml` 在未设置该变量时默认为只读，适合作为公开 Demo 部署基线；`compose.dev.yaml` 覆盖为 `false`，用于本地完整业务流程。
-该开关只在 API 服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
+可写 API 必须配置 `REDIS_URL`；独立 Worker 需要相同的 Redis URL、数据库连接和 `DEEPSEEK_API_KEY`。Worker 在未显式设置 `BUSINESS_READ_ONLY=false` 时安全退出，不会连接 Redis 或创建 AI provider。
+该开关只在服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
 
 ## 本地加载
 
@@ -64,12 +68,12 @@ API 负例、standalone 启动负例、首页动态请求和 API 响应/CORS/req
 
 ## Docker / Compose
 
-根 .env 提供 Compose 的 NEXT_PUBLIC_API_URL、WEB_ORIGIN、BETTER_AUTH_URL、BETTER_AUTH_SECRET 和 DATABASE_URL。
+根 .env 提供 Compose 的 NEXT_PUBLIC_API_URL、WEB_ORIGIN、BETTER_AUTH_URL、BETTER_AUTH_SECRET 和 DATABASE_URL；本地完整业务 Worker 还需要 DEEPSEEK_API_KEY。
 Compose 要求这些变量显式设置。Web build arg 固定公开地址；同一镜像跨环境复用时
 浏览器地址保持构建值，修改容器 environment 无法替换它，需重新构建镜像。
 运行环境注入 API_INTERNAL_URL=http://api:4000；内部服务名不会作为浏览器配置。
-API 健康检查通过后才启动 Web。生产 Compose 只打包和启动 API/Web 应用，不包含 PostgreSQL；生产 `DATABASE_URL` 应指向单独部署的数据库。
-本地开发数据库仅由 compose.dev.yaml 启动。与应用容器一起运行时使用 `docker compose -f compose.yaml -f compose.dev.yaml up --build`，DATABASE_URL 中主机名应为 `postgres`。
+API 健康检查通过后才启动 Web。生产 Compose 只打包和启动 API/Web 应用，不包含 PostgreSQL、Redis 或 Worker；生产 `DATABASE_URL` 应指向单独部署的数据库。
+本地 PostgreSQL 和 Redis 由 compose.dev.yaml 提供。与应用容器和 Worker 一起运行时使用 `docker compose -f compose.yaml -f compose.dev.yaml --profile analysis up --build`，DATABASE_URL 和 REDIS_URL 分别使用 `postgres`、`redis` 服务名。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。
 Better Auth 的登录速率限制按 Node API 收到的直接 socket peer 分桶；API 会丢弃请求自带的 `X-Forwarded-For` 并用该 peer 覆盖，避免客户端伪造限流身份。若部署在反向代理之后，当前限制会按代理地址分桶；在明确代理地址与可信转发契约之前，不要信任转发头或开放多跳代理链。
 

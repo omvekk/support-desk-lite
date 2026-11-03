@@ -1,13 +1,20 @@
 import type { CreateTicketRequest, TicketCreated } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
-import { roundRobinState, ticket, ticketEvent, ticketMessage, user } from '@repo/db';
+import {
+  roundRobinState,
+  ticket,
+  ticketAnalysis,
+  ticketEvent,
+  ticketMessage,
+  user,
+} from '@repo/db';
 import { and, asc, eq } from 'drizzle-orm';
 
 export async function createTicket(
   database: DatabaseClient['db'],
   customerId: string,
   request: CreateTicketRequest,
-): Promise<TicketCreated> {
+): Promise<TicketCreated & { analysisSubmissionId: string }> {
   return database.transaction(async (transaction) => {
     const now = new Date();
     await transaction
@@ -58,6 +65,12 @@ export async function createTicket(
       });
     if (!createdTicket) throw new Error('Ticket creation did not return a ticket');
 
+    const [analysis] = await transaction
+      .insert(ticketAnalysis)
+      .values({ ticketId: createdTicket.id, status: 'pending', createdAt: now })
+      .returning({ id: ticketAnalysis.id });
+    if (!analysis) throw new Error('Ticket analysis submission was not created');
+
     await transaction.insert(ticketMessage).values({
       ticketId: createdTicket.id,
       authorId: customerId,
@@ -101,6 +114,7 @@ export async function createTicket(
       category: createdTicket.category,
       priority: createdTicket.priority,
       createdAt: createdTicket.createdAt.toISOString(),
+      analysisSubmissionId: analysis.id,
     };
   });
 }

@@ -241,6 +241,47 @@
         "save": "Could not save this field. Your selection is still here; please try again."
       }
     },
+    "analysis": {
+      "title": "AI assistance",
+      "status": {
+        "pending": "Waiting",
+        "processing": "Analyzing",
+        "completed": "Complete",
+        "failed": "Failed",
+        "unavailable": "Unavailable"
+      },
+      "completedAt": "Completed",
+      "failedAt": "Failed",
+      "unavailable": "No analysis record is available for this ticket.",
+      "pendingTitle": "Waiting for the Worker",
+      "pendingDescription": "Analysis runs in the background and does not change the ticket status.",
+      "processingTitle": "Analyzing this ticket…",
+      "readInput": "Reading the subject and original description",
+      "analyzeFields": "Preparing category and priority suggestions",
+      "prepareReply": "Preparing a summary and reply draft",
+      "processingDescription": "This page refreshes while analysis is in progress.",
+      "failedTitle": "Analysis could not be completed",
+      "failedDescription": "The analysis failed: {reason}. The ticket itself is unchanged.",
+      "failedFootnote": "No partial result was saved. The failure reason is sanitized for support staff.",
+      "failure": {
+        "provider_unavailable": "the analysis service was unavailable",
+        "invalid_response": "the response did not match the required format",
+        "timed_out": "the analysis request timed out"
+      },
+      "invalidResult": "The saved result is incomplete and cannot be displayed.",
+      "suggestedFields": "Suggested fields",
+      "fieldSyncNote": "AI updates only fields that have not been manually confirmed.",
+      "summary": "Issue summary",
+      "suggestedReply": "Suggested reply",
+      "neverAutoSend": "Never sent automatically",
+      "readOnlyNotice": "Read-only deployment",
+      "closedNotice": "Ticket closed",
+      "sourceNote": "Based only on the ticket subject and original description. Later replies and internal notes are excluded.",
+      "reviewBeforeSend": "Review and edit this suggestion before sending it to the customer.",
+      "closedReviewOnly": "This closed ticket keeps its analysis. Its official fields are not updated.",
+      "readOnlyNoSend": "This deployment is read-only; replies cannot be sent.",
+      "footer": "AI suggestions do not send messages to customers."
+    },
     "events": {
       "created": "Ticket created",
       "assigned": "Assigned to {name}",

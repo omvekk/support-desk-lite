@@ -241,6 +241,47 @@
         "save": "无法保存此字段。你选择的值仍保留，请重试。"
       }
     },
+    "analysis": {
+      "title": "AI 辅助",
+      "status": {
+        "pending": "等待处理",
+        "processing": "正在分析",
+        "completed": "已完成",
+        "failed": "分析失败",
+        "unavailable": "暂无状态"
+      },
+      "completedAt": "完成于",
+      "failedAt": "失败于",
+      "unavailable": "这张工单没有可用的分析记录。",
+      "pendingTitle": "等待 Worker 处理",
+      "pendingDescription": "分析将在后台运行，不会改变工单状态。",
+      "processingTitle": "正在分析这张工单…",
+      "readInput": "读取标题与初始描述",
+      "analyzeFields": "生成分类与优先级建议",
+      "prepareReply": "整理问题摘要与回复草稿",
+      "processingDescription": "分析期间，此页面会自动刷新状态。",
+      "failedTitle": "分析未能完成",
+      "failedDescription": "分析失败：{reason}。工单本身不受影响。",
+      "failedFootnote": "未保存部分结果。失败原因已脱敏，仅供客服查看。",
+      "failure": {
+        "provider_unavailable": "分析服务暂不可用",
+        "invalid_response": "模型回复不符合要求的格式",
+        "timed_out": "分析请求超时"
+      },
+      "invalidResult": "已保存的结果不完整，无法显示。",
+      "suggestedFields": "建议字段",
+      "fieldSyncNote": "AI 只更新尚未人工确认的字段。",
+      "summary": "问题摘要",
+      "suggestedReply": "建议回复",
+      "neverAutoSend": "不会自动发送",
+      "readOnlyNotice": "只读部署",
+      "closedNotice": "工单已关闭",
+      "sourceNote": "仅根据工单标题和初始描述生成，不包含后续回复或内部备注。",
+      "reviewBeforeSend": "发送给客户前，请先检查并编辑这条建议。",
+      "closedReviewOnly": "已关闭工单仍保留分析结果，正式字段不会再更新。",
+      "readOnlyNoSend": "当前为只读部署，无法发送回复。",
+      "footer": "AI 建议不会自动发送给客户。"
+    },
     "events": {
       "created": "工单已创建",
       "assigned": "已分配给 {name}",

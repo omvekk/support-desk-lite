@@ -39,6 +39,7 @@ export default defineConfig({
         HOST: "127.0.0.1",
         NODE_ENV: "production",
         PORT: "4410",
+        REDIS_URL: "redis://127.0.0.1:56379/0",
         WEB_ORIGIN: webOrigin,
       },
     },

@@ -5,8 +5,8 @@ import {
   ticketStatusSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
-import { ticket, ticketEvent, user } from '@repo/db';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { ticket, ticketAnalysis, ticketEvent, user } from '@repo/db';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 const assigneeUser = alias(user, 'ticket_assignee');
@@ -90,6 +90,26 @@ export async function readTicketDetail(
     )
     .orderBy(asc(ticketEvent.createdAt), asc(ticketEvent.id));
 
+  const [latestAnalysis] =
+    currentUser.role === 'customer'
+      ? []
+      : await database
+          .select({
+            status: ticketAnalysis.status,
+            category: ticketAnalysis.category,
+            priority: ticketAnalysis.priority,
+            summary: ticketAnalysis.summary,
+            suggestedReply: ticketAnalysis.suggestedReply,
+            failureReason: ticketAnalysis.failureReason,
+            createdAt: ticketAnalysis.createdAt,
+            startedAt: ticketAnalysis.startedAt,
+            finishedAt: ticketAnalysis.finishedAt,
+          })
+          .from(ticketAnalysis)
+          .where(eq(ticketAnalysis.ticketId, ticketId))
+          .orderBy(desc(ticketAnalysis.createdAt), desc(ticketAnalysis.id))
+          .limit(1);
+
   const formattedNumber = `SD-${String(record.number).padStart(4, '0')}`;
   const commonTicket = {
     id: record.id,
@@ -124,6 +144,14 @@ export async function readTicketDetail(
         })
       : ticketDetailSchema.parse({
           viewerRole: currentUser.role,
+          analysis: latestAnalysis
+            ? {
+                ...latestAnalysis,
+                createdAt: latestAnalysis.createdAt.toISOString(),
+                startedAt: latestAnalysis.startedAt?.toISOString() ?? null,
+                finishedAt: latestAnalysis.finishedAt?.toISOString() ?? null,
+              }
+            : null,
           ticket: {
             ...commonTicket,
             priority: record.priority,

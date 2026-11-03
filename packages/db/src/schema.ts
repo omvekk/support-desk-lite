@@ -37,6 +37,17 @@ export const ticketEventTypeEnum = pgEnum('ticket_event_type', [
   'assigned',
   'status_changed',
 ]);
+export const ticketAnalysisStatusEnum = pgEnum('ticket_analysis_status', [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+]);
+export const ticketAnalysisFailureEnum = pgEnum('ticket_analysis_failure', [
+  'provider_unavailable',
+  'invalid_response',
+  'timed_out',
+]);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -165,6 +176,26 @@ export const ticketEvent = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index('ticket_event_ticket_created_idx').on(table.ticketId, table.createdAt)],
+);
+
+export const ticketAnalysis = pgTable(
+  'ticket_analysis',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => ticket.id, { onDelete: 'cascade' }),
+    status: ticketAnalysisStatusEnum('status').default('pending').notNull(),
+    category: ticketCategoryEnum('category'),
+    priority: ticketPriorityEnum('priority'),
+    summary: text('summary'),
+    suggestedReply: text('suggested_reply'),
+    failureReason: ticketAnalysisFailureEnum('failure_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [index('ticket_analysis_ticket_created_idx').on(table.ticketId, table.createdAt)],
 );
 
 export const roundRobinState = pgTable('round_robin_state', {

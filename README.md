@@ -23,14 +23,16 @@
 npm install --global corepack@0.36.0
 corepack enable
 corepack pnpm install --frozen-lockfile
-docker compose -f compose.dev.yaml up -d
+docker compose -f compose.dev.yaml up -d postgres redis
 cp apps/api/.env.example apps/api/.env.local
 cp apps/web/.env.example apps/web/.env.local
 corepack pnpm --filter @repo/db db:migrate
 corepack pnpm dev
+# In a second terminal, start the independent AI Worker after setting DEEPSEEK_API_KEY.
+corepack pnpm --filter @repo/api dev:worker
 ```
 
-启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成）。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>。分别启动可以使用 `corepack pnpm --filter @repo/api dev` 和 `corepack pnpm --filter @repo/web dev`；`/app` 提供 email/password 注册、登录和退出示例。API 健康检查不依赖数据库连接。
+启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成），并为 Worker 设置 `DEEPSEEK_API_KEY`。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>。分别启动可以使用 `corepack pnpm --filter @repo/api dev`、`corepack pnpm --filter @repo/api dev:worker` 和 `corepack pnpm --filter @repo/web dev`；`/app` 提供 email/password 注册、登录和退出示例。API 健康检查不依赖数据库连接。
 
 首页的 Server Component 在 Suspense 边界内请求健康接口；`/app` 提供浏览器交互和 API 契约示例。API 不可用时页面展示错误信息。
 
@@ -70,7 +72,7 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Compose 不包含 PostgreSQL。需要本地数据库时，可用 `docker compose -f compose.yaml -f compose.dev.yaml up --build` 同时启动应用和开发数据库。
+Compose 不包含 PostgreSQL。需要完整本地业务栈时，可用 `docker compose -f compose.yaml -f compose.dev.yaml --profile analysis up --build` 同时启动 API、Web、开发数据库、Redis 和独立 Worker；需在 `.env` 中设置 `DEEPSEEK_API_KEY`。只运行本地数据库和 Redis 时，使用 `docker compose -f compose.dev.yaml up -d postgres redis`。
 
 也可单独构建：
 

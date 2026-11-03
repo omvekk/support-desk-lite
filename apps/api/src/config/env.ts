@@ -32,6 +32,22 @@ export const apiEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((value) => value === 'true'),
+  REDIS_URL: z
+    .string()
+    .url()
+    .refine(
+      (value) => {
+        try {
+          return ['redis:', 'rediss:'].includes(new URL(value).protocol);
+        } catch {
+          return false;
+        }
+      },
+      {
+        message: 'Expected redis:// or rediss:// URL',
+      },
+    )
+    .optional(),
   DATABASE_URL: z.string().refine((value) => {
     try {
       const url = new URL(value);

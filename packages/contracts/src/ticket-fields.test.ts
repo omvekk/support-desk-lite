@@ -78,6 +78,7 @@ describe('ticket field update contracts', () => {
         customerName: 'Lin Zhixia',
         assigneeId: 'agent-1',
       },
+      analysis: null,
       events: [],
     };
 

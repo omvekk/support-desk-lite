@@ -9,6 +9,7 @@ const testAdminEmail = 'ticket-03-playwright-admin@supportdesk.test';
 const testAdminPassword = 'ticket-03-playwright-admin-password';
 const testAdminUserId = 'ticket-03-playwright-admin';
 const testTicketSubject = 'Ticket 06 browser fixture: Export report timeout from browser';
+const ticketAnalysisSubject = 'Ticket 10 browser fixture: asynchronous analysis';
 const legacyTestTicketSubject = 'Export report timeout from browser';
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -49,7 +50,7 @@ async function cleanupFixtures() {
          FROM ticket_event
          WHERE actor_user_id = ANY($2) OR new_value = ANY($2)
        )`,
-    [[testTicketSubject, legacyTestTicketSubject], fixtureUserIds],
+    [[testTicketSubject, legacyTestTicketSubject, ticketAnalysisSubject], fixtureUserIds],
   );
   await database.pool.query('DELETE FROM ticket_message WHERE author_id = ANY($1)', [
     fixtureUserIds,

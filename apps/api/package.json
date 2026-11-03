@@ -19,8 +19,10 @@
   ],
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/worker.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
+    "start:worker": "node dist/worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run src --no-file-parallelism",
     "seed:demo": "tsx scripts/seed-demo.ts",
@@ -28,6 +30,7 @@
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@ai-sdk/deepseek": "3.0.77",
     "@better-auth/drizzle-adapter": "1.7.14",
     "@casl/ability": "7.1.1",
     "@hono/node-server": "^2.1.5",
@@ -36,7 +39,9 @@
     "@repo/contracts": "workspace:*",
     "@repo/db": "workspace:*",
     "@scalar/hono-api-reference": "0.12.17",
+    "ai": "7.0.159",
     "better-auth": "1.7.14",
+    "bullmq": "5.81.5",
     "drizzle-orm": "1.0.0-rc.5",
     "hono": "^4.13.14",
     "zod": "^4.6.7"

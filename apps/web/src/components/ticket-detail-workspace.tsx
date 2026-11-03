@@ -24,9 +24,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { LocalDate } from "@/components/local-date";
 import { PublicReplyComposer } from "@/components/public-reply-composer";
 import { SupportMessageComposer } from "@/components/support-message-composer";
+import { TicketAnalysisPanel } from "@/components/ticket-analysis-panel";
 import { clientEnv } from "@/config/env.client";
 import {
   ApiHttpError,
@@ -59,13 +61,6 @@ const ticketCategories: TicketCategory[] = [
 ];
 const ticketPriorities: TicketPriority[] = ["low", "medium", "high"];
 
-function formatDate(date: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(date));
-}
-
 function statusClass(status: TicketStatus): string {
   switch (status) {
     case "open":
@@ -79,12 +74,6 @@ function statusClass(status: TicketStatus): string {
     case "closed":
       return "ticket-status ticket-status--closed";
   }
-}
-
-function LocalDate({ date, locale }: { date: string; locale: string }) {
-  const [formatted, setFormatted] = useState("—");
-  useEffect(() => setFormatted(formatDate(date, locale)), [date, locale]);
-  return <time dateTime={date}>{formatted}</time>;
 }
 
 function eventDescription(
@@ -354,6 +343,8 @@ export function TicketDetailWorkspace({
   const categoryLabel = t(`category.${ticket.category}`);
   const backHref = customerView ? "/portal/tickets" : "/desk/tickets";
   const staffData = detail.viewerRole === "customer" ? null : detail.ticket;
+  const staffAnalysis =
+    detail.viewerRole === "customer" ? null : detail.analysis;
   const selectedAssigneeId =
     pendingAssignee?.ticketId === ticketId
       ? pendingAssignee.assigneeId
@@ -577,6 +568,13 @@ export function TicketDetailWorkspace({
           : "ticket-detail-side"
       }
     >
+      {staffData ? (
+        <TicketAnalysisPanel
+          analysis={staffAnalysis}
+          status={ticket.status}
+          writesAllowed={writesAllowed}
+        />
+      ) : null}
       <section className="ticket-card">
         <header className="ticket-card__head">
           <Tag aria-hidden="true" size={15} />

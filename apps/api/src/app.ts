@@ -27,8 +27,9 @@ import {
   ticketPublicReplySuccessResponseSchema,
   ticketStateChangeSuccessResponseSchema,
 } from '@repo/contracts';
-import type { DatabaseClient } from '@repo/db';
+import { type DatabaseClient, ticketAnalysis } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
+import { and, eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
 import { type CurrentUserResolver, requireActiveUser } from './auth/identity.js';
@@ -63,6 +64,13 @@ import { updateTicketFields } from './tickets/update-ticket-fields.js';
 type CreateAppOptions = {
   database?: DatabaseClient['db'];
   businessWritesAllowed?: boolean;
+  analysisQueue?: {
+    add(
+      name: 'analyze-ticket',
+      data: { ticketId: string; submissionId: string },
+      options?: { jobId: string },
+    ): Promise<unknown>;
+  };
 };
 
 const healthRoute = createRoute({
@@ -256,11 +264,34 @@ export function createApp(
   });
   const ticketCreateApp = ticketListApp.openapi(createTicketRoute, async (context) => {
     if (!options.database) throw new Error('Ticket creation requires a database connection');
-    const created = await createTicket(
+    const { analysisSubmissionId, ...created } = await createTicket(
       options.database,
       context.get('currentUser').id,
       context.req.valid('json'),
     );
+    try {
+      if (!options.analysisQueue) throw new Error('Analysis queue is unavailable');
+      await options.analysisQueue.add(
+        'analyze-ticket',
+        { ticketId: created.id, submissionId: analysisSubmissionId },
+        { jobId: analysisSubmissionId },
+      );
+    } catch {
+      try {
+        await options.database
+          .update(ticketAnalysis)
+          .set({
+            status: 'failed',
+            failureReason: 'provider_unavailable',
+            finishedAt: new Date(),
+          })
+          .where(
+            and(eq(ticketAnalysis.id, analysisSubmissionId), eq(ticketAnalysis.status, 'pending')),
+          );
+      } catch {
+        // Ticket creation is already committed; queue status persistence is best effort.
+      }
+    }
     return createdResponse(context, created, ticketCreateSuccessResponseSchema);
   });
 

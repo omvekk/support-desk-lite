@@ -17,6 +17,8 @@ export type {
   CurrentUserResponse,
   CurrentUserSuccessResponse,
   PublicReplyOperationRequest,
+  TicketAnalysisFailure,
+  TicketAnalysisStatus,
   TicketAssignableAgents,
   TicketAssigneeUpdate,
   TicketAssigneeUpdateRequest,

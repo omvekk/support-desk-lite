@@ -5,7 +5,7 @@ import {
   ticketDetailSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
 } from '@repo/contracts';
-import { createDbClient, ticketMessage, user } from '@repo/db';
+import { createDbClient, ticketAnalysis, ticketMessage, user } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
@@ -137,6 +137,58 @@ if (!testDatabaseUrl) {
       currentUserResolver,
       { database: primaryDb.db, businessWritesAllowed: false },
     );
+    let submissionSnapshot:
+      | { ticketExists: boolean; analysisStatus: string | undefined }
+      | undefined;
+    const analysisQueue = {
+      add: vi.fn(
+        async (
+          _name: 'analyze-ticket',
+          data: { ticketId: string; submissionId: string },
+          _options?: { jobId: string },
+        ) => {
+          const result = await primaryDb.pool.query<{
+            ticket_exists: boolean;
+            status: string | undefined;
+          }>(
+            `SELECT EXISTS (SELECT 1 FROM ticket WHERE id = $1) AS ticket_exists,
+                  (SELECT status FROM ticket_analysis WHERE id = $2) AS status`,
+            [data.ticketId, data.submissionId],
+          );
+          submissionSnapshot = {
+            ticketExists: result.rows[0]?.ticket_exists ?? false,
+            analysisStatus: result.rows[0]?.status,
+          };
+          return { id: data.submissionId };
+        },
+      ),
+    };
+    const submissionApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      { database: primaryDb.db, analysisQueue },
+    );
+    const enqueueFailureApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      {
+        database: primaryDb.db,
+        analysisQueue: {
+          add: vi.fn(async () => {
+            throw new Error('redis unreachable');
+          }),
+        },
+      },
+    );
+    const readOnlyQueue = { add: vi.fn(async () => ({ id: 'must-not-enqueue' })) };
+    const readOnlySubmissionApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      { database: primaryDb.db, businessWritesAllowed: false, analysisQueue: readOnlyQueue },
+    );
 
     beforeAll(async () => {
       activeAgentsBeforeTest = await primaryDb.db
@@ -267,6 +319,7 @@ if (!testDatabaseUrl) {
       expect(customerDetail.ticket).not.toHaveProperty('customerId');
       expect(customerDetail.ticket).not.toHaveProperty('priority');
       expect(customerDetail.ticket).not.toHaveProperty('categoryManuallyConfirmed');
+      expect(customerDetail).not.toHaveProperty('analysis');
       expect(customerDetail.events.map((event) => event.type)).toEqual(['created']);
       expect(JSON.stringify(customerDetail)).not.toContain(agentAId);
 
@@ -307,6 +360,8 @@ if (!testDatabaseUrl) {
         ),
       ).toEqual(['public', 'internal']);
       expect(staffDetail.events.map((event) => event.type)).toEqual(['created', 'assigned']);
+      expect(staffDetail.analysis?.status).toBe('failed');
+      expect(staffDetail.analysis?.failureReason).toBe('provider_unavailable');
 
       const otherCustomerResponse = await primaryApp.request(
         `/api/v1/tickets/${assignedTicketId}`,
@@ -379,6 +434,64 @@ if (!testDatabaseUrl) {
       expect(response.status).toBe(403);
       expect(error.error.code).toBe('READ_ONLY_MODE');
       expect(after.rows[0]?.count).toBe(before.rows[0]?.count);
+    });
+
+    it('commits the ticket and pending analysis before enqueueing only their identifiers', async () => {
+      const response = await submissionApp.request('/api/v1/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-ticket-03-user': customerId },
+        body: JSON.stringify({
+          subject: 'Analyze a committed request',
+          description: 'The export fails whenever I filter by date.',
+        }),
+      });
+      expect(response.status).toBe(201);
+      const created = ticketCreateSuccessResponseSchema.parse(await response.json()).data;
+      createdTicketIds.push(created.id);
+      expect(analysisQueue.add).toHaveBeenCalledTimes(1);
+      const [name, payload, options] = analysisQueue.add.mock.calls[0] ?? [];
+      expect(name).toBe('analyze-ticket');
+      expect(payload).toEqual({ ticketId: created.id, submissionId: expect.any(String) });
+      expect(Object.keys(payload ?? {}).sort()).toEqual(['submissionId', 'ticketId']);
+      expect(options).toEqual({ jobId: payload?.submissionId });
+      expect(submissionSnapshot).toEqual({ ticketExists: true, analysisStatus: 'pending' });
+      const [analysis] = await primaryDb.db
+        .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.id, payload?.submissionId ?? ''));
+      expect(analysis).toEqual({ id: payload?.submissionId, status: 'pending' });
+    });
+
+    it('keeps a created ticket and records sanitized failure when enqueueing fails', async () => {
+      const response = await enqueueFailureApp.request('/api/v1/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-ticket-03-user': customerId },
+        body: JSON.stringify({
+          subject: 'Preserve the request during queue failure',
+          description: 'Redis may be unavailable after the ticket commits.',
+        }),
+      });
+      expect(response.status).toBe(201);
+      const created = ticketCreateSuccessResponseSchema.parse(await response.json()).data;
+      createdTicketIds.push(created.id);
+      const [analysis] = await primaryDb.db
+        .select({ status: ticketAnalysis.status, failureReason: ticketAnalysis.failureReason })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.ticketId, created.id));
+      expect(analysis).toEqual({ status: 'failed', failureReason: 'provider_unavailable' });
+    });
+
+    it('blocks ticket creation before the queue in public read-only mode', async () => {
+      const response = await readOnlySubmissionApp.request('/api/v1/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-ticket-03-user': customerId },
+        body: JSON.stringify({
+          subject: 'Read-only queue protection',
+          description: 'Previously queued work must not be created by public mode.',
+        }),
+      });
+      expect(response.status).toBe(403);
+      expect(readOnlyQueue.add).not.toHaveBeenCalled();
     });
 
     it('rolls back the ticket, initial Public Reply, events, and Round Robin pointer together', async () => {

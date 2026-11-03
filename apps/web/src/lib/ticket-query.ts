@@ -18,7 +18,16 @@ export function ticketDetailQueryOptions(userId: string, ticketId: string) {
     queryFn: ({ signal }) =>
       fetchTicketDetail(clientEnv.NEXT_PUBLIC_API_URL, ticketId, signal),
     enabled: Boolean(userId && ticketId),
-    refetchInterval: 15_000,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      const unfinishedAnalysis =
+        data &&
+        data.viewerRole !== "customer" &&
+        data.analysis !== null &&
+        (data.analysis.status === "pending" ||
+          data.analysis.status === "processing");
+      return unfinishedAnalysis ? 1500 : 15_000;
+    },
     retry: false,
   });
 }

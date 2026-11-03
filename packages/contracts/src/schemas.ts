@@ -246,6 +246,28 @@ const staffTicketSchema = customerTicketSchema.extend({
   assigneeId: z.string().nullable(),
 });
 
+export const ticketAnalysisStatusSchema = z.enum(['pending', 'processing', 'completed', 'failed']);
+
+export const ticketAnalysisFailureSchema = z.enum([
+  'provider_unavailable',
+  'invalid_response',
+  'timed_out',
+]);
+
+const staffTicketAnalysisSchema = z
+  .object({
+    status: ticketAnalysisStatusSchema,
+    category: ticketCategorySchema.nullable(),
+    priority: ticketPrioritySchema.nullable(),
+    summary: z.string().nullable(),
+    suggestedReply: z.string().nullable(),
+    failureReason: ticketAnalysisFailureSchema.nullable(),
+    createdAt: z.iso.datetime({ offset: false }),
+    startedAt: z.iso.datetime({ offset: false }).nullable(),
+    finishedAt: z.iso.datetime({ offset: false }).nullable(),
+  })
+  .strict();
+
 const customerTicketDetailSchema = z
   .object({
     viewerRole: z.literal('customer'),
@@ -257,6 +279,7 @@ const customerTicketDetailSchema = z
 const staffTicketDetailSchema = z.object({
   viewerRole: z.enum(['agent', 'admin']),
   ticket: staffTicketSchema,
+  analysis: staffTicketAnalysisSchema.nullable(),
   events: z.array(ticketDetailEventSchema),
 });
 
@@ -516,6 +539,8 @@ export type TicketFieldsUpdateSuccessResponse = z.infer<
 export type TicketCreated = z.infer<typeof ticketCreatedSchema>;
 export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResponseSchema>;
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
+export type TicketAnalysisStatus = z.infer<typeof ticketAnalysisStatusSchema>;
+export type TicketAnalysisFailure = z.infer<typeof ticketAnalysisFailureSchema>;
 export type TicketDetailSuccessResponse = z.infer<typeof ticketDetailSuccessResponseSchema>;
 export type TicketMessageCursor = z.infer<typeof ticketMessageCursorSchema>;
 export type TicketMessagesQuery = z.infer<typeof ticketMessagesQuerySchema>;

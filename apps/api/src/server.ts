@@ -1,26 +1,39 @@
 import { serve } from '@hono/node-server';
 import { createDbClient } from '@repo/db';
+import { createTicketAnalysisQueue } from './analysis/queue.js';
 import { createApp } from './app.js';
 import { createCurrentUserResolver } from './auth/identity.js';
 import { createAuth } from './auth/index.js';
 import { apiEnv } from './env.js';
 
+if (!apiEnv.BUSINESS_READ_ONLY && !apiEnv.REDIS_URL) {
+  throw new Error('REDIS_URL is required when business writes are enabled');
+}
+const analysisQueue =
+  !apiEnv.BUSINESS_READ_ONLY && apiEnv.REDIS_URL
+    ? createTicketAnalysisQueue(apiEnv.REDIS_URL)
+    : undefined;
 const database = createDbClient(apiEnv.DATABASE_URL);
 const auth = createAuth(database.db, apiEnv);
 const app = createApp(
   apiEnv.WEB_ORIGIN,
   (request) => auth.handler(request),
   createCurrentUserResolver(auth, database.db),
-  { database: database.db, businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY },
+  {
+    database: database.db,
+    businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY,
+    ...(analysisQueue ? { analysisQueue } : {}),
+  },
 );
 const server = serve({ fetch: app.fetch, hostname: apiEnv.HOST, port: apiEnv.PORT }, (info) =>
   console.log(`API listening on http://${info.address}:${info.port}`),
 );
 
-const shutdown = () => {
+const shutdown = async () => {
   server.close();
-  void database.pool.end();
+  await analysisQueue?.close();
+  await database.pool.end();
 };
 
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());
