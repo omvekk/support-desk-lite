@@ -13,6 +13,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  AlertCircle,
   ArrowLeft,
   CheckCircle2,
   CircleDot,
@@ -22,6 +23,8 @@ import {
   LockKeyhole,
   MessageSquare,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
   Tag,
 } from "lucide-react";
 import Link from "next/link";
@@ -454,6 +457,105 @@ export function TicketDetailWorkspace({
         (agent) => agent.id === staffData.assigneeId,
       ),
   );
+  const fieldStatus = (
+    field: "category" | "priority",
+    value: TicketCategory | TicketPriority,
+    confirmed: boolean,
+    pendingChanged: boolean,
+    isSaving: boolean,
+    onConfirm: () => void,
+  ) => {
+    const closed = ticket.status === "closed";
+    const suggestion =
+      staffAnalysis?.status === "completed"
+        ? (staffAnalysis[field] ?? null)
+        : null;
+
+    let kind: "closed" | "confirmed" | "synced" | "manual" | "pending";
+    let main: string;
+    let note: string;
+    let actionLabel: string | null = null;
+
+    if (closed) {
+      kind = "closed";
+      main = t("fields.closed");
+      note = confirmed
+        ? t("fields.confirmedReadOnlyField")
+        : t("fields.readOnlyField");
+    } else if (confirmed && !pendingChanged) {
+      kind = "confirmed";
+      main = t("fields.confirmed");
+      note = t("fields.confirmedNote");
+    } else if (suggestion !== null && suggestion === value) {
+      kind = "synced";
+      main = t("fields.aiWrote");
+      note = canUpdateFields
+        ? t("fields.awaitingConfirmation")
+        : t("fields.awaitingConfirmationReadOnly");
+      actionLabel = t("fields.confirm");
+    } else if (suggestion !== null) {
+      kind = "manual";
+      main = t("fields.differsFromAi");
+      note = canUpdateFields
+        ? t("fields.unconfirmed")
+        : t("fields.unconfirmedReadOnly");
+      actionLabel = t("fields.confirmCurrent");
+    } else {
+      kind = "pending";
+      main = t("fields.unconfirmed");
+      note =
+        staffAnalysis?.status === "failed"
+          ? t("fields.analysisFailed")
+          : t("fields.awaitingAnalysis");
+      actionLabel = t("fields.confirm");
+    }
+
+    const Icon = {
+      closed: LockKeyhole,
+      confirmed: CheckCircle2,
+      synced: Sparkles,
+      manual: AlertCircle,
+      pending: CircleDot,
+    }[kind];
+    const actionAriaLabel =
+      actionLabel === t("fields.confirmCurrent")
+        ? field === "category"
+          ? t("fields.confirmCurrentCategory")
+          : t("fields.confirmCurrentPriority")
+        : field === "category"
+          ? t("fields.confirmCategory")
+          : t("fields.confirmPriority");
+
+    return (
+      <div aria-live="polite" className={`ticket-field-state is-${kind}`}>
+        <span className="ticket-field-state__main">
+          <Icon aria-hidden="true" size={12} />
+          <span>{main}</span>
+        </span>
+        <span className="ticket-field-state__note">{note}</span>
+        {actionLabel && canUpdateFields ? (
+          <Button
+            aria-busy={isSaving}
+            aria-label={actionAriaLabel}
+            className="ticket-field-confirm"
+            disabled={isSaving}
+            onClick={onConfirm}
+            type="button"
+          >
+            {isSaving ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={12}
+              />
+            ) : null}
+            {isSaving ? t("fields.saving") : actionLabel}
+          </Button>
+        ) : null}
+      </div>
+    );
+  };
+
   const canChangeStatus =
     writesAllowed &&
     ticket.status !== "closed" &&
@@ -547,7 +649,7 @@ export function TicketDetailWorkspace({
         </span>
         {staffData && writesAllowed && ticket.status !== "closed" ? (
           <Link
-            className="ticket-button ticket-button--ink"
+            className="ticket-button ticket-button--ink ticket-button--small"
             href="#ticket-public-reply"
           >
             <MessageSquare aria-hidden="true" size={14} />
@@ -557,7 +659,7 @@ export function TicketDetailWorkspace({
         {staffData ? (
           <Button
             aria-live="polite"
-            className="ticket-button ticket-button--quiet"
+            className="ticket-button ticket-button--secondary ticket-button--small"
             onClick={() => void copyTicketLink()}
             type="button"
           >
@@ -605,16 +707,12 @@ export function TicketDetailWorkspace({
           </span>
         ) : null}
         <span className="ticket-card__spacer" />
-        {customerView ? (
-          <span className="ticket-timeline-meta">
-            {t("customerVisibility")}
-          </span>
-        ) : (
+        {!customerView ? (
           <span className="ticket-timeline-visibility">
             <LockKeyhole aria-hidden="true" size={11} />
             {t("staffOnlyNotesVisibility")}
           </span>
-        )}
+        ) : null}
         <Button
           aria-label={t("refreshConversation")}
           className="ticket-refresh-button"
@@ -762,9 +860,11 @@ export function TicketDetailWorkspace({
             <>
               <span className="ticket-card__spacer" />
               <span className="ticket-soft-tag">
-                {writesAllowed && ticket.status !== "closed"
-                  ? t("changesSaveAutomatically")
-                  : t("ticketReadOnly")}
+                {ticket.status === "closed"
+                  ? t("closedReadOnly")
+                  : writesAllowed
+                    ? t("changesSaveAutomatically")
+                    : t("ticketReadOnly")}
               </span>
             </>
           ) : null}
@@ -843,6 +943,11 @@ export function TicketDetailWorkspace({
                     </span>
                   ) : null}
                 </>
+              ) : customerView ? (
+                <span className={statusClass(ticket.status)}>
+                  <CircleDot aria-hidden="true" size={11} />
+                  {statusLabel}
+                </span>
               ) : (
                 statusLabel
               )}
@@ -878,42 +983,18 @@ export function TicketDetailWorkspace({
                       ))}
                     </SelectContent>
                   </Select>
-                  <div className="ticket-field-state" aria-live="polite">
-                    <span>
-                      {staffData.categoryManuallyConfirmed &&
-                      (pendingCategory === null ||
-                        pendingCategory === staffData.category)
-                        ? t("fields.confirmed")
-                        : t("fields.unconfirmed")}
-                    </span>
-                    {!staffData.categoryManuallyConfirmed ||
-                    (pendingCategory !== null &&
-                      pendingCategory !== staffData.category) ? (
-                      <Button
-                        className="ticket-field-confirm"
-                        disabled={categoryMutation.isPending}
-                        aria-busy={categoryMutation.isPending}
-                        aria-live="polite"
-                        onClick={() =>
-                          categoryMutation.mutate(
-                            pendingCategory ?? staffData.category,
-                          )
-                        }
-                        type="button"
-                      >
-                        {categoryMutation.isPending ? (
-                          <LoaderCircle
-                            aria-hidden="true"
-                            className="request-spinner"
-                            size={12}
-                          />
-                        ) : null}
-                        {categoryMutation.isPending
-                          ? t("fields.saving")
-                          : t("fields.confirm")}
-                      </Button>
-                    ) : null}
-                  </div>
+                  {fieldStatus(
+                    "category",
+                    pendingCategory ?? staffData.category,
+                    staffData.categoryManuallyConfirmed,
+                    pendingCategory !== null &&
+                      pendingCategory !== staffData.category,
+                    categoryMutation.isPending,
+                    () =>
+                      categoryMutation.mutate(
+                        pendingCategory ?? staffData.category,
+                      ),
+                  )}
                   {categoryMutation.error ? (
                     <span className="ticket-field-error" role="alert">
                       {fieldErrorMessage(categoryMutation.error)}
@@ -923,13 +1004,16 @@ export function TicketDetailWorkspace({
               ) : (
                 <>
                   {categoryLabel}
-                  {staffData ? (
-                    <span className="ticket-status-hint">
-                      {staffData.categoryManuallyConfirmed
-                        ? t("fields.confirmed")
-                        : t("fields.unconfirmed")}
-                    </span>
-                  ) : null}
+                  {staffData
+                    ? fieldStatus(
+                        "category",
+                        staffData.category,
+                        staffData.categoryManuallyConfirmed,
+                        false,
+                        false,
+                        () => {},
+                      )
+                    : null}
                 </>
               )}
             </dd>
@@ -937,7 +1021,18 @@ export function TicketDetailWorkspace({
           {customerView ? (
             <div>
               <dt>{t("assigneeLabel")}</dt>
-              <dd>{ticket.assigneeName ?? t("unassigned")}</dd>
+              <dd>
+                {ticket.assigneeName ? (
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span aria-hidden="true" className="ticket-assignee-avatar">
+                      {[...ticket.assigneeName][0] ?? "?"}
+                    </span>
+                    <span>{ticket.assigneeName}</span>
+                  </span>
+                ) : (
+                  t("unassigned")
+                )}
+              </dd>
             </div>
           ) : null}
           {staffData ? (
@@ -976,42 +1071,18 @@ export function TicketDetailWorkspace({
                           ))}
                         </SelectContent>
                       </Select>
-                      <div className="ticket-field-state" aria-live="polite">
-                        <span>
-                          {staffData.priorityManuallyConfirmed &&
-                          (pendingPriority === null ||
-                            pendingPriority === staffData.priority)
-                            ? t("fields.confirmed")
-                            : t("fields.unconfirmed")}
-                        </span>
-                        {!staffData.priorityManuallyConfirmed ||
-                        (pendingPriority !== null &&
-                          pendingPriority !== staffData.priority) ? (
-                          <Button
-                            className="ticket-field-confirm"
-                            disabled={priorityMutation.isPending}
-                            aria-busy={priorityMutation.isPending}
-                            aria-live="polite"
-                            onClick={() =>
-                              priorityMutation.mutate(
-                                pendingPriority ?? staffData.priority,
-                              )
-                            }
-                            type="button"
-                          >
-                            {priorityMutation.isPending ? (
-                              <LoaderCircle
-                                aria-hidden="true"
-                                className="request-spinner"
-                                size={12}
-                              />
-                            ) : null}
-                            {priorityMutation.isPending
-                              ? t("fields.saving")
-                              : t("fields.confirm")}
-                          </Button>
-                        ) : null}
-                      </div>
+                      {fieldStatus(
+                        "priority",
+                        pendingPriority ?? staffData.priority,
+                        staffData.priorityManuallyConfirmed,
+                        pendingPriority !== null &&
+                          pendingPriority !== staffData.priority,
+                        priorityMutation.isPending,
+                        () =>
+                          priorityMutation.mutate(
+                            pendingPriority ?? staffData.priority,
+                          ),
+                      )}
                       {priorityMutation.error ? (
                         <span className="ticket-field-error" role="alert">
                           {fieldErrorMessage(priorityMutation.error)}
@@ -1021,11 +1092,14 @@ export function TicketDetailWorkspace({
                   ) : (
                     <>
                       {t(`priority.${staffData.priority}`)}
-                      <span className="ticket-status-hint">
-                        {staffData.priorityManuallyConfirmed
-                          ? t("fields.confirmed")
-                          : t("fields.unconfirmed")}
-                      </span>
+                      {fieldStatus(
+                        "priority",
+                        staffData.priority,
+                        staffData.priorityManuallyConfirmed,
+                        false,
+                        false,
+                        () => {},
+                      )}
                     </>
                   )}
                 </dd>
@@ -1094,32 +1168,16 @@ export function TicketDetailWorkspace({
                           )}
                         </SelectContent>
                       </Select>
-                      <div
-                        aria-live="polite"
-                        className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
-                      >
-                        {staffData.assigneeName ? (
-                          <span
-                            aria-hidden="true"
-                            className="ticket-assignee-avatar"
-                          >
-                            {[...staffData.assigneeName][0] ?? "?"}
-                          </span>
-                        ) : null}
-                        <span>{staffData.assigneeName ?? t("unassigned")}</span>
-                      </div>
-                      <span className="ticket-status-hint" role="status">
-                        {assignmentMutation.isPending ? (
+                      {assignmentMutation.isPending ? (
+                        <span className="ticket-status-hint" role="status">
                           <LoaderCircle
                             aria-hidden="true"
                             className="request-spinner"
                             size={12}
                           />
-                        ) : null}
-                        {assignmentMutation.isPending
-                          ? t("assignmentSaving")
-                          : t("assignmentAdminHint")}
-                      </span>
+                          {t("assignmentSaving")}
+                        </span>
+                      ) : null}
                       {assignableAgentsQuery.isError ? (
                         <span className="ticket-field-error" role="alert">
                           {t("errors.assignmentOptions")}
@@ -1132,33 +1190,32 @@ export function TicketDetailWorkspace({
                       ) : null}
                     </>
                   ) : (
-                    <>
-                      <div
-                        className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
-                      >
-                        {staffData.assigneeName ? (
-                          <span
-                            aria-hidden="true"
-                            className="ticket-assignee-avatar"
-                          >
-                            {[...staffData.assigneeName][0] ?? "?"}
-                          </span>
-                        ) : null}
-                        <span>{staffData.assigneeName ?? t("unassigned")}</span>
-                      </div>
-                      {detail.viewerRole === "agent" &&
-                      ticket.status !== "closed" ? (
-                        <span className="ticket-status-hint">
-                          {t("assignmentAdminOnly")}
+                    <div
+                      className={`ticket-assignee-current${staffData.assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
+                    >
+                      {staffData.assigneeName ? (
+                        <span
+                          aria-hidden="true"
+                          className="ticket-assignee-avatar"
+                        >
+                          {[...staffData.assigneeName][0] ?? "?"}
                         </span>
                       ) : null}
-                    </>
+                      <span>{staffData.assigneeName ?? t("unassigned")}</span>
+                    </div>
                   )}
                 </dd>
               </div>
               <div>
                 <dt>{t("customerLabel")}</dt>
-                <dd>{staffData.customerName}</dd>
+                <dd>
+                  <span className="ticket-customer-summary">
+                    <span aria-hidden="true" className="ticket-customer-avatar">
+                      {[...staffData.customerName][0] ?? "?"}
+                    </span>
+                    <span>{staffData.customerName}</span>
+                  </span>
+                </dd>
               </div>
               <div>
                 <dt>{t("ticketNumber")}</dt>
@@ -1183,6 +1240,12 @@ export function TicketDetailWorkspace({
             </dd>
           </div>
         </dl>
+        {staffData && ticket.status !== "closed" ? (
+          <footer className="ticket-card__foot">
+            <ShieldCheck aria-hidden="true" size={12} />
+            {t("fields.note")}
+          </footer>
+        ) : null}
       </section>
       {staffData ? (
         <TicketAnalysisPanel
@@ -1199,12 +1262,6 @@ export function TicketDetailWorkspace({
           status={ticket.status}
           writesAllowed={writesAllowed}
         />
-      ) : null}
-      {customerView ? (
-        <div className="ticket-notice ticket-notice--privacy">
-          <CheckCircle2 aria-hidden="true" size={15} />
-          <p>{t("customerDetailPrivacy")}</p>
-        </div>
       ) : null}
     </aside>
   );

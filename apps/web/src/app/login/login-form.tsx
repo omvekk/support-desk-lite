@@ -1,16 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clearAccountScopedCache } from "@/lib/account-cache";
+import { ApiHttpError } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
 import { workspaceDestinationForRole } from "@/lib/workspace-destination";
@@ -49,26 +49,26 @@ const demoAccounts = [
   },
 ] as const;
 
+type LoginPhase =
+  | "checking"
+  | "ready"
+  | "submitting"
+  | "redirecting"
+  | "session-error";
+type LoginError =
+  | "signInFailed"
+  | "signInUnavailable"
+  | "sessionExpired"
+  | "sessionCheckFailed";
+
 export function LoginForm() {
   const t = useTranslations("login");
   const queryClient = useQueryClient();
-  const pathname = usePathname();
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
+  const [authError, setAuthError] = useState<LoginError>();
+  const [phase, setPhase] = useState<LoginPhase>("checking");
   const submitting = useRef(false);
-  const navigationStarted = useRef(false);
-  const sessionRecoveryStarted = useRef(false);
-  const {
-    data: session,
-    isPending: sessionPending,
-    refetch,
-  } = authClient.useSession();
-  const currentUser = useQuery({
-    ...currentUserQueryOptions(),
-    enabled: Boolean(session) && !busy,
-  });
+  const busy = phase === "submitting" || phase === "redirecting";
   const [selectedEmail, setSelectedEmail] = useState<string | undefined>(
     demoAccounts[0].email,
   );
@@ -91,88 +91,80 @@ export function LoginForm() {
       ? t("validation.passwordRequired")
       : undefined;
 
-  const currentIdentityMatches = Boolean(
-    session && currentUser.data?.id === session.user.id,
-  );
-  const currentIdentityIsInvalid = Boolean(
-    session &&
-      !currentUser.isFetching &&
-      currentUser.data &&
-      currentUser.data.id !== session.user.id,
-  );
-  const sessionNeedsRecovery = currentUser.isError || currentIdentityIsInvalid;
-
-  const navigateToWorkspace = useCallback(
-    (role: NonNullable<typeof currentUser.data>["role"]) => {
-      if (navigationStarted.current) return;
-      navigationStarted.current = true;
-      setBusy(true);
-      router.replace(workspaceDestinationForRole(role));
-    },
-    [router],
-  );
-
-  const recoverInvalidSession = useCallback(async () => {
-    submitting.current = true;
-    setBusy(true);
-    setAuthError(undefined);
-    try {
-      await clearAccountScopedCache(queryClient);
-      const result = await authClient.signOut();
-      if (result.error) {
-        setAuthError(t("errors.signOutFailed"));
-        return;
+  // Authentication changes start a new document, so cached pages and unfinished
+  // operations from the previous identity cannot survive into the next one.
+  useEffect(() => {
+    if (phase !== "checking") return;
+    let active = true;
+    async function checkSession() {
+      try {
+        const result = await authClient.getSession();
+        if (!active) return;
+        if (result.error) throw new Error("Could not check the session");
+        if (!result.data) {
+          setPhase("ready");
+          return;
+        }
+        try {
+          const user = await queryClient.fetchQuery({
+            ...currentUserQueryOptions(),
+            staleTime: 0,
+          });
+          if (!active) return;
+          if (user.id !== result.data.user.id)
+            throw new Error("Session identity mismatch");
+          setPhase("redirecting");
+          window.location.replace(workspaceDestinationForRole(user.role));
+        } catch (error) {
+          if (!active) return;
+          if (
+            error instanceof ApiHttpError &&
+            (error.status === 401 || error.status === 403)
+          ) {
+            const signedOut = await authClient.signOut();
+            if (!active) return;
+            if (signedOut.error)
+              throw new Error("Could not clear the invalid session");
+            clearAccountScopedCache(queryClient);
+            if (!active) return;
+            setAuthError("sessionExpired");
+            setPhase("ready");
+          } else {
+            throw error;
+          }
+        }
+      } catch {
+        if (!active) return;
+        setAuthError("sessionCheckFailed");
+        setPhase("session-error");
       }
-      await refetch();
-      setSelectedEmail(undefined);
-      setAuthError(t("errors.sessionExpired"));
-    } catch {
-      setAuthError(t("errors.signOutFailed"));
-    } finally {
-      submitting.current = false;
-      setBusy(false);
     }
-  }, [queryClient, refetch, t]);
-
-  useEffect(() => {
-    if (pathname !== "/login" || sessionPending || session) return;
-    submitting.current = false;
-    navigationStarted.current = false;
-    sessionRecoveryStarted.current = false;
-    setBusy(false);
-  }, [pathname, session, sessionPending]);
-
-  useEffect(() => {
-    if (!session || submitting.current) {
-      if (!session) sessionRecoveryStarted.current = false;
-      return;
-    }
-    if (session && currentUser.data?.id === session.user.id) {
-      navigateToWorkspace(currentUser.data.role);
-    }
-  }, [currentUser.data, navigateToWorkspace, session]);
-
-  useEffect(() => {
-    if (!session || !sessionNeedsRecovery || submitting.current) return;
-    if (sessionRecoveryStarted.current) return;
-    sessionRecoveryStarted.current = true;
-    void recoverInvalidSession();
-  }, [recoverInvalidSession, session, sessionNeedsRecovery]);
+    void checkSession();
+    return () => {
+      active = false;
+    };
+  }, [queryClient, phase]);
 
   async function signIn(values: LoginValues) {
-    if (submitting.current) return;
+    if (submitting.current || phase !== "ready") return;
     submitting.current = true;
-    setBusy(true);
+    setPhase("submitting");
     setAuthError(undefined);
     let authenticated = false;
+    let navigating = false;
     try {
-      await clearAccountScopedCache(queryClient);
+      clearAccountScopedCache(queryClient);
       const result = await authClient.signIn.email({
         email: values.email.trim(),
         password: values.password,
       });
       if (result.error || !result.data) {
-        setAuthError(t("errors.signInFailed"));
+        setAuthError(
+          result.error?.status === 401 || result.error?.status === 403
+            ? "signInFailed"
+            : "signInUnavailable",
+        );
+        setPhase("ready");
         return;
       }
       authenticated = true;
@@ -181,36 +173,33 @@ export function LoginForm() {
         result.data.user.id !== user.id ||
         result.data.user.email.trim().toLowerCase() !==
           values.email.trim().toLowerCase()
-      ) {
+      )
         throw new Error("Authenticated identity did not match the submission");
-      }
-      setSelectedEmail(undefined);
-      navigateToWorkspace(user.role);
+      navigating = true;
+      setPhase("redirecting");
+      window.location.replace(workspaceDestinationForRole(user.role));
     } catch {
       if (authenticated) {
-        try {
-          await clearAccountScopedCache(queryClient);
-          await authClient.signOut();
-          await refetch();
-        } catch {
-          // Keep the actionable session-recovery state below.
-        }
-        setAuthError(t("errors.sessionExpired"));
+        // A failed verification must not leave a selectable form attached to
+        // an authenticated cookie. The sign-out response is authoritative.
+        const result = await authClient.signOut().catch(() => null);
+        clearAccountScopedCache(queryClient);
+        setAuthError(
+          result && !result.error ? "sessionExpired" : "sessionCheckFailed",
+        );
+        setPhase(result && !result.error ? "ready" : "session-error");
       } else {
-        setAuthError(t("errors.signInFailed"));
+        setAuthError("signInUnavailable");
+        setPhase("ready");
       }
     } finally {
-      if (!navigationStarted.current) {
-        submitting.current = false;
-        setBusy(false);
-      }
+      if (!navigating) submitting.current = false;
     }
   }
 
   function selectDemoAccount(email: string) {
     const account = demoAccounts.find((item) => item.email === email);
-    if (!account || submitting.current) return;
-
+    if (!account || submitting.current || phase !== "ready") return;
     setAuthError(undefined);
     setSelectedEmail(email);
     setValue("email", email, { shouldValidate: true });
@@ -219,30 +208,27 @@ export function LoginForm() {
 
   return (
     <>
-      {sessionPending ||
-      (session &&
-        (busy || (!currentUser.isError && !currentIdentityIsInvalid))) ? (
+      {phase === "checking" || phase === "redirecting" ? (
         <p aria-live="polite" className="login-session-status" role="status">
           <span aria-hidden="true" className="login-spinner" />
-          {currentIdentityMatches
+          {phase === "redirecting"
             ? t("redirectingToWorkspace")
             : t("sessionLoading")}
         </p>
-      ) : session && sessionNeedsRecovery ? (
-        <section aria-busy={busy} className="login-session">
+      ) : phase === "session-error" ? (
+        <section className="login-session">
           <p className="login-error" role="alert">
-            {authError ?? t("errors.sessionExpired")}
+            {t(`errors.${authError ?? "sessionCheckFailed"}`)}
           </p>
           <Button
             className="login-submit"
-            disabled={busy}
-            onClick={() => void recoverInvalidSession()}
+            onClick={() => {
+              setAuthError(undefined);
+              setPhase("checking");
+            }}
             type="button"
           >
-            {busy ? (
-              <span aria-hidden="true" className="login-spinner" />
-            ) : null}
-            {busy ? t("signingOut") : t("signOut")}
+            {t("retry")}
           </Button>
         </section>
       ) : (
@@ -254,7 +240,7 @@ export function LoginForm() {
         >
           {authError ? (
             <p className="login-error" role="alert">
-              {authError}
+              {t(`errors.${authError}`)}
             </p>
           ) : null}
           <div className="login-field">
@@ -324,7 +310,7 @@ export function LoginForm() {
         </form>
       )}
 
-      {!session && !sessionPending ? (
+      {phase === "ready" || phase === "submitting" ? (
         <section
           aria-labelledby="demo-accounts-heading"
           className="login-demo-accounts"
@@ -337,7 +323,7 @@ export function LoginForm() {
               <Button
                 aria-pressed={selectedEmail === account.email}
                 className={`login-demo-account login-demo-account--${account.role} h-auto`}
-                disabled={busy || sessionPending}
+                disabled={busy}
                 key={account.email}
                 onClick={() => selectDemoAccount(account.email)}
                 type="button"

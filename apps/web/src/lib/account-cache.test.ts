@@ -19,7 +19,7 @@ describe("account-scoped query cache", () => {
       })
       .catch(() => undefined);
 
-    await clearAccountScopedCache(queryClient);
+    clearAccountScopedCache(queryClient);
     resolveCurrentUser?.({ id: "former-account" });
     await lateRequest;
 

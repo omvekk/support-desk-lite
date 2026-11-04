@@ -81,7 +81,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(staffPage.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await expect(staffPage.getByRole("button", { name: "确认" })).toHaveCount(2);
+  await expect(staffPage.getByRole("button", { name: /^确认/ })).toHaveCount(2);
   await staffPage.screenshot({
     path: "test-results/ticket-fields-zh-desktop.png",
     fullPage: true,
@@ -135,7 +135,10 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   );
 
   await selectOption(staffPage, "Category", "Billing & payments");
-  await staffPage.getByRole("button", { name: "Confirm" }).nth(0).click();
+  await staffPage
+    .getByRole("button", { name: /^Confirm/ })
+    .nth(0)
+    .click();
   await expect(
     staffPage
       .getByRole("alert")
@@ -157,15 +160,23 @@ test("staff can independently confirm ticket fields while drafts survive errors 
       response.url().endsWith(`/api/v1/tickets/${ticketId}/fields`) &&
       response.status() === 200,
   );
-  await staffPage.getByRole("button", { name: "Confirm" }).nth(0).click();
+  await staffPage
+    .getByRole("button", { name: /^Confirm/ })
+    .nth(0)
+    .click();
   await categoryUpdate;
   await expect(
-    staffPage.getByText(/Manually confirmed · AI will not overwrite/),
+    staffPage.getByText("Manually confirmed", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    staffPage.getByText(
+      "AI will no longer overwrite this; you can still edit it",
+    ),
   ).toBeVisible();
   await expect(priority).toContainText("Medium");
-  await expect(
-    staffPage.getByRole("button", { name: "Confirm", exact: true }),
-  ).toHaveCount(1);
+  await expect(staffPage.getByRole("button", { name: /^Confirm/ })).toHaveCount(
+    1,
+  );
 
   const priorityUpdate = staffPage.waitForResponse(
     (response) =>
@@ -176,28 +187,24 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   await selectOption(staffPage, "Priority", "High");
   await priority
     .locator("..")
-    .getByRole("button", { name: "Confirm", exact: true })
+    .getByRole("button", { name: /^Confirm/ })
     .click();
   await priorityUpdate;
   await expect(priority).toContainText("High");
-  await expect(
-    staffPage.getByRole("button", { name: "Confirm", exact: true }),
-  ).toHaveCount(0);
+  await expect(staffPage.getByRole("button", { name: /^Confirm/ })).toHaveCount(
+    0,
+  );
   await selectOption(staffPage, "Category", "Account & login");
   await expect(
-    category
-      .locator("..")
-      .getByRole("button", { name: "Confirm", exact: true }),
+    category.locator("..").getByRole("button", { name: /^Confirm/ }),
   ).toBeVisible();
   await expect(
-    priority
-      .locator("..")
-      .getByRole("button", { name: "Confirm", exact: true }),
+    priority.locator("..").getByRole("button", { name: /^Confirm/ }),
   ).toHaveCount(0);
   await selectOption(staffPage, "Category", "Billing & payments");
-  await expect(
-    staffPage.getByRole("button", { name: "Confirm", exact: true }),
-  ).toHaveCount(0);
+  await expect(staffPage.getByRole("button", { name: /^Confirm/ })).toHaveCount(
+    0,
+  );
   await expect(staffPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );
@@ -249,7 +256,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
     await route.fulfill({ response, body: JSON.stringify(payload) });
   });
   await staffPage.reload();
-  await expect(staffPage.getByRole("button", { name: "确认" })).toHaveCount(0);
+  await expect(staffPage.getByRole("button", { name: /^确认/ })).toHaveCount(0);
   await staffPage.screenshot({
     path: "test-results/ticket-fields-readonly-zh-desktop.png",
     fullPage: true,
@@ -264,7 +271,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   });
   await staffPage.reload();
   await expect(staffPage.locator(".ticket-status")).toHaveText(/已关闭/);
-  await expect(staffPage.getByRole("button", { name: "确认" })).toHaveCount(0);
+  await expect(staffPage.getByRole("button", { name: /^确认/ })).toHaveCount(0);
   await staffPage.setViewportSize({ width: 390, height: 844 });
   await expectDeskSidebarClosed(staffPage);
   await expectNoHorizontalOverflow(staffPage, 390);

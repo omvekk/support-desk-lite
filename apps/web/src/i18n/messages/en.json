@@ -31,6 +31,7 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "submit": "Sign in",
+    "retry": "Try again",
     "submitting": "Signing in…",
     "redirectingToWorkspace": "Opening your workspace…",
     "demoAccountsHeading": "Demo accounts",
@@ -50,6 +51,8 @@
       "passwordRequired": "Enter your password."
     },
     "errors": {
+      "signInUnavailable": "Could not sign in. Check your connection and try again.",
+      "sessionCheckFailed": "Could not verify your session. Try again.",
       "signInFailed": "The email or password is incorrect.",
       "signOutFailed": "Could not sign out. Try again.",
       "sessionExpired": "Your session has expired. Sign in again."
@@ -59,6 +62,7 @@
     "brandTaglinePortal": "Customer portal",
     "brandTaglineDesk": "Support workspace",
     "portalNavLabel": "Customer portal navigation",
+    "breadcrumb": "Breadcrumb",
     "deskNavLabel": "Support workspace navigation",
     "tickets": "Tickets",
     "myTickets": "My tickets",
@@ -80,6 +84,7 @@
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "loading": "Checking your account…",
+    "retry": "Try again",
     "loadingError": "Could not verify your account. Try again.",
     "portalHeading": "My tickets",
     "portalIntro": "Your support requests will appear here.",
@@ -147,7 +152,6 @@
     "copyTicketLink": "Copy link",
     "ticketLinkCopied": "Link copied",
     "ticketLinkCopyFailed": "Could not copy link",
-    "customerVisibility": "Only you and support staff can see these messages",
     "staffOnlyNotesVisibility": "Internal notes are visible to support staff only",
     "messagesShownMeta": "{count, plural, one {# message shown} other {# messages shown}} · {internalCount, plural, one {# internal note} other {# internal notes}}",
     "refresh": "Refresh",
@@ -158,6 +162,7 @@
     "loadingOlderMessages": "Loading older messages…",
     "replyLabel": "Public reply",
     "messageComposerLabel": "Write a message",
+    "customerReplyPlaceholder": "Reply to support and continue the conversation.",
     "replyPlaceholder": "Reply to the customer and continue the conversation.",
     "replyReopensPlaceholder": "Still need help? Reply to return this ticket to In Progress.",
     "replyHint": "Public reply · visible to the customer and support staff",
@@ -195,8 +200,6 @@
     "categoryLabel": "Category",
     "priorityLabel": "Priority",
     "assigneeLabel": "Assignee",
-    "assignmentAdminHint": "Only Admins can assign or reassign tickets.",
-    "assignmentAdminOnly": "Only an Admin can change the assignee.",
     "statusSaving": "Saving status…",
     "assignmentSaving": "Saving assignment…",
     "assignmentUnavailable": "not available for reassignment",
@@ -206,7 +209,6 @@
     "updatedAtLabel": "Last updated",
     "internalNote": "Internal note",
     "unassigned": "Unassigned",
-    "customerDetailPrivacy": "Internal notes and staff assignment history are not shown here.",
     "roles": {
       "customer": "Customer",
       "agent": "Agent",
@@ -233,8 +235,6 @@
       "assigneeFilter": "Assignee",
       "allAssignees": "All assignees",
       "allStatuses": "All",
-      "customerSummary": "{total} matching tickets · {waiting} waiting for your reply",
-      "loadingSummary": "Loading ticket counts…",
       "staffSummary": "{total} tickets · {attention} awaiting action · sorted by recent activity",
       "agentSummary": "Only your {total} assigned tickets · sorted by recent activity",
       "needsReply": "Your reply needed",
@@ -279,16 +279,33 @@
     },
     "fields": {
       "confirm": "Confirm",
+      "confirmCurrent": "Confirm current value",
       "saving": "Saving…",
-      "confirmed": "Manually confirmed · AI will not overwrite",
+      "confirmed": "Manually confirmed",
+      "confirmedNote": "AI will no longer overwrite this; you can still edit it",
       "unconfirmed": "Not manually confirmed",
+      "aiWrote": "AI wrote this automatically",
+      "awaitingConfirmation": "Awaiting human confirmation",
+      "awaitingConfirmationReadOnly": "Awaiting human confirmation · Read-only in this mode",
+      "unconfirmedReadOnly": "Not manually confirmed · Read-only in this mode",
+      "differsFromAi": "Differs from AI suggestion",
+      "awaitingAnalysis": "Awaiting AI analysis",
+      "analysisFailed": "AI analysis failed; current values kept",
+      "closed": "Ticket closed",
+      "readOnlyField": "Read-only field",
+      "confirmedReadOnlyField": "Manually confirmed · Read-only field",
+      "confirmCategory": "Confirm category",
+      "confirmPriority": "Confirm priority",
+      "confirmCurrentCategory": "Confirm current category value",
+      "confirmCurrentPriority": "Confirm current priority value",
       "errors": {
         "readOnly": "Field updates are disabled in this read-only deployment. Your selection is still here.",
         "forbidden": "You do not have permission to update these ticket fields. Your selection is still here.",
         "notFound": "You no longer have access to this ticket. Your selection is still here.",
         "conflict": "This ticket changed or is closed. Your selection is still here; refresh and try again.",
         "save": "Could not save this field. Your selection is still here; please try again."
-      }
+      },
+      "note": "Category and priority are confirmed separately. Once confirmed, AI no longer overwrites them, but you can still edit them."
     },
     "analysis": {
       "title": "AI assistance",
@@ -325,6 +342,8 @@
         "timed_out": "the analysis request timed out"
       },
       "invalidResult": "The saved result is incomplete and cannot be displayed.",
+      "categoryValue": "Category: {value}",
+      "priorityValue": "Priority: {value}",
       "suggestedFields": "Suggested fields",
       "fieldSyncNote": "AI updates only fields that have not been manually confirmed.",
       "summary": "Issue summary",
@@ -376,7 +395,8 @@
       "assignmentInvalid": "Choose an Active Agent.",
       "assignmentOptions": "Could not load Active Agents. Refresh and try again.",
       "assignment": "Could not change the assignee. Please try again."
-    }
+    },
+    "closedReadOnly": "Closed · read-only"
   },
   "draftFixture": {
     "heading": "Language switch draft fixture",

@@ -217,19 +217,38 @@ test("signs in once, locks demo selection, resolves the API user, and signs out"
   await expect(page.locator("#email")).toHaveValue(authFixture.email);
 
   await currentUserStartedPromise;
-  await expect(page.locator(".login-session-status")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
-    0,
-  );
+  await expect(submit).toBeDisabled();
+  await expect(otherAccount).toBeDisabled();
   expect(signInRequests).toBe(1);
+  const unlockedSelections: string[] = [];
+  page.on("console", (message) => {
+    if (message.text() === "login-demo-selection-unlocked")
+      unlockedSelections.push(message.text());
+  });
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector(".login-demo-account:not(:disabled)")) {
+        console.error("login-demo-selection-unlocked");
+      }
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["disabled"],
+    });
+  });
   releaseCurrentUser?.();
 
   await navigationStartedPromise;
-  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
-    0,
-  );
-  expect(signInRequests).toBe(1);
-  releaseNavigation?.();
+  try {
+    // Playwright DOM calls wait for document navigation. The observer watches
+    // the outgoing page while its replacement response is deliberately held.
+    await page.waitForTimeout(300);
+    expect(unlockedSelections).toEqual([]);
+    expect(signInRequests).toBe(1);
+  } finally {
+    releaseNavigation?.();
+  }
 
   await expect(page).toHaveURL(/\/desk\/overview$/);
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -244,7 +263,6 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
 }) => {
   const unauthorizedCurrentUserResponses: string[] = [];
   const canceledLoginRequests: string[] = [];
-  const canceledOverviewRequests: string[] = [];
   let holdOverview = false;
   let releaseOverview: (() => void) | undefined;
   const overviewGate = new Promise<void>((resolve) => {
@@ -257,12 +275,6 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
     }
   });
   page.on("requestfailed", (request) => {
-    if (
-      requestPhase === "logout" &&
-      request.url().endsWith("/api/v1/overview")
-    ) {
-      canceledOverviewRequests.push(request.failure()?.errorText ?? "unknown");
-    }
     if (
       requestPhase === "login" &&
       /get-session|\/api\/v1\/me/.test(request.url())
@@ -313,7 +325,6 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await page.waitForTimeout(500);
-  expect(canceledOverviewRequests).not.toHaveLength(0);
   expect(
     unauthorizedCurrentUserResponses,
     `Canceled login requests: ${JSON.stringify(canceledLoginRequests)}`,
@@ -443,4 +454,156 @@ test("keeps two independent local draft states when the locale refreshes", async
   await expect(internalDraft).toHaveValue("Internal note in progress");
   await publicDraft.fill("");
   await expect(internalDraft).toHaveValue("Internal note in progress");
+});
+
+test("repeated login and logout never retain an earlier logout error", async ({
+  page,
+}) => {
+  await page.waitForTimeout(10_100);
+  test.setTimeout(90_000);
+  for (const account of ["苏芮", "陈牧", "林知夏"]) {
+    await page.goto("/login");
+    await page
+      .locator(".login-demo-account")
+      .filter({ hasText: account })
+      .click();
+    await page.locator(".login-submit").click();
+    await expect(page).toHaveURL(
+      account === "林知夏" ? /\/portal\/tickets$/ : /\/desk\/overview$/,
+    );
+    const identity =
+      account === "林知夏" ? ".portal-user__name" : ".desk-user-card__name";
+    await expect(page.locator(identity)).toHaveText(account);
+    await expect(page.locator(".workspace-action-error")).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(identity)).toHaveText(account);
+    await expect(page.locator(".workspace-action-error")).toHaveCount(0);
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page.locator(".login-submit")).toBeEnabled();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator(".login-error")).toHaveCount(0);
+    await page.waitForTimeout(10_100);
+  }
+});
+
+test("a session-check network failure can retry without signing out", async ({
+  page,
+}) => {
+  let failed = true;
+  let signOutRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/auth/sign-out")) signOutRequests++;
+  });
+  await page.route("**/api/auth/get-session**", (route) =>
+    failed
+      ? route.fulfill({ status: 503, json: { message: "Unavailable" } })
+      : route.continue(),
+  );
+  await page.goto("/login");
+  await expect(page.locator(".login-error")).toHaveText(
+    "Could not verify your session. Try again.",
+  );
+  await expect(page.locator(".login-demo-account")).toHaveCount(0);
+  failed = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".login-submit")).toBeEnabled();
+  await expect(page.locator("#email")).toBeVisible();
+  expect(signOutRequests).toBe(0);
+});
+
+test("credential and network errors retain input and allow another attempt", async ({
+  page,
+}) => {
+  await page.waitForTimeout(10_100);
+  await page.goto("/login");
+  await page.locator("#password").fill("wrong-password");
+  await page.locator(".login-submit").click();
+  await expect(page.locator(".login-error")).toHaveText(
+    "The email or password is incorrect.",
+  );
+  await expect(page.locator("#password")).toHaveValue("wrong-password");
+  await expect(page.locator(".login-submit")).toBeEnabled();
+  await page.route("**/api/auth/sign-in/email", (route) =>
+    route.fulfill({ status: 503, json: { message: "Unavailable" } }),
+  );
+  await page.locator(".login-submit").click();
+  await expect(page.locator(".login-error")).toHaveText(
+    "Could not sign in. Check your connection and try again.",
+  );
+  await expect(page.locator(".login-submit")).toBeEnabled();
+  await page.unroute("**/api/auth/sign-in/email");
+  await page.locator(".login-demo-account").first().click();
+  await page.locator(".login-submit").click();
+  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".workspace-action-error")).toHaveCount(0);
+});
+
+test("failed logout stays in the workspace and a retry returns to login", async ({
+  page,
+}) => {
+  await page.waitForTimeout(10_100);
+  await page.goto("/login");
+  await page.locator(".login-demo-account").first().click();
+  await page.locator(".login-submit").click();
+  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await page.route("**/api/auth/sign-out", (route) =>
+    route.fulfill({ status: 503, json: { message: "Unavailable" } }),
+  );
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.locator(".workspace-action-error")).toHaveText(
+    "Could not sign out. Try again.",
+  );
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeEnabled();
+  await page.unroute("**/api/auth/sign-out");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.locator(".login-submit")).toBeEnabled();
+  await expect(page.locator(".login-error")).toHaveCount(0);
+});
+
+test("existing-session verification retries network failure and clears rejected identities", async ({
+  page,
+}) => {
+  await page.waitForTimeout(10_100);
+  await page.goto("/login");
+  await page.locator(".login-demo-account").first().click();
+  await page.locator(".login-submit").click();
+  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  let signOutRequests = 0;
+  page.on("request", (request) => {
+    if (request.url().includes("/api/auth/sign-out")) signOutRequests++;
+  });
+  await page.route("**/api/v1/me", (route) =>
+    route.fulfill({ status: 503, json: { message: "Unavailable" } }),
+  );
+  await page.goto("/login");
+  await expect(page.locator(".login-error")).toHaveText(
+    "Could not verify your session. Try again.",
+  );
+  expect(signOutRequests).toBe(0);
+  await page.unroute("**/api/v1/me");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await page.route("**/api/v1/me", (route) =>
+    route.fulfill({
+      status: 403,
+      json: {
+        success: false,
+        error: { code: "FORBIDDEN", message: "Identity disabled" },
+        meta: { requestId: "login-invalid-identity" },
+      },
+    }),
+  );
+  await page.goto("/login");
+  await expect(page.locator(".login-error")).toHaveText(
+    "Your session has expired. Sign in again.",
+  );
+  await expect(page.locator(".login-submit")).toBeEnabled();
+  expect(signOutRequests).toBe(1);
+  await page.unroute("**/api/v1/me");
+  await page.reload();
+  await expect(page.locator("#email")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
 });

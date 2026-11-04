@@ -52,6 +52,32 @@
   color: var(--ink);
 }
 
+.ticket-button--small {
+  height: 30px;
+  min-height: 30px;
+  gap: 6px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ticket-button--small svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ticket-button--secondary {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ticket-button--secondary:hover {
+  border-color: #b6c0b9;
+  background: var(--surface-2);
+}
+
 .ticket-readonly-banner {
   display: flex;
   align-items: flex-start;
@@ -137,6 +163,22 @@
 
 .ticket-card__spacer {
   flex: 1;
+}
+
+.ticket-card__foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ticket-card__foot svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 .ticket-soft-tag {
@@ -284,11 +326,6 @@
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-ink);
-}
-
-.ticket-notice--privacy {
-  border-color: var(--line);
-  background: var(--surface-2);
 }
 
 .ticket-resolved-reply-notice {
@@ -507,14 +544,52 @@
   line-height: 1.45;
 }
 
+.ticket-field-state__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.ticket-field-state__main svg {
+  flex: none;
+}
+
+.ticket-field-state__note {
+  color: var(--muted);
+}
+
+.ticket-field-state.is-confirmed .ticket-field-state__main {
+  color: var(--accent-ink);
+}
+
+.ticket-field-state.is-synced .ticket-field-state__main {
+  color: var(--amber);
+}
+
+.ticket-field-state.is-manual .ticket-field-state__main {
+  color: var(--red);
+}
+
+.ticket-field-state.is-pending .ticket-field-state__main,
+.ticket-field-state.is-closed .ticket-field-state__main {
+  color: var(--muted);
+}
+
 .ticket-field-confirm {
+  height: auto;
+  min-height: 0;
   margin-left: auto;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: none;
   color: var(--accent-strong);
   font: inherit;
+  font-size: 11.5px;
   font-weight: 600;
+  line-height: 1.45;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -760,6 +835,11 @@
   background: #fffdf7;
 }
 
+.ticket-reply-box:has(textarea[aria-invalid="true"]) {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgb(166 42 31 / 8%);
+}
+
 .ticket-reply-box textarea {
   display: block;
   width: 100%;
@@ -767,6 +847,7 @@
   padding: 12px 13px;
   border: 0;
   outline: 0;
+  box-shadow: none;
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -819,6 +900,10 @@
   border-left: 1px solid rgb(255 255 255 / 28%);
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
+}
+
+.ticket-send-actions .ticket-send-menu-toggle:active:not(:disabled) {
+  translate: none;
 }
 
 .ticket-send-menu {
@@ -1166,7 +1251,7 @@
 }
 
 .ticket-analysis-suggestion strong {
-  color: var(--ink);
+  color: var(--amber);
   font-size: 13.5px;
   font-weight: 600;
 }

@@ -6,13 +6,7 @@ import {
   createPublicReplyRequestSchema,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  LoaderCircle,
-  LockKeyhole,
-  MessageSquare,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { LoaderCircle, LockKeyhole, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -101,7 +95,9 @@ export function PublicReplyComposer({
     kind === "customer" &&
     (status === "resolved" || status === "waiting_customer")
       ? t("replyReopensPlaceholder")
-      : t("replyPlaceholder");
+      : t(
+          kind === "customer" ? "customerReplyPlaceholder" : "replyPlaceholder",
+        );
 
   if (isClosed) {
     return (
@@ -137,10 +133,6 @@ export function PublicReplyComposer({
       className="ticket-reply-composer"
       onSubmit={form.handleSubmit(submit)}
     >
-      <div className="ticket-reply-tab" aria-current="true">
-        <MessageSquare aria-hidden="true" size={13} />
-        {t("replyLabel")}
-      </div>
       <div className="ticket-reply-box">
         <label className="ticket-sr-only" htmlFor="ticket-public-reply">
           {t("replyLabel")}
@@ -158,7 +150,7 @@ export function PublicReplyComposer({
         <div className="ticket-reply-foot">
           <span className="ticket-reply-hint" id="ticket-public-reply-hint">
             <ShieldCheck aria-hidden="true" size={13} />
-            {t("replyHint")}
+            {t(kind === "customer" ? "replyLabel" : "replyHint")}
           </span>
           <span className="ticket-reply-count" aria-live="polite">
             {body.length} / 4000

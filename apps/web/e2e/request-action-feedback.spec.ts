@@ -399,7 +399,8 @@ test("submission and field-save feedback preserves independent drafts after fail
     "**/api/v1/tickets/*/fields",
     () =>
       page
-        .getByRole("button", { name: "Confirm value", exact: true })
+        .getByRole("button", { name: /^Confirm/ })
+        .first()
         .first()
         .click(),
     "Saving…",

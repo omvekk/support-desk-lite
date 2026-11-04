@@ -173,9 +173,7 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
 
   await selectOption(adminPage, "Assignee", "Unassigned");
   await expect(assignee).toContainText("Unassigned");
-  await expect(adminPage.locator(".ticket-assignee-current")).toHaveText(
-    "Unassigned",
-  );
+  await expect(adminPage.locator(".ticket-assignee-current")).toHaveCount(0);
   await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );
@@ -186,11 +184,7 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
 
   await selectOption(adminPage, "Assignee", authFixture.name);
   await expect(assignee).toContainText(authFixture.name);
-  await expect(
-    adminPage
-      .locator(".ticket-assignee-current")
-      .getByText(authFixture.name, { exact: true }),
-  ).toBeVisible();
+  await expect(adminPage.locator(".ticket-assignee-current")).toHaveCount(0);
   await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
     publicDraft,
   );
@@ -213,8 +207,8 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
   await agentPage.goto(`/desk/tickets/${ticketId}`);
   await expect(agentPage.getByRole("heading", { name: subject })).toBeVisible();
   await expect(
-    agentPage.getByText("Only an Admin can change the assignee."),
-  ).toBeVisible();
+    agentPage.getByRole("combobox", { name: "Assignee" }),
+  ).toHaveCount(0);
   await agentPage.screenshot({
     path: "test-results/ticket-assignment-agent-en-desktop.png",
     fullPage: true,
@@ -223,7 +217,9 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(agentPage.locator("html")).toHaveAttribute("lang", "zh-CN");
-  await expect(agentPage.getByText("只有管理员可以更改负责人。")).toBeVisible();
+  await expect(agentPage.getByRole("combobox", { name: "负责人" })).toHaveCount(
+    0,
+  );
   await agentPage.screenshot({
     path: "test-results/ticket-assignment-agent-zh-desktop.png",
     fullPage: true,

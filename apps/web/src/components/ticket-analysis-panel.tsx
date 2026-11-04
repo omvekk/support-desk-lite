@@ -184,10 +184,18 @@ export function TicketAnalysisPanel({
             </p>
             <p className="ticket-analysis-sync-note">{t("fieldSyncNote")}</p>
             <div className="ticket-analysis-suggestion">
-              <strong>{tTickets(`category.${analysis.category}`)}</strong>
+              <strong>
+                {t("categoryValue", {
+                  value: tTickets(`category.${analysis.category}`),
+                })}
+              </strong>
             </div>
             <div className="ticket-analysis-suggestion">
-              <strong>{tTickets(`priority.${analysis.priority}`)}</strong>
+              <strong>
+                {t("priorityValue", {
+                  value: tTickets(`priority.${analysis.priority}`),
+                })}
+              </strong>
             </div>
           </div>
 

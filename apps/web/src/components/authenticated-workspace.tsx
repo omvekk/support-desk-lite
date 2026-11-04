@@ -21,6 +21,7 @@ import { clearAccountScopedCache } from "@/lib/account-cache";
 import { ApiHttpError } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
+import { ticketDetailQueryOptions } from "@/lib/ticket-query";
 import { workspaceDestinationForRole } from "@/lib/workspace-destination";
 import "./authenticated-workspace.css";
 
@@ -39,33 +40,44 @@ export function AuthenticatedWorkspace({
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const signOutLock = useRef(false);
-  const [signOutPending, setSignOutPending] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
-  const {
-    data: session,
-    isPending: sessionPending,
-    refetch,
-  } = authClient.useSession();
+  const [signOutState, setSignOutState] = useState<
+    "idle" | "pending" | "error"
+  >("idle");
+  const signOutPending = signOutState === "pending";
+  const signOutFailed = signOutState === "error";
+  const { data: session, isPending: sessionPending } = authClient.useSession();
   const currentUser = useQuery({
     ...currentUserQueryOptions(),
     enabled: Boolean(session) && !signOutPending,
   });
 
-  useEffect(() => {
-    if (!sessionPending && !session) router.replace("/login");
-  }, [router, session, sessionPending]);
+  const detailTicketId =
+    kind === "support"
+      ? pathname.match(/^\/desk\/tickets\/([^/]+)$/)?.[1]
+      : undefined;
+  const detailTicket = useQuery({
+    ...ticketDetailQueryOptions(
+      currentUser.data?.id ?? "",
+      detailTicketId ?? "",
+    ),
+    enabled: false,
+  });
 
   useEffect(() => {
-    if (!currentUser.isError) return;
+    if (!sessionPending && !session && !signOutPending)
+      window.location.replace("/login");
+  }, [session, sessionPending, signOutPending]);
+
+  useEffect(() => {
+    if (signOutPending || !currentUser.isError) return;
     if (
       currentUser.error instanceof ApiHttpError &&
-      currentUser.error.status === 401
+      (currentUser.error.status === 401 || currentUser.error.status === 403)
     ) {
-      void clearAccountScopedCache(queryClient).then(() =>
-        router.replace("/login"),
-      );
+      clearAccountScopedCache(queryClient);
+      window.location.replace("/login");
     }
-  }, [currentUser.error, currentUser.isError, queryClient, router]);
+  }, [currentUser.error, currentUser.isError, queryClient, signOutPending]);
 
   useEffect(() => {
     if (!currentUser.data) return;
@@ -78,39 +90,15 @@ export function AuthenticatedWorkspace({
   async function signOut() {
     if (signOutLock.current) return;
     signOutLock.current = true;
-    setSignOutPending(true);
-    setSignOutFailed(false);
-    const pendingQueries = queryClient.cancelQueries();
+    setSignOutState("pending");
     try {
-      await pendingQueries;
       const result = await authClient.signOut();
-      if (result.error) {
-        setSignOutFailed(true);
-        return;
-      }
-
-      await refetch();
-      const sessionState: unknown = authClient.$store.atoms.session?.get();
-      if (
-        typeof sessionState !== "object" ||
-        sessionState === null ||
-        !("data" in sessionState)
-      ) {
-        setSignOutFailed(true);
-        return;
-      }
-      if (sessionState.data) {
-        setSignOutFailed(true);
-        return;
-      }
-
-      queryClient.clear();
-      router.replace("/login");
+      if (result.error) throw new Error("Sign-out failed");
+      clearAccountScopedCache(queryClient);
+      window.location.replace("/login");
     } catch {
-      setSignOutFailed(true);
-    } finally {
+      setSignOutState("error");
       signOutLock.current = false;
-      setSignOutPending(false);
     }
   }
 
@@ -129,6 +117,15 @@ export function AuthenticatedWorkspace({
           : currentUser.isError
             ? t("loadingError")
             : t("loading")}
+        {currentUser.isError && !signOutPending ? (
+          <Button
+            className="workspace-primary-link"
+            onClick={() => void currentUser.refetch()}
+            type="button"
+          >
+            {t("retry")}
+          </Button>
+        ) : null}
       </main>
     );
   }
@@ -353,9 +350,21 @@ export function AuthenticatedWorkspace({
               <Menu aria-hidden="true" size={19} />
             )}
           </Button>
-          <span className="desk-topbar__current">
-            {isOverview ? t("overview") : t("tickets")}
-          </span>
+          {detailTicketId ? (
+            <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+              <Link href="/desk/tickets">{t("tickets")}</Link>
+              <span aria-hidden="true" className="desk-breadcrumb__separator">
+                /
+              </span>
+              <span aria-current="page" className="desk-breadcrumb__current">
+                {detailTicket.data?.ticket.number}
+              </span>
+            </nav>
+          ) : (
+            <span className="desk-topbar__current">
+              {isOverview ? t("overview") : t("tickets")}
+            </span>
+          )}
           <span className="desk-topbar__spacer" />
           <span className="desk-scope-tag">
             <ShieldCheck aria-hidden="true" size={13} />

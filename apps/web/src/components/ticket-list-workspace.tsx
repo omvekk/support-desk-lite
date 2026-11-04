@@ -354,7 +354,9 @@ function TicketListControls({
       ) : null}
       <div className="ticket-list-control ticket-list-control--search">
         <label
-          className="ticket-list-control__label"
+          className={
+            customer ? "ticket-list-sr-only" : "ticket-list-control__label"
+          }
           htmlFor="ticket-list-search"
         >
           {t("list.searchLabel")}
@@ -424,7 +426,6 @@ function TicketListEmpty({
 export function TicketListWorkspace({ customer }: { customer: boolean }) {
   const t = useTranslations("tickets");
   const tw = useTranslations("workspace");
-  const locale = useLocale();
   const currentUser = useQuery(currentUserQueryOptions());
   const userId = currentUser.data?.id ?? "";
   const role = currentUser.data?.role;
@@ -492,10 +493,8 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     assigneeData?.viewerRole === "admin" ? assigneeData.assigneeOptions : [];
   const totalItems = data?.pagination.totalItems ?? 0;
   const totalPages = data?.pagination.totalPages ?? 0;
-  const waitingCount = filterCounts?.byStatus.waiting_customer ?? 0;
   const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalItems);
-  const numberFormat = new Intl.NumberFormat(locale);
 
   useEffect(() => {
     if (!identityKey || !data) return;
@@ -558,10 +557,6 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     page !== 1 ||
     JSON.stringify(appliedFilters) !== JSON.stringify(emptyTicketListFilters());
 
-  const customerSummary = t("list.customerSummary", {
-    total: numberFormat.format(filterCounts?.all ?? 0),
-    waiting: numberFormat.format(waitingCount),
-  });
   return customer ? (
     <main className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
       {!currentUser.data?.businessWritesAllowed ? (
@@ -572,9 +567,6 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
       <div className="portal-head ticket-list-heading">
         <div>
           <h1>{tw("portalHeading")}</h1>
-          <p className="portal-sub">
-            {list.isPending ? t("list.loadingSummary") : customerSummary}
-          </p>
         </div>
         {currentUser.data?.businessWritesAllowed ? (
           <Link className="workspace-primary-link" href="/portal/tickets/new">
