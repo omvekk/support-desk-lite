@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   LifeBuoy,
+  LoaderCircle,
   LockKeyhole,
   MessageSquare,
   Send,
@@ -201,9 +202,19 @@ export function TicketCreateWorkspace() {
               <Button
                 className="ticket-button ticket-button--primary"
                 disabled={disabled}
+                aria-busy={mutation.isPending}
+                aria-live="polite"
                 type="submit"
               >
-                <Send aria-hidden="true" size={14} />
+                {mutation.isPending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="request-spinner"
+                    size={14}
+                  />
+                ) : (
+                  <Send aria-hidden="true" size={14} />
+                )}
                 {mutation.isPending ? t("submitting") : t("submit")}
               </Button>
             </div>

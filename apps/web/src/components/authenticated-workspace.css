@@ -465,3 +465,8 @@
     text-overflow: ellipsis;
   }
 }
+
+.workspace-action-progress {
+  color: inherit;
+  font-size: 12px;
+}

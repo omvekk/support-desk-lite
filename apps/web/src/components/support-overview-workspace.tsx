@@ -6,7 +6,7 @@ import type {
   TicketStatus,
 } from "@repo/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Inbox } from "lucide-react";
+import { ArrowRight, Inbox, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -219,20 +219,29 @@ export function SupportOverviewWorkspace() {
         </Link>
       </header>
 
-      {overview.isPending ? (
+      {overview.isPending && !overview.isFetched ? (
         <p className="support-overview-message" role="status">
           {t("loading")}
         </p>
-      ) : overview.isError && !data ? (
+      ) : !data && overview.isFetched ? (
         <section className="support-overview-message support-overview-message--error">
           <p role="alert">{t("loadError")}</p>
           <button
             className="support-overview-retry"
+            aria-busy={overview.isFetching}
+            aria-live="polite"
             disabled={overview.isFetching}
             onClick={() => void overview.refetch()}
             type="button"
           >
-            {t("retry")}
+            {overview.isFetching ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={14}
+              />
+            ) : null}
+            {overview.isFetching ? t("retrying") : t("retry")}
           </button>
         </section>
       ) : data ? (

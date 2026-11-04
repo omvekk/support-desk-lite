@@ -106,6 +106,7 @@
     "loading": "正在加载工作台概览…",
     "loadError": "无法加载工作台概览，请检查连接后重试。",
     "retry": "重试",
+    "retrying": "正在重试…",
     "viewTickets": "查看全部工单"
   },
   "tickets": {
@@ -187,6 +188,7 @@
     "assigneeLabel": "负责人",
     "assignmentAdminHint": "只有管理员可以分配或重新分配工单。",
     "assignmentAdminOnly": "只有管理员可以更改负责人。",
+    "statusSaving": "正在保存状态…",
     "assignmentSaving": "正在保存分配…",
     "assignmentUnavailable": "当前不可重新分配",
     "customerLabel": "客户",
@@ -228,6 +230,7 @@
       "noMatchesDescription": "调整或清除筛选条件，可查看当前授权范围内的工单。",
       "clearFilter": "清除筛选",
       "retry": "重试",
+      "retrying": "正在重试…",
       "loadError": "无法加载工单，请检查网络后重试。",
       "loading": "正在加载工单…",
       "customerTicketsLabel": "你的工单",

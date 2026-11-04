@@ -88,3 +88,22 @@ input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.request-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+  animation: request-spin 900ms linear infinite;
+}
+
+@keyframes request-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .request-spinner {
+    animation: none;
+  }
+}

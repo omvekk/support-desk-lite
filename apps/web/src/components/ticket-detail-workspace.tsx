@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   CircleDot,
   Clock3,
+  LoaderCircle,
   LockKeyhole,
   MessageSquare,
   RefreshCw,
@@ -584,20 +585,30 @@ export function TicketDetailWorkspace({
           ),
         )}
       </ol>
-      {messagesQuery.isPending ? (
+      {messagesQuery.isPending && !messagesQuery.isFetched ? (
         <p className="ticket-timeline-state" role="status">
           {t("loadingMessages")}
         </p>
       ) : null}
-      {messagesQuery.isError && !messagesQuery.data ? (
+      {messagesQuery.isFetched && !messagesQuery.data ? (
         <div className="ticket-timeline-state" role="alert">
           <span>{t("messagesLoadError")}</span>
           <Button
             className="ticket-button ticket-button--quiet"
+            aria-busy={messagesQuery.isFetching}
+            aria-live="polite"
+            disabled={messagesQuery.isFetching}
             onClick={() => void refresh()}
             type="button"
           >
-            {t("list.retry")}
+            {messagesQuery.isFetching ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={14}
+              />
+            ) : null}
+            {messagesQuery.isFetching ? t("list.retrying") : t("list.retry")}
           </Button>
         </div>
       ) : null}
@@ -700,6 +711,7 @@ export function TicketDetailWorkspace({
                   >
                     <SelectTrigger
                       aria-describedby="ticket-status-hint"
+                      aria-busy={statusMutation.isPending}
                       aria-label={t("statusLabel")}
                       className="ticket-status-select"
                     >
@@ -713,8 +725,21 @@ export function TicketDetailWorkspace({
                       ))}
                     </SelectContent>
                   </Select>
-                  <span className="ticket-status-hint" id="ticket-status-hint">
-                    {t("statusReplyChangeHint")}
+                  <span
+                    className="ticket-status-hint"
+                    id="ticket-status-hint"
+                    role="status"
+                  >
+                    {statusMutation.isPending ? (
+                      <LoaderCircle
+                        aria-hidden="true"
+                        className="request-spinner"
+                        size={12}
+                      />
+                    ) : null}
+                    {statusMutation.isPending
+                      ? t("statusSaving")
+                      : t("statusReplyChangeHint")}
                   </span>
                   {statusMutation.error ? (
                     <span className="ticket-field-error" role="alert">
@@ -766,6 +791,8 @@ export function TicketDetailWorkspace({
                     <Button
                       className="ticket-field-confirm"
                       disabled={categoryMutation.isPending}
+                      aria-busy={categoryMutation.isPending}
+                      aria-live="polite"
                       onClick={() =>
                         categoryMutation.mutate(
                           pendingCategory ?? staffData.category,
@@ -773,6 +800,13 @@ export function TicketDetailWorkspace({
                       }
                       type="button"
                     >
+                      {categoryMutation.isPending ? (
+                        <LoaderCircle
+                          aria-hidden="true"
+                          className="request-spinner"
+                          size={12}
+                        />
+                      ) : null}
                       {categoryMutation.isPending
                         ? t("fields.saving")
                         : t("fields.confirm")}
@@ -846,6 +880,8 @@ export function TicketDetailWorkspace({
                         <Button
                           className="ticket-field-confirm"
                           disabled={priorityMutation.isPending}
+                          aria-busy={priorityMutation.isPending}
+                          aria-live="polite"
                           onClick={() =>
                             priorityMutation.mutate(
                               pendingPriority ?? staffData.priority,
@@ -853,6 +889,13 @@ export function TicketDetailWorkspace({
                           }
                           type="button"
                         >
+                          {priorityMutation.isPending ? (
+                            <LoaderCircle
+                              aria-hidden="true"
+                              className="request-spinner"
+                              size={12}
+                            />
+                          ) : null}
                           {priorityMutation.isPending
                             ? t("fields.saving")
                             : t("fields.confirm")}
@@ -951,7 +994,14 @@ export function TicketDetailWorkspace({
                         ) : null}
                         <span>{staffData.assigneeName ?? t("unassigned")}</span>
                       </div>
-                      <span className="ticket-status-hint">
+                      <span className="ticket-status-hint" role="status">
+                        {assignmentMutation.isPending ? (
+                          <LoaderCircle
+                            aria-hidden="true"
+                            className="request-spinner"
+                            size={12}
+                          />
+                        ) : null}
                         {assignmentMutation.isPending
                           ? t("assignmentSaving")
                           : t("assignmentAdminHint")}
@@ -1040,6 +1090,9 @@ export function TicketDetailWorkspace({
         <dialog
           aria-labelledby="ticket-close-dialog-title"
           className="ticket-confirm-dialog"
+          onCancel={(event) => {
+            if (closeMutation.isPending) event.preventDefault();
+          }}
           ref={closeDialogRef}
         >
           <h2 id="ticket-close-dialog-title">{t("confirmResolvedTitle")}</h2>
@@ -1052,6 +1105,7 @@ export function TicketDetailWorkspace({
           <div className="ticket-confirm-dialog__actions">
             <Button
               className="ticket-button ticket-button--quiet"
+              disabled={closeMutation.isPending}
               onClick={() => closeDialogRef.current?.close()}
               type="button"
             >
@@ -1059,10 +1113,19 @@ export function TicketDetailWorkspace({
             </Button>
             <Button
               className="ticket-button ticket-button--primary"
+              aria-busy={closeMutation.isPending}
+              aria-live="polite"
               disabled={closeMutation.isPending}
               onClick={() => closeMutation.mutate()}
               type="button"
             >
+              {closeMutation.isPending ? (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="request-spinner"
+                  size={14}
+                />
+              ) : null}
               {closeMutation.isPending
                 ? t("closingTicket")
                 : t("confirmResolved")}

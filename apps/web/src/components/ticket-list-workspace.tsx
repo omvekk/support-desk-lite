@@ -521,9 +521,10 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
       />
       <ListContent
         customer
-        error={list.isError}
+        error={list.isError || (list.isFetched && !data)}
         filtered={hasActiveFilters}
         isPending={list.isPending}
+        isFetching={list.isFetching}
         onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={currentUser.data?.businessWritesAllowed ?? false}
@@ -555,9 +556,10 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
       />
       <ListContent
         customer={false}
-        error={list.isError}
+        error={list.isError || (list.isFetched && !data)}
         filtered={hasActiveFilters}
         isPending={list.isPending}
+        isFetching={list.isFetching}
         onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={false}
@@ -578,6 +580,7 @@ function ListContent({
   error,
   filtered,
   isPending,
+  isFetching,
   onClear,
   onRetry,
   canCreate,
@@ -593,6 +596,7 @@ function ListContent({
   error: boolean;
   filtered: boolean;
   isPending: boolean;
+  isFetching: boolean;
   onClear: () => void;
   onRetry: () => void;
   canCreate: boolean;
@@ -614,11 +618,18 @@ function ListContent({
         <Button
           variant="outline"
           className="ticket-list-secondary-button"
+          aria-busy={isFetching}
+          aria-live="polite"
+          disabled={isFetching}
           onClick={onRetry}
           type="button"
         >
-          <RotateCw aria-hidden="true" size={14} />
-          {t("list.retry")}
+          <RotateCw
+            aria-hidden="true"
+            className={isFetching ? "request-spinner" : undefined}
+            size={14}
+          />
+          {isFetching ? t("list.retrying") : t("list.retry")}
         </Button>
       </section>
     );

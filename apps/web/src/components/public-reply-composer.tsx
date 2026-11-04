@@ -6,7 +6,13 @@ import {
   createPublicReplyRequestSchema,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, MessageSquare, Send, ShieldCheck } from "lucide-react";
+import {
+  LoaderCircle,
+  LockKeyhole,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -160,9 +166,19 @@ export function PublicReplyComposer({
           <Button
             className="ticket-button ticket-button--primary"
             disabled={disabled}
+            aria-busy={mutation.isPending}
+            aria-live="polite"
             type="submit"
           >
-            <Send aria-hidden="true" size={14} />
+            {mutation.isPending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={14}
+              />
+            ) : (
+              <Send aria-hidden="true" size={14} />
+            )}
             {mutation.isPending ? t("sendingReply") : t("sendReply")}
           </Button>
         </div>

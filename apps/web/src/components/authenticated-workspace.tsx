@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Building2,
   LayoutDashboard,
+  LoaderCircle,
   LogOut,
   Menu,
   ShieldCheck,
@@ -13,7 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Button } from "@/components/ui/button";
 import { clearAccountScopedCache } from "@/lib/account-cache";
@@ -37,6 +38,7 @@ export function AuthenticatedWorkspace({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const signOutLock = useRef(false);
   const [signOutPending, setSignOutPending] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const {
@@ -74,6 +76,8 @@ export function AuthenticatedWorkspace({
   }, [currentUser.data, kind, router]);
 
   async function signOut() {
+    if (signOutLock.current) return;
+    signOutLock.current = true;
     setSignOutPending(true);
     setSignOutFailed(false);
     const pendingQueries = queryClient.cancelQueries();
@@ -105,6 +109,7 @@ export function AuthenticatedWorkspace({
     } catch {
       setSignOutFailed(true);
     } finally {
+      signOutLock.current = false;
       setSignOutPending(false);
     }
   }
@@ -112,7 +117,6 @@ export function AuthenticatedWorkspace({
   if (
     sessionPending ||
     !session ||
-    signOutPending ||
     currentUser.isPending ||
     currentUser.isError ||
     !currentUser.data ||
@@ -176,14 +180,31 @@ export function AuthenticatedWorkspace({
                 </span>
               ) : null}
               <Button
-                aria-label={t("signOut")}
+                aria-label={signOutPending ? t("signingOut") : t("signOut")}
+                aria-busy={signOutPending}
                 className="workspace-icon-button"
                 disabled={signOutPending}
                 onClick={() => void signOut()}
                 type="button"
               >
-                <LogOut aria-hidden="true" size={16} />
+                {signOutPending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="request-spinner"
+                    size={16}
+                  />
+                ) : (
+                  <LogOut aria-hidden="true" size={16} />
+                )}
               </Button>
+              {signOutPending ? (
+                <span
+                  role="status"
+                  className="workspace-action-progress max-[620px]:sr-only"
+                >
+                  {t("signingOut")}
+                </span>
+              ) : null}
             </div>
             <LanguageSwitch />
           </div>
@@ -282,15 +303,29 @@ export function AuthenticatedWorkspace({
                 {t("signOutFailed")}
               </span>
             ) : null}
+            {signOutPending ? (
+              <span role="status" className="workspace-action-progress">
+                {t("signingOut")}
+              </span>
+            ) : null}
           </span>
           <Button
-            aria-label={t("signOut")}
+            aria-label={signOutPending ? t("signingOut") : t("signOut")}
+            aria-busy={signOutPending}
             className="workspace-icon-button workspace-icon-button--dark"
             disabled={signOutPending}
             onClick={() => void signOut()}
             type="button"
           >
-            <LogOut aria-hidden="true" size={15} />
+            {signOutPending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={15}
+              />
+            ) : (
+              <LogOut aria-hidden="true" size={15} />
+            )}
           </Button>
         </div>
       </aside>

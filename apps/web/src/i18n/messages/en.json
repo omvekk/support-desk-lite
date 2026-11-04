@@ -106,6 +106,7 @@
     "loading": "Loading overview…",
     "loadError": "Could not load the overview. Check your connection and try again.",
     "retry": "Try again",
+    "retrying": "Trying again…",
     "viewTickets": "View all tickets"
   },
   "tickets": {
@@ -187,6 +188,7 @@
     "assigneeLabel": "Assignee",
     "assignmentAdminHint": "Only Admins can assign or reassign tickets.",
     "assignmentAdminOnly": "Only an Admin can change the assignee.",
+    "statusSaving": "Saving status…",
     "assignmentSaving": "Saving assignment…",
     "assignmentUnavailable": "not available for reassignment",
     "customerLabel": "Customer",
@@ -228,6 +230,7 @@
       "noMatchesDescription": "Try changing or clearing your filters to see tickets in your authorized scope.",
       "clearFilter": "Clear filters",
       "retry": "Try again",
+      "retrying": "Trying again…",
       "loadError": "Could not load your tickets. Check your connection and try again.",
       "loading": "Loading tickets…",
       "customerTicketsLabel": "Your tickets",

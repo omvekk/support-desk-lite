@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronDown,
+  LoaderCircle,
   LockKeyhole,
   MessageSquare,
   Send,
@@ -353,9 +354,19 @@ export function SupportMessageComposer({
                 <Button
                   className="ticket-button ticket-button--primary"
                   disabled={disabled}
+                  aria-busy={replyMutation.isPending}
+                  aria-live="polite"
                   type="submit"
                 >
-                  <Send aria-hidden="true" size={14} />
+                  {replyMutation.isPending ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="request-spinner"
+                      size={14}
+                    />
+                  ) : (
+                    <Send aria-hidden="true" size={14} />
+                  )}
                   {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
                 </Button>
                 <Button
@@ -464,9 +475,19 @@ export function SupportMessageComposer({
               <Button
                 className="ticket-button ticket-button--primary"
                 disabled={noteDisabled}
+                aria-busy={noteMutation.isPending}
+                aria-live="polite"
                 type="submit"
               >
-                <Send aria-hidden="true" size={14} />
+                {noteMutation.isPending ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="request-spinner"
+                    size={14}
+                  />
+                ) : (
+                  <Send aria-hidden="true" size={14} />
+                )}
                 {noteMutation.isPending
                   ? t("sendingInternalNote")
                   : t("sendInternalNote")}
