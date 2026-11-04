@@ -3,9 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { clearAccountScopedCache } from "@/lib/account-cache";
 import { authClient } from "@/lib/auth-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
+import { workspaceDestinationForRole } from "@/lib/workspace-destination";
 
 const loginFormSchema = z.object({
   email: z.email({ error: "invalidEmail" }),
@@ -48,13 +49,10 @@ const demoAccounts = [
   },
 ] as const;
 
-function destinationForRole(role: string): string {
-  return role === "customer" ? "/portal/tickets" : "/desk/tickets";
-}
-
 export function LoginForm() {
   const t = useTranslations("login");
   const queryClient = useQueryClient();
+  const pathname = usePathname();
   const router = useRouter();
   const {
     data: session,
@@ -69,6 +67,9 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const navigationStarted = useRef(false);
+  const sessionRecoveryStarted = useRef(false);
   const [selectedEmail, setSelectedEmail] = useState<string | undefined>(
     demoAccounts[0].email,
   );
@@ -91,14 +92,80 @@ export function LoginForm() {
       ? t("validation.passwordRequired")
       : undefined;
 
-  async function navigateForCurrentUser() {
-    const user = await queryClient.fetchQuery(currentUserQueryOptions());
-    router.replace(destinationForRole(user.role));
-  }
+  const currentIdentityMatches = Boolean(
+    session && currentUser.data?.id === session.user.id,
+  );
+  const currentIdentityIsInvalid = Boolean(
+    session &&
+      !currentUser.isFetching &&
+      currentUser.data &&
+      currentUser.data.id !== session.user.id,
+  );
+  const sessionNeedsRecovery = currentUser.isError || currentIdentityIsInvalid;
 
-  async function signIn(values: LoginValues) {
+  const navigateToWorkspace = useCallback(
+    (role: NonNullable<typeof currentUser.data>["role"]) => {
+      if (navigationStarted.current) return;
+      navigationStarted.current = true;
+      setBusy(true);
+      router.replace(workspaceDestinationForRole(role));
+    },
+    [router],
+  );
+
+  const recoverInvalidSession = useCallback(async () => {
+    submitting.current = true;
     setBusy(true);
     setAuthError(undefined);
+    try {
+      await clearAccountScopedCache(queryClient);
+      const result = await authClient.signOut();
+      if (result.error) {
+        setAuthError(t("errors.signOutFailed"));
+        return;
+      }
+      await refetch();
+      setSelectedEmail(undefined);
+      setAuthError(t("errors.sessionExpired"));
+    } catch {
+      setAuthError(t("errors.signOutFailed"));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }, [queryClient, refetch, t]);
+
+  useEffect(() => {
+    if (pathname !== "/login" || sessionPending || session) return;
+    submitting.current = false;
+    navigationStarted.current = false;
+    sessionRecoveryStarted.current = false;
+    setBusy(false);
+  }, [pathname, session, sessionPending]);
+
+  useEffect(() => {
+    if (!session || submitting.current) {
+      if (!session) sessionRecoveryStarted.current = false;
+      return;
+    }
+    if (session && currentUser.data?.id === session.user.id) {
+      navigateToWorkspace(currentUser.data.role);
+    }
+  }, [currentUser.data, navigateToWorkspace, session]);
+
+  useEffect(() => {
+    if (!session || !sessionNeedsRecovery || submitting.current) return;
+    if (sessionRecoveryStarted.current) return;
+    sessionRecoveryStarted.current = true;
+    void recoverInvalidSession();
+  }, [recoverInvalidSession, session, sessionNeedsRecovery]);
+
+  async function signIn(values: LoginValues) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setAuthError(undefined);
+    let authenticated = false;
     try {
       const result = await authClient.signIn.email({
         email: values.email.trim(),
@@ -108,120 +175,83 @@ export function LoginForm() {
         setAuthError(t("errors.signInFailed"));
         return;
       }
+      authenticated = true;
+      await clearAccountScopedCache(queryClient);
       await refetch();
-      await navigateForCurrentUser();
+      const user = await queryClient.fetchQuery(currentUserQueryOptions());
+      const refreshedSession = await authClient.getSession();
+      if (
+        !refreshedSession.data ||
+        refreshedSession.data.user.id !== user.id ||
+        refreshedSession.data.user.email.trim().toLowerCase() !==
+          values.email.trim().toLowerCase()
+      ) {
+        throw new Error("Authenticated identity did not match the submission");
+      }
+      setSelectedEmail(undefined);
+      navigateToWorkspace(user.role);
     } catch {
-      setAuthError(t("errors.signInFailed"));
+      if (authenticated) {
+        try {
+          await clearAccountScopedCache(queryClient);
+          await authClient.signOut();
+          await refetch();
+        } catch {
+          // Keep the actionable session-recovery state below.
+        }
+        setAuthError(t("errors.sessionExpired"));
+      } else {
+        setAuthError(t("errors.signInFailed"));
+      }
     } finally {
-      setBusy(false);
+      if (!navigationStarted.current) {
+        submitting.current = false;
+        setBusy(false);
+      }
     }
   }
 
-  async function switchAccount(email: string) {
+  function selectDemoAccount(email: string) {
     const account = demoAccounts.find((item) => item.email === email);
-    if (!account || busy) return;
+    if (!account || submitting.current) return;
 
     setAuthError(undefined);
     setSelectedEmail(email);
     setValue("email", email, { shouldValidate: true });
     setValue("password", "support-demo", { shouldValidate: true });
-    if (!session) return;
-
-    setBusy(true);
-    try {
-      if (session.user.email === email) {
-        await navigateForCurrentUser();
-        return;
-      }
-
-      const signedOut = await authClient.signOut();
-      if (signedOut.error) throw new Error("Sign-out failed");
-      await clearAccountScopedCache(queryClient);
-      await refetch();
-
-      const signedIn = await authClient.signIn.email({
-        email: account.email,
-        password: "support-demo",
-      });
-      if (signedIn.error) throw new Error("Sign-in failed");
-      await refetch();
-      await navigateForCurrentUser();
-    } catch {
-      setAuthError(t("errors.signInFailed"));
-      await clearAccountScopedCache(queryClient);
-      await refetch();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function signOut() {
-    setBusy(true);
-    setAuthError(undefined);
-    try {
-      const result = await authClient.signOut();
-      if (result.error) {
-        setAuthError(t("errors.signOutFailed"));
-        return;
-      }
-      await clearAccountScopedCache(queryClient);
-      await refetch();
-      setSelectedEmail(undefined);
-    } catch {
-      setAuthError(t("errors.signOutFailed"));
-    } finally {
-      setBusy(false);
-    }
   }
 
   return (
     <>
-      {sessionPending ? (
+      {sessionPending ||
+      (session &&
+        (busy || (!currentUser.isError && !currentIdentityIsInvalid))) ? (
         <p aria-live="polite" className="login-session-status" role="status">
-          {t("sessionLoading")}
+          <span aria-hidden="true" className="login-spinner" />
+          {currentIdentityMatches
+            ? t("redirectingToWorkspace")
+            : t("sessionLoading")}
         </p>
-      ) : session ? (
-        <section
-          aria-label={t("signedInAs", { email: session.user.email })}
-          className="login-session"
-        >
-          <p className="login-session__identity">
-            {currentUser.data
-              ? t("currentAccount", {
-                  name: currentUser.data.name,
-                  role: t(`roles.${currentUser.data.role}`),
-                })
-              : t("signedInAs", { email: session.user.email })}
+      ) : session && sessionNeedsRecovery ? (
+        <section aria-busy={busy} className="login-session">
+          <p className="login-error" role="alert">
+            {authError ?? t("errors.sessionExpired")}
           </p>
-          {currentUser.isError ? (
-            <p className="login-error" role="alert">
-              {t("errors.sessionExpired")}
-            </p>
-          ) : null}
-          {authError ? (
-            <p className="login-error" role="alert">
-              {authError}
-            </p>
-          ) : null}
           <Button
             className="login-submit"
-            disabled={busy || !currentUser.data}
-            onClick={() => void navigateForCurrentUser()}
-            type="button"
-          >
-            {t("continueToWorkspace")}
-          </Button>
-          <Button
-            className="login-secondary"
             disabled={busy}
-            onClick={() => void signOut()}
+            onClick={() => void recoverInvalidSession()}
             type="button"
           >
+            {busy ? (
+              <span aria-hidden="true" className="login-spinner" />
+            ) : null}
             {busy ? t("signingOut") : t("signOut")}
           </Button>
         </section>
       ) : (
         <form
+          aria-busy={busy}
           className="login-form"
           noValidate
           onSubmit={(event) => void handleSubmit(signIn)(event)}
@@ -242,6 +272,7 @@ export function LoginForm() {
               placeholder={t("emailPlaceholder")}
               type="email"
               {...register("email")}
+              disabled={busy}
             />
             {emailError ? (
               <p className="login-field__error" id="email-error" role="alert">
@@ -261,10 +292,12 @@ export function LoginForm() {
                 placeholder={t("passwordPlaceholder")}
                 type={showPassword ? "text" : "password"}
                 {...register("password")}
+                disabled={busy}
               />
               <Button
                 aria-label={t(showPassword ? "hidePassword" : "showPassword")}
                 className="login-password__toggle"
+                disabled={busy}
                 onClick={() => setShowPassword(!showPassword)}
                 type="button"
               >
@@ -287,51 +320,52 @@ export function LoginForm() {
             <p className="login-field__hint">{t("demoPasswordHint")}</p>
           </div>
           <Button className="login-submit" disabled={busy} type="submit">
+            {busy ? (
+              <span aria-hidden="true" className="login-spinner" />
+            ) : null}
             {busy ? t("submitting") : t("submit")}
           </Button>
         </form>
       )}
 
-      <section
-        aria-labelledby="demo-accounts-heading"
-        className="login-demo-accounts"
-      >
-        <div className="login-demo-accounts__heading">
-          <h3 id="demo-accounts-heading">{t("demoAccountsHeading")}</h3>
-        </div>
-        <div className="login-demo-list">
-          {demoAccounts.map((account) => (
-            <Button
-              aria-pressed={
-                session
-                  ? session.user.email === account.email
-                  : selectedEmail === account.email
-              }
-              className={`login-demo-account login-demo-account--${account.role} h-auto`}
-              disabled={busy}
-              key={account.email}
-              onClick={() => void switchAccount(account.email)}
-              type="button"
-            >
-              <span aria-hidden="true" className="login-demo-account__avatar">
-                {account.initial}
-              </span>
-              <span className="login-demo-account__meta">
-                <span className="login-demo-account__name">
-                  {account.name}
-                  <span className="login-demo-account__role">
-                    {t(`roles.${account.role}`)}
+      {!session && !sessionPending ? (
+        <section
+          aria-labelledby="demo-accounts-heading"
+          className="login-demo-accounts"
+        >
+          <div className="login-demo-accounts__heading">
+            <h3 id="demo-accounts-heading">{t("demoAccountsHeading")}</h3>
+          </div>
+          <div className="login-demo-list">
+            {demoAccounts.map((account) => (
+              <Button
+                aria-pressed={selectedEmail === account.email}
+                className={`login-demo-account login-demo-account--${account.role} h-auto`}
+                disabled={busy || sessionPending}
+                key={account.email}
+                onClick={() => selectDemoAccount(account.email)}
+                type="button"
+              >
+                <span aria-hidden="true" className="login-demo-account__avatar">
+                  {account.initial}
+                </span>
+                <span className="login-demo-account__meta">
+                  <span className="login-demo-account__name">
+                    {account.name}
+                    <span className="login-demo-account__role">
+                      {t(`roles.${account.role}`)}
+                    </span>
+                  </span>
+                  <span className="login-demo-account__email">
+                    {account.email}
                   </span>
                 </span>
-                <span className="login-demo-account__email">
-                  {account.email}
-                </span>
-              </span>
-              <ArrowRight aria-hidden="true" size={14} />
-            </Button>
-          ))}
-        </div>
-      </section>
+                <ArrowRight aria-hidden="true" size={14} />
+              </Button>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

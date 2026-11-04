@@ -162,22 +162,114 @@ test("switching language keeps the URL and entered login values", async ({
   ).toBe("zh-CN");
 });
 
-test("signs in, resolves the API current user, and signs out", async ({
+test("signs in once, locks demo selection, resolves the API user, and signs out", async ({
   page,
 }) => {
+  let releaseNavigation: (() => void) | undefined;
+  let navigationStarted: (() => void) | undefined;
+  let releaseCurrentUser: (() => void) | undefined;
+  let currentUserStarted: (() => void) | undefined;
+  const navigationGate = new Promise<void>((resolve) => {
+    releaseNavigation = resolve;
+  });
+  const navigationStartedPromise = new Promise<void>((resolve) => {
+    navigationStarted = resolve;
+  });
+  const currentUserGate = new Promise<void>((resolve) => {
+    releaseCurrentUser = resolve;
+  });
+  const currentUserStartedPromise = new Promise<void>((resolve) => {
+    currentUserStarted = resolve;
+  });
+  let signInRequests = 0;
+
+  await page.route("**/api/auth/sign-in/email", async (route) => {
+    signInRequests += 1;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.route("**/api/v1/me", async (route) => {
+    currentUserStarted?.();
+    await currentUserGate;
+    await route.continue();
+  });
+  await page.route("**/desk/overview**", async (route) => {
+    navigationStarted?.();
+    await navigationGate;
+    await route.continue();
+  });
+
   await page.goto("/login");
   await page.locator("#email").fill(authFixture.email);
   await page.locator("#password").fill(authFixture.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  const submit = page.locator(".login-submit");
+  await submit.click();
 
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
-  await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await expect(submit.locator(".login-spinner")).toBeVisible();
+  const otherAccount = page
+    .getByRole("region", { name: "Demo accounts" })
+    .getByRole("button", { name: /陈牧/ });
+  await expect(otherAccount).toBeDisabled();
+  await otherAccount.evaluate((element) => {
+    (element as HTMLButtonElement).click();
+  });
+  await expect(page.locator("#email")).toHaveValue(authFixture.email);
+
+  await currentUserStartedPromise;
+  await expect(page.locator(".login-session-status")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
+    0,
+  );
+  expect(signInRequests).toBe(1);
+  releaseCurrentUser?.();
+
+  await navigationStartedPromise;
+  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
+    0,
+  );
+  expect(signInRequests).toBe(1);
+  releaseNavigation?.();
+
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  expect(signInRequests).toBe(1);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
-test("shows only public demo identities and switches into each role workspace", async ({
+test("signed-in staff entry routes return to Overview and preserve explicit ticket routes", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByRole("region", { name: "Demo accounts" })
+    .getByRole("button", { name: /陈牧/ })
+    .click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+
+  for (const route of ["/login", "/", "/app"]) {
+    await page.goto(route);
+    await expect(page).toHaveURL(/\/desk\/overview$/);
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  }
+
+  await page.goto("/desk/tickets");
+  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  const detailHref = await page
+    .locator('a[href^="/desk/tickets/"]')
+    .first()
+    .getAttribute("href");
+  expect(detailHref).toMatch(/^\/desk\/tickets\//);
+  await page.goto(detailHref as string);
+  await expect(page).toHaveURL(new RegExp(`${detailHref}$`));
+  await expect(page.locator(".ticket-detail-eyebrow")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("shows public demo identities and opens the customer portal", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -189,30 +281,65 @@ test("shows only public demo identities and switches into each role workspace", 
   ).toHaveCount(0);
 
   await accounts.getByRole("button", { name: /林知夏/ }).click();
+  await expect(page.locator("#email")).toHaveValue(
+    "lin.zhixia@northwind.example",
+  );
+  await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/portal\/tickets$/);
   await expect(page.getByRole("heading", { name: "My tickets" })).toBeVisible();
   await expect(page.getByText("林知夏", { exact: true })).toBeVisible();
+  await page.goto("/login");
+  await expect(page).toHaveURL(/\/portal\/tickets$/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
-  await expect(page.getByRole("heading", { name: "我的工单" })).toBeVisible();
-  await page.goto("/login");
-  await page
-    .getByRole("region", { name: "演示账号" })
-    .getByRole("button", { name: /陈牧/ })
-    .click();
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
-  await expect(page.getByRole("heading", { name: "工单" })).toBeVisible();
-  await page.getByRole("button", { name: "切换到英文" }).click();
-  await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
   await expect(
-    page.getByText("Agent · Only tickets assigned to you"),
+    page.getByRole("heading", { name: "进入 Support Desk Lite" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await expect(page.locator("#desk-sidebar")).toHaveClass(/is-open/);
+  const agentAccount = page
+    .getByRole("region", { name: "演示账号" })
+    .getByRole("button", { name: /陈牧/ });
+  await agentAccount.click();
+  await expect(page.locator("#email")).toHaveValue(
+    "chen.mu@supportdesk.example",
+  );
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  // Keep this later role login outside the earlier shared 10-second sign-in window.
+  await page.waitForTimeout(10_100);
+  await page.getByRole("button", { name: "登录" }).click();
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(page.getByRole("heading", { name: "概览" })).toBeVisible();
+});
+
+test("current-user verification failure returns to an actionable login form", async ({
+  page,
+}) => {
+  // Better Auth limits email sign-in to three requests per ten seconds per IP.
+  await page.waitForTimeout(10_100);
+  await page.route("**/api/v1/me", (route) => route.abort());
+  await page.goto("/login");
+  await page.locator("#email").fill(authFixture.email);
+  await page.locator("#password").fill(authFixture.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page.locator(".login-error")).toContainText(
+    "Your session has expired. Sign in again.",
+  );
+  await expect(page.locator("#email")).toBeVisible();
+  await expect(page.locator("#email")).toHaveValue(authFixture.email);
+  await expect(page.locator("#password")).toBeVisible();
+  await expect(page.locator("#password")).toHaveValue(authFixture.password);
+  await expect(
+    page.getByRole("region", { name: "Demo accounts" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
 });
 
 test("keeps two independent local draft states when the locale refreshes", async ({

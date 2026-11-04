@@ -56,7 +56,7 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     ticketAdminFixture.email,
     ticketAdminFixture.password,
   );
-  await expect(adminPage).toHaveURL(/\/desk\/tickets$/);
+  await expect(adminPage).toHaveURL(/\/desk\/overview$/);
   await adminPage.goto(`/desk/tickets/${ticketId}`);
   await expect(adminPage.getByRole("heading", { name: subject })).toBeVisible();
   const assignee = adminPage.getByRole("combobox", { name: "Assignee" });
@@ -136,6 +136,8 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
   });
   const agentPage = await agentContext.newPage();
   await signIn(agentPage, authFixture.email, authFixture.password);
+  await expect(agentPage).toHaveURL(/\/desk\/overview$/);
+  await agentPage.goto("/desk/tickets");
   await expect(agentPage).toHaveURL(/\/desk\/tickets$/);
   await expect(agentPage.getByText(subject)).toBeVisible();
   await agentPage.goto(`/desk/tickets/${ticketId}`);

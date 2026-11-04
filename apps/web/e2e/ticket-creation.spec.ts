@@ -33,7 +33,7 @@ async function openAsAdmin(
   });
   const page = await context.newPage();
   await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
   await page.goto(ticketUrl.replace("/portal/tickets/", "/desk/tickets/"));
   return { context, page };
 }

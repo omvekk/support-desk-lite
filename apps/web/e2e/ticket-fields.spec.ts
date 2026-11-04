@@ -15,7 +15,7 @@ async function openAdmin(browser: Browser, ticketId: string) {
   });
   const page = await context.newPage();
   await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
   await page.goto(`/desk/tickets/${ticketId}`);
   await expect(
     page.getByRole("heading", { name: /Ticket 09 browser/ }),

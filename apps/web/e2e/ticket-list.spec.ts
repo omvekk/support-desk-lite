@@ -44,7 +44,8 @@ async function openAsAdmin(browser: Browser) {
   });
   const page = await context.newPage();
   await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await page.goto("/desk/tickets");
   return { context, page };
 }
 
@@ -340,6 +341,8 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   });
   const agentPage = await agentContext.newPage();
   await signIn(agentPage, "chen.mu@supportdesk.example", "support-demo");
+  await expect(agentPage).toHaveURL(/\/desk\/overview$/);
+  await agentPage.goto("/desk/tickets");
   await expect(agentPage).toHaveURL(/\/desk\/tickets$/);
   await expect(
     agentPage.getByText("Only tickets assigned to you"),

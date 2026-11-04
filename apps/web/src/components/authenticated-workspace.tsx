@@ -20,13 +20,10 @@ import { clearAccountScopedCache } from "@/lib/account-cache";
 import { ApiHttpError } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
 import { currentUserQueryOptions } from "@/lib/current-user-query";
+import { workspaceDestinationForRole } from "@/lib/workspace-destination";
 import "./authenticated-workspace.css";
 
 type WorkspaceKind = "customer" | "support";
-
-function destinationForRole(role: string): string {
-  return role === "customer" ? "/portal/tickets" : "/desk/tickets";
-}
 
 export function AuthenticatedWorkspace({
   kind,
@@ -68,19 +65,24 @@ export function AuthenticatedWorkspace({
     if (!currentUser.data) return;
     const isCustomer = currentUser.data.role === "customer";
     if (isCustomer !== (kind === "customer")) {
-      router.replace(destinationForRole(currentUser.data.role));
+      router.replace(workspaceDestinationForRole(currentUser.data.role));
     }
   }, [currentUser.data, kind, router]);
 
   async function signOut() {
     setSignOutPending(true);
-    await clearAccountScopedCache(queryClient);
-    const result = await authClient.signOut();
-    if (result.error) {
+    try {
+      await clearAccountScopedCache(queryClient);
+      const result = await authClient.signOut();
+      if (result.error) return;
+
+      const refreshedSession = await authClient.getSession();
+      if (!refreshedSession.data) router.replace("/login");
+    } catch {
+      // Keep the workspace available if the session endpoint is unreachable.
+    } finally {
       setSignOutPending(false);
-      return;
     }
-    router.replace("/login");
   }
 
   if (

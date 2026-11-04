@@ -67,7 +67,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     ticketAdminFixture.email,
     ticketAdminFixture.password,
   );
-  await expect(adminPage).toHaveURL(/\/desk\/tickets$/);
+  await expect(adminPage).toHaveURL(/\/desk\/overview$/);
 
   let analysisState = "pending";
   let closed = false;

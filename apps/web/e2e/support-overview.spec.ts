@@ -115,8 +115,7 @@ test("Admin overview localizes global counts and unassigned tickets in read-only
   });
 
   await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
-  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/desk\/overview$/);
   await expect(page.getByText("Loading overview…")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(
@@ -187,9 +186,7 @@ test("Admin overview localizes global counts and unassigned tickets in read-only
     "aria-current",
     "page",
   );
-  await page.locator(".desk-sidebar-scrim").click({
-    position: { x: 320, y: 422 },
-  });
+  await page.locator(".desk-sidebar-scrim").click({ force: true });
   await expect(page.locator(".desk-menu-button")).toHaveAttribute(
     "aria-expanded",
     "false",
@@ -215,8 +212,7 @@ test("Agent overview shows only its recent and high-priority sections in both lo
   await mockOverview(page, "agent");
 
   await signIn(page, authFixture.email, authFixture.password);
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
-  await page.getByRole("link", { name: "Overview" }).click();
+  await expect(page).toHaveURL(/\/desk\/overview$/);
   await expect(
     page.getByRole("heading", { name: "Recently updated" }),
   ).toBeVisible();

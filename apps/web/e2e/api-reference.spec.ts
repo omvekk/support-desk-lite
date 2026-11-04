@@ -13,7 +13,7 @@ test("Scalar renders its generated reference and performs a safe read with the a
   await page.locator("#email").fill(ticketAdminFixture.email);
   await page.locator("#password").fill(ticketAdminFixture.password);
   await page.getByRole("button", { name: /Sign in|登录/ }).click();
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
 
   const referenceResponse = await page.goto(`${apiOrigin}/reference`);
   expect(referenceResponse?.status()).toBe(200);

@@ -373,9 +373,29 @@
 }
 
 .login-session-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 14px;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+.login-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-spin 700ms linear infinite;
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .login-session {

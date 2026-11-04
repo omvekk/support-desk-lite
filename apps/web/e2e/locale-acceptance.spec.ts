@@ -62,23 +62,20 @@ async function signIn(page: Page) {
   await page.locator("#email").fill(ticketAdminFixture.email);
   await page.locator("#password").fill(ticketAdminFixture.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
 }
 
 async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
-  const filters = page.locator(".ticket-list-filters");
+  const filters = page.getByRole("group", {
+    name: locale === "en" ? "Filter tickets by status" : "按状态筛选工单",
+  });
   const rows = page.locator(".ticket-list-table tbody tr");
-  const expectedTotal = new Intl.NumberFormat(locale).format(7);
-  await expect(page.locator(".ticket-list-page-head p")).toContainText(
-    expectedTotal,
-  );
 
   for (const state of stateCases) {
     const label = locale === "en" ? state.english : state.chinese;
-    const filter = filters
-      .getByRole("button")
-      .filter({ hasText: label })
-      .first();
+    const filter = filters.getByRole("button", {
+      name: new RegExp(`^${label}`),
+    });
     const matchingRows = rows.filter({ hasText: state.subject });
 
     await filter.click();
@@ -145,9 +142,15 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
     await expect(page.locator(".ticket-status")).toHaveText(state.english);
 
     if (state.value === "open") {
-      await expect(
-        page.getByRole("combobox", { name: "Status" }).locator("option"),
-      ).toHaveText(["Open", "In Progress", "Waiting Customer", "Resolved"]);
+      const statusControl = page.getByRole("combobox", { name: "Status" });
+      await statusControl.click();
+      await expect(page.getByRole("option")).toHaveText([
+        "Open",
+        "In Progress",
+        "Waiting Customer",
+        "Resolved",
+      ]);
+      await page.keyboard.press("Escape");
     }
     if (state.value === "waiting_customer") {
       await expect(
@@ -185,9 +188,15 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
     await expect(page.locator(".ticket-status")).toHaveText(state.chinese);
 
     if (state.value === "open") {
-      await expect(
-        page.getByRole("combobox", { name: "状态" }).locator("option"),
-      ).toHaveText(["待处理", "进行中", "待客户回复", "已解决"]);
+      const statusControl = page.getByRole("combobox", { name: "状态" });
+      await statusControl.click();
+      await expect(page.getByRole("option")).toHaveText([
+        "待处理",
+        "进行中",
+        "待客户回复",
+        "已解决",
+      ]);
+      await page.keyboard.press("Escape");
     }
     if (state.value === "waiting_customer") {
       await expect(
