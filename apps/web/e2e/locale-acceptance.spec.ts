@@ -87,7 +87,7 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
     );
   }
 
-  const allStatuses = locale === "en" ? "All tickets" : "全部工单";
+  const allStatuses = locale === "en" ? "All" : "全部";
   await filters
     .getByRole("button", { name: new RegExp(`^${allStatuses}`) })
     .click();

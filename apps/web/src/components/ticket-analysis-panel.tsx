@@ -61,12 +61,20 @@ export function TicketAnalysisPanel({
           {state === "completed" && analysis?.finishedAt ? (
             <>
               {t("completedAt")}{" "}
-              <LocalDate date={analysis.finishedAt} locale={locale} />
+              <LocalDate
+                date={analysis.finishedAt}
+                format="time"
+                locale={locale}
+              />
             </>
           ) : state === "failed" && analysis?.finishedAt ? (
             <>
               {t("failedAt")}{" "}
-              <LocalDate date={analysis.finishedAt} locale={locale} />
+              <LocalDate
+                date={analysis.finishedAt}
+                format="time"
+                locale={locale}
+              />
             </>
           ) : (
             t(`status.${state}`)

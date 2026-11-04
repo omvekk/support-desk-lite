@@ -1,0 +1,35 @@
+.ticket-status-select[data-slot="select-trigger"] {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: normal;
+  transition:
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+
+.ticket-status-select[data-slot="select-trigger"]:hover {
+  border-color: #b5bfb8;
+}
+
+.ticket-status-select[data-slot="select-trigger"]:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(13 107 92 / 11%);
+}
+
+.ticket-status-select[data-slot="select-trigger"]:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.ticket-status-select[data-slot="select-trigger"] > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}

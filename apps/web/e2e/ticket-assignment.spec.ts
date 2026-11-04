@@ -61,6 +61,45 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
   await expect(adminPage.getByRole("heading", { name: subject })).toBeVisible();
   const assignee = adminPage.getByRole("combobox", { name: "Assignee" });
   await expect(assignee).toBeEnabled();
+  const detailSelectHeights = await Promise.all(
+    ["Status", "Category", "Priority"].map((label) =>
+      adminPage
+        .getByRole("combobox", { name: label })
+        .evaluate((element) => element.getBoundingClientRect().height),
+    ),
+  );
+  expect(detailSelectHeights).toEqual([38, 38, 38]);
+  const detailSidebar = adminPage.locator(".ticket-detail-side");
+  await expect(
+    detailSidebar.locator(".ticket-card").first().getByRole("heading", {
+      name: "Ticket details",
+    }),
+  ).toBeVisible();
+  await expect(detailSidebar.locator(".ticket-analysis-card")).toBeVisible();
+  await expect(
+    detailSidebar
+      .locator(".ticket-card")
+      .first()
+      .getByText("Changes save automatically"),
+  ).toBeVisible();
+  await expect(
+    detailSidebar.locator(".ticket-properties > div").nth(5).locator("dt"),
+  ).toHaveText("Ticket ID");
+  await expect(
+    adminPage.locator(".ticket-detail-eyebrow .ticket-priority__bars"),
+  ).toBeVisible();
+  await expect(
+    adminPage.getByRole("link", { name: "Back to my tickets" }),
+  ).toHaveCount(0);
+  await expect(
+    adminPage.getByRole("link", { name: "Reply to customer" }),
+  ).toHaveAttribute("href", "#ticket-public-reply");
+  await expect(
+    adminPage.getByRole("button", { name: "Copy link" }),
+  ).toBeVisible();
+  await expect(adminPage.locator(".ticket-timeline-visibility")).toContainText(
+    "Internal notes are visible to support staff only",
+  );
   await adminPage.screenshot({
     path: "test-results/ticket-assignment-admin-en-desktop.png",
     fullPage: true,
@@ -70,6 +109,11 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     .getByRole("button", { name: "Switch to Simplified Chinese" })
     .click();
   await expect(adminPage.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(
+    adminPage
+      .locator(".ticket-detail-side")
+      .getByRole("heading", { name: "工单信息" }),
+  ).toBeVisible();
   await adminPage.screenshot({
     path: "test-results/ticket-assignment-admin-zh-desktop.png",
     fullPage: true,
@@ -79,6 +123,13 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
   expect(
     await adminPage.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  await expect
+    .poll(() =>
+      adminPage
+        .locator(".ticket-timeline-visibility")
+        .evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
+    )
+    .toBe(true);
   await adminPage.screenshot({
     path: "test-results/ticket-assignment-admin-zh-narrow.png",
     fullPage: true,
@@ -90,6 +141,25 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     fullPage: true,
   });
   await adminPage.setViewportSize({ width: 1440, height: 1000 });
+  await adminPage.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.documentElement.dataset.copiedTicketLink = text;
+        },
+      },
+    });
+  });
+  await adminPage.getByRole("button", { name: "Copy link" }).click();
+  await expect(
+    adminPage.getByRole("button", { name: "Link copied" }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      adminPage.locator("html").getAttribute("data-copied-ticket-link"),
+    )
+    .toBe(adminPage.url());
 
   const publicDraft = "Draft kept while the ticket is reassigned.";
   const internalDraft = "Internal draft kept while the ticket is reassigned.";

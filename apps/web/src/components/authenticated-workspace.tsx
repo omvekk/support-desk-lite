@@ -240,15 +240,6 @@ export function AuthenticatedWorkspace({
     <nav aria-label={t("deskNavLabel")} className="desk-nav">
       <p className="desk-nav__label">{t("workspace")}</p>
       <Link
-        aria-current={isOverview ? undefined : "page"}
-        className="desk-nav__item"
-        href="/desk/tickets"
-        onClick={() => setMenuOpen(false)}
-      >
-        <Ticket aria-hidden="true" size={16} />
-        <span>{t("tickets")}</span>
-      </Link>
-      <Link
         aria-current={isOverview ? "page" : undefined}
         className="desk-nav__item"
         href="/desk/overview"
@@ -256,6 +247,15 @@ export function AuthenticatedWorkspace({
       >
         <LayoutDashboard aria-hidden="true" size={16} />
         <span>{t("overview")}</span>
+      </Link>
+      <Link
+        aria-current={isOverview ? undefined : "page"}
+        className="desk-nav__item"
+        href="/desk/tickets"
+        onClick={() => setMenuOpen(false)}
+      >
+        <Ticket aria-hidden="true" size={16} />
+        <span>{t("tickets")}</span>
       </Link>
     </nav>
   );

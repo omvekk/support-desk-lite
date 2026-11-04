@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { LocalDate } from "@/components/local-date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,6 +38,7 @@ import {
 import { ticketListQueryOptions } from "@/lib/ticket-query";
 import { ticketListPageSize } from "@/lib/ticket-query-key";
 import "./ticket-list.css";
+import "./ticket-select.css";
 
 const statuses = [
   "open",
@@ -63,6 +65,37 @@ const priorities = [
 
 const pageSize = ticketListPageSize;
 
+type TicketCountSnapshot = {
+  identityKey: string;
+  filterScopeKey: string;
+  counts: TicketList["counts"];
+};
+
+type TicketListSnapshot = {
+  identityKey: string;
+  filterScopeKey: string;
+  data: TicketList;
+};
+
+function ticketCountFilterScopeKey(filters: TicketListFilters) {
+  return JSON.stringify({
+    category: filters.category,
+    priority: filters.priority,
+    assigneeId: filters.assigneeId,
+    search: filters.search,
+  });
+}
+
+function ticketListFilterScopeKey(page: number, filters: TicketListFilters) {
+  return JSON.stringify({
+    page,
+    category: filters.category,
+    priority: filters.priority,
+    assigneeId: filters.assigneeId,
+    search: filters.search,
+  });
+}
+
 function formattedCount(value: number, locale: string) {
   return new Intl.NumberFormat(locale).format(value);
 }
@@ -77,36 +110,15 @@ function TicketStatusBadge({ status }: { status: TicketStatus }) {
   );
 }
 
-function useActivityLabel(date: string) {
+function ActivityTime({
+  date,
+  format,
+}: {
+  date: string;
+  format: "shortDate" | "relative";
+}) {
   const locale = useLocale();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  return mounted
-    ? new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        month: "short",
-      }).format(new Date(date))
-    : date.slice(0, 10);
-}
-
-function ActivityTime({ date }: { date: string }) {
-  const label = useActivityLabel(date);
-
-  return (
-    <time dateTime={date} title={new Date(date).toISOString()}>
-      {label}
-    </time>
-  );
-}
-
-function CreatedMeta({ date }: { date: string }) {
-  const t = useTranslations("tickets");
-  const label = useActivityLabel(date);
-  return <span>{t("list.createdMeta", { date: label })}</span>;
+  return <LocalDate date={date} format={format} locale={locale} />;
 }
 
 function Person({
@@ -155,7 +167,7 @@ function TicketFilters({
   return (
     <fieldset
       aria-label={t("list.filterLabel")}
-      className="mb-[14px] flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
+      className="ticket-list-status-filters mb-[14px] flex min-w-0 flex-wrap gap-1.5 border-0 p-0"
     >
       <legend className="ticket-list-sr-only">{t("list.filterLabel")}</legend>
       <Button
@@ -193,18 +205,33 @@ function TicketListControls({
   filters,
   assigneeOptions,
   onChange,
+  onReset,
+  canReset,
 }: {
   customer: boolean;
   isAdmin: boolean;
   filters: TicketListFilters;
   assigneeOptions: Array<{ id: string; name: string }>;
   onChange: (update: Partial<TicketListFilters>) => void;
+  onReset: () => void;
+  canReset: boolean;
 }) {
   const t = useTranslations("tickets");
   const selectedAssigneeIsMissing =
     filters.assigneeId !== null &&
     filters.assigneeId !== "unassigned" &&
     !assigneeOptions.some((assignee) => assignee.id === filters.assigneeId);
+  const assigneeSelectItems = [
+    { value: "all", label: t("list.allAssignees") },
+    { value: "unassigned", label: t("unassigned") },
+    ...(selectedAssigneeIsMissing && filters.assigneeId
+      ? [{ value: filters.assigneeId, label: filters.assigneeId }]
+      : []),
+    ...assigneeOptions.map((assignee) => ({
+      value: assignee.id,
+      label: assignee.name,
+    })),
+  ];
   const categorySelectItems = [
     { value: "all", label: t("list.allCategories") },
     ...categories.map((category) => ({
@@ -219,176 +246,156 @@ function TicketListControls({
       label: t(`priority.${priority}`),
     })),
   ];
-  const assigneeSelectItems = [
-    { value: "all", label: t("list.allAssignees") },
-    { value: "unassigned", label: t("unassigned") },
-    ...(selectedAssigneeIsMissing
-      ? [
-          {
-            value: filters.assigneeId ?? "missing-assignee",
-            label: filters.assigneeId ?? "",
-          },
-        ]
-      : []),
-    ...assigneeOptions.map((assignee) => ({
-      value: assignee.id,
-      label: assignee.name,
-    })),
-  ];
-
   return (
-    <div className="mb-[10px] flex min-w-0 flex-wrap items-end gap-2 max-[620px]:grid max-[620px]:grid-cols-2">
-      <div
-        className={`grid min-w-[220px] flex-[1_1_260px] gap-1 max-[620px]:col-span-2 max-[620px]:min-w-0${customer ? " max-w-[420px] max-[620px]:max-w-none" : ""}`}
-      >
+    <div
+      className={`ticket-list-controls${customer ? " ticket-list-controls--customer" : ""}`}
+    >
+      {!customer && isAdmin ? (
+        <div className="ticket-list-control">
+          <label
+            className="ticket-list-control__label"
+            htmlFor="ticket-list-assignee"
+          >
+            {t("list.assigneeFilter")}
+          </label>
+          <Select
+            items={assigneeSelectItems}
+            value={filters.assigneeId ?? "all"}
+            onValueChange={(value) =>
+              onChange({ assigneeId: value === "all" ? null : value })
+            }
+          >
+            <SelectTrigger
+              aria-label={t("list.assigneeFilter")}
+              className="ticket-status-select w-full"
+              id="ticket-list-assignee"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              {assigneeSelectItems.map((assignee) => (
+                <SelectItem key={assignee.value} value={assignee.value}>
+                  {assignee.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      {!customer ? (
+        <div className="ticket-list-control">
+          <label
+            className="ticket-list-control__label"
+            htmlFor="ticket-list-category"
+          >
+            {t("list.categoryFilter")}
+          </label>
+          <Select
+            items={categorySelectItems}
+            value={filters.category ?? "all"}
+            onValueChange={(value) =>
+              onChange({
+                category: value === "all" ? null : (value as TicketCategory),
+              })
+            }
+          >
+            <SelectTrigger
+              aria-label={t("list.categoryFilter")}
+              className="ticket-status-select w-full"
+              id="ticket-list-category"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              <SelectItem value="all">{t("list.allCategories")}</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {t(`category.${category}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      {!customer ? (
+        <div className="ticket-list-control">
+          <label
+            className="ticket-list-control__label"
+            htmlFor="ticket-list-priority"
+          >
+            {t("list.priorityFilter")}
+          </label>
+          <Select
+            items={prioritySelectItems}
+            value={filters.priority ?? "all"}
+            onValueChange={(value) =>
+              onChange({
+                priority: value === "all" ? null : (value as TicketPriority),
+              })
+            }
+          >
+            <SelectTrigger
+              aria-label={t("list.priorityFilter")}
+              className="ticket-status-select w-full"
+              id="ticket-list-priority"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              <SelectItem value="all">{t("list.allPriorities")}</SelectItem>
+              {priorities.map((priority) => (
+                <SelectItem key={priority} value={priority}>
+                  {t(`priority.${priority}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
+      <div className="ticket-list-control ticket-list-control--search">
         <label
           className="ticket-list-control__label"
           htmlFor="ticket-list-search"
         >
           {t("list.searchLabel")}
         </label>
-        <div className="ticket-list-search">
-          <Search aria-hidden="true" size={15} />
-          <Input
-            autoComplete="off"
-            className="ticket-list-search__input"
-            id="ticket-list-search"
-            maxLength={200}
-            onChange={(event) =>
-              onChange({ search: event.currentTarget.value })
-            }
-            placeholder={t("list.searchPlaceholder")}
-            type="search"
-            value={filters.search}
-          />
+        <div className="ticket-list-search-actions">
+          <div className="ticket-list-search">
+            <Search aria-hidden="true" size={15} />
+            <Input
+              autoComplete="off"
+              className="ticket-list-search__input"
+              id="ticket-list-search"
+              maxLength={200}
+              onChange={(event) =>
+                onChange({ search: event.currentTarget.value })
+              }
+              placeholder={t("list.searchPlaceholder")}
+              type="search"
+              value={filters.search}
+            />
+          </div>
+          <Button
+            className="ticket-list-reset"
+            disabled={!canReset}
+            onClick={onReset}
+            type="button"
+            variant="outline"
+          >
+            {t("list.reset")}
+          </Button>
         </div>
       </div>
-      {!customer ? (
-        <>
-          <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
-            <label
-              className="ticket-list-control__label"
-              htmlFor="ticket-list-category"
-            >
-              {t("list.categoryFilter")}
-            </label>
-            <Select
-              items={categorySelectItems}
-              value={filters.category ?? "all"}
-              onValueChange={(value) =>
-                onChange({
-                  category: value === "all" ? null : (value as TicketCategory),
-                })
-              }
-            >
-              <SelectTrigger
-                aria-label={t("list.categoryFilter")}
-                className="ticket-list-select"
-                id="ticket-list-category"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("list.allCategories")}</SelectItem>
-                {categories.map((category) => (
-                  <SelectItem key={category} value={category}>
-                    {t(`category.${category}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
-            <label
-              className="ticket-list-control__label"
-              htmlFor="ticket-list-priority"
-            >
-              {t("list.priorityFilter")}
-            </label>
-            <Select
-              items={prioritySelectItems}
-              value={filters.priority ?? "all"}
-              onValueChange={(value) =>
-                onChange({
-                  priority: value === "all" ? null : (value as TicketPriority),
-                })
-              }
-            >
-              <SelectTrigger
-                aria-label={t("list.priorityFilter")}
-                className="ticket-list-select"
-                id="ticket-list-priority"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("list.allPriorities")}</SelectItem>
-                {priorities.map((priority) => (
-                  <SelectItem key={priority} value={priority}>
-                    {t(`priority.${priority}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {isAdmin ? (
-            <div className="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
-              <label
-                className="ticket-list-control__label"
-                htmlFor="ticket-list-assignee"
-              >
-                {t("list.assigneeFilter")}
-              </label>
-              <Select
-                items={assigneeSelectItems}
-                value={filters.assigneeId ?? "all"}
-                onValueChange={(value) =>
-                  onChange({
-                    assigneeId:
-                      value === null || value === "all" ? null : String(value),
-                  })
-                }
-              >
-                <SelectTrigger
-                  aria-label={t("list.assigneeFilter")}
-                  className="ticket-list-select"
-                  id="ticket-list-assignee"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("list.allAssignees")}</SelectItem>
-                  <SelectItem value="unassigned">{t("unassigned")}</SelectItem>
-                  {selectedAssigneeIsMissing ? (
-                    <SelectItem
-                      value={filters.assigneeId ?? "missing-assignee"}
-                    >
-                      {filters.assigneeId}
-                    </SelectItem>
-                  ) : null}
-                  {assigneeOptions.map((assignee) => (
-                    <SelectItem key={assignee.id} value={assignee.id}>
-                      {assignee.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-        </>
-      ) : null}
     </div>
   );
 }
 
 function TicketListEmpty({
   filtered,
-  onClear,
   canCreate,
   customer,
 }: {
   filtered: boolean;
-  onClear: () => void;
   canCreate: boolean;
   customer: boolean;
 }) {
@@ -402,16 +409,7 @@ function TicketListEmpty({
       <p>
         {filtered ? t("list.noMatchesDescription") : t("list.emptyDescription")}
       </p>
-      {filtered ? (
-        <Button
-          variant="outline"
-          className="ticket-list-secondary-button"
-          onClick={onClear}
-          type="button"
-        >
-          {t("list.clearFilter")}
-        </Button>
-      ) : canCreate && customer ? (
+      {!filtered && canCreate && customer ? (
         <Link
           className="ticket-list-secondary-button"
           href="/portal/tickets/new"
@@ -435,14 +433,31 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
   const [filters, setFilters] = useState<TicketListFilters>(
     emptyTicketListFilters,
   );
+  const [appliedFilters, setAppliedFilters] = useState<TicketListFilters>(
+    emptyTicketListFilters,
+  );
+  const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (filterTimer.current !== null) clearTimeout(filterTimer.current);
+    },
+    [],
+  );
   const [page, setPage] = useState(1);
+  const [countSnapshot, setCountSnapshot] =
+    useState<TicketCountSnapshot | null>(null);
+  const [listSnapshot, setListSnapshot] = useState<TicketListSnapshot | null>(
+    null,
+  );
   useEffect(() => {
     if (!identityKey) return;
     if (
       previousIdentityKey.current !== null &&
       previousIdentityKey.current !== identityKey
     ) {
+      if (filterTimer.current !== null) clearTimeout(filterTimer.current);
       setFilters(emptyTicketListFilters());
+      setAppliedFilters(emptyTicketListFilters());
       setPage(1);
     }
     previousIdentityKey.current = identityKey;
@@ -450,27 +465,83 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
 
   const requestFilters =
     role === "customer"
-      ? { ...filters, category: null, priority: null, assigneeId: null }
+      ? { ...appliedFilters, category: null, priority: null, assigneeId: null }
       : role === "agent"
-        ? { ...filters, assigneeId: null }
-        : filters;
+        ? { ...appliedFilters, assigneeId: null }
+        : appliedFilters;
+  const countFilterScopeKey = ticketCountFilterScopeKey(requestFilters);
+  const listFilterScopeKey = ticketListFilterScopeKey(page, requestFilters);
   const list = useQuery(ticketListQueryOptions(userId, page, requestFilters));
-  const data = list.data;
+  const data =
+    list.data ??
+    (listSnapshot?.identityKey === identityKey &&
+    listSnapshot.filterScopeKey === listFilterScopeKey
+      ? listSnapshot.data
+      : undefined);
+  // The API counts each status independently of the selected status filter.
+  const filterCounts =
+    data?.counts ??
+    (countSnapshot?.identityKey === identityKey &&
+    countSnapshot.filterScopeKey === countFilterScopeKey
+      ? countSnapshot.counts
+      : undefined);
+  const assigneeData =
+    data ??
+    (listSnapshot?.identityKey === identityKey ? listSnapshot.data : undefined);
   const assigneeOptions =
-    data?.viewerRole === "admin" ? data.assigneeOptions : [];
+    assigneeData?.viewerRole === "admin" ? assigneeData.assigneeOptions : [];
   const totalItems = data?.pagination.totalItems ?? 0;
   const totalPages = data?.pagination.totalPages ?? 0;
-  const waitingCount = data?.counts.byStatus.waiting_customer ?? 0;
+  const waitingCount = filterCounts?.byStatus.waiting_customer ?? 0;
   const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalItems);
   const numberFormat = new Intl.NumberFormat(locale);
 
+  useEffect(() => {
+    if (!identityKey || !data) return;
+    setCountSnapshot({
+      identityKey,
+      filterScopeKey: countFilterScopeKey,
+      counts: data.counts,
+    });
+  }, [countFilterScopeKey, data, identityKey]);
+
+  useEffect(() => {
+    if (!identityKey || !list.data) return;
+    setListSnapshot({
+      identityKey,
+      filterScopeKey: listFilterScopeKey,
+      data: list.data,
+    });
+  }, [identityKey, list.data, listFilterScopeKey]);
+
   function updateFilters(update: Partial<TicketListFilters>) {
-    setFilters((previous) => ({ ...previous, ...update }));
-    setPage(1);
+    const nextFilters = { ...filters, ...update };
+    setFilters(nextFilters);
+    if (filterTimer.current !== null) clearTimeout(filterTimer.current);
+    if (
+      "search" in update ||
+      "assigneeId" in update ||
+      "category" in update ||
+      "priority" in update
+    ) {
+      filterTimer.current = setTimeout(() => {
+        setAppliedFilters(nextFilters);
+        setPage(1);
+        filterTimer.current = null;
+      }, 300);
+    } else {
+      setAppliedFilters(nextFilters);
+      setPage(1);
+    }
   }
 
   function clearFilters() {
+    if (filterTimer.current !== null) {
+      clearTimeout(filterTimer.current);
+      filterTimer.current = null;
+    }
+    setAppliedFilters(emptyTicketListFilters());
     setFilters(emptyTicketListFilters());
     setPage(1);
   }
@@ -482,11 +553,15 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     filters.assigneeId !== null ||
     filters.search.trim().length > 0;
 
+  const canReset =
+    hasActiveFilters ||
+    page !== 1 ||
+    JSON.stringify(appliedFilters) !== JSON.stringify(emptyTicketListFilters());
+
   const customerSummary = t("list.customerSummary", {
-    total: numberFormat.format(data?.counts.all ?? 0),
+    total: numberFormat.format(filterCounts?.all ?? 0),
     waiting: numberFormat.format(waitingCount),
   });
-
   return customer ? (
     <main className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
       {!currentUser.data?.businessWritesAllowed ? (
@@ -507,25 +582,27 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
           </Link>
         ) : null}
       </div>
-      <TicketListControls
-        customer
-        filters={filters}
-        isAdmin={false}
-        assigneeOptions={assigneeOptions}
-        onChange={updateFilters}
-      />
-      <TicketFilters
-        counts={data?.counts}
-        onSelect={(status) => updateFilters({ status })}
-        selectedStatus={filters.status}
-      />
+      <div className="ticket-list-customer-toolbar">
+        <TicketFilters
+          counts={filterCounts}
+          onSelect={(status) => updateFilters({ status })}
+          selectedStatus={filters.status}
+        />
+        <TicketListControls
+          customer
+          filters={filters}
+          isAdmin={false}
+          assigneeOptions={assigneeOptions}
+          onChange={updateFilters}
+          onReset={clearFilters}
+          canReset={canReset}
+        />
+      </div>
       <ListContent
         customer
         error={list.isError || (list.isFetched && !data)}
         filtered={hasActiveFilters}
-        isPending={list.isPending}
         isFetching={list.isFetching}
-        onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={currentUser.data?.businessWritesAllowed ?? false}
         data={data}
@@ -540,7 +617,9 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
   ) : (
     <main className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pt-[26px] pb-14 max-[820px]:px-4 max-[820px]:pt-5 max-[820px]:pb-[44px]">
       <header className="ticket-list-page-head">
-        <h1>{tw("deskHeading")}</h1>
+        <div>
+          <h1>{tw("deskHeading")}</h1>
+        </div>
       </header>
       <TicketListControls
         customer={false}
@@ -548,9 +627,11 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
         isAdmin={role === "admin"}
         assigneeOptions={assigneeOptions}
         onChange={updateFilters}
+        onReset={clearFilters}
+        canReset={canReset}
       />
       <TicketFilters
-        counts={data?.counts}
+        counts={filterCounts}
         onSelect={(status) => updateFilters({ status })}
         selectedStatus={filters.status}
       />
@@ -558,9 +639,7 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
         customer={false}
         error={list.isError || (list.isFetched && !data)}
         filtered={hasActiveFilters}
-        isPending={list.isPending}
         isFetching={list.isFetching}
-        onClear={clearFilters}
         onRetry={() => void list.refetch()}
         canCreate={false}
         data={data}
@@ -579,9 +658,7 @@ function ListContent({
   customer,
   error,
   filtered,
-  isPending,
   isFetching,
-  onClear,
   onRetry,
   canCreate,
   data,
@@ -595,9 +672,7 @@ function ListContent({
   customer: boolean;
   error: boolean;
   filtered: boolean;
-  isPending: boolean;
   isFetching: boolean;
-  onClear: () => void;
   onRetry: () => void;
   canCreate: boolean;
   data: TicketList | undefined;
@@ -635,7 +710,7 @@ function ListContent({
     );
   }
 
-  if (isPending || !data) {
+  if (!data) {
     return (
       <section aria-live="polite" className="ticket-list-state" role="status">
         <span className="ticket-list-spinner" />
@@ -650,7 +725,6 @@ function ListContent({
         canCreate={canCreate}
         customer={customer}
         filtered={filtered}
-        onClear={onClear}
       />
     );
   }
@@ -659,6 +733,7 @@ function ListContent({
     <>
       <section
         aria-label={t("list.customerTicketsLabel")}
+        aria-busy={isFetching}
         className="ticket-list-portal-card"
       >
         {data.viewerRole === "customer"
@@ -674,21 +749,27 @@ function ListContent({
                     <span className="ticket-list-subject">{item.subject}</span>
                   </div>
                   <div className="ticket-list-portal-row__meta">
+                    {item.status === "waiting_customer" ? (
+                      <span className="ticket-list-needs-reply">
+                        {t("list.needsReply")}
+                      </span>
+                    ) : (
+                      <span>{t(`list.customerActivity.${item.status}`)}</span>
+                    )}
+                    <span aria-hidden="true" className="ticket-list-separator">
+                      ·
+                    </span>
                     <span>
                       {t("list.assigneeMeta", {
                         name: item.assigneeName ?? t("unassigned"),
                       })}
                     </span>
-                    <span aria-hidden="true" className="ticket-list-separator">
-                      ·
-                    </span>
-                    <CreatedMeta date={item.createdAt} />
                   </div>
                 </div>
                 <div className="ticket-list-portal-row__right">
                   <TicketStatusBadge status={item.status} />
                   <span className="ticket-list-activity">
-                    <ActivityTime date={item.updatedAt} />
+                    <ActivityTime date={item.updatedAt} format="shortDate" />
                   </span>
                   <ChevronRight
                     aria-hidden="true"
@@ -710,15 +791,28 @@ function ListContent({
     </>
   ) : (
     <>
-      <Card className="ticket-list-table-wrap flex! gap-0! p-0!">
+      <Card
+        aria-busy={isFetching}
+        className="ticket-list-table-wrap flex! gap-0! p-0!"
+      >
         <Table className="ticket-list-table">
           <caption className="ticket-list-sr-only">
             {t("list.staffTicketsLabel")}
           </caption>
+          <colgroup>
+            <col className="ticket-list-col-id" />
+            <col />
+            <col className="ticket-list-col-person" />
+            <col className="ticket-list-col-category" />
+            <col className="ticket-list-col-priority" />
+            <col className="ticket-list-col-status" />
+            <col className="ticket-list-col-person" />
+            <col className="ticket-list-col-updated" />
+          </colgroup>
           <thead>
             <tr>
-              <th scope="col">{t("ticketNumber")}</th>
-              <th scope="col">{t("subjectLabel")}</th>
+              <th scope="col">{t("list.ticketColumn")}</th>
+              <th scope="col">{t("list.subjectColumn")}</th>
               <th scope="col">{t("customerLabel")}</th>
               <th scope="col">{t("categoryLabel")}</th>
               <th scope="col">{t("priorityLabel")}</th>
@@ -742,6 +836,7 @@ function ListContent({
                     <td className="ticket-list-cell-subject">
                       <Link
                         className="ticket-list-subject"
+                        title={item.subject}
                         href={`/desk/tickets/${item.id}`}
                       >
                         {item.subject}
@@ -765,7 +860,7 @@ function ListContent({
                       <Person kind="agent" name={item.assigneeName} />
                     </td>
                     <td className="ticket-list-activity">
-                      <ActivityTime date={item.updatedAt} />
+                      <ActivityTime date={item.updatedAt} format="relative" />
                     </td>
                   </tr>
                 ))

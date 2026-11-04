@@ -10,7 +10,9 @@ import {
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CheckCircle2,
   ChevronDown,
+  Clock3,
   LoaderCircle,
   LockKeyhole,
   MessageSquare,
@@ -384,6 +386,9 @@ export function SupportMessageComposer({
                     <legend className="ticket-sr-only">
                       {t("replyStatusActions")}
                     </legend>
+                    <div className="ticket-send-menu__note">
+                      {t("replyStatusActions")}
+                    </div>
                     <Button
                       className="ticket-send-menu__item"
                       disabled={disabled}
@@ -394,6 +399,7 @@ export function SupportMessageComposer({
                       }
                       type="button"
                     >
+                      <Clock3 aria-hidden="true" size={14} />
                       {t("sendAndMarkWaiting")}
                     </Button>
                     <Button
@@ -406,6 +412,7 @@ export function SupportMessageComposer({
                       }
                       type="button"
                     >
+                      <CheckCircle2 aria-hidden="true" size={14} />
                       {t("sendAndMarkResolved")}
                     </Button>
                   </fieldset>

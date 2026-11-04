@@ -105,6 +105,10 @@ test("customer creates a ticket and both roles open its localized responsive det
     page.getByText("The report export timed out while preparing the file."),
   ).toBeVisible();
   await expect(page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(page.locator(".ticket-timeline-meta")).toHaveCount(1);
+  await expect(page.locator(".ticket-timeline-meta")).toContainText(
+    "Only you and support staff can see these messages",
+  );
   const customerDetails = page.getByRole("complementary", {
     name: "Ticket details",
   });
@@ -136,6 +140,32 @@ test("customer creates a ticket and both roles open its localized responsive det
     path: "test-results/ticket-customer-detail-zh-desktop.png",
     fullPage: true,
   });
+  const portalDetailGeometry = await page.evaluate(() => {
+    const header = document.querySelector(".ticket-detail-head");
+    const conversation = document.querySelector(".ticket-timeline-card");
+    const information = document.querySelector(
+      '.ticket-detail-side--portal[aria-label="工单信息"]',
+    );
+    if (!header || !conversation || !information) return null;
+    return {
+      headerBottom: header.getBoundingClientRect().bottom,
+      conversationTop: conversation.getBoundingClientRect().top,
+      informationTop: information.getBoundingClientRect().top,
+      headerWidth: header.getBoundingClientRect().width,
+    };
+  });
+  expect(portalDetailGeometry).not.toBeNull();
+  expect(
+    Math.abs(
+      (portalDetailGeometry?.conversationTop ?? 0) -
+        (portalDetailGeometry?.informationTop ?? 0),
+    ),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    (portalDetailGeometry?.conversationTop ?? 0) -
+      (portalDetailGeometry?.headerBottom ?? 0),
+  ).toBeGreaterThanOrEqual(0);
+  expect(portalDetailGeometry?.headerWidth ?? 0).toBeGreaterThan(900);
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await page.screenshot({
