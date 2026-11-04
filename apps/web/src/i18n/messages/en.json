@@ -75,6 +75,8 @@
     "agent": "Agent",
     "admin": "Admin",
     "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutFailed": "Could not sign out. Try again.",
     "openNavigation": "Open navigation",
     "closeNavigation": "Close navigation",
     "loading": "Checking your account…",

@@ -75,6 +75,8 @@
     "agent": "客服",
     "admin": "管理员",
     "signOut": "退出登录",
+    "signingOut": "正在退出…",
+    "signOutFailed": "退出登录失败，请重试。",
     "openNavigation": "打开导航",
     "closeNavigation": "关闭导航",
     "loading": "正在验证账号…",

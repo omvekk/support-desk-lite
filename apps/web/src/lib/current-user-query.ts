@@ -8,6 +8,6 @@ export function currentUserQueryOptions() {
     queryKey: currentUserQueryKey,
     queryFn: ({ signal }) =>
       fetchCurrentUser(clientEnv.NEXT_PUBLIC_API_URL, signal),
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }

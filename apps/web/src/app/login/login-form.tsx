@@ -54,6 +54,12 @@ export function LoginForm() {
   const queryClient = useQueryClient();
   const pathname = usePathname();
   const router = useRouter();
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | undefined>();
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const navigationStarted = useRef(false);
+  const sessionRecoveryStarted = useRef(false);
   const {
     data: session,
     isPending: sessionPending,
@@ -61,15 +67,8 @@ export function LoginForm() {
   } = authClient.useSession();
   const currentUser = useQuery({
     ...currentUserQueryOptions(),
-    enabled: Boolean(session),
-    refetchOnMount: "always",
+    enabled: Boolean(session) && !busy,
   });
-  const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
-  const submitting = useRef(false);
-  const navigationStarted = useRef(false);
-  const sessionRecoveryStarted = useRef(false);
   const [selectedEmail, setSelectedEmail] = useState<string | undefined>(
     demoAccounts[0].email,
   );
@@ -167,23 +166,20 @@ export function LoginForm() {
     setAuthError(undefined);
     let authenticated = false;
     try {
+      await clearAccountScopedCache(queryClient);
       const result = await authClient.signIn.email({
         email: values.email.trim(),
         password: values.password,
       });
-      if (result.error) {
+      if (result.error || !result.data) {
         setAuthError(t("errors.signInFailed"));
         return;
       }
       authenticated = true;
-      await clearAccountScopedCache(queryClient);
-      await refetch();
       const user = await queryClient.fetchQuery(currentUserQueryOptions());
-      const refreshedSession = await authClient.getSession();
       if (
-        !refreshedSession.data ||
-        refreshedSession.data.user.id !== user.id ||
-        refreshedSession.data.user.email.trim().toLowerCase() !==
+        result.data.user.id !== user.id ||
+        result.data.user.email.trim().toLowerCase() !==
           values.email.trim().toLowerCase()
       ) {
         throw new Error("Authenticated identity did not match the submission");

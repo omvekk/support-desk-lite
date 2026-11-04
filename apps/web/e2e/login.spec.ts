@@ -239,6 +239,87 @@ test("signs in once, locks demo selection, resolves the API user, and signs out"
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
+test("Admin demo login stays in Overview and logout does not refetch /me", async ({
+  page,
+}) => {
+  const unauthorizedCurrentUserResponses: string[] = [];
+  const canceledLoginRequests: string[] = [];
+  const canceledOverviewRequests: string[] = [];
+  let holdOverview = false;
+  let releaseOverview: (() => void) | undefined;
+  const overviewGate = new Promise<void>((resolve) => {
+    releaseOverview = resolve;
+  });
+  let requestPhase: "login" | "logout" = "login";
+  page.on("response", (response) => {
+    if (response.url().includes("/api/v1/me") && response.status() === 401) {
+      unauthorizedCurrentUserResponses.push(response.url());
+    }
+  });
+  page.on("requestfailed", (request) => {
+    if (
+      requestPhase === "logout" &&
+      request.url().endsWith("/api/v1/overview")
+    ) {
+      canceledOverviewRequests.push(request.failure()?.errorText ?? "unknown");
+    }
+    if (
+      requestPhase === "login" &&
+      /get-session|\/api\/v1\/me/.test(request.url())
+    ) {
+      canceledLoginRequests.push(
+        `${request.method()} ${new URL(request.url()).pathname}: ${request.failure()?.errorText}`,
+      );
+    }
+  });
+  await page.route("**/api/auth/get-session**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await route.continue();
+  });
+  await page.route("**/api/v1/overview", async (route) => {
+    if (holdOverview) await overviewGate;
+    await route.continue();
+  });
+
+  await page.goto("/login");
+  await page.waitForTimeout(10_100);
+  await page
+    .getByRole("region", { name: "Demo accounts" })
+    .getByRole("button", { name: /苏芮/ })
+    .click();
+  const overviewResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/v1/overview") && response.status() === 200,
+  );
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".desk-scope-tag__label")).toContainText("Admin");
+  expect((await (await overviewResponse).json()).data.viewerRole).toBe("admin");
+  await expect(page.locator(".support-overview-count-grid")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  expect(canceledLoginRequests).toEqual([]);
+
+  holdOverview = true;
+  const pendingOverview = page.waitForRequest("**/api/v1/overview");
+  await page.reload();
+  await pendingOverview;
+  requestPhase = "logout";
+  await page.getByRole("button", { name: "Sign out" }).click();
+  releaseOverview?.();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(canceledOverviewRequests).not.toHaveLength(0);
+  expect(
+    unauthorizedCurrentUserResponses,
+    `Canceled login requests: ${JSON.stringify(canceledLoginRequests)}`,
+  ).toEqual([]);
+});
+
 test("signed-in staff entry routes return to Overview and preserve explicit ticket routes", async ({
   page,
 }) => {

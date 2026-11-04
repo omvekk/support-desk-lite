@@ -92,6 +92,11 @@
   color: white;
 }
 
+.workspace-action-error {
+  color: var(--error, #a62a1f);
+  font-size: 11px;
+}
+
 .workspace-primary-link {
   display: inline-flex;
   min-height: 36px;

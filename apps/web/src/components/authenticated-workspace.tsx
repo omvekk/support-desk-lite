@@ -36,14 +36,18 @@ export function AuthenticatedWorkspace({
   const pathname = usePathname();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data: session, isPending: sessionPending } = authClient.useSession();
-  const currentUser = useQuery({
-    ...currentUserQueryOptions(),
-    enabled: Boolean(session),
-    refetchOnMount: "always",
-  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [signOutPending, setSignOutPending] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const {
+    data: session,
+    isPending: sessionPending,
+    refetch,
+  } = authClient.useSession();
+  const currentUser = useQuery({
+    ...currentUserQueryOptions(),
+    enabled: Boolean(session) && !signOutPending,
+  });
 
   useEffect(() => {
     if (!sessionPending && !session) router.replace("/login");
@@ -71,15 +75,35 @@ export function AuthenticatedWorkspace({
 
   async function signOut() {
     setSignOutPending(true);
+    setSignOutFailed(false);
+    const pendingQueries = queryClient.cancelQueries();
     try {
-      await clearAccountScopedCache(queryClient);
+      await pendingQueries;
       const result = await authClient.signOut();
-      if (result.error) return;
+      if (result.error) {
+        setSignOutFailed(true);
+        return;
+      }
 
-      const refreshedSession = await authClient.getSession();
-      if (!refreshedSession.data) router.replace("/login");
+      await refetch();
+      const sessionState: unknown = authClient.$store.atoms.session?.get();
+      if (
+        typeof sessionState !== "object" ||
+        sessionState === null ||
+        !("data" in sessionState)
+      ) {
+        setSignOutFailed(true);
+        return;
+      }
+      if (sessionState.data) {
+        setSignOutFailed(true);
+        return;
+      }
+
+      queryClient.clear();
+      router.replace("/login");
     } catch {
-      // Keep the workspace available if the session endpoint is unreachable.
+      setSignOutFailed(true);
     } finally {
       setSignOutPending(false);
     }
@@ -88,6 +112,7 @@ export function AuthenticatedWorkspace({
   if (
     sessionPending ||
     !session ||
+    signOutPending ||
     currentUser.isPending ||
     currentUser.isError ||
     !currentUser.data ||
@@ -95,7 +120,11 @@ export function AuthenticatedWorkspace({
   ) {
     return (
       <main aria-live="polite" className="workspace-loading" role="status">
-        {currentUser.isError ? t("loadingError") : t("loading")}
+        {signOutPending
+          ? t("signingOut")
+          : currentUser.isError
+            ? t("loadingError")
+            : t("loading")}
       </main>
     );
   }
@@ -141,6 +170,11 @@ export function AuthenticatedWorkspace({
                 {nameInitial}
               </span>
               <span className="portal-user__name">{user.name}</span>
+              {signOutFailed ? (
+                <span className="workspace-action-error" role="alert">
+                  {t("signOutFailed")}
+                </span>
+              ) : null}
               <Button
                 aria-label={t("signOut")}
                 className="workspace-icon-button"
@@ -243,6 +277,11 @@ export function AuthenticatedWorkspace({
           <span className="desk-user-card__meta">
             <span className="desk-user-card__name">{user.name}</span>
             <span className="desk-user-card__role">{roleLabel}</span>
+            {signOutFailed ? (
+              <span className="workspace-action-error" role="alert">
+                {t("signOutFailed")}
+              </span>
+            ) : null}
           </span>
           <Button
             aria-label={t("signOut")}
