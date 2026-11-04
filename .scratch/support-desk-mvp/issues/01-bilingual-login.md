@@ -34,3 +34,5 @@ Compared the production login against the mapped prototype at 1440×1000 and 390
 Verified with `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` (Cache Components and Partial Prefetching enabled), `corepack pnpm typecheck`, `corepack pnpm test`, isolated API auth integration tests (42 passed), and production Playwright E2E (6 passed). Full workspace lint still reports 62 errors and 200 warnings in existing docs/prototype content; scoped Biome on changed paths reports no errors and four reduced-motion `!important` warnings. All Playwright output was removed and its paths are ignored.
 
 This closes Ticket 01's initial locale and login scope; it does not claim that all ten Final Spec i18n gates are complete.
+
+- 2026-11-04 follow-up: [Ticket 18](18-login-navigation.md) records the approved direct-login flow and Agent/Admin Overview default. Its pending implementation supersedes the former login-page account-switch/landing behavior where applicable; this ticket’s completed checklist and verification record remain historical. See the [updated Spec](../spec.md#confirmed-login-flow-and-default-landing).

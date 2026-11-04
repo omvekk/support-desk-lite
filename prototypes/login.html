@@ -132,6 +132,13 @@
 
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
   <script src="assets/i18n.js"></script>
+  <!-- Login flow amendment approved 2026-11-04:
+       See ../DESIGN.md and ../.scratch/support-desk-mvp/issues/18-login-navigation.md.
+       Cards fill credentials only. Production locks submission through completed
+       navigation and shows no continue/sign-out intermediate panel.
+       Production staff landing is /desk/overview; this static prototype retains
+       desk-tickets.html as a placeholder because no Overview HTML exists.
+       Its 700ms timer is a review fixture, not a production requirement. -->
   <script src="assets/app.js"></script>
 </body>
 </html>
