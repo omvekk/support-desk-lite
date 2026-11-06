@@ -30,11 +30,14 @@ import {
   ticketPublicReplySuccessResponseSchema,
   ticketStateChangeSuccessResponseSchema,
 } from '@repo/contracts';
-import { type DatabaseClient, ticketAnalysis } from '@repo/db';
+import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
-import { and, eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { cors } from 'hono/cors';
+import {
+  enqueueTicketAnalysis,
+  type TicketAnalysisQueue,
+} from './analysis/enqueue-ticket-analysis.js';
 import { resubmitTicketAnalysis } from './analysis/resubmit-ticket-analysis.js';
 import { type CurrentUserResolver, requireActiveUser } from './auth/identity.js';
 import type { AuthHandler } from './auth/index.js';
@@ -70,13 +73,7 @@ import { updateTicketFields } from './tickets/update-ticket-fields.js';
 type CreateAppOptions = {
   database?: DatabaseClient['db'];
   businessWritesAllowed?: boolean;
-  analysisQueue?: {
-    add(
-      name: 'analyze-ticket',
-      data: { ticketId: string; submissionId: string },
-      options?: { jobId: string },
-    ): Promise<unknown>;
-  };
+  analysisQueue?: TicketAnalysisQueue;
 };
 
 const healthRoute = createRoute({
@@ -406,29 +403,12 @@ export function createApp(
       context.get('currentUser').id,
       context.req.valid('json'),
     );
-    try {
-      if (!options.analysisQueue) throw new Error('Analysis queue is unavailable');
-      await options.analysisQueue.add(
-        'analyze-ticket',
-        { ticketId: created.id, submissionId: analysisSubmissionId },
-        { jobId: analysisSubmissionId },
-      );
-    } catch {
-      try {
-        await options.database
-          .update(ticketAnalysis)
-          .set({
-            status: 'failed',
-            failureReason: 'provider_unavailable',
-            finishedAt: new Date(),
-          })
-          .where(
-            and(eq(ticketAnalysis.id, analysisSubmissionId), eq(ticketAnalysis.status, 'pending')),
-          );
-      } catch {
-        // Ticket creation is already committed; queue status persistence is best effort.
-      }
-    }
+    await enqueueTicketAnalysis({
+      database: options.database,
+      analysisQueue: options.analysisQueue,
+      ticketId: created.id,
+      submissionId: analysisSubmissionId,
+    });
     return createdResponse(context, created, ticketCreateSuccessResponseSchema);
   });
 
@@ -1378,43 +1358,19 @@ export function createApp(
       }
 
       let submission: TicketAnalysisSubmission = result.submission;
-      try {
-        if (!options.analysisQueue) throw new Error('Analysis queue is unavailable');
-        await options.analysisQueue.add(
-          'analyze-ticket',
-          { ticketId, submissionId: submission.submissionId },
-          { jobId: submission.submissionId },
-        );
-      } catch {
-        try {
-          const [failed] = await options.database
-            .update(ticketAnalysis)
-            .set({
-              status: 'failed',
-              failureReason: 'provider_unavailable',
-              finishedAt: new Date(),
-            })
-            .where(
-              and(
-                eq(ticketAnalysis.id, submission.submissionId),
-                eq(ticketAnalysis.status, 'pending'),
-              ),
-            )
-            .returning({
-              failureReason: ticketAnalysis.failureReason,
-              createdAt: ticketAnalysis.createdAt,
-            });
-          if (failed) {
-            submission = {
-              ...submission,
-              status: 'failed',
-              failureReason: failed.failureReason,
-              createdAt: failed.createdAt.toISOString(),
-            };
-          }
-        } catch {
-          // The committed ticket and submission stay available for diagnosis.
-        }
+      const detectedFailure = await enqueueTicketAnalysis({
+        database: options.database,
+        analysisQueue: options.analysisQueue,
+        ticketId,
+        submissionId: submission.submissionId,
+      });
+      if (detectedFailure) {
+        submission = {
+          ...submission,
+          status: 'failed',
+          failureReason: detectedFailure.failureReason,
+          createdAt: detectedFailure.createdAt.toISOString(),
+        };
       }
 
       return createdResponse(context, submission, ticketAnalysisSubmissionSuccessResponseSchema);
