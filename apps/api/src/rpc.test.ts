@@ -67,15 +67,17 @@ const overviewRequest: OverviewRequest = {};
 const identityRequest: IdentityRequest = {};
 
 // These calls exercise the client entrypoints so inference is checked at the
-// same seam the Web application consumes.
-declare const client: ApiClient;
-void client.api.v1.tickets.$get(ticketListRequest);
-void client.api.v1.tickets.$post(ticketCreateRequest);
-void client.api.v1.tickets[':ticketId'].$get(ticketDetailRequest);
-void client.api.v1.tickets[':ticketId'].messages.$get(ticketMessagesRequest);
-void client.api.v1.tickets[':ticketId']['analysis-submissions'].$post(analysisRequest);
-void client.api.v1.overview.$get(overviewRequest);
-void client.api.v1.me.$get(identityRequest);
+// same seam the Web application consumes. The function is never executed.
+function checkClientInference(client: ApiClient) {
+  void client.api.v1.tickets.$get(ticketListRequest);
+  void client.api.v1.tickets.$post(ticketCreateRequest);
+  void client.api.v1.tickets[':ticketId'].$get(ticketDetailRequest);
+  void client.api.v1.tickets[':ticketId'].messages.$get(ticketMessagesRequest);
+  void client.api.v1.tickets[':ticketId']['analysis-submissions'].$post(analysisRequest);
+  void client.api.v1.overview.$get(overviewRequest);
+  void client.api.v1.me.$get(identityRequest);
+}
+void checkClientInference;
 
 describe('composed Hono RPC inference', () => {
   it('keeps ticket, conversation, lifecycle, analysis, overview, and identity types intact', () => {
