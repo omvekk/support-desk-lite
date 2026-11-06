@@ -108,7 +108,6 @@ export function useTicketFieldActions({
   }, [pendingPriority, priorityMutation, staffData]);
 
   return {
-    pendingAssignee,
     pendingCategory,
     pendingPriority,
     setPendingCategory,
