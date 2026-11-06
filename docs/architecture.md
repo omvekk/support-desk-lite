@@ -17,7 +17,11 @@ API 在 `apps/api/src/app.ts` 链式定义 Hono 路由，并通过 `@repo/api/rp
 
 API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。
 
-## Web 数据与表单方案（已决策，尚未实现）
+Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。
+
+工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
+
+## Web 数据与表单方案（已实现）
 
 采用 TanStack Query（`@tanstack/react-query`）管理客户端服务端状态，采用 React Hook Form（`react-hook-form`）和 `@hookform/resolvers/zod` 管理表单。各层职责如下：
 
@@ -43,9 +47,9 @@ API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.
 
 确有跨组件客户端状态需求、需要共享 store 时采用 Zustand（`zustand`），不为选型提前安装依赖或建立全局 store。组件内部状态继续留在本地，不在 Zustand 中重复保存 TanStack Query 的服务端数据、Better Auth 会话、React Hook Form 表单值或 next-intl 语言状态；保留既定页面草稿边界，不默认增加持久化。若引入 store，须保证请求与用户隔离，并在实施时验证版本及 React/Next.js 兼容性。
 
-共享 API Schema 保留在 `packages/contracts`，仅用于 Web 交互的 Schema 留在 `apps/web`。不建立通用表单生成器，不强制把简单按钮操作包装成表单；服务端校验继续作为权威边界。具体版本及 Zod 4、React、Next.js 与所选工具的兼容性在后续获准实施时验证，当前不安装依赖或编码。
+共享 API Schema 保留在 `packages/contracts`，仅用于 Web 交互的 Schema 留在 `apps/web`。不建立通用表单生成器，不强制把简单按钮操作包装成表单；服务端校验继续作为权威边界。Web 交互 Schema 与业务视图一起放在所属 feature 内，例如工单列表筛选 Schema 位于 `apps/web/src/features/tickets/`。
 
-## 界面国际化（next-intl 已选定，尚未实现）
+## 界面国际化（next-intl 已选定并实现）
 
 全部 P0 页面提供简体中文 `zh-CN` 与英文 `en`，覆盖登录页、Customer Portal 和 Support Desk。保留 `/login`、`/portal/tickets`、`/desk/tickets` 等既有路由，不增加 `/zh`、`/en` 或其他语言前缀页面；客户端可切换语言，无需重新登录。
 
@@ -67,7 +71,7 @@ PostgreSQL 统一保存 UTC 时间，API 返回 ISO 8601 UTC 时间字符串；�
 
 实施必须通过以下十项验收：既有 App Router 目录不变；无 `[locale]`、`[lng]`；无语言路由 Rewrite；保留 Cache Components；Cookie 决定服务端首屏语言；客户端切换时 URL 不变；Server Components 正确更新；`<html lang>` 正确同步；未提交表单及两类消息草稿不丢失；生产构建和浏览器测试通过。不得仅凭开发模式或官方示例认定兼容通过，切换实现不能因 Locale key、组件重挂载或表单 reset 丢弃输入。
 
-next-intl 选型已确认，具体版本、根布局处理和运行兼容性留待获准实施时验证；不自建复杂国际化框架。实施与验收已拆入独立票据，本轮仍仅更新文档，不安装依赖或编码。详细范围与验收见 [Spec](../.scratch/support-desk-mvp/spec.md)。
+next-intl 选型已确认并在无语言路由方式下实现；语言资源、请求配置与 Client Provider 保留在 `apps/web/src/i18n/`，登录、工单和概览视图从同一套消息资源取文案。实施与验收记录见已发布票据；不自建复杂国际化框架。详细范围与验收见 [Spec](../.scratch/support-desk-mvp/spec.md)。
 
 ## 测试方案（已决策，尚未实现业务测试）
 

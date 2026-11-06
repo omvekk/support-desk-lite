@@ -1,26 +1,21 @@
 import type { TicketMessageCursor } from "@repo/contracts";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
+import { ticketListPageSize, ticketQueryKeys } from "./query-keys";
 import {
-  fetchSupportOverview,
   fetchTicketAssignableAgents,
   fetchTicketDetail,
   fetchTicketList,
   fetchTicketMessages,
-} from "@/lib/api-client";
+} from "./requests";
 import {
   type TicketListFilters,
   ticketListFiltersSchema,
 } from "./ticket-list-filters";
-import { ticketListPageSize, ticketListQueryKey } from "./ticket-query-key";
-
-export function ticketDetailQueryKey(userId: string, ticketId: string) {
-  return ["tickets", userId, "detail", ticketId] as const;
-}
 
 export function ticketDetailQueryOptions(userId: string, ticketId: string) {
   return queryOptions({
-    queryKey: ticketDetailQueryKey(userId, ticketId),
+    queryKey: ticketQueryKeys.detail(userId, ticketId),
     queryFn: ({ signal }) =>
       fetchTicketDetail(clientEnv.NEXT_PUBLIC_API_URL, ticketId, signal),
     enabled: Boolean(userId && ticketId),
@@ -44,7 +39,7 @@ export function ticketAssignableAgentsQueryOptions(
   enabled: boolean,
 ) {
   return queryOptions({
-    queryKey: ["tickets", userId, "assignable-agents", ticketId] as const,
+    queryKey: ticketQueryKeys.assignableAgents(userId, ticketId),
     queryFn: ({ signal }) =>
       fetchTicketAssignableAgents(
         clientEnv.NEXT_PUBLIC_API_URL,
@@ -56,13 +51,9 @@ export function ticketAssignableAgentsQueryOptions(
   });
 }
 
-export function ticketMessagesQueryKey(userId: string, ticketId: string) {
-  return ["tickets", userId, "messages", ticketId] as const;
-}
-
 export function ticketMessagesQueryOptions(userId: string, ticketId: string) {
   return infiniteQueryOptions({
-    queryKey: ticketMessagesQueryKey(userId, ticketId),
+    queryKey: ticketQueryKeys.messages(userId, ticketId),
     queryFn: ({ pageParam, signal }) =>
       fetchTicketMessages(
         clientEnv.NEXT_PUBLIC_API_URL,
@@ -86,8 +77,6 @@ export function ticketMessagesQueryOptions(userId: string, ticketId: string) {
   });
 }
 
-export { ticketListQueryKey } from "./ticket-query-key";
-
 export function ticketListQueryOptions(
   userId: string,
   page: number,
@@ -95,7 +84,7 @@ export function ticketListQueryOptions(
 ) {
   const normalizedFilters = ticketListFiltersSchema.parse(filters);
   return queryOptions({
-    queryKey: ticketListQueryKey(userId, page, normalizedFilters),
+    queryKey: ticketQueryKeys.list(userId, page, normalizedFilters),
     queryFn: ({ signal }) =>
       fetchTicketList(
         clientEnv.NEXT_PUBLIC_API_URL,
@@ -120,20 +109,6 @@ export function ticketListQueryOptions(
         },
         signal,
       ),
-    enabled: Boolean(userId),
-    retry: false,
-  });
-}
-
-export function supportOverviewQueryKey(userId: string) {
-  return ["tickets", userId, "overview"] as const;
-}
-
-export function supportOverviewQueryOptions(userId: string) {
-  return queryOptions({
-    queryKey: supportOverviewQueryKey(userId),
-    queryFn: ({ signal }) =>
-      fetchSupportOverview(clientEnv.NEXT_PUBLIC_API_URL, signal),
     enabled: Boolean(userId),
     retry: false,
   });

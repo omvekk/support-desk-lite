@@ -1,17 +1,8 @@
-import type { ApiApp } from "@repo/api/rpc";
 import {
-  type ApiErrorCode,
-  type ApiSuccessResponse,
-  type ApiValidationIssue,
-  apiErrorResponseSchema,
-  apiHealthSuccessResponseSchema,
   type CreateInternalNoteRequest,
   type CreateTicketRequest,
   type CreateTicketStatusChangeRequest,
-  currentUserSuccessResponseSchema,
   type PublicReplyOperationRequest,
-  type SupportOverview,
-  supportOverviewSuccessResponseSchema,
   type TicketAnalysisSubmission,
   type TicketAssignableAgents,
   type TicketAssigneeUpdate,
@@ -39,148 +30,7 @@ import {
   ticketPublicReplySuccessResponseSchema,
   ticketStateChangeSuccessResponseSchema,
 } from "@repo/contracts";
-import { hc } from "hono/client";
-import type { z } from "zod";
-
-export class ApiHttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: ApiErrorCode,
-    message: string,
-    readonly issues: ApiValidationIssue[] | undefined,
-    readonly requestId: string,
-  ) {
-    super(message);
-    this.name = "ApiHttpError";
-  }
-}
-
-export class ApiNetworkError extends Error {
-  constructor(cause: unknown) {
-    super("Could not reach the API", { cause });
-    this.name = "ApiNetworkError";
-  }
-}
-
-export class ApiResponseError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly requestId: string | null,
-    cause?: unknown,
-  ) {
-    super(message, { cause });
-    this.name = "ApiResponseError";
-  }
-}
-
-export async function decodeApiResponse<T>(
-  response: Response,
-  successSchema: z.ZodType<ApiSuccessResponse<T>>,
-): Promise<T> {
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch (cause) {
-    throw new ApiResponseError(
-      response.status,
-      "API returned invalid JSON",
-      response.headers.get("X-Request-Id"),
-      cause,
-    );
-  }
-
-  if (response.ok) {
-    const result = successSchema.safeParse(payload);
-    if (!result.success) {
-      throw new ApiResponseError(
-        response.status,
-        "API returned an invalid success response",
-        response.headers.get("X-Request-Id"),
-        result.error,
-      );
-    }
-
-    return result.data.data;
-  }
-
-  const result = apiErrorResponseSchema.safeParse(payload);
-  if (!result.success) {
-    throw new ApiResponseError(
-      response.status,
-      "API returned an invalid error response",
-      response.headers.get("X-Request-Id"),
-      result.error,
-    );
-  }
-
-  throw new ApiHttpError(
-    response.status,
-    result.data.error.code,
-    result.data.error.message,
-    result.data.error.issues,
-    result.data.meta.requestId,
-  );
-}
-
-export async function requestApi<T>(
-  request: () => Promise<Response>,
-  successSchema: z.ZodType<ApiSuccessResponse<T>>,
-): Promise<T> {
-  let response: Response;
-  try {
-    response = await request();
-  } catch (cause) {
-    if (
-      cause instanceof ApiHttpError ||
-      cause instanceof ApiNetworkError ||
-      cause instanceof ApiResponseError
-    ) {
-      throw cause;
-    }
-    throw new ApiNetworkError(cause);
-  }
-
-  return decodeApiResponse(response, successSchema);
-}
-
-type ApiRpcClient = ReturnType<typeof hc<ApiApp>>;
-
-export function requestWithApiClient<T>(
-  baseUrl: string,
-  request: (client: ApiRpcClient) => Promise<Response>,
-  successSchema: z.ZodType<ApiSuccessResponse<T>>,
-): Promise<T> {
-  const client = hc<ApiApp>(baseUrl);
-  return requestApi(() => request(client), successSchema);
-}
-
-export function fetchApiHealth(baseUrl: string) {
-  return requestWithApiClient(
-    baseUrl,
-    (client) =>
-      client.api.v1.health.$get({ query: {} }, { init: { cache: "no-store" } }),
-    apiHealthSuccessResponseSchema,
-  );
-}
-
-export function fetchCurrentUser(baseUrl: string, signal?: AbortSignal) {
-  return requestWithApiClient(
-    baseUrl,
-    (client) =>
-      client.api.v1.me.$get(
-        {},
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
-      ),
-    currentUserSuccessResponseSchema,
-  );
-}
+import { requestWithApiClient } from "@/lib/api/http-client";
 
 export function createTicket(baseUrl: string, input: CreateTicketRequest) {
   return requestWithApiClient<TicketCreated>(
@@ -404,30 +254,4 @@ export function fetchTicketList(
       ),
     ticketListSuccessResponseSchema,
   );
-}
-
-export function fetchSupportOverview(baseUrl: string, signal?: AbortSignal) {
-  return requestWithApiClient<SupportOverview>(
-    baseUrl,
-    (client) =>
-      client.api.v1.overview.$get(
-        {},
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
-      ),
-    supportOverviewSuccessResponseSchema,
-  );
-}
-
-// Deliberately invalid input demonstrates the API's runtime validation boundary.
-export function fetchInvalidApiHealth(baseUrl: string) {
-  const client = hc<ApiApp>(baseUrl);
-  const url = client.api.v1.health.$url({ query: {} });
-  url.searchParams.set("verbose", "invalid");
-  return requestApi(() => fetch(url), apiHealthSuccessResponseSchema);
 }

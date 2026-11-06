@@ -30,13 +30,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Table } from "@/components/ui/table";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { ticketListQueryOptions } from "../queries";
+import { ticketListPageSize } from "../query-keys";
 import {
   emptyTicketListFilters,
   type TicketListFilters,
-} from "@/lib/ticket-list-filters";
-import { ticketListQueryOptions } from "@/lib/ticket-query";
-import { ticketListPageSize } from "@/lib/ticket-query-key";
+} from "../ticket-list-filters";
 import "./ticket-list.css";
 import "./ticket-select.css";
 

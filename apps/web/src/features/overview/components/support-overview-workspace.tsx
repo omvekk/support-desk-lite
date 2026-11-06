@@ -10,8 +10,8 @@ import { ArrowRight, Inbox, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { supportOverviewQueryOptions } from "@/lib/ticket-query";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { supportOverviewQueryOptions } from "@/features/overview/queries";
 import "./support-overview.css";
 
 const overviewStatuses = [

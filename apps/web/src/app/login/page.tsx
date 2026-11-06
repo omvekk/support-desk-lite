@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LanguageSwitch } from "@/components/language-switch";
-import { LoginForm } from "./login-form";
-import "./login.css";
+import { LoginForm } from "@/features/auth/components/login-form";
+import "@/features/auth/components/login.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");

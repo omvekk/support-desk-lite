@@ -17,21 +17,22 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Button } from "@/components/ui/button";
-import { clearAccountScopedCache } from "@/lib/account-cache";
-import { ApiHttpError } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { ticketDetailQueryOptions } from "@/lib/ticket-query";
-import { workspaceDestinationForRole } from "@/lib/workspace-destination";
+import { clearAccountScopedCache } from "@/features/auth/account-cache";
+import { authClient } from "@/features/auth/auth-client";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { workspaceDestinationForRole } from "@/features/auth/workspace-destination";
+import { ApiHttpError } from "@/lib/api/http-client";
 import "./authenticated-workspace.css";
 
 type WorkspaceKind = "customer" | "support";
 
 export function AuthenticatedWorkspace({
   kind,
+  breadcrumb,
   children,
 }: {
   kind: WorkspaceKind;
+  breadcrumb?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useTranslations("workspace");
@@ -49,18 +50,6 @@ export function AuthenticatedWorkspace({
   const currentUser = useQuery({
     ...currentUserQueryOptions(),
     enabled: Boolean(session) && !signOutPending,
-  });
-
-  const detailTicketId =
-    kind === "support"
-      ? pathname.match(/^\/desk\/tickets\/([^/]+)$/)?.[1]
-      : undefined;
-  const detailTicket = useQuery({
-    ...ticketDetailQueryOptions(
-      currentUser.data?.id ?? "",
-      detailTicketId ?? "",
-    ),
-    enabled: false,
   });
 
   useEffect(() => {
@@ -350,17 +339,7 @@ export function AuthenticatedWorkspace({
               <Menu aria-hidden="true" size={19} />
             )}
           </Button>
-          {detailTicketId ? (
-            <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
-              <Link href="/desk/tickets">{t("tickets")}</Link>
-              <span aria-hidden="true" className="desk-breadcrumb__separator">
-                /
-              </span>
-              <span aria-current="page" className="desk-breadcrumb__current">
-                {detailTicket.data?.ticket.number}
-              </span>
-            </nav>
-          ) : (
+          {breadcrumb ?? (
             <span className="desk-topbar__current">
               {isOverview ? t("overview") : t("tickets")}
             </span>
