@@ -15,7 +15,7 @@ Web 保留脚手架启用的 Cache Components、React Compiler 和 Tailwind CSS�
 
 API 在 `apps/api/src/app.ts` 链式定义 Hono 路由，并通过 `@repo/api/rpc` 提供 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
 
-API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。
+API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。
 
 ## Web 数据与表单方案（已决策，尚未实现）
 
@@ -83,7 +83,7 @@ next-intl 选型已确认，具体版本、根布局处理和运行兼容性留�
 
 采用最小化 CASL 方案，在完整业务之外展示声明式授权设计。仅引入 `@casl/ability`，优先选择经现有 workspace 兼容性验证的稳定 v7 版本；当前尚未安装或验证具体版本。Better Auth 继续负责身份认证、用户角色和账号状态，每个账号只有 Customer、Agent、Admin 中的一个固定角色，不提供自定义角色或权限管理功能。
 
-Hono API 内集中定义带类型约束的 Action、Subject 和资源条件，覆盖不同角色的业务动作、Customer 的工单归属和 Agent 的当前负责人权限。资源级授权基于具体工单数据检查，不能仅检查 Subject 类型。Admin 按明确业务动作授权，不使用宽泛的 `manage all`；只有工单所属 Customer 可以确认关闭等既有规则继续生效。
+Hono API 内集中定义带类型约束的 Action、Subject 和资源条件，覆盖不同角色的业务动作、Customer 的工单归属和 Agent 的当前负责人权限。资源级授权基于具体工单数据检查，不能仅检查 Subject 类型。Admin 按明确业务动作授权，不使用宽泛的 `manage all`；只有工单所属 Customer 可以确认关闭等既有规则继续生效。写命令的 HTTP 预检使用轻量工单资源读取，只提前映射缺失、越权、Closed 与只读错误；预检不构成写授权保证，实际写入仍在事务内重新读取、加行锁、条件更新并执行 CASL 检查。
 
 Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数据库条件更新，保持与 CASL 规则一致；不得先读取全部记录再在内存中过滤。负责人变更、Closed 状态及并发写入的正确性继续由数据库条件更新、事务和业务逻辑保证，在实际写入时校验当前权限与业务状态，不依赖旧页面或过期工单对象。Customer 公开响应与内部备注、AI 数据及内部事件的隔离由服务端查询和 DTO 保证，CASL 字段权限不能替代响应裁剪。
 

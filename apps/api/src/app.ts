@@ -63,6 +63,7 @@ import { listAssignableAgents } from './tickets/list-assignable-agents.js';
 import { listTickets } from './tickets/list-tickets.js';
 import { readTicketDetail } from './tickets/read-ticket.js';
 import { readTicketMessages } from './tickets/read-ticket-messages.js';
+import { readTicketResource } from './tickets/read-ticket-resource.js';
 import { sendPublicReply } from './tickets/send-public-reply.js';
 import { updateTicketAssignee } from './tickets/update-ticket-assignee.js';
 import { updateTicketFields } from './tickets/update-ticket-fields.js';
@@ -885,8 +886,8 @@ export function createApp(
     if (!options.database) throw new Error('Public replies require a database connection');
     const currentUser = context.get('currentUser');
     const ticketId = context.req.valid('param').ticketId;
-    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
-    if (!scoped) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+    const resource = await readTicketResource(options.database, ticketId, currentUser);
+    if (!resource) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
     const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
     if (writeRestriction) {
       return errorResponse(
@@ -897,11 +898,11 @@ export function createApp(
       );
     }
 
-    if (scoped.detail.ticket.status === 'closed') {
+    if (resource.status === 'closed') {
       return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot receive replies');
     }
     const ability = defineBusinessAbility(currentUser);
-    if (!ability.can('reply', subject('Ticket', scoped.resource))) {
+    if (!ability.can('reply', subject('Ticket', resource))) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
@@ -983,8 +984,8 @@ export function createApp(
     if (!options.database) throw new Error('Internal Notes require a database connection');
     const currentUser = context.get('currentUser');
     const ticketId = context.req.valid('param').ticketId;
-    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
-    if (!scoped) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
+    const resource = await readTicketResource(options.database, ticketId, currentUser);
+    if (!resource) return errorResponse(context, 404, 'NOT_FOUND', 'Resource not found');
 
     const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
     if (writeRestriction) {
@@ -995,7 +996,7 @@ export function createApp(
         writeRestriction.message,
       );
     }
-    if (scoped.detail.ticket.status === 'closed') {
+    if (resource.status === 'closed') {
       return errorResponse(
         context,
         409,
@@ -1005,7 +1006,7 @@ export function createApp(
     }
 
     const ability = defineBusinessAbility(currentUser);
-    if (!ability.can('addInternalNote', subject('Ticket', scoped.resource))) {
+    if (!ability.can('addInternalNote', subject('Ticket', resource))) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
@@ -1103,8 +1104,8 @@ export function createApp(
     if (!options.database) throw new Error('Ticket status changes require a database connection');
     const currentUser = context.get('currentUser');
     const ticketId = context.req.valid('param').ticketId;
-    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
-    if (!scoped) return notFoundResponse(context);
+    const resource = await readTicketResource(options.database, ticketId, currentUser);
+    if (!resource) return notFoundResponse(context);
 
     const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
     if (writeRestriction) {
@@ -1115,12 +1116,12 @@ export function createApp(
         writeRestriction.message,
       );
     }
-    if (scoped.detail.ticket.status === 'closed') {
+    if (resource.status === 'closed') {
       return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot change status');
     }
 
     const ability = defineBusinessAbility(currentUser);
-    if (!ability.can('changeStatus', subject('Ticket', scoped.resource))) {
+    if (!ability.can('changeStatus', subject('Ticket', resource))) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
@@ -1205,8 +1206,8 @@ export function createApp(
     if (!options.database) throw new Error('Ticket closure requires a database connection');
     const currentUser = context.get('currentUser');
     const ticketId = context.req.valid('param').ticketId;
-    const scoped = await readTicketDetail(options.database, ticketId, currentUser);
-    if (!scoped) return notFoundResponse(context);
+    const resource = await readTicketResource(options.database, ticketId, currentUser);
+    if (!resource) return notFoundResponse(context);
 
     const writeRestriction = readOnlyBusinessWriteFailure(businessWritesAllowed);
     if (writeRestriction) {
@@ -1217,16 +1218,16 @@ export function createApp(
         writeRestriction.message,
       );
     }
-    if (scoped.detail.ticket.status !== 'resolved') {
+    if (resource.status !== 'resolved') {
       const message =
-        scoped.detail.ticket.status === 'closed'
+        resource.status === 'closed'
           ? 'Closed tickets cannot be changed'
           : 'Only Resolved tickets can be closed';
       return errorResponse(context, 409, 'CONFLICT', message);
     }
 
     const ability = defineBusinessAbility(currentUser);
-    if (!ability.can('close', subject('Ticket', scoped.resource))) {
+    if (!ability.can('close', subject('Ticket', resource))) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
@@ -1321,16 +1322,15 @@ export function createApp(
       if (!options.database) throw new Error('Ticket analysis resubmission requires a database');
       const currentUser = context.get('currentUser');
       const ticketId = context.req.valid('param').ticketId;
-      const scoped = await readTicketDetail(options.database, ticketId, currentUser);
-      if (!scoped) return notFoundResponse(context);
+      const resource = await readTicketResource(options.database, ticketId, currentUser);
+      if (!resource) return notFoundResponse(context);
 
       const ability = defineBusinessAbility(currentUser);
-      if (!ability.can('read', subject('Ticket', scoped.resource)))
-        return notFoundResponse(context);
-      if (scoped.resource.status === 'closed') {
+      if (!ability.can('read', subject('Ticket', resource))) return notFoundResponse(context);
+      if (resource.status === 'closed') {
         return errorResponse(context, 409, 'CONFLICT', 'Closed tickets cannot be changed');
       }
-      if (!ability.can('resubmitAnalysis', subject('Ticket', scoped.resource))) {
+      if (!ability.can('resubmitAnalysis', subject('Ticket', resource))) {
         return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
       }
 
