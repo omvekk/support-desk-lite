@@ -10,6 +10,7 @@ export type TicketDetailAccess = {
   canChangeStatus: boolean;
   canResubmitAnalysis: boolean;
   canUpdateFields: boolean;
+  canAssign: boolean;
 };
 
 /**
@@ -28,6 +29,7 @@ export function ticketDetailAccess(
       canChangeStatus: false,
       canResubmitAnalysis: false,
       canUpdateFields: false,
+      canAssign: false,
     };
   }
 
@@ -43,6 +45,7 @@ export function ticketDetailAccess(
     canChangeStatus: writable && assignedToCurrentUser,
     canResubmitAnalysis: writable && assignedToCurrentUser,
     canUpdateFields: writable && assignedToCurrentUser,
+    canAssign: detail.viewerRole === "admin" && writable,
   };
 }
 

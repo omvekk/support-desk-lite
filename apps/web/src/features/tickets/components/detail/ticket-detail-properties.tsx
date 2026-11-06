@@ -33,7 +33,6 @@ export function TicketDetailProperties({
   detail,
   locale,
   access,
-  writesAllowed,
   statusChoices,
   statusSaving,
   statusError,
@@ -46,7 +45,6 @@ export function TicketDetailProperties({
   detail: TicketDetail;
   locale: string;
   access: TicketDetailAccess;
-  writesAllowed: boolean;
   statusChoices: TicketStatus[];
   statusSaving: boolean;
   statusError: unknown;
@@ -98,12 +96,7 @@ export function TicketDetailProperties({
       agentsPending={assignableAgentsPending}
       assigneeId={staffData?.assigneeId ?? null}
       assigneeName={staffData?.assigneeName ?? ticket.assigneeName}
-      canAssign={Boolean(
-        staffData &&
-          detail.viewerRole === "admin" &&
-          writesAllowed &&
-          ticket.status !== "closed",
-      )}
+      canAssign={access.canAssign}
       customerView={customerView}
       errorMessage={
         fieldActions.assignmentMutation.error

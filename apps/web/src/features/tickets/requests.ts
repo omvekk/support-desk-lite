@@ -32,6 +32,20 @@ import {
 } from "@repo/contracts";
 import { requestWithApiClient } from "@/lib/api/http-client";
 
+/**
+ * Uncached, cookie-authenticated reads. Keep write requests explicit: they send
+ * JSON and rely on their own credentials option.
+ */
+function readRequestOptions(signal?: AbortSignal) {
+  return {
+    init: {
+      cache: "no-store",
+      credentials: "include",
+      ...(signal ? { signal } : {}),
+    },
+  } as const;
+}
+
 export function createTicket(baseUrl: string, input: CreateTicketRequest) {
   return requestWithApiClient<TicketCreated>(
     baseUrl,
@@ -54,13 +68,7 @@ export function fetchTicketDetail(
     (client) =>
       client.api.v1.tickets[":ticketId"].$get(
         { param: { ticketId } },
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
+        readRequestOptions(signal),
       ),
     ticketDetailSuccessResponseSchema,
   );
@@ -76,13 +84,7 @@ export function fetchTicketAssignableAgents(
     (client) =>
       client.api.v1.tickets[":ticketId"].assignees.$get(
         { param: { ticketId } },
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
+        readRequestOptions(signal),
       ),
     ticketAssignableAgentsSuccessResponseSchema,
   );
@@ -152,13 +154,7 @@ export function fetchTicketMessages(
             ...(input.beforeId ? { beforeId: input.beforeId } : {}),
           },
         },
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
+        readRequestOptions(signal),
       ),
     ticketMessagesSuccessResponseSchema,
   );
@@ -244,13 +240,7 @@ export function fetchTicketList(
             ...(input.search?.trim() ? { search: input.search.trim() } : {}),
           },
         },
-        {
-          init: {
-            cache: "no-store",
-            credentials: "include",
-            ...(signal ? { signal } : {}),
-          },
-        },
+        readRequestOptions(signal),
       ),
     ticketListSuccessResponseSchema,
   );

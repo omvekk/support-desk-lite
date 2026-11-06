@@ -14,21 +14,27 @@ export const ticketListPageSize = 10;
  */
 export const ticketQueryKeys = {
   lists: (userId: string) => ["tickets", userId, "list"] as const,
-  list: (userId: string, page: number, filters: TicketListFilters | null) => {
-    const normalizedFilters = ticketListFiltersSchema.parse(
-      filters ?? emptyTicketListFilters(),
-    );
-    return [
+  list: (userId: string, page: number, filters: TicketListFilters | null) =>
+    ticketQueryKeys.listNormalized(
+      userId,
+      page,
+      ticketListFiltersSchema.parse(filters ?? emptyTicketListFilters()),
+    ),
+  /**
+   * For callers that already parsed the filters. Public callers can keep using
+   * `list()` with raw or null input; both produce the same key identity.
+   */
+  listNormalized: (userId: string, page: number, filters: TicketListFilters) =>
+    [
       "tickets",
       userId,
       "list",
       {
         page,
         pageSize: ticketListPageSize,
-        ...normalizedFilters,
+        ...filters,
       },
-    ] as const;
-  },
+    ] as const,
   detail: (userId: string, ticketId: string) =>
     ["tickets", userId, "detail", ticketId] as const,
   messages: (userId: string, ticketId: string) =>

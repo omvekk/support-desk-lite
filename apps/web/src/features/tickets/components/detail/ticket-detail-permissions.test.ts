@@ -54,6 +54,7 @@ describe("ticket detail access", () => {
     expect(access.canChangeStatus).toBe(true);
     expect(access.canUpdateFields).toBe(true);
     expect(access.canResubmitAnalysis).toBe(true);
+    expect(access.canAssign).toBe(false);
   });
 
   it("keeps an Agent read-only on someone else's ticket", () => {
@@ -63,9 +64,10 @@ describe("ticket detail access", () => {
     expect(access.canChangeStatus).toBe(false);
     expect(access.canUpdateFields).toBe(false);
     expect(access.canResubmitAnalysis).toBe(false);
+    expect(access.canAssign).toBe(false);
   });
 
-  it("lets an Admin act on any open ticket", () => {
+  it("lets an Admin act on and assign any open ticket", () => {
     const access = ticketDetailAccess(
       { ...staffDetail, viewerRole: "admin" },
       "admin-1",
@@ -74,13 +76,22 @@ describe("ticket detail access", () => {
 
     expect(access.canChangeStatus).toBe(true);
     expect(access.canUpdateFields).toBe(true);
+    expect(access.canAssign).toBe(true);
   });
 
   it("removes every write affordance in read-only mode or when closed", () => {
-    const readOnly = ticketDetailAccess(staffDetail, "agent-1", false);
+    const readOnly = ticketDetailAccess(
+      { ...staffDetail, viewerRole: "admin" },
+      "admin-1",
+      false,
+    );
     const closed = ticketDetailAccess(
-      { ...staffDetail, ticket: { ...staffTicket, status: "closed" } },
-      "agent-1",
+      {
+        ...staffDetail,
+        viewerRole: "admin",
+        ticket: { ...staffTicket, status: "closed" },
+      },
+      "admin-1",
       true,
     );
 
@@ -88,6 +99,7 @@ describe("ticket detail access", () => {
       expect(access.canChangeStatus).toBe(false);
       expect(access.canUpdateFields).toBe(false);
       expect(access.canResubmitAnalysis).toBe(false);
+      expect(access.canAssign).toBe(false);
     }
   });
 
@@ -98,6 +110,7 @@ describe("ticket detail access", () => {
     expect(access.staffData).toBeNull();
     expect(access.canChangeStatus).toBe(false);
     expect(access.canUpdateFields).toBe(false);
+    expect(access.canAssign).toBe(false);
   });
 });
 

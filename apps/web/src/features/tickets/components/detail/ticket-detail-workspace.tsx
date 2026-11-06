@@ -115,6 +115,32 @@ export function TicketDetailWorkspace({
     }
   };
 
+  const header = (
+    <TicketDetailHeader
+      copyLinkStatus={copyLinkStatus}
+      detail={detail}
+      locale={locale}
+      onCopyLink={() => void copyLink()}
+      onOpenCloseDialog={() => closeDialogRef.current?.showModal()}
+      writesAllowed={writesAllowed}
+    />
+  );
+  const properties = (
+    <TicketDetailProperties
+      access={access}
+      assignableAgents={assignableAgentsQuery.data}
+      assignableAgentsError={assignableAgentsQuery.isError}
+      assignableAgentsPending={assignableAgentsQuery.isPending}
+      detail={detail}
+      fieldActions={fieldActions}
+      locale={locale}
+      onStatusChange={onStatusChange}
+      statusChoices={statusChoices}
+      statusError={lifecycle.statusMutation.error}
+      statusSaving={lifecycle.statusMutation.isPending}
+    />
+  );
+
   const staffProperties = (
     <TicketInformationPanel
       customerView={false}
@@ -140,22 +166,7 @@ export function TicketDetailWorkspace({
           writesAllowed={writesAllowed}
         />
       }
-      properties={
-        <TicketDetailProperties
-          access={access}
-          assignableAgents={assignableAgentsQuery.data}
-          assignableAgentsError={assignableAgentsQuery.isError}
-          assignableAgentsPending={assignableAgentsQuery.isPending}
-          detail={detail}
-          fieldActions={fieldActions}
-          locale={locale}
-          onStatusChange={onStatusChange}
-          statusChoices={statusChoices}
-          statusError={lifecycle.statusMutation.error}
-          statusSaving={lifecycle.statusMutation.isPending}
-          writesAllowed={writesAllowed}
-        />
-      }
+      properties={properties}
     />
   );
   const conversation = (customerView: boolean) => (
@@ -197,14 +208,7 @@ export function TicketDetailWorkspace({
     return (
       <main className="mx-auto w-full max-w-none flex-1 px-6 pt-7 pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
         <div className="ticket-detail-portal mx-auto w-full max-w-[940px]">
-          <TicketDetailHeader
-            copyLinkStatus={copyLinkStatus}
-            detail={detail}
-            locale={locale}
-            onCopyLink={() => void copyLink()}
-            onOpenCloseDialog={() => closeDialogRef.current?.showModal()}
-            writesAllowed={writesAllowed}
-          />
+          {header}
           <div className="ticket-detail-layout ticket-detail-layout--portal grid w-full items-start">
             <div>
               {ticket.status === "resolved" ? (
@@ -219,22 +223,7 @@ export function TicketDetailWorkspace({
               customerView
               status={ticket.status}
               writesAllowed={writesAllowed}
-              properties={
-                <TicketDetailProperties
-                  access={access}
-                  assignableAgents={assignableAgentsQuery.data}
-                  assignableAgentsError={assignableAgentsQuery.isError}
-                  assignableAgentsPending={assignableAgentsQuery.isPending}
-                  detail={detail}
-                  fieldActions={fieldActions}
-                  locale={locale}
-                  onStatusChange={onStatusChange}
-                  statusChoices={statusChoices}
-                  statusError={lifecycle.statusMutation.error}
-                  statusSaving={lifecycle.statusMutation.isPending}
-                  writesAllowed={writesAllowed}
-                />
-              }
+              properties={properties}
             />
           </div>
         </div>
@@ -257,14 +246,7 @@ export function TicketDetailWorkspace({
     <main className="ticket-detail-main mx-auto w-full flex-1">
       <div className="ticket-detail-layout ticket-detail-layout--support mx-auto grid w-full items-start">
         <div>
-          <TicketDetailHeader
-            copyLinkStatus={copyLinkStatus}
-            detail={detail}
-            locale={locale}
-            onCopyLink={() => void copyLink()}
-            onOpenCloseDialog={() => closeDialogRef.current?.showModal()}
-            writesAllowed={writesAllowed}
-          />
+          {header}
           {conversation(false)}
         </div>
         {staffProperties}
