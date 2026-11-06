@@ -8,6 +8,7 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketEvent, user } from '@repo/db';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import type { TicketResource } from './read-ticket-resource.js';
 
 const assigneeUser = alias(user, 'ticket_assignee');
 const eventActor = alias(user, 'event_actor');
@@ -15,12 +16,7 @@ const eventAssignee = alias(user, 'event_assignee');
 const eventPreviousAssignee = alias(user, 'event_previous_assignee');
 
 export type ScopedTicketDetail = {
-  resource: {
-    id: string;
-    customerId: string;
-    assigneeId: string | null;
-    status: string;
-  };
+  resource: TicketResource;
   detail: TicketDetail;
 };
 
