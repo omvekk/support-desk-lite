@@ -84,7 +84,7 @@ export function ticketListQueryOptions(
 ) {
   const normalizedFilters = ticketListFiltersSchema.parse(filters);
   return queryOptions({
-    queryKey: ticketQueryKeys.list(userId, page, normalizedFilters),
+    queryKey: ticketQueryKeys.listNormalized(userId, page, normalizedFilters),
     queryFn: ({ signal }) =>
       fetchTicketList(
         clientEnv.NEXT_PUBLIC_API_URL,

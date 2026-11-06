@@ -27,6 +27,26 @@ describe("ticket list query keys", () => {
     ]);
   });
 
+  it("accepts already-normalized filters without changing key identity", () => {
+    expect(
+      ticketQueryKeys.listNormalized("user-1", 2, {
+        status: "open",
+        category: "technical",
+        priority: "high",
+        assigneeId: "agent-1",
+        search: "SD-1042",
+      }),
+    ).toEqual(
+      ticketQueryKeys.list("user-1", 2, {
+        status: "open",
+        category: "technical",
+        priority: "high",
+        assigneeId: "agent-1",
+        search: " SD-1042 ",
+      }),
+    );
+  });
+
   it("supports the legacy null filter key used by mutation invalidation", () => {
     expect(ticketQueryKeys.list("user-1", 1, null)).toEqual([
       "tickets",
