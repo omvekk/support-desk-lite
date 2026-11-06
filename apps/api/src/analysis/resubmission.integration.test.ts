@@ -552,6 +552,86 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
       expect(JSON.stringify(submission)).not.toContain('private');
     });
 
+    it.each([
+      { status: 'processing' as const, failureReason: null },
+      { status: 'completed' as const, failureReason: null },
+      { status: 'failed' as const, failureReason: 'timed_out' as const },
+    ])(
+      'does not replace a $status resubmission when enqueue failure is detected afterwards',
+      async ({ status, failureReason }) => {
+        const fixture = await createTicketFixture();
+        const staleCallbackApp = createTestApp({
+          analysisQueue: {
+            add: vi.fn(
+              async (_name: 'analyze-ticket', data: { ticketId: string; submissionId: string }) => {
+                await database.db
+                  .update(ticketAnalysis)
+                  .set({ status, failureReason, finishedAt: new Date() })
+                  .where(eq(ticketAnalysis.id, data.submissionId));
+                throw new Error('redis unreachable after the stale callback');
+              },
+            ),
+          },
+        });
+
+        const response = await submit(fixture.ticketId, agentId, staleCallbackApp);
+        expect(response.status).toBe(201);
+        const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
+          await response.json(),
+        ).data;
+        expect(submission).toMatchObject({ status: 'pending', failureReason: null });
+        const [record] = await database.db
+          .select({ status: ticketAnalysis.status, failureReason: ticketAnalysis.failureReason })
+          .from(ticketAnalysis)
+          .where(eq(ticketAnalysis.id, submission.submissionId));
+        expect(record).toEqual({ status, failureReason });
+      },
+    );
+
+    it('returns the pending resubmission when failure persistence is unavailable', async () => {
+      const fixture = await createTicketFixture();
+      const failureTrigger = `ticket_01_${suffix.replaceAll('-', '').slice(0, 12)}_fail`;
+      await database.pool.query(`
+        CREATE OR REPLACE FUNCTION ${failureTrigger}() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.status = 'failed' AND NEW.ticket_id = '${fixture.ticketId}' THEN
+            RAISE EXCEPTION 'ticket 01 failure persistence unavailable';
+          END IF;
+          RETURN NEW;
+        END $$
+      `);
+      await database.pool.query(
+        `CREATE TRIGGER ${failureTrigger} BEFORE UPDATE ON ticket_analysis FOR EACH ROW EXECUTE FUNCTION ${failureTrigger}()`,
+      );
+
+      const unavailableQueue = {
+        add: vi.fn(async () => {
+          throw new Error('private Redis detail');
+        }),
+      };
+      const unavailableApp = createTestApp({ analysisQueue: unavailableQueue });
+      let response: Response;
+      try {
+        response = await submit(fixture.ticketId, agentId, unavailableApp);
+      } finally {
+        await database.pool.query(`DROP TRIGGER IF EXISTS ${failureTrigger} ON ticket_analysis`);
+        await database.pool.query(`DROP FUNCTION IF EXISTS ${failureTrigger}()`);
+      }
+
+      expect(response.status).toBe(201);
+      const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
+        await response.json(),
+      ).data;
+      expect(submission).toMatchObject({ status: 'pending', failureReason: null });
+      expect(unavailableQueue.add).toHaveBeenCalledTimes(1);
+      const [record] = await database.db
+        .select({ status: ticketAnalysis.status, failureReason: ticketAnalysis.failureReason })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.id, submission.submissionId));
+      expect(record).toEqual({ status: 'pending', failureReason: null });
+    });
+
     it('rejects unauthorized, closed, unfinished, stale-assignee, and read-only submissions', async () => {
       const assigned = await createTicketFixture();
       expect((await submit(assigned.ticketId, customerId)).status).toBe(403);
