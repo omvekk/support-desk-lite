@@ -23,6 +23,8 @@ Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负�
 
 工单详情在 `features/tickets/components/detail/` 内按职责拆分：`ticket-detail-workspace` 只协调详情查询结果、回复/状态 intent、关闭弹窗和 Customer/Support 两种布局；`use-ticket-detail-data` 拥有当前身份、详情/消息/可分配 Agent 查询、时间线合并与手动刷新；`use-ticket-lifecycle-actions` 拥有状态、关闭和 AI 重分析写操作；`use-ticket-field-actions` 拥有分类/优先级/负责人写操作及其 pending 选择；`use-copy-ticket-link` 封装剪贴板回退。头部、时间线、信息属性、字段确认、关闭弹窗和错误视图分别独立，展示组件不持有请求状态。对话组件位于 `components/conversation/`，Public Reply 与 Internal Note 的独立页面本地草稿仍保存在各自表单组件内；AI 面板位于 `components/analysis/`。详情路由继续通过同名 `TicketDetailLoading` 与 `TicketDetailWorkspace` 导入面使用这些模块。
 
+工单列表视图位于 `features/tickets/components/list/`：页面外壳只组合 Customer Portal 与 Support Desk 布局；`use-ticket-list-filters.ts` 拥有编辑值与已应用筛选、300ms 搜索防抖、重置和分页状态，`use-ticket-list-result.ts` 拥有列表查询、角色投影后的请求参数及计数/结果快照；筛选控件、状态计数、表格与门户行、空状态、页脚和分页为独立展示模块。列表快照的 scope key 有意不包含状态（计数额外不包含页码），以在新页面加载或失败时继续显示上一份计数与结果；这些语义属于既有交互契约，不因拆分改变。
+
 ## Web 数据与表单方案（已实现）
 
 采用 TanStack Query（`@tanstack/react-query`）管理客户端服务端状态，采用 React Hook Form（`react-hook-form`）和 `@hookform/resolvers/zod` 管理表单。各层职责如下：
