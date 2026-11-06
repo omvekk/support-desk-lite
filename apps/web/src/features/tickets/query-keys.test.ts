@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ticketListQueryKey } from "./ticket-query-key";
+import { ticketQueryKeys } from "./query-keys";
 
 describe("ticket list query keys", () => {
   it("keys cached pages by user, status, category, priority, assignee, and search", () => {
     expect(
-      ticketListQueryKey("user-1", 2, {
+      ticketQueryKeys.list("user-1", 2, {
         status: "open",
         category: "technical",
         priority: "high",
@@ -28,7 +28,7 @@ describe("ticket list query keys", () => {
   });
 
   it("supports the legacy null filter key used by mutation invalidation", () => {
-    expect(ticketListQueryKey("user-1", 1, null)).toEqual([
+    expect(ticketQueryKeys.list("user-1", 1, null)).toEqual([
       "tickets",
       "user-1",
       "list",
@@ -42,5 +42,31 @@ describe("ticket list query keys", () => {
         search: "",
       },
     ]);
+  });
+});
+
+describe("ticket query identity", () => {
+  it("isolates ticket reads by user and ticket resource", () => {
+    expect(ticketQueryKeys.detail("user-1", "ticket-1")).toEqual([
+      "tickets",
+      "user-1",
+      "detail",
+      "ticket-1",
+    ]);
+    expect(ticketQueryKeys.messages("user-1", "ticket-1")).toEqual([
+      "tickets",
+      "user-1",
+      "messages",
+      "ticket-1",
+    ]);
+    expect(ticketQueryKeys.assignableAgents("user-1", "ticket-1")).toEqual([
+      "tickets",
+      "user-1",
+      "assignable-agents",
+      "ticket-1",
+    ]);
+    expect(ticketQueryKeys.detail("user-2", "ticket-1")).not.toEqual(
+      ticketQueryKeys.detail("user-1", "ticket-1"),
+    );
   });
 });

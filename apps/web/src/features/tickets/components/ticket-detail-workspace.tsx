@@ -31,9 +31,6 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { LocalDate } from "@/components/local-date";
-import { PublicReplyComposer } from "@/components/public-reply-composer";
-import { SupportMessageComposer } from "@/components/support-message-composer";
-import { TicketAnalysisPanel } from "@/components/ticket-analysis-panel";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -43,24 +40,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { clientEnv } from "@/config/env.client";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
 import {
-  ApiHttpError,
-  ApiNetworkError,
+  ticketAssignableAgentsQueryOptions,
+  ticketDetailQueryOptions,
+  ticketMessagesQueryOptions,
+} from "../queries";
+import { invalidateTicketData } from "../query-keys";
+import {
   closeResolvedTicket,
   resubmitTicketAnalysis,
   startOrReopenTicket,
   updateTicketAssignee,
   updateTicketFields,
-} from "@/lib/api-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import {
-  ticketAssignableAgentsQueryOptions,
-  ticketDetailQueryKey,
-  ticketDetailQueryOptions,
-  ticketListQueryKey,
-  ticketMessagesQueryKey,
-  ticketMessagesQueryOptions,
-} from "@/lib/ticket-query";
+} from "../requests";
+import { PublicReplyComposer } from "./public-reply-composer";
+import { SupportMessageComposer } from "./support-message-composer";
+import { TicketAnalysisPanel } from "./ticket-analysis-panel";
 import "./ticket-workflows.css";
 import "./ticket-select.css";
 
@@ -223,24 +220,10 @@ export function TicketDetailWorkspace({
     );
   }, [detail, messages]);
 
-  const invalidateTicket = useCallback(async () => {
-    const invalidations = [
-      queryClient.invalidateQueries({
-        queryKey: ticketDetailQueryKey(userId, ticketId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ticketMessagesQueryKey(userId, ticketId),
-      }),
-    ];
-    if (userId) {
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
-        }),
-      );
-    }
-    await Promise.all(invalidations);
-  }, [queryClient, ticketId, userId]);
+  const invalidateTicket = useCallback(
+    () => invalidateTicketData(queryClient, userId, ticketId),
+    [queryClient, ticketId, userId],
+  );
 
   const statusMutation = useMutation({
     mutationFn: () =>

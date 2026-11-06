@@ -17,12 +17,12 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LanguageSwitch } from "@/components/language-switch";
 import { Button } from "@/components/ui/button";
-import { clearAccountScopedCache } from "@/lib/account-cache";
-import { ApiHttpError } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { ticketDetailQueryOptions } from "@/lib/ticket-query";
-import { workspaceDestinationForRole } from "@/lib/workspace-destination";
+import { clearAccountScopedCache } from "@/features/auth/account-cache";
+import { authClient } from "@/features/auth/auth-client";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { workspaceDestinationForRole } from "@/features/auth/workspace-destination";
+import { ticketDetailQueryOptions } from "@/features/tickets/queries";
+import { ApiHttpError } from "@/lib/api/http-client";
 import "./authenticated-workspace.css";
 
 type WorkspaceKind = "customer" | "support";

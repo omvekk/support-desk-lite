@@ -10,7 +10,7 @@ import {
   decodeApiResponse,
   requestApi,
   requestWithApiClient,
-} from "./api-client.js";
+} from "./http-client.js";
 
 describe("API client response decoding", () => {
   it("runs typed RPC requests through the shared response entry", async () => {

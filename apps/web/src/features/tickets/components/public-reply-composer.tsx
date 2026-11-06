@@ -13,17 +13,10 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
-import {
-  ApiHttpError,
-  ApiNetworkError,
-  sendPublicReply,
-} from "@/lib/api-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import {
-  ticketDetailQueryKey,
-  ticketListQueryKey,
-  ticketMessagesQueryKey,
-} from "@/lib/ticket-query";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import { invalidateTicketData } from "../query-keys";
+import { sendPublicReply } from "../requests";
 
 export function PublicReplyComposer({
   ticketId,
@@ -55,22 +48,7 @@ export function PublicReplyComposer({
       setSubmitError(undefined);
       setSent(true);
       form.reset({ body: "" });
-      const invalidations = [
-        queryClient.invalidateQueries({
-          queryKey: ticketMessagesQueryKey(userId ?? "", ticketId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ticketDetailQueryKey(userId ?? "", ticketId),
-        }),
-      ];
-      if (userId) {
-        invalidations.push(
-          queryClient.invalidateQueries({
-            queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
-          }),
-        );
-      }
-      await Promise.all(invalidations);
+      await invalidateTicketData(queryClient, userId ?? "", ticketId);
     },
     onError: (error: unknown) => {
       setSent(false);

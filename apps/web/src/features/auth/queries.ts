@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
-import { currentUserQueryKey } from "@/lib/account-cache";
-import { fetchCurrentUser } from "@/lib/api-client";
+import { currentUserQueryKey } from "./account-cache";
+import { fetchCurrentUser } from "./requests";
 
 export function currentUserQueryOptions() {
   return queryOptions({

@@ -24,9 +24,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
-import { ApiHttpError, ApiNetworkError, createTicket } from "@/lib/api-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { ticketListQueryKey } from "@/lib/ticket-query";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import { invalidateTicketLists } from "../query-keys";
+import { createTicket } from "../requests";
 import "./ticket-workflows.css";
 
 export function TicketCreateWorkspace() {
@@ -48,9 +49,7 @@ export function TicketCreateWorkspace() {
     onSuccess: async (created) => {
       const userId = currentUser.data?.id;
       if (userId) {
-        await queryClient.invalidateQueries({
-          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
-        });
+        await invalidateTicketLists(queryClient, userId);
       }
       router.push(`/portal/tickets/${created.id}`);
     },

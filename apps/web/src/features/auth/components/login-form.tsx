@@ -9,11 +9,11 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { clearAccountScopedCache } from "@/lib/account-cache";
-import { ApiHttpError } from "@/lib/api-client";
-import { authClient } from "@/lib/auth-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import { workspaceDestinationForRole } from "@/lib/workspace-destination";
+import { clearAccountScopedCache } from "@/features/auth/account-cache";
+import { authClient } from "@/features/auth/auth-client";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { workspaceDestinationForRole } from "@/features/auth/workspace-destination";
+import { ApiHttpError } from "@/lib/api/http-client";
 
 const loginFormSchema = z.object({
   email: z.email({ error: "invalidEmail" }),

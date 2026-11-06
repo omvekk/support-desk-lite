@@ -25,18 +25,10 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
-import {
-  ApiHttpError,
-  ApiNetworkError,
-  sendInternalNote,
-  sendPublicReply,
-} from "@/lib/api-client";
-import { currentUserQueryOptions } from "@/lib/current-user-query";
-import {
-  ticketDetailQueryKey,
-  ticketListQueryKey,
-  ticketMessagesQueryKey,
-} from "@/lib/ticket-query";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import { invalidateTicketData } from "../query-keys";
+import { sendInternalNote, sendPublicReply } from "../requests";
 
 type MessageMode = "reply" | "note";
 
@@ -153,24 +145,8 @@ export function SupportMessageComposer({
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [sendMenuOpen]);
 
-  const invalidateTicket = async () => {
-    const invalidations = [
-      queryClient.invalidateQueries({
-        queryKey: ticketMessagesQueryKey(userId ?? "", ticketId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: ticketDetailQueryKey(userId ?? "", ticketId),
-      }),
-    ];
-    if (userId) {
-      invalidations.push(
-        queryClient.invalidateQueries({
-          queryKey: ticketListQueryKey(userId, 1, null).slice(0, 3),
-        }),
-      );
-    }
-    await Promise.all(invalidations);
-  };
+  const invalidateTicket = () =>
+    invalidateTicketData(queryClient, userId ?? "", ticketId);
 
   const replyMutation = useMutation({
     mutationFn: (values: PublicReplyOperationRequest) =>
