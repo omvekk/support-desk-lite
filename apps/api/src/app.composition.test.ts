@@ -40,10 +40,12 @@ function corsHeaders(extra?: HeadersInit): Headers {
   return headers;
 }
 
-function expectRequestId(response: Response) {
-  expect(response.headers.get('X-Request-Id')).toMatch(
+function expectRequestId(response: Response): string {
+  const requestId = response.headers.get('X-Request-Id');
+  expect(requestId).toMatch(
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
   );
+  return requestId ?? '';
 }
 
 describe('composed business subrouters', () => {
@@ -68,7 +70,10 @@ describe('composed business subrouters', () => {
     expect(bodyError.error).toMatchObject({
       code: 'VALIDATION_ERROR',
       message: 'Invalid request body',
-      issues: [{ source: 'json', path: ['subject'] }],
+      issues: [
+        { source: 'json', path: ['subject'] },
+        { source: 'json', path: ['description'] },
+      ],
     });
     expect(queryError.error).toMatchObject({
       code: 'VALIDATION_ERROR',
