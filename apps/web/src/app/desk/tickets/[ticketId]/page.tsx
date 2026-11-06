@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
+import { TicketDetailBreadcrumb } from "@/features/tickets/components/ticket-breadcrumb";
 import {
   TicketDetailLoading,
   TicketDetailWorkspace,
@@ -11,7 +12,10 @@ export default function StaffTicketDetailPage({
   params: Promise<{ ticketId: string }>;
 }) {
   return (
-    <AuthenticatedWorkspace kind="support">
+    <AuthenticatedWorkspace
+      breadcrumb={<TicketDetailBreadcrumb />}
+      kind="support"
+    >
       <Suspense fallback={<TicketDetailLoading />}>
         <ResolvedStaffTicketDetail params={params} />
       </Suspense>

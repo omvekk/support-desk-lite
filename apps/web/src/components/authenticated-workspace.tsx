@@ -21,7 +21,6 @@ import { clearAccountScopedCache } from "@/features/auth/account-cache";
 import { authClient } from "@/features/auth/auth-client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { workspaceDestinationForRole } from "@/features/auth/workspace-destination";
-import { ticketDetailQueryOptions } from "@/features/tickets/queries";
 import { ApiHttpError } from "@/lib/api/http-client";
 import "./authenticated-workspace.css";
 
@@ -29,9 +28,11 @@ type WorkspaceKind = "customer" | "support";
 
 export function AuthenticatedWorkspace({
   kind,
+  breadcrumb,
   children,
 }: {
   kind: WorkspaceKind;
+  breadcrumb?: ReactNode;
   children?: ReactNode;
 }) {
   const t = useTranslations("workspace");
@@ -49,18 +50,6 @@ export function AuthenticatedWorkspace({
   const currentUser = useQuery({
     ...currentUserQueryOptions(),
     enabled: Boolean(session) && !signOutPending,
-  });
-
-  const detailTicketId =
-    kind === "support"
-      ? pathname.match(/^\/desk\/tickets\/([^/]+)$/)?.[1]
-      : undefined;
-  const detailTicket = useQuery({
-    ...ticketDetailQueryOptions(
-      currentUser.data?.id ?? "",
-      detailTicketId ?? "",
-    ),
-    enabled: false,
   });
 
   useEffect(() => {
@@ -350,17 +339,7 @@ export function AuthenticatedWorkspace({
               <Menu aria-hidden="true" size={19} />
             )}
           </Button>
-          {detailTicketId ? (
-            <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
-              <Link href="/desk/tickets">{t("tickets")}</Link>
-              <span aria-hidden="true" className="desk-breadcrumb__separator">
-                /
-              </span>
-              <span aria-current="page" className="desk-breadcrumb__current">
-                {detailTicket.data?.ticket.number}
-              </span>
-            </nav>
-          ) : (
+          {breadcrumb ?? (
             <span className="desk-topbar__current">
               {isOverview ? t("overview") : t("tickets")}
             </span>
