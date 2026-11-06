@@ -10,6 +10,7 @@
 
 - `apps/web` 负责 Next.js 页面和浏览器交互；`apps/api` 负责 Hono HTTP 路由、校验、错误和服务端数据访问。
 - `apps/api/src` 的目录划分遵循[架构说明](docs/architecture.md)：入口模块保留在根层，其他模块按明确职责归组，避免把语义不明的 `lib/` 用作默认收纳目录。
+- `apps/web/src` 业务代码按 `features/auth`、`features/tickets`、`features/overview` 归组：每个 feature 拥有自己的请求、查询、缓存键与失效策略、交互 Schema 和业务视图。通用 HTTP 传输/响应解码留在 `lib/api/`，通用 UI 基础组件留在 `components/ui/`，工作台导航与共享外壳留在 `components/`；页面只负责路由与 Server/Client 边界。
 - `packages/contracts` 只放 API 与客户端之间共享的 Zod Schema、DTO 和推导类型；Web 专用表单或路由搜索 Schema 放在 `apps/web`。`packages/db` 只放 Drizzle Schema、数据库客户端及迁移配置。
 - PostgreSQL 只能由 API 运行时访问。Web 页面和浏览器模块不得导入 `@repo/db`、数据库驱动或连接配置。
 - 新增客户端时复用 Hono API 与 `packages/contracts`；按实际需要新增 `apps/`，不预建小程序或微服务。
