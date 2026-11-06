@@ -19,7 +19,9 @@ test("status changes commit a pending search immediately", async ({ page }) => {
   });
   const now = new Date();
   await page.clock.install({ time: now });
-  await page.clock.pauseAt(now);
+  // The installed clock keeps ticking for a moment before pauseAt runs, so
+  // pause just ahead of the installed time instead of at the captured instant.
+  await page.clock.pauseAt(new Date(now.getTime() + 5_000));
   await page.locator("#ticket-list-search").fill("pending status search");
   // Well inside the 300 ms search debounce: the status chip must commit the
   // current editing search instead of waiting for the timer or dropping it.
@@ -72,7 +74,9 @@ test("combined filters debounce together and reset cancels pending changes", asy
   });
   const now = new Date();
   await page.clock.install({ time: now });
-  await page.clock.pauseAt(now);
+  // The installed clock keeps ticking for a moment before pauseAt runs, so
+  // pause just ahead of the installed time instead of at the captured instant.
+  await page.clock.pauseAt(new Date(now.getTime() + 5_000));
   const search = page.locator("#ticket-list-search");
   await search.fill("debounce");
   await search.fill("combined filter debounce");
