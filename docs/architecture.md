@@ -15,9 +15,9 @@ Web 保留脚手架启用的 Cache Components、React Compiler 和 Tailwind CSS�
 
 API 在 `apps/api/src/app.ts` 中初始化应用、注册全局中间件与错误处理，并用 OpenAPI 感知的 `OpenAPIHono.route()` 显式组合各业务子路由；`@repo/api/rpc` 导出完整组合后的 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
 
-API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；`app.ts` 只负责应用初始化、全局中间件、错误处理、子路由组合以及 OpenAPI 文档和 Scalar 参考入口，不定义具体业务 handler。业务子路由由模块拥有：`tickets/` 包含列表、创建、详情、分配、字段、会话与生命周期子路由，`analysis/` 拥有手动分析重提交路由与入队实现，`overview/` 拥有概览路由；`auth/` 拥有当前身份路由及 Better Auth 入口，`health/` 拥有版本化健康探针和基础设施探活。Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。
+API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；`app.ts` 只负责应用初始化、全局中间件、错误处理、子路由组合以及 OpenAPI 文档和 Scalar 参考入口，不定义具体业务 handler。业务子路由由模块拥有：`tickets/` 包含列表、创建、详情、分配、字段、会话与生命周期子路由，`analysis/` 拥有手动分析重提交路由与入队实现，`overview/` 拥有概览路由；`auth/` 拥有当前身份路由及 Better Auth 入口，`health/` 拥有版本化健康探针和基础设施探活。Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。五个 HTTP 写命令预检（Public Reply、Internal Note、状态变更、关闭 Resolved 工单与 AI 重分析）使用该读取器；字段与负责人命令的 handler 不经过预检读取器，而是在自身事务内重新读取、执行 CASL 检查并条件写入。
 
-Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。
+Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。共享工作台外壳可以消费 `features/auth` 的身份基础设施（账号缓存、当前身份查询与 auth client），但不得依赖任何业务视图；feature → shared 仍是方向规则，且不产生循环依赖。
 
 工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
 
@@ -83,7 +83,7 @@ next-intl 选型已确认并在无语言路由方式下实现；语言资源、�
 
 自动化测试中的外部 AI 调用使用确定性 Mock；OpenDesign Cloud 上配置的 DeepSeek V4.1 Flash 兼容性通过单独显式运行的 live check 验证，不作为每次普通测试的前置条件。Mock 仅替代外部调用，不代替数据库或队列集成验证，也不改变正式业务的 AI 实现。
 
-实施时新增独立 `compose.test.yaml`，提供与开发及 Demo 完全隔离的 PostgreSQL、Redis。测试连接、数据、卷、网络及 Compose 资源独立，若发布端口则避免冲突；等待服务就绪后运行迁移、测试数据准备和测试，并提供清理流程。所有初始化及清理仅针对测试资源，保持既有 Demo Seed 不清空业务数据的约定。首版不引入 Testcontainers。
+实施已交付独立 `compose.test.yaml`，由 `scripts/test-services.sh` 启动并清理，提供与开发及 Demo 完全隔离的 PostgreSQL、Redis。测试连接、数据、卷、网络及 Compose 资源独立，若发布端口则避免冲突；等待服务就绪后运行迁移、测试数据准备和测试，并提供清理流程。所有初始化及清理仅针对测试资源，保持既有 Demo Seed 不清空业务数据的约定。首版不引入 Testcontainers。
 
 缓存账号隔离、草稿不受刷新影响、表单校验与错误反馈在合适的测试层验证。依赖具体版本、Zod 4/React/Next.js 兼容性和测试文件组织按当前实现维护。已发布票据定义了测试 Compose 和测试代码的交付，均在真实隔离 PostgreSQL/Redis 上执行。
 
