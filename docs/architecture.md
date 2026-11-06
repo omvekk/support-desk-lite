@@ -15,7 +15,7 @@ Web 保留脚手架启用的 Cache Components、React Compiler 和 Tailwind CSS�
 
 API 在 `apps/api/src/app.ts` 链式定义 Hono 路由，并通过 `@repo/api/rpc` 提供 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
 
-API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。
+API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。
 
 Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。
 
@@ -87,7 +87,7 @@ next-intl 选型已确认并在无语言路由方式下实现；语言资源、�
 
 采用最小化 CASL 方案，在完整业务之外展示声明式授权设计。仅引入 `@casl/ability`，优先选择经现有 workspace 兼容性验证的稳定 v7 版本；当前尚未安装或验证具体版本。Better Auth 继续负责身份认证、用户角色和账号状态，每个账号只有 Customer、Agent、Admin 中的一个固定角色，不提供自定义角色或权限管理功能。
 
-Hono API 内集中定义带类型约束的 Action、Subject 和资源条件，覆盖不同角色的业务动作、Customer 的工单归属和 Agent 的当前负责人权限。资源级授权基于具体工单数据检查，不能仅检查 Subject 类型。Admin 按明确业务动作授权，不使用宽泛的 `manage all`；只有工单所属 Customer 可以确认关闭等既有规则继续生效。
+Hono API 内集中定义带类型约束的 Action、Subject 和资源条件，覆盖不同角色的业务动作、Customer 的工单归属和 Agent 的当前负责人权限。资源级授权基于具体工单数据检查，不能仅检查 Subject 类型。Admin 按明确业务动作授权，不使用宽泛的 `manage all`；只有工单所属 Customer 可以确认关闭等既有规则继续生效。写命令的 HTTP 预检使用轻量工单资源读取，只提前映射缺失、越权、Closed 与只读错误；预检不构成写授权保证，实际写入仍在事务内重新读取、加行锁、条件更新并执行 CASL 检查。
 
 Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数据库条件更新，保持与 CASL 规则一致；不得先读取全部记录再在内存中过滤。负责人变更、Closed 状态及并发写入的正确性继续由数据库条件更新、事务和业务逻辑保证，在实际写入时校验当前权限与业务状态，不依赖旧页面或过期工单对象。Customer 公开响应与内部备注、AI 数据及内部事件的隔离由服务端查询和 DTO 保证，CASL 字段权限不能替代响应裁剪。
 
@@ -102,6 +102,10 @@ Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `
 使用 `generateText` + `Output.object` + Zod，在一次调用中生成并校验分类、优先级、问题摘要和建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验四字段，不假定 OpenDesign Cloud 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送未经账户文档确认的 reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
 
 MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
+
+### 分析提交归属
+
+AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/analysis/` 统一实现。工单创建与手动重新提交只提交已提交的 `ticketId`、`submissionId` 及现有数据库和队列依赖，复用同一实现，不在 HTTP handler 内复制可靠性逻辑。调用方必须先提交业务记录再入队；入队失败时仅把仍为 `pending` 的提交标记为 `failed` / `provider_unavailable`，数据库不可用则保留已提交记录。该边界保持既有队列名称、载荷、重试与保留策略，不引入 outbox、扫描器或额外投递保证。
 
 ## 请求地址和部署
 

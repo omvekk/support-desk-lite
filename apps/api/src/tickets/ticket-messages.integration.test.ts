@@ -967,6 +967,30 @@ if (!testDatabaseUrl) {
       },
     );
 
+    it('rechecks the current Agent assignment for direct status changes', async () => {
+      const ticketId = await createFixtureTicket(customerId, agentId, 'open');
+      await database.db
+        .update(ticket)
+        .set({ assigneeId: otherAgentId })
+        .where(eq(ticket.id, ticketId));
+
+      const formerAgent = await app.request(`/api/v1/tickets/${ticketId}/status`, {
+        method: 'PATCH',
+        headers: { ...userHeaders(agentId), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'in_progress' }),
+      });
+      expect(formerAgent.status).toBe(404);
+      expect(apiErrorResponseSchema.parse(await formerAgent.json()).error.code).toBe('NOT_FOUND');
+
+      const detail = ticketDetailSuccessResponseSchema.parse(
+        await (
+          await app.request(`/api/v1/tickets/${ticketId}`, { headers: userHeaders(customerId) })
+        ).json(),
+      ).data;
+      expect(detail.ticket.status).toBe('open');
+      expect(detail.events.filter((event) => event.type === 'status_changed')).toEqual([]);
+    });
+
     it('rejects invalid, repeated, closed, unauthorized, and read-only direct status changes', async () => {
       const openTicketId = await createFixtureTicket(customerId, agentId, 'open');
       const inProgressTicketId = await createFixtureTicket(customerId, agentId, 'in_progress');
