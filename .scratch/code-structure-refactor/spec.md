@@ -1,6 +1,6 @@
 # Support Desk Lite Code Structure Refactor
 
-Status: ready-for-agent
+Status: Complete
 
 ## Problem Statement
 
@@ -118,3 +118,11 @@ Preserve existing product behavior, public contracts, authorization, concurrency
 - The target convention is that `app.ts` assembles business subrouters while `tickets/`, `analysis/`, `overview/`, and other appropriate modules own their concrete routes and handlers. During implementation, update [AGENTS.md](../../AGENTS.md) and [architecture.md](../../docs/architecture.md) in the same delivery slice to replace conflicting routing statements; that slice is incomplete until the documents match the implementation. This revision changes only this refactor spec: it does not modify those source documents, the MVP specification, ADRs, application code, or implementation tickets now.
 - This spec was synthesized from the code-structure audit and the user's confirmed scope and test boundaries on 2026-11-06. No additional product interview, dependency change, runtime refactor, or provider call was performed to write it.
 - Directed revision on 2026-11-06: business subrouters are explicitly required, with application/module/handler ownership and acceptance for composed HTTP behavior, complete OpenAPI, RPC inference, and middleware scope. The original test seams, Problem Statement, User Stories, Web plan, business constraints, and Out of Scope remain in force.
+
+## Delivery record
+
+- 2026-11-06: All six tickets resolved on integration branch `refactor/code-structure` (from `develop` @ `5933583`), final tip `060b82f` plus this record. Work was delivered as `01` shared analysis submission, `02` scoped command prechecks, `03` business subrouters, `04` Web feature ownership, `05` ticket detail decomposition, `06` ticket list decomposition, followed by a two-axis code review whose eight actionable findings were fixed in `2c93e25` / `b9f9a78`. Full history: `git log 5933583..refactor/code-structure`.
+- Final verification on the merged tree (isolated PostgreSQL/Redis, serialized with `flock`, clean migrated database): `corepack pnpm typecheck` 7/7 tasks; `corepack pnpm test` contracts 30/30 and Web 51/51, API 194/195; production build 4/4 tasks; `corepack pnpm lint` unchanged at the inherited 62 errors / 200 warnings / 60 infos, all in `prototypes/`.
+- Full production Playwright regression: 30 passed / 7 failed. The same five specs were then run on an untouched `develop` worktree with its own fresh production build and clean database: 24 passed / 9 failed, and **every failure on the refactor branch also fails on `develop`** (`locale-acceptance` detail-half strict-mode duplicate `.ticket-detail-submeta time`; three `request-action-feedback` `scrollWidth`/`clientWidth` assertions; `ticket-ai-analysis` expecting `Technical issue` where the panel renders `Category: Technical issue`; `ticket-creation` duplicate `.ticket-status`; `ticket-list-filter-layout` login after exhausted Better Auth IP allowance). The refactor branch additionally passes `ticket-assignment` and `ticket-list-reset`, which fail on `develop`. No browser failure is introduced by this refactor.
+- The only non-browser failure is the pre-existing `src/analysis/worker.integration.test.ts > recovers an active job through BullMQ native stalled-job handling` 15s timeout, which passes when the suite runs alone. Per the spec's further-notes instruction it is recorded separately rather than waived or omitted.
+- Inherited defects are recorded, not fixed, per the spec's out-of-scope rule: the duplicate selectors and scrollbar-width assertions are test-selection problems in existing journeys, and the AI panel's `Category:` prefix is delivered behavior. Fixing them would be a separate change to product copy or test intent, outside a behavior-preserving refactor.
