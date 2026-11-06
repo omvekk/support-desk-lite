@@ -15,8 +15,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
-import { invalidateTicketData } from "../query-keys";
-import { sendPublicReply } from "../requests";
+import { invalidateTicketData } from "../../query-keys";
+import { sendPublicReply } from "../../requests";
 
 export function PublicReplyComposer({
   ticketId,

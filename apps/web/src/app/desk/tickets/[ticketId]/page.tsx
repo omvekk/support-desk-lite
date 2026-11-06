@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
-import { TicketDetailBreadcrumb } from "@/features/tickets/components/ticket-breadcrumb";
 import {
   TicketDetailLoading,
   TicketDetailWorkspace,
-} from "@/features/tickets/components/ticket-detail-workspace";
+} from "@/features/tickets/components/detail/ticket-detail-workspace";
+import { TicketDetailBreadcrumb } from "@/features/tickets/components/ticket-breadcrumb";
 
 export default function StaffTicketDetailPage({
   params,

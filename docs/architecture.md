@@ -21,6 +21,8 @@ Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负�
 
 工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
 
+工单详情在 `features/tickets/components/detail/` 内按职责拆分：`ticket-detail-workspace` 只协调详情查询结果、回复/状态 intent、关闭弹窗和 Customer/Support 两种布局；`use-ticket-detail-data` 拥有当前身份、详情/消息/可分配 Agent 查询、时间线合并与手动刷新；`use-ticket-lifecycle-actions` 拥有状态、关闭和 AI 重分析写操作；`use-ticket-field-actions` 拥有分类/优先级/负责人写操作及其 pending 选择；`use-copy-ticket-link` 封装剪贴板回退。头部、时间线、信息属性、字段确认、关闭弹窗和错误视图分别独立，展示组件不持有请求状态。对话组件位于 `components/conversation/`，Public Reply 与 Internal Note 的独立页面本地草稿仍保存在各自表单组件内；AI 面板位于 `components/analysis/`。详情路由继续通过同名 `TicketDetailLoading` 与 `TicketDetailWorkspace` 导入面使用这些模块。
+
 ## Web 数据与表单方案（已实现）
 
 采用 TanStack Query（`@tanstack/react-query`）管理客户端服务端状态，采用 React Hook Form（`react-hook-form`）和 `@hookform/resolvers/zod` 管理表单。各层职责如下：

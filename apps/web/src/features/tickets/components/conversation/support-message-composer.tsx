@@ -9,16 +9,7 @@ import {
   type PublicReplyOperationRequest,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CheckCircle2,
-  ChevronDown,
-  Clock3,
-  LoaderCircle,
-  LockKeyhole,
-  MessageSquare,
-  Send,
-  ShieldCheck,
-} from "lucide-react";
+import { LoaderCircle, LockKeyhole, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -26,12 +17,23 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
-import { invalidateTicketData } from "../query-keys";
-import { sendInternalNote, sendPublicReply } from "../requests";
+import { invalidateTicketData } from "../../query-keys";
+import { sendInternalNote, sendPublicReply } from "../../requests";
+import { ReplaceSuggestionDialog } from "./support-composer-dialog";
+import { noteErrorMessage, replyErrorMessage } from "./support-composer-errors";
+import {
+  ComposerReadOnly,
+  type MessageMode,
+  type ReplyIntent,
+  SendIntentMenu,
+  SupportComposerTabs,
+} from "./support-composer-parts";
 
-type MessageMode = "reply" | "note";
-
+/**
+ * Support Desk conversation composer. Public Reply and Internal Note keep
+ * independent page-local forms; both stay mounted across polling, refresh,
+ * and locale changes because React keeps this component identity stable.
+ */
 export function SupportMessageComposer({
   ticketId,
   status,
@@ -162,19 +164,7 @@ export function SupportMessageComposer({
     },
     onError: (error: unknown) => {
       setReplySent(false);
-      if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
-        setReplyError(t("errors.replyReadOnly"));
-      } else if (error instanceof ApiHttpError && error.status === 401) {
-        setReplyError(t("errors.sessionExpired"));
-      } else if (error instanceof ApiHttpError && error.status === 403) {
-        setReplyError(t("errors.replyForbidden"));
-      } else if (error instanceof ApiHttpError && error.status === 409) {
-        setReplyError(t("errors.replyConflict"));
-      } else if (error instanceof ApiNetworkError) {
-        setReplyError(t("errors.network"));
-      } else {
-        setReplyError(t("errors.reply"));
-      }
+      setReplyError(replyErrorMessage(t, error));
     },
   });
   const noteMutation = useMutation({
@@ -188,19 +178,7 @@ export function SupportMessageComposer({
     },
     onError: (error: unknown) => {
       setNoteSent(false);
-      if (error instanceof ApiHttpError && error.code === "READ_ONLY_MODE") {
-        setNoteError(t("errors.internalNoteReadOnly"));
-      } else if (error instanceof ApiHttpError && error.status === 401) {
-        setNoteError(t("errors.sessionExpired"));
-      } else if (error instanceof ApiHttpError && error.status === 403) {
-        setNoteError(t("errors.internalNoteForbidden"));
-      } else if (error instanceof ApiHttpError && error.status === 409) {
-        setNoteError(t("errors.internalNoteConflict"));
-      } else if (error instanceof ApiNetworkError) {
-        setNoteError(t("errors.network"));
-      } else {
-        setNoteError(t("errors.internalNote"));
-      }
+      setNoteError(noteErrorMessage(t, error));
     },
   });
 
@@ -216,25 +194,10 @@ export function SupportMessageComposer({
     noteMutation.isPending;
 
   if (isClosed || (!writesAllowed && !currentUser.isPending)) {
-    return (
-      <div className="ticket-readonly-composer" role="status">
-        <LockKeyhole aria-hidden="true" size={16} />
-        <p>
-          <strong>
-            {isClosed ? t("closedReplyTitle") : t("readOnlyTitle")}
-          </strong>{" "}
-          {isClosed
-            ? t("closedStaffComposerDescription")
-            : t("internalNoteReadOnlyDescription")}
-        </p>
-      </div>
-    );
+    return <ComposerReadOnly closed={isClosed} />;
   }
 
-  function submitReply(
-    values: CreatePublicReplyRequest,
-    intent?: "waiting_customer" | "resolved",
-  ) {
+  function submitReply(values: CreatePublicReplyRequest, intent?: ReplyIntent) {
     setReplyError(undefined);
     setReplySent(false);
     replyMutation.mutate({
@@ -249,39 +212,16 @@ export function SupportMessageComposer({
     noteMutation.mutate({ body: values.body.trim() });
   }
 
+  function sendWithIntent(intent: ReplyIntent) {
+    void replyForm.handleSubmit((values) => submitReply(values, intent))();
+  }
+
   return (
     <section
       aria-label={t("messageComposerLabel")}
       className="ticket-reply-composer"
     >
-      <div
-        aria-label={t("messageComposerLabel")}
-        className="ticket-reply-tabs"
-        role="tablist"
-      >
-        <Button
-          aria-selected={mode === "reply"}
-          className="ticket-reply-tab"
-          id="ticket-reply-tab"
-          onClick={() => setMode("reply")}
-          role="tab"
-          type="button"
-        >
-          <MessageSquare aria-hidden="true" size={13} />
-          {t("replyLabel")}
-        </Button>
-        <Button
-          aria-selected={mode === "note"}
-          className="ticket-reply-tab"
-          id="ticket-note-tab"
-          onClick={() => setMode("note")}
-          role="tab"
-          type="button"
-        >
-          <LockKeyhole aria-hidden="true" size={13} />
-          {t("internalNote")}
-        </Button>
-      </div>
+      <SupportComposerTabs mode={mode} onChange={setMode} />
       {mode === "reply" ? (
         <form
           aria-labelledby="ticket-reply-tab"
@@ -347,52 +287,12 @@ export function SupportMessageComposer({
                   )}
                   {replyMutation.isPending ? t("sendingReply") : t("sendReply")}
                 </Button>
-                <Button
-                  aria-expanded={sendMenuOpen}
-                  aria-label={t("replyStatusActions")}
-                  className="ticket-button ticket-button--primary ticket-send-menu-toggle"
+                <SendIntentMenu
                   disabled={disabled}
-                  onClick={() => setSendMenuOpen((open) => !open)}
-                  type="button"
-                >
-                  <ChevronDown aria-hidden="true" size={14} />
-                </Button>
-                {sendMenuOpen ? (
-                  <fieldset className="ticket-send-menu">
-                    <legend className="ticket-sr-only">
-                      {t("replyStatusActions")}
-                    </legend>
-                    <div className="ticket-send-menu__note">
-                      {t("replyStatusActions")}
-                    </div>
-                    <Button
-                      className="ticket-send-menu__item"
-                      disabled={disabled}
-                      onClick={() =>
-                        void replyForm.handleSubmit((values) =>
-                          submitReply(values, "waiting_customer"),
-                        )()
-                      }
-                      type="button"
-                    >
-                      <Clock3 aria-hidden="true" size={14} />
-                      {t("sendAndMarkWaiting")}
-                    </Button>
-                    <Button
-                      className="ticket-send-menu__item"
-                      disabled={disabled}
-                      onClick={() =>
-                        void replyForm.handleSubmit((values) =>
-                          submitReply(values, "resolved"),
-                        )()
-                      }
-                      type="button"
-                    >
-                      <CheckCircle2 aria-hidden="true" size={14} />
-                      {t("sendAndMarkResolved")}
-                    </Button>
-                  </fieldset>
-                ) : null}
+                  onSend={sendWithIntent}
+                  onToggle={() => setSendMenuOpen((open) => !open)}
+                  open={sendMenuOpen}
+                />
               </div>
             </div>
           </div>
@@ -502,48 +402,20 @@ export function SupportMessageComposer({
           ) : null}
         </form>
       )}
-      <dialog
-        aria-describedby="ticket-reply-suggestion-dialog-description"
-        aria-labelledby="ticket-reply-suggestion-dialog-title"
-        className="ticket-confirm-dialog"
-        onCancel={(event) => {
-          event.preventDefault();
+      <ReplaceSuggestionDialog
+        dialogRef={replaceSuggestionDialogRef}
+        onCancel={() => setPendingSuggestedReply(null)}
+        onReplace={() => {
+          if (pendingSuggestedReply === null) return;
+          replyForm.setValue("body", pendingSuggestedReply, {
+            shouldDirty: true,
+          });
+          replyForm.clearErrors("body");
+          setReplySuggestionApplied(true);
           setPendingSuggestedReply(null);
+          setFocusReplyAfterSuggestion(true);
         }}
-        ref={replaceSuggestionDialogRef}
-      >
-        <h2 id="ticket-reply-suggestion-dialog-title">
-          {tAnalysis("replaceTitle")}
-        </h2>
-        <p id="ticket-reply-suggestion-dialog-description">
-          {tAnalysis("replaceDescription")}
-        </p>
-        <div className="ticket-confirm-dialog__actions">
-          <Button
-            className="ticket-button ticket-button--quiet"
-            onClick={() => setPendingSuggestedReply(null)}
-            type="button"
-          >
-            {tAnalysis("cancel")}
-          </Button>
-          <Button
-            className="ticket-button ticket-button--primary"
-            onClick={() => {
-              if (pendingSuggestedReply === null) return;
-              replyForm.setValue("body", pendingSuggestedReply, {
-                shouldDirty: true,
-              });
-              replyForm.clearErrors("body");
-              setReplySuggestionApplied(true);
-              setPendingSuggestedReply(null);
-              setFocusReplyAfterSuggestion(true);
-            }}
-            type="button"
-          >
-            {tAnalysis("replaceDraft")}
-          </Button>
-        </div>
-      </dialog>
+      />
     </section>
   );
 }

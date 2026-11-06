@@ -3,7 +3,7 @@ import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
 import {
   TicketDetailLoading,
   TicketDetailWorkspace,
-} from "@/features/tickets/components/ticket-detail-workspace";
+} from "@/features/tickets/components/detail/ticket-detail-workspace";
 
 export default function CustomerTicketDetailPage({
   params,
