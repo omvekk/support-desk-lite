@@ -21,7 +21,7 @@ Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负�
 
 工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
 
-工单列表视图位于 `features/tickets/components/list/`：页面外壳只组合 Customer Portal 与 Support Desk 布局；`use-ticket-list-filters.ts` 拥有编辑值与已应用筛选、300ms 搜索防抖、重置和分页状态，`use-ticket-list-result.ts` 拥有列表查询、角色投影后的请求参数及计数/结果快照；筛选控件、状态计数、表格与门户行、空状态、页脚和分页为独立展示模块。列表快照的 scope key 有意不包含状态（计数额外不包含页码），以在新页面加载或失败时继续显示上一份计数与结果；这些语义属于既有交互契约，不因拆分改变。
+工单列表视图位于 `features/tickets/components/list/`：页面外壳只组合 Customer Portal 与 Support Desk 布局；`use-ticket-list-filters.ts` 拥有编辑值与已应用筛选、300ms 搜索防抖、重置、分页状态及角色投影后的请求参数，`use-ticket-list-result.ts` 拥有列表查询及计数/结果快照；筛选控件、状态计数、表格与门户行、空状态、页脚和分页为独立展示模块。列表快照的 scope key 有意不包含状态（计数额外不包含页码），以在新页面加载或失败时继续显示上一份计数与结果；这些语义属于既有交互契约，不因拆分改变。
 
 ## Web 数据与表单方案（已实现）
 
