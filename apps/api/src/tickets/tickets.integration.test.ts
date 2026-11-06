@@ -481,6 +481,99 @@ if (!testDatabaseUrl) {
       expect(analysis).toEqual({ status: 'failed', failureReason: 'provider_unavailable' });
     });
 
+    it.each([
+      { status: 'processing' as const, failureReason: null },
+      { status: 'completed' as const, failureReason: null },
+      { status: 'failed' as const, failureReason: 'timed_out' as const },
+    ])(
+      'does not replace a $status analysis when enqueue failure is detected afterwards',
+      async ({ status, failureReason }) => {
+        const completedDuringEnqueueApp = createApp(
+          webOrigin,
+          async () => new Response(null, { status: 404 }),
+          currentUserResolver,
+          {
+            database: primaryDb.db,
+            analysisQueue: {
+              add: vi.fn(async (_name, data) => {
+                await primaryDb.db
+                  .update(ticketAnalysis)
+                  .set({ status, failureReason, finishedAt: new Date() })
+                  .where(eq(ticketAnalysis.id, data.submissionId));
+                throw new Error('redis unreachable after the stale callback');
+              }),
+            },
+          },
+        );
+        const response = await completedDuringEnqueueApp.request('/api/v1/tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-ticket-03-user': customerId },
+          body: JSON.stringify({
+            subject: 'Keep a superseded analysis when enqueueing fails',
+            description: 'A stale enqueue failure must not replace newer analysis state.',
+          }),
+        });
+        expect(response.status).toBe(201);
+        const created = ticketCreateSuccessResponseSchema.parse(await response.json()).data;
+        createdTicketIds.push(created.id);
+
+        const [analysis] = await primaryDb.db
+          .select({
+            status: ticketAnalysis.status,
+            failureReason: ticketAnalysis.failureReason,
+          })
+          .from(ticketAnalysis)
+          .where(eq(ticketAnalysis.ticketId, created.id));
+        expect(analysis).toEqual({ status, failureReason });
+      },
+    );
+
+    it('keeps the created ticket when failure persistence is unavailable', async () => {
+      const failureTrigger = `ticket_01_${suffix.replaceAll('-', '').slice(0, 12)}_fail`;
+      await primaryDb.pool.query(`
+        CREATE OR REPLACE FUNCTION ${failureTrigger}() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.status = 'failed' AND EXISTS (
+            SELECT 1 FROM ticket
+            WHERE id = NEW.ticket_id AND customer_id = '${customerId}'
+          ) THEN
+            RAISE EXCEPTION 'ticket 01 failure persistence unavailable';
+          END IF;
+          RETURN NEW;
+        END $$
+      `);
+      await primaryDb.pool.query(
+        `CREATE TRIGGER ${failureTrigger} BEFORE UPDATE ON ticket_analysis FOR EACH ROW EXECUTE FUNCTION ${failureTrigger}()`,
+      );
+
+      try {
+        const response = await enqueueFailureApp.request('/api/v1/tickets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-ticket-03-user': customerId },
+          body: JSON.stringify({
+            subject: 'Preserve the request when failure persistence is unavailable',
+            description: 'Redis and PostgreSQL may both be unavailable after the ticket commits.',
+          }),
+        });
+        expect(response.status).toBe(201);
+        const created = ticketCreateSuccessResponseSchema.parse(await response.json()).data;
+        createdTicketIds.push(created.id);
+
+        const [analysis] = await primaryDb.db
+          .select({
+            status: ticketAnalysis.status,
+            failureReason: ticketAnalysis.failureReason,
+          })
+          .from(ticketAnalysis)
+          .where(eq(ticketAnalysis.ticketId, created.id));
+        expect(analysis).toEqual({ status: 'pending', failureReason: null });
+      } finally {
+        await primaryDb.pool.query(`DROP TRIGGER IF EXISTS ${failureTrigger} ON ticket_analysis`);
+        await primaryDb.pool.query(`DROP FUNCTION IF EXISTS ${failureTrigger}()`);
+      }
+    });
+
     it('blocks ticket creation before the queue in public read-only mode', async () => {
       const response = await readOnlySubmissionApp.request('/api/v1/tickets', {
         method: 'POST',
