@@ -3,6 +3,7 @@ import type { DatabaseClient } from '@repo/db';
 import type { TicketAnalysisQueue } from '../analysis/enqueue-ticket-analysis.js';
 import type { CurrentUserResolver } from '../auth/identity.js';
 import type { ApiEnv } from '../http/responses.js';
+import { apiValidationHook } from '../http/validation.js';
 import { createTicketCollectionRouter } from './ticket-collection-router.js';
 import { createTicketConversationRouter } from './ticket-conversation-router.js';
 import { createTicketDetailRouter } from './ticket-detail-router.js';
@@ -20,7 +21,9 @@ export type TicketsRouterOptions = {
  * to the versioned API mount so the application owns the shared prefix.
  */
 export function createTicketsRouter(options: TicketsRouterOptions) {
-  const router = new OpenAPIHono<ApiEnv>();
+  // Every child configures the same hook; the aggregator keeps it too so any
+  // route added directly here cannot silently fall back to the root default.
+  const router = new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook });
 
   return router
     .route('/', createTicketCollectionRouter(options))
