@@ -31,6 +31,15 @@
 
 ## Answer
 
-- Transient detail/message refresh failures keep the last loaded detail and composers; localized retry banner on the conversation card; full-page error only on initial load or 401/403/404.
-- Bilingual strings for refresh feedback; initial-load retry on `TicketDetailError`.
-- Production e2e: `e2e/ticket-detail-refresh-drafts.spec.ts` (staff + customer) passes in full suite.
+- `isProtectedDetailReadError` 覆盖 `ApiHttpError` 与非 JSON `ApiResponseError`；详情或消息读取保护失败时卸载编辑器（`ticket-detail-workspace.tsx`）。5xx / 网络仍为临时错误。
+- 单元：`ticket-detail-errors.test.ts`（4）。
+- E2E **`e2e/ticket-detail-refresh-drafts.spec.ts` 共 7 条用例**（2026-11-10 定向 + 全量 **44/44** 通过）：
+  1. 员工手动 detail 503 → 故障期 Customer 侧投递 **唯一 recovery 消息** → 切换语言后双草稿保留 → 重试后 **新消息** 可见且双草稿仍在。
+  2. 员工消息 **15s 可见标签轮询** 503 → **编辑器保持焦点** → 故障期 Customer 投递唯一消息 → 重试后新消息 + internal 草稿。
+  3. Customer 手动 refresh 保草稿。
+  4. 消息 403 卸载内部编辑。
+  5. Customer 初次 detail 503 可重试。
+  6. **面包屑 + 列表搜索 + 工单链接** 跨工单导航，不转移草稿。
+  7. 详情 refresh **在途** 时 sign-out → Customer 重登，**不泄漏** internal 草稿。
+- **`request-action-feedback.spec.ts`**：`failedSubmission` 使用语言无关 locator（`form:has(#…)` / `categoryFieldConfirm()`），创建/内部备注/字段确认/公开回复四段窄屏中英文 pending 断言整条通过。
+- **未覆盖（未声称完成）**：完整权限矩阵；多标签并行在途请求的每一种组合。

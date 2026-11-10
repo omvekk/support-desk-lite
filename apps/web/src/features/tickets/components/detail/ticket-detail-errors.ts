@@ -1,14 +1,25 @@
 import type { useTranslations } from "next-intl";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import {
+  ApiHttpError,
+  ApiNetworkError,
+  ApiResponseError,
+} from "@/lib/api/http-client";
 
 type TicketsTranslator = ReturnType<typeof useTranslations<"tickets">>;
 type AnalysisTranslator = ReturnType<
   typeof useTranslations<"tickets.analysis">
 >;
 
+function protectedReadStatus(status: number): boolean {
+  return status === 401 || status === 403 || status === 404;
+}
+
 export function isProtectedDetailReadError(error: unknown): boolean {
   if (error instanceof ApiHttpError) {
-    return error.status === 401 || error.status === 403 || error.status === 404;
+    return protectedReadStatus(error.status);
+  }
+  if (error instanceof ApiResponseError) {
+    return protectedReadStatus(error.status);
   }
   return false;
 }

@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { CurrentUser } from '@repo/contracts';
@@ -6,6 +6,10 @@ import { createDbClient, ticket, ticketAnalysis, ticketMessage, user } from '@re
 import { Worker } from 'bullmq';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  readIsolatedTestDatabaseUrl,
+  readIsolatedTestRedisUrl,
+} from '../testing/isolated-test-env.js';
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { readTicketDetail } from '../tickets/read-ticket.js';
 import { updateTicketAssignee } from '../tickets/update-ticket-assignee.js';
@@ -21,15 +25,8 @@ import {
 } from './queue.js';
 import { createTicketAnalysisProcessor, createTicketAnalysisWorker } from './worker.js';
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-const testRedisUrl = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:56379/0';
-const validTestDatabase = testDatabaseUrl
-  ? new URL(testDatabaseUrl).hostname === '127.0.0.1' &&
-    new URL(testDatabaseUrl).port === '55432' &&
-    new URL(testDatabaseUrl).pathname === '/support_desk_test'
-  : false;
-const validTestRedis =
-  new URL(testRedisUrl).hostname === '127.0.0.1' && new URL(testRedisUrl).port === '56379';
+const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
 
 const result: TicketAnalysisOutput = {
   category: 'technical',
@@ -46,7 +43,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
+if (!testDatabaseUrl) {
   describe.skip('ticket AI analysis Worker integration', () => {});
 } else {
   describe('ticket AI analysis Worker integration', () => {
@@ -208,35 +205,70 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
       );
     }
 
-    function waitForChildOutput(child: ReturnType<typeof spawn>, marker: string) {
+    function waitForChildOutput(child: ChildProcess, marker: string) {
       return new Promise<void>((resolve, reject) => {
         let output = '';
+        let settled = false;
+        const finish = (handler: () => void) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          child.stdout?.removeAllListeners('data');
+          child.stderr?.removeAllListeners('data');
+          child.removeAllListeners('error');
+          child.removeAllListeners('exit');
+          handler();
+        };
         const timer = setTimeout(
-          () => reject(new Error(`Worker process did not print ${marker}: ${output}`)),
+          () =>
+            finish(() => reject(new Error(`Worker process did not print ${marker}: ${output}`))),
           10_000,
         );
         child.stdout?.on('data', (chunk: Buffer) => {
           output += chunk.toString();
           if (output.includes(marker)) {
-            clearTimeout(timer);
-            resolve();
+            finish(resolve);
           }
         });
         child.stderr?.on('data', (chunk: Buffer) => {
           output += chunk.toString();
         });
         child.once('error', (error) => {
-          clearTimeout(timer);
-          reject(error);
+          finish(() => reject(error));
         });
         child.once('exit', (code, signal) => {
           if (!output.includes(marker)) {
-            clearTimeout(timer);
-            reject(
-              new Error(`Worker process exited (${code ?? signal}) before ${marker}: ${output}`),
+            finish(() =>
+              reject(
+                new Error(`Worker process exited (${code ?? signal}) before ${marker}: ${output}`),
+              ),
             );
           }
         });
+      });
+    }
+
+    async function waitForChildExit(
+      child: ChildProcess,
+      signal: NodeJS.Signals = 'SIGKILL',
+    ): Promise<void> {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      await new Promise<void>((resolve, reject) => {
+        const onExit = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = (error: Error) => {
+          cleanup();
+          reject(error);
+        };
+        const cleanup = () => {
+          child.removeListener('exit', onExit);
+          child.removeListener('error', onError);
+        };
+        child.once('exit', onExit);
+        child.once('error', onError);
+        child.kill(signal);
       });
     }
 
@@ -636,9 +668,7 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
         const analyzing = waitForChildOutput(child, 'ANALYZER_STARTED');
         await enqueue(fixture.ticketId, fixture.submissionId);
         await analyzing;
-        const childExited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
-        child.kill('SIGKILL');
-        await childExited;
+        await waitForChildExit(child);
 
         let recoveredCalls = 0;
         const recoveredWorker = await startWorker(
@@ -668,12 +698,21 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
           .where(eq(ticketAnalysis.id, fixture.submissionId));
         expect(analysis).toEqual({ status: 'completed', summary: result.summary });
       } finally {
-        if (!child.killed) {
-          const childExited = new Promise<void>((resolve) => child.once('exit', () => resolve()));
-          child.kill('SIGKILL');
-          await childExited;
-        }
+        await waitForChildExit(child);
       }
     }, 15_000);
+
+    it('reports child Worker startup failure without hanging past the bounded wait', async () => {
+      const child = spawn(
+        process.execPath,
+        ['--input-type=module', '--eval', "console.error('STARTUP_FAIL'); process.exit(2);"],
+        { stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      try {
+        await expect(waitForChildOutput(child, 'WORKER_READY')).rejects.toThrow(/exited/);
+      } finally {
+        await waitForChildExit(child);
+      }
+    });
   });
 }

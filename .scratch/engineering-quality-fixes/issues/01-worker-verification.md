@@ -26,5 +26,7 @@
 ## Answer
 
 - Turbo `test` env now includes `TEST_REDIS_URL`; stalled-job child spawn forwards `TEST_REDIS_URL` (with the same fallback as the parent module).
-- `TEST_DATABASE_URL=… TEST_REDIS_URL=redis://127.0.0.1:56379/0 corepack pnpm test` → **195/195** API integration tests passed (full root workspace test including contracts/web).
+- `readIsolatedTestDatabaseUrl` / `readIsolatedTestRedisUrl`（`apps/api/src/testing/isolated-test-env.ts`）：未配置时 `describe.skip`；**显式错误** URL 在连库前抛错，不再伪装成 skip。
+- Stalled-job 子进程：用 `exitCode`/`waitForChildExit` 替代 `child.killed`；`waitForChildOutput` 释放监听；新增「启动失败」有界用例（不挂总超时）。
+- `TEST_DATABASE_URL=… TEST_REDIS_URL=redis://127.0.0.1:56379/0 corepack pnpm test`（隔离库复位后）→ **API 205/205**；contracts **30/30**；web **55/55**。Worker integration 含 stalled recovery 与异常退出断言。
 - Contributor note added in `docs/environment.md`.

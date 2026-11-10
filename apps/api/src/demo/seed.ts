@@ -1,4 +1,4 @@
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { TicketCategory, TicketPriority, TicketStatus, UserRole } from '@repo/contracts';
 import {
   account,
@@ -11,6 +11,7 @@ import {
 } from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
+import { demoFixtureUuid, demoTicketFixtureKeys } from './demo-fixture-ids.js';
 
 type DemoIdentity = {
   id: string;
@@ -146,17 +147,10 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
   },
 ];
 
-function demoFixtureUuid(key: string): string {
-  const chars = Array.from(
-    createHash('sha256')
-      .update(`support-desk-lite/demo-fixture/v1/${key}`)
-      .digest('hex')
-      .slice(0, 32),
-  );
-  chars[12] = '4';
-  chars[16] = ((Number.parseInt(chars[16] ?? '0', 16) & 0x3) | 0x8).toString(16);
-  const hex = chars.join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+for (const fixture of demoTicketFixtures) {
+  if (!demoTicketFixtureKeys.includes(fixture.key as (typeof demoTicketFixtureKeys)[number])) {
+    throw new Error(`Demo seed fixture ${fixture.key} is missing from demoTicketFixtureKeys.`);
+  }
 }
 
 const statusTransitions: Record<TicketStatus, readonly (readonly [TicketStatus, TicketStatus])[]> =

@@ -7,20 +7,17 @@ import { createDbClient, ticket, ticketAnalysis, ticketMessage, user } from '@re
 import { desc, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
+import {
+  readIsolatedTestDatabaseUrl,
+  readIsolatedTestRedisUrl,
+} from '../testing/isolated-test-env.js';
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { createTicketAnalysisQueue } from './queue.js';
 import { resubmitTicketAnalysis } from './resubmit-ticket-analysis.js';
 import { createTicketAnalysisWorker } from './worker.js';
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-const testRedisUrl = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:56379/0';
-const validTestDatabase = testDatabaseUrl
-  ? new URL(testDatabaseUrl).hostname === '127.0.0.1' &&
-    new URL(testDatabaseUrl).port === '55432' &&
-    new URL(testDatabaseUrl).pathname === '/support_desk_test'
-  : false;
-const validTestRedis =
-  new URL(testRedisUrl).hostname === '127.0.0.1' && new URL(testRedisUrl).port === '56379';
+const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
 
 const result = {
   category: 'technical' as const,
@@ -29,7 +26,7 @@ const result = {
   suggestedReply: 'We are investigating the filtered export failure.',
 };
 
-if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
+if (!testDatabaseUrl) {
   describe.skip('manual AI analysis resubmission integration', () => {});
 } else {
   describe('manual AI analysis resubmission integration', () => {

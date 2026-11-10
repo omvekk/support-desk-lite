@@ -106,6 +106,9 @@ test("customer creates a ticket and both roles open its localized responsive det
     page.getByText("The report export timed out while preparing the file."),
   ).toBeVisible();
   await expect(detailHeadStatus(page)).toHaveText(/Open/);
+  await expect(
+    page.getByRole("region", { name: /Public conversation/ }),
+  ).toBeVisible();
   const customerDetails = page.getByRole("complementary", {
     name: "Ticket details",
   });

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { authFixture } from "./auth-fixture";
+import { demoTicketId } from "./demo-fixtures";
 
 function watchHydrationErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -349,14 +350,8 @@ test("signed-in staff entry routes return to Overview and preserve explicit tick
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   }
 
-  await page.goto("/desk/tickets");
-  await expect(page).toHaveURL(/\/desk\/tickets$/);
-  const detailHref = await page
-    .locator('a[href^="/desk/tickets/"]')
-    .first()
-    .getAttribute("href");
-  expect(detailHref).toMatch(/^\/desk\/tickets\//);
-  await page.goto(detailHref as string);
+  const detailHref = `/desk/tickets/${demoTicketId("csv-encoding")}`;
+  await page.goto(detailHref);
   await expect(page).toHaveURL(new RegExp(`${detailHref}$`));
   await expect(page.locator(".ticket-detail-eyebrow")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

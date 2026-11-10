@@ -96,13 +96,18 @@ export function TicketDetailWorkspace({
     assignableAgents: assignableAgentsQuery.data,
   });
 
+  const protectedReadFailure =
+    (detailQuery.isError && isProtectedDetailReadError(detailQuery.error)) ||
+    (messagesQuery.isError && isProtectedDetailReadError(messagesQuery.error));
   const detailBlocked =
     detailQuery.isError &&
     (!detail || isProtectedDetailReadError(detailQuery.error));
 
-  if (currentUser.isError || detailBlocked) {
+  if (currentUser.isError || detailBlocked || protectedReadFailure) {
     const retryInitialLoad =
-      !detail && !isProtectedDetailReadError(detailQuery.error);
+      !detail &&
+      !isProtectedDetailReadError(detailQuery.error) &&
+      !protectedReadFailure;
     return (
       <TicketDetailError
         error={

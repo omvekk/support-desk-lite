@@ -1,34 +1,34 @@
-import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const demoTicketFixtureKeys = [
-  "invitation-delivery",
-  "csv-encoding",
-  "webhook-duplicates",
-  "invoice-address",
-  "report-copy",
-  "workspace-export",
-  "recovery-email",
-] as const;
+type DemoFixturesFile = {
+  tickets: Array<{ key: string; id: string }>;
+};
 
-function demoFixtureUuid(suffix: string): string {
-  const chars = Array.from(
-    createHash("sha256")
-      .update(`support-desk-lite/demo-fixture/v1/${suffix}`)
-      .digest("hex")
-      .slice(0, 32),
-  );
-  chars[12] = "4";
-  chars[16] = ((Number.parseInt(chars[16] ?? "0", 16) & 0x3) | 0x8).toString(
-    16,
-  );
-  const hex = chars.join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+const fixtureRoot = fileURLToPath(new URL(".", import.meta.url));
+
+function loadDemoFixtures(): DemoFixturesFile {
+  const path = resolve(fixtureRoot, "generated/demo-fixtures.json");
+  return JSON.parse(readFileSync(path, "utf8")) as DemoFixturesFile;
 }
 
 export function demoTicketId(fixtureKey: string): string {
-  return demoFixtureUuid(`ticket/${fixtureKey}`);
+  const entry = loadDemoFixtures().tickets.find(
+    (ticket) => ticket.key === fixtureKey,
+  );
+  if (!entry) {
+    throw new Error(
+      `Unknown demo fixture key "${fixtureKey}". Run Playwright global setup to generate demo-fixtures.json.`,
+    );
+  }
+  return entry.id;
 }
 
 export function allDemoTicketIds(): string[] {
-  return demoTicketFixtureKeys.map((key) => demoTicketId(key));
+  return loadDemoFixtures().tickets.map((ticket) => ticket.id);
 }
+
+export const demoTicketFixtureKeys = loadDemoFixtures().tickets.map(
+  (ticket) => ticket.key,
+);

@@ -253,10 +253,26 @@ test("Support Desk and Overview retries retain progress until requests settle", 
   }
 });
 
+async function expectPendingAction(
+  trigger: Locator,
+  pendingLabel: RegExp,
+) {
+  await expect(trigger).toContainText(pendingLabel, { timeout: 15_000 });
+  await expect(trigger).toBeDisabled();
+  await expect(trigger).toHaveAttribute("aria-busy", "true");
+  await expect(trigger.locator("svg")).toBeVisible();
+}
+
+type PendingTrigger = Locator | (() => Locator);
+
+function resolvePendingTrigger(trigger: PendingTrigger): Locator {
+  return typeof trigger === "function" ? trigger() : trigger;
+}
+
 async function failedSubmission(
   page: Page,
   pattern: string | RegExp,
-  trigger: Locator,
+  trigger: PendingTrigger,
   pending: { en: RegExp; zh: RegExp },
   screenshot: string,
   captureNarrowLocale = true,
@@ -270,15 +286,13 @@ async function failedSubmission(
     await gatePending.wait;
     await route.fulfill(failure);
   });
-  await trigger.click();
+  const pendingButton = resolvePendingTrigger(trigger);
+  await pendingButton.click();
   await expect.poll(() => requests, { timeout: 15_000 }).toBe(1);
   try {
-    await expect(trigger).toContainText(pending.en, { timeout: 15_000 });
-    await expect(trigger).toBeDisabled();
-    await expect(trigger).toHaveAttribute("aria-busy", "true");
-    await expect(trigger.locator("svg")).toBeVisible();
+    await expectPendingAction(pendingButton, pending.en);
     await expectLayoutStableDuringBusy(page);
-    await trigger.evaluate((button: HTMLButtonElement) => {
+    await pendingButton.evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
@@ -289,27 +303,35 @@ async function failedSubmission(
     });
     if (captureNarrowLocale) {
       await page
-        .getByRole("button", { name: "Switch to Simplified Chinese" })
+        .getByRole("button", {
+          name: /Switch to Simplified Chinese|切换到简体中文/,
+        })
         .click();
       await page.setViewportSize({ width: 390, height: 844 });
-      await expect(trigger).toContainText(pending.zh);
-      await expect(trigger).toBeDisabled();
-      await expect(trigger.locator("svg")).toBeVisible();
+      const narrowButton = resolvePendingTrigger(trigger);
+      await expectPendingAction(narrowButton, pending.zh);
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await expect(trigger.locator("svg")).toHaveCSS("animation-name", "none");
+      await expect(narrowButton.locator("svg")).toHaveCSS(
+        "animation-name",
+        "none",
+      );
       await page.screenshot({
         path: `test-results/${screenshot}-zh-narrow.png`,
         fullPage: true,
       });
-      await page.getByRole("button", { name: "切换到英文" }).click();
+      await page
+        .getByRole("button", { name: /Switch to English|切换到英文/ })
+        .click();
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      await expect(trigger).toBeDisabled();
+      await expect(resolvePendingTrigger(trigger)).toBeDisabled();
     }
   } finally {
     gatePending.release();
   }
-  await expect(trigger).not.toContainText(pending.en);
+  const settledButton = resolvePendingTrigger(trigger);
+  await expect(settledButton).not.toHaveAttribute("aria-busy", "true");
+  await expect(settledButton).not.toContainText(pending.en);
   await page.unroute(pattern);
 }
 
@@ -329,13 +351,15 @@ test("submission and field-save feedback preserves independent drafts after fail
     .fill(
       "Verify pending progress and preserve this description after failure.",
     );
+  const createSubmit = page.locator(
+    'form:has(#ticket-subject) button[type="submit"]',
+  );
   await failedSubmission(
     page,
     "**/api/v1/tickets",
-    page.getByRole("button", { name: /Submit ticket|Creating/ }),
+    createSubmit,
     { en: /Creating/, zh: /正在创建/ },
     "feedback-create-en",
-    false,
   );
   await expect(page.locator("#ticket-subject")).toHaveValue(
     "Request action feedback fixture",
@@ -358,13 +382,15 @@ test("submission and field-save feedback preserves independent drafts after fail
   await reply.fill("Keep this independent public draft.");
   await page.getByRole("tab", { name: "Internal note", exact: true }).click();
   await note.fill("Keep this independent private draft.");
+  const noteSubmit = page.locator(
+    'form:has(#ticket-internal-note) button[type="submit"]',
+  );
   await failedSubmission(
     page,
     /\/api\/v1\/tickets\/[^/]+\/internal-notes$/,
-    page.getByRole("button", { name: /Add internal note|Saving/ }),
+    noteSubmit,
     { en: /Saving/, zh: /正在保存/ },
     "feedback-note-en",
-    false,
   );
   await expect(note).toHaveValue("Keep this independent private draft.");
   await page.getByRole("tab", { name: "Public reply", exact: true }).click();
@@ -398,13 +424,17 @@ test("submission and field-save feedback preserves independent drafts after fail
   await page
     .getByRole("option", { name: "Billing & payments", exact: true })
     .click();
+  const categoryFieldConfirm = () =>
+    page
+      .getByRole("combobox", { name: /^(Category|分类)$/ })
+      .locator("xpath=ancestor::dd[1]")
+      .locator("button.ticket-field-confirm");
   await failedSubmission(
     page,
     /\/api\/v1\/tickets\/[^/]+\/fields$/,
-    page.getByRole("button", { name: /Confirm category|Saving/ }),
+    categoryFieldConfirm,
     { en: /Saving/, zh: /正在保存/ },
     "feedback-field-en",
-    false,
   );
   await expect(reply).toHaveValue("Keep this independent public draft.");
   await failedSubmission(
