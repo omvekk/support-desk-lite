@@ -18,4 +18,23 @@ export default async function globalSetup() {
     },
     stdio: "inherit",
   });
+
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "--filter",
+      "@repo/api",
+      "exec",
+      "tsx",
+      "scripts/e2e-purge-demo-tickets.ts",
+    ],
+    {
+      env: {
+        ...process.env,
+        DATABASE_URL: getTestDatabaseUrl(),
+      },
+      stdio: "inherit",
+    },
+  );
 }

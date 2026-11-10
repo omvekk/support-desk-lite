@@ -4,7 +4,7 @@
 
 **Blocked by:** 02: Preserve independent drafts through transient detail refresh failures (which is blocked by Ticket 01). Full regression closure must exercise both completed fixes.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Source:** [Engineering Quality Fixes Spec](../spec.md), especially User Stories 15–18, browser diagnosis/fixture decisions, final acceptance, and audit limitations. Read completion records and changes for Tickets 01 and 02; the historical 30/37 result is a reproduction reference, not a passing baseline waiver.
 
@@ -28,3 +28,30 @@
 ## Comments
 
 - 2026-11-08: Published with the approved three-ticket remediation breakdown using `to-tickets`. Scope is specification and ticket publication only; implementation has not started.
+
+## Answer
+
+### 交付摘要
+
+- **布局/断言**：`e2e/layout-helpers.ts` 收敛状态、时间与横向溢出量测；AI/详情选择器对齐真实 DOM 区域（如 `Category:` / `.ticket-detail-head .ticket-status`）。
+- **Fixture 生命周期**：`e2e/demo-fixtures.ts` 稳定 demo ticket ID；`apps/api/scripts/e2e-purge-demo-tickets.ts` + `global-setup.ts` 在 e2e 前清除非 demo 工单，降低第二轮残留污染。
+- **用例修复**：`request-action-feedback`、`locale-acceptance`、`login`、列表布局等；`ticket-assignment` 在转派后轮询可能先触发 404 时，改为先挂 `waitForResponse`、仅在有 `.ticket-refresh-button` 时再点刷新（避免全页错误态无按钮导致 120s 超时）。
+- **Ticket 02 回归**：`ticket-detail-refresh-drafts.spec.ts` 纳入全量 e2e。
+
+### 最终门禁（同分支 `feature/engineering-quality-fixes`，隔离库 `127.0.0.1:55432` / Redis `56379`）
+
+| 门禁 | 命令 | 结果 |
+|------|------|------|
+| 根测试 | `TEST_DATABASE_URL=… TEST_REDIS_URL=redis://127.0.0.1:56379/0 corepack pnpm test` | **195/195** API；contracts/web 全绿（复位库后执行，见下） |
+| Typecheck | `corepack pnpm typecheck` | **7/7** tasks |
+| 生产构建 | `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` | **4/4** tasks |
+| E2E 第 1 轮 | `TEST_DATABASE_URL=… corepack pnpm --filter @repo/web test:e2e` | **39 passed**（`/tmp/e2e-final-a.log`，约 10.2m） |
+| E2E 第 2 轮 | 同上（global setup 含 fixture up + `seed:demo` + purge） | **39 passed**（`/tmp/e2e-final-b2.log`，约 9.7m） |
+
+**顺序说明（避免假红）**：e2e 会 `seed:demo` 并在库中留下工单；**在同一库上立即跑 `pnpm test` 会让列表集成测看到额外工单而失败**。验收顺序应为：**先 `corepack pnpm test`（或 `test:services:down && up` 后 test），再跑 e2e**；若已跑 e2e，需 `corepack pnpm test:services:down && corepack pnpm test:services:up` 再跑根测试。
+
+### 已知耗时/流程负担（非产品缺陷）
+
+- Playwright **workers: 1** + 多处 **~10s 登录间隔**（规避 Better Auth 同 IP 限流，不是限流专项测试）。
+- Spec 要求 **两轮全量 e2e**；与 Ticket 01/02 的窄修复相比，Ticket 03 实质上是 **整包浏览器回归 + 签字门禁**，墙钟时间主要来自 **39×2 串行场景**，而非单点 bug 复杂度。
+- Lint：`corepack pnpm lint` 仍为既有基线级诊断（约 69 errors / 200 warnings），本次未做无关清理。

@@ -334,6 +334,7 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
 test("signed-in staff entry routes return to Overview and preserve explicit ticket routes", async ({
   page,
 }) => {
+  await page.waitForTimeout(10_100);
   await page.goto("/login");
   await page
     .getByRole("region", { name: "Demo accounts" })
@@ -364,6 +365,7 @@ test("signed-in staff entry routes return to Overview and preserve explicit tick
 test("shows public demo identities and opens the customer portal", async ({
   page,
 }) => {
+  await page.waitForTimeout(10_100);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/login");
   const accounts = page.getByRole("region", { name: "Demo accounts" });

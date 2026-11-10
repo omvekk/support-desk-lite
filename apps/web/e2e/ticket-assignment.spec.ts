@@ -240,6 +240,12 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     fullPage: true,
   });
 
+  const formerAgentDeniedDetail = agentPage.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      response.url().includes(`/api/v1/tickets/${ticketId}`) &&
+      response.status() === 404,
+  );
   await selectOption(adminPage, "Assignee", "陈牧");
   await expect(assignee).toContainText("陈牧");
   await expect(adminPage.locator("#ticket-public-reply")).toHaveValue(
@@ -250,14 +256,12 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
     internalDraft,
   );
   await adminPage.getByRole("tab", { name: "Public reply" }).click();
-  const formerAgentDetailResponse = agentPage.waitForResponse(
-    (response) =>
-      response.request().method() === "GET" &&
-      response.url().includes(`/api/v1/tickets/${ticketId}`) &&
-      response.status() === 404,
-  );
-  await agentPage.getByRole("button", { name: "Refresh conversation" }).click();
-  await formerAgentDetailResponse;
+
+  const refreshConversation = agentPage.locator(".ticket-refresh-button");
+  if (await refreshConversation.isVisible()) {
+    await refreshConversation.click();
+  }
+  await formerAgentDeniedDetail;
   await expect(
     agentPage.getByRole("alert").getByRole("heading", {
       name: "This ticket is unavailable or you do not have access to it.",

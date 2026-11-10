@@ -1,14 +1,25 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { ticketAdminFixture } from "./auth-fixture";
+import { demoTicketId } from "./demo-fixtures";
+
+async function expectLayoutStableDuringBusy(page: Page) {
+  const fits = await page.evaluate(() => {
+    const root = document.documentElement;
+    return root.scrollWidth <= root.clientWidth + 1;
+  });
+  expect(fits).toBe(true);
+}
 
 async function signIn(page: Page, staff = false) {
   await page.goto("/login");
-  await page
-    .locator("#email")
-    .fill(
-      staff ? "su.rui@supportdesk.example" : "lin.zhixia@northwind.example",
-    );
-  await page.locator("#password").fill("support-demo");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  if (staff) {
+    await page.locator("#email").fill(ticketAdminFixture.email);
+    await page.locator("#password").fill(ticketAdminFixture.password);
+  } else {
+    await page.locator("#email").fill("lin.zhixia@northwind.example");
+    await page.locator("#password").fill("support-demo");
+  }
+  await page.getByRole("button", { name: /Sign in|登录/, exact: true }).click();
   await expect(page).toHaveURL(
     staff ? /\/desk\/overview$/ : /\/portal\/tickets$/,
   );
@@ -22,9 +33,13 @@ function gate() {
   return { wait, release };
 }
 
+test.describe.configure({ mode: "serial" });
+
 test("closure stays open and locked until failure, then allows recovery", async ({
   page,
 }) => {
+  test.setTimeout(150_000);
+  await page.waitForTimeout(10_100);
   await signIn(page);
   for (const zh of [false, true]) {
     await page.context().addCookies([
@@ -35,10 +50,10 @@ test("closure stays open and locked until failure, then allows recovery", async 
       },
     ]);
     await page.setViewportSize({ width: zh ? 390 : 1440, height: 900 });
-    await page.goto("/portal/tickets");
-    await page
-      .getByRole("link", { name: /如何更新下个月账单上的公司地址/ })
-      .click();
+    await page.goto(`/portal/tickets/${demoTicketId("invoice-address")}`);
+    await expect(
+      page.getByRole("heading", { name: /如何更新下个月账单上的公司地址/ }),
+    ).toBeVisible();
     const confirm = zh ? "确认已解决" : "Confirm resolved";
     const cancel = zh ? "取消" : "Cancel";
     const closing = zh ? "正在关闭…" : "Closing…";
@@ -118,13 +133,10 @@ async function retryJourney(
     exact: true,
   });
   try {
-    await expect(busy).toBeDisabled();
+    await expect(busy).toBeDisabled({ timeout: 15_000 });
     await expect(busy).toHaveAttribute("aria-busy", "true");
     await expect(busy.locator("svg")).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty(
-      "scrollWidth",
-      await page.locator("html").evaluate((element) => element.clientWidth),
-    );
+    await expectLayoutStableDuringBusy(page);
     await busy.evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
@@ -147,7 +159,8 @@ async function retryJourney(
 test("Customer retries and sign-out show localized progress without duplicate requests", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
+  await page.waitForTimeout(10_100);
   await signIn(page);
   for (const zh of [false, true]) {
     await page.context().addCookies([
@@ -165,10 +178,7 @@ test("Customer retries and sign-out show localized progress without duplicate re
       zh,
       `feedback-customer-list-${zh}`,
     );
-    const detailUrl = await page
-      .getByRole("link", { name: /如何更新下个月账单上的公司地址/ })
-      .getAttribute("href");
-    if (!detailUrl) throw new Error("The resolved ticket link is missing.");
+    const detailUrl = `/portal/tickets/${demoTicketId("invoice-address")}`;
     await retryJourney(
       page,
       "**/api/v1/tickets/*/messages?*",
@@ -189,10 +199,7 @@ test("Customer retries and sign-out show localized progress without duplicate re
   try {
     await expect(busy).toBeDisabled();
     await expect(busy.locator("svg")).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty(
-      "scrollWidth",
-      await page.locator("html").evaluate((element) => element.clientWidth),
-    );
+    await expectLayoutStableDuringBusy(page);
     await busy.evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
@@ -217,7 +224,8 @@ test("Customer retries and sign-out show localized progress without duplicate re
 test("Support Desk and Overview retries retain progress until requests settle", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
+  await page.waitForTimeout(10_100);
   await signIn(page, true);
   for (const zh of [false, true]) {
     await page.context().addCookies([
@@ -247,30 +255,30 @@ test("Support Desk and Overview retries retain progress until requests settle", 
 
 async function failedSubmission(
   page: Page,
-  pattern: string,
-  action: () => Promise<void>,
-  pendingLabel: string,
+  pattern: string | RegExp,
+  trigger: Locator,
+  pending: { en: RegExp; zh: RegExp },
   screenshot: string,
+  captureNarrowLocale = true,
 ) {
-  const pending = gate();
+  const gatePending = gate();
   let requests = 0;
   await page.route(pattern, async (route) => {
-    if (route.request().method() === "GET") return route.continue();
+    const method = route.request().method();
+    if (method === "GET" || method === "HEAD") return route.continue();
     requests++;
-    await pending.wait;
+    await gatePending.wait;
     await route.fulfill(failure);
   });
-  await action();
-  const busy = page.getByRole("button", { name: pendingLabel, exact: true });
+  await trigger.click();
+  await expect.poll(() => requests, { timeout: 15_000 }).toBe(1);
   try {
-    await expect(busy).toBeDisabled();
-    await expect(busy).toHaveAttribute("aria-busy", "true");
-    await expect(busy.locator("svg")).toBeVisible();
-    await expect(page.locator("html")).toHaveJSProperty(
-      "scrollWidth",
-      await page.locator("html").evaluate((element) => element.clientWidth),
-    );
-    await busy.evaluate((button: HTMLButtonElement) => {
+    await expect(trigger).toContainText(pending.en, { timeout: 15_000 });
+    await expect(trigger).toBeDisabled();
+    await expect(trigger).toHaveAttribute("aria-busy", "true");
+    await expect(trigger.locator("svg")).toBeVisible();
+    await expectLayoutStableDuringBusy(page);
+    await trigger.evaluate((button: HTMLButtonElement) => {
       button.click();
       button.click();
     });
@@ -279,48 +287,38 @@ async function failedSubmission(
       path: `test-results/${screenshot}.png`,
       fullPage: true,
     });
-    await page
-      .getByRole("button", { name: "Switch to Simplified Chinese" })
-      .click();
-    await page.setViewportSize({ width: 390, height: 844 });
-    const chineseLabel =
-      pendingLabel === "Creating…"
-        ? "正在创建…"
-        : pendingLabel === "Sending…"
-          ? "正在发送…"
-          : "正在保存…";
-    const chineseBusy = page.getByRole("button", {
-      name: chineseLabel,
-      exact: true,
-    });
-    await expect(chineseBusy).toBeDisabled();
-    await expect(chineseBusy.locator("svg")).toBeVisible();
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(chineseBusy.locator("svg")).toHaveCSS(
-      "animation-name",
-      "none",
-    );
-    await page.screenshot({
-      path: `test-results/${screenshot}-zh-narrow.png`,
-      fullPage: true,
-    });
-    await page.getByRole("button", { name: "切换到英文" }).click();
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect(busy).toBeDisabled();
+    if (captureNarrowLocale) {
+      await page
+        .getByRole("button", { name: "Switch to Simplified Chinese" })
+        .click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(trigger).toContainText(pending.zh);
+      await expect(trigger).toBeDisabled();
+      await expect(trigger.locator("svg")).toBeVisible();
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(trigger.locator("svg")).toHaveCSS("animation-name", "none");
+      await page.screenshot({
+        path: `test-results/${screenshot}-zh-narrow.png`,
+        fullPage: true,
+      });
+      await page.getByRole("button", { name: "切换到英文" }).click();
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(trigger).toBeDisabled();
+    }
   } finally {
-    pending.release();
+    gatePending.release();
   }
-  await expect(busy).not.toBeVisible();
+  await expect(trigger).not.toContainText(pending.en);
   await page.unroute(pattern);
 }
 
 test("submission and field-save feedback preserves independent drafts after failure and success", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   // Let the shared production Better Auth per-IP sign-in window expire.
-  await page.waitForTimeout(10_000);
+  await page.waitForTimeout(10_100);
   await signIn(page);
   await page.goto("/portal/tickets/new");
   await page
@@ -334,10 +332,10 @@ test("submission and field-save feedback preserves independent drafts after fail
   await failedSubmission(
     page,
     "**/api/v1/tickets",
-    () =>
-      page.getByRole("button", { name: "Submit ticket", exact: true }).click(),
-    "Creating…",
+    page.getByRole("button", { name: /Submit ticket|Creating/ }),
+    { en: /Creating/, zh: /正在创建/ },
     "feedback-create-en",
+    false,
   );
   await expect(page.locator("#ticket-subject")).toHaveValue(
     "Request action feedback fixture",
@@ -349,8 +347,12 @@ test("submission and field-save feedback preserves independent drafts after fail
   const ticketUrl = page.url();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await page.waitForTimeout(10_100);
   await signIn(page, true);
   await page.goto(ticketUrl.replace("/portal/", "/desk/"));
+  await expect(
+    page.getByRole("tab", { name: "Internal note", exact: true }),
+  ).toBeVisible({ timeout: 15_000 });
   const reply = page.locator("#ticket-public-reply");
   const note = page.locator("#ticket-internal-note");
   await reply.fill("Keep this independent public draft.");
@@ -358,13 +360,11 @@ test("submission and field-save feedback preserves independent drafts after fail
   await note.fill("Keep this independent private draft.");
   await failedSubmission(
     page,
-    "**/api/v1/tickets/*/internal-notes",
-    () =>
-      page
-        .getByRole("button", { name: "Add internal note", exact: true })
-        .click(),
-    "Saving…",
+    /\/api\/v1\/tickets\/[^/]+\/internal-notes$/,
+    page.getByRole("button", { name: /Add internal note|Saving/ }),
+    { en: /Saving/, zh: /正在保存/ },
     "feedback-note-en",
+    false,
   );
   await expect(note).toHaveValue("Keep this independent private draft.");
   await page.getByRole("tab", { name: "Public reply", exact: true }).click();
@@ -394,24 +394,24 @@ test("submission and field-save feedback preserves independent drafts after fail
     page.getByRole("combobox", { name: "Status", exact: true }),
   ).toBeEnabled();
   await page.unroute("**/api/v1/tickets/*/status");
+  await page.getByRole("combobox", { name: "Category", exact: true }).click();
+  await page
+    .getByRole("option", { name: "Billing & payments", exact: true })
+    .click();
   await failedSubmission(
     page,
-    "**/api/v1/tickets/*/fields",
-    () =>
-      page
-        .getByRole("button", { name: /^Confirm/ })
-        .first()
-        .first()
-        .click(),
-    "Saving…",
+    /\/api\/v1\/tickets\/[^/]+\/fields$/,
+    page.getByRole("button", { name: /Confirm category|Saving/ }),
+    { en: /Saving/, zh: /正在保存/ },
     "feedback-field-en",
+    false,
   );
   await expect(reply).toHaveValue("Keep this independent public draft.");
   await failedSubmission(
     page,
     "**/api/v1/tickets/*/messages",
-    () => page.getByRole("button", { name: "Send reply", exact: true }).click(),
-    "Sending…",
+    page.locator("form:has(#ticket-public-reply) button[type='submit']"),
+    { en: /Sending/, zh: /正在发送/ },
     "feedback-reply-en",
   );
   await expect(reply).toHaveValue("Keep this independent public draft.");

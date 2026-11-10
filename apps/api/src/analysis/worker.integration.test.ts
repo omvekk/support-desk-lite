@@ -617,7 +617,7 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
         'const database = createDbClient(process.env.TEST_DATABASE_URL);',
         'const worker = createTicketAnalysisWorker({',
         '  database: database.db,',
-        '  redisUrl: process.env.TEST_REDIS_URL,',
+        `  redisUrl: process.env.TEST_REDIS_URL ?? ${JSON.stringify(testRedisUrl)},`,
         '  businessWritesAllowed: true,',
         '  analyze: async () => { process.stdout.write("ANALYZER_STARTED\\n"); return new Promise(() => {}); },',
         '  workerOptions: { lockDuration: 500, stalledInterval: 250 },',
@@ -628,7 +628,7 @@ if (!testDatabaseUrl || !validTestDatabase || !validTestRedis) {
       ].join('\n');
       const child = spawn(process.execPath, ['--input-type=module', '--eval', childSource], {
         cwd: process.cwd(),
-        env: process.env,
+        env: { ...process.env, TEST_REDIS_URL: testRedisUrl },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       try {

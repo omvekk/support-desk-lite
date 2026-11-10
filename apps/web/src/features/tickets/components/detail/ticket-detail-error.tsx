@@ -1,17 +1,24 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 
 export function TicketDetailError({
   kind,
   error,
+  isRetrying = false,
+  onRetry,
 }: {
   kind: "customer" | "support";
   error: Error | null;
+  isRetrying?: boolean;
+  onRetry?: () => void;
 }) {
   const t = useTranslations("tickets");
+
+  const showRetry = Boolean(onRetry);
 
   return (
     <main
@@ -27,6 +34,25 @@ export function TicketDetailError({
             ? t("notFound")
             : t("loadError")}
         </h1>
+        {showRetry ? (
+          <Button
+            className="ticket-button ticket-button--quiet"
+            aria-busy={isRetrying}
+            aria-live="polite"
+            disabled={isRetrying}
+            onClick={onRetry}
+            type="button"
+          >
+            {isRetrying ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={14}
+              />
+            ) : null}
+            {isRetrying ? t("list.retrying") : t("list.retry")}
+          </Button>
+        ) : null}
         <Link
           className="ticket-button ticket-button--quiet"
           href={kind === "customer" ? "/portal/tickets" : "/desk/tickets"}

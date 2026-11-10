@@ -137,6 +137,7 @@ test("status filter buttons keep their positions while new list queries load", a
     viewport: { width: 390, height: 844 },
   });
   const page = await context.newPage();
+  await page.waitForTimeout(10_100);
   await page.goto("/login");
   await page.locator("#email").fill(ticketAdminFixture.email);
   await page.locator("#password").fill(ticketAdminFixture.password);

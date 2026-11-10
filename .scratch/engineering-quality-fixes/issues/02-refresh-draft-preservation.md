@@ -4,7 +4,7 @@
 
 **Blocked by:** 01: Restore reliable native Worker recovery verification. This is the agreed delivery gate for trustworthy integration acceptance, not a runtime dependency of draft state on Worker code.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Source:** [Engineering Quality Fixes Spec](../spec.md), especially User Stories 5–14 and 16, transient-error versus access-rejection decisions, and production browser testing requirements. Read Ticket 01's completion record before starting.
 
@@ -28,3 +28,9 @@
 ## Comments
 
 - 2026-11-08: Published with the approved three-ticket remediation breakdown using `to-tickets`. Scope is specification and ticket publication only; implementation has not started.
+
+## Answer
+
+- Transient detail/message refresh failures keep the last loaded detail and composers; localized retry banner on the conversation card; full-page error only on initial load or 401/403/404.
+- Bilingual strings for refresh feedback; initial-load retry on `TicketDetailError`.
+- Production e2e: `e2e/ticket-detail-refresh-drafts.spec.ts` (staff + customer) passes in full suite.

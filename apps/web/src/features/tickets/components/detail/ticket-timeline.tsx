@@ -35,6 +35,7 @@ export function TicketTimeline({
   isFetchingNextPage,
   onRefresh,
   onLoadOlder,
+  refreshError,
   children,
 }: {
   customerView: boolean;
@@ -50,6 +51,7 @@ export function TicketTimeline({
   isFetchingNextPage: boolean;
   onRefresh: () => void;
   onLoadOlder: () => void;
+  refreshError: string | null;
   children: ReactNode;
 }) {
   const t = useTranslations("tickets");
@@ -98,6 +100,28 @@ export function TicketTimeline({
           <span>{t("refresh")}</span>
         </Button>
       </header>
+      {refreshError ? (
+        <div className="ticket-timeline-state" role="alert">
+          <span>{refreshError}</span>
+          <Button
+            className="ticket-button ticket-button--quiet"
+            aria-busy={refreshing}
+            aria-live="polite"
+            disabled={refreshing}
+            onClick={onRefresh}
+            type="button"
+          >
+            {refreshing ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="request-spinner"
+                size={14}
+              />
+            ) : null}
+            {refreshing ? t("list.retrying") : t("list.retry")}
+          </Button>
+        </div>
+      ) : null}
       <ol className="ticket-timeline">
         {timeline.map((item) =>
           item.kind === "event" ? (

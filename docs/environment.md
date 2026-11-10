@@ -94,7 +94,24 @@ Better Auth 的登录速率限制按 Node API 收到的直接 socket peer 分桶
 
 ```sh
 corepack pnpm test:services:up
-TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test corepack pnpm --filter @repo/api test
 ```
+
+`TEST_DATABASE_URL` 与可选的 `TEST_REDIS_URL`（省略时 API 集成测试默认 `redis://127.0.0.1:56379/0`）需与 `corepack pnpm test:services:up` 启动的隔离服务一致。根目录 `corepack pnpm test` 通过 Turbo 转发这两项变量，使父进程 Vitest 与 stalled-job 子进程 Worker 使用相同的 Redis。
+
+```sh
+TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
+  TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
+  corepack pnpm test
+```
+
+直接运行 API 包时同样可显式设置 `TEST_REDIS_URL`：
+
+```sh
+TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
+  TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
+  corepack pnpm --filter @repo/api test
+```
+
+生产 Playwright（`apps/web` 的 `test:e2e`）共用同一隔离库，global setup 会 seed demo 并留下工单；**在同一库上紧接着跑根测试会让部分列表集成测计数失败**。请 **先** 完成 `corepack pnpm test`，**再** 跑 e2e；若已先跑 e2e，执行 `corepack pnpm test:services:down && corepack pnpm test:services:up` 后再跑根测试。API 与 e2e 不要并行占用该库。
 
 集成测试只创建并删除自身的随机认证 fixture，不清空数据库。完成后运行 `corepack pnpm test:services:down`；该命令只针对上述固定项目和 `compose.test.yaml`，并移除其测试卷、网络与容器，不会触及开发或 Demo 服务。

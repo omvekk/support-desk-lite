@@ -1,6 +1,6 @@
 # Support Desk Lite Engineering Quality Fixes
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

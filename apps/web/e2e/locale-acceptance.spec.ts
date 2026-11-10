@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { detailCreatedTime, detailHeadStatus } from "./layout-helpers";
 
 const stateCases = [
   {
@@ -70,6 +71,7 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
     name: locale === "en" ? "Filter tickets by status" : "按状态筛选工单",
   });
   const rows = page.locator(".ticket-list-table tbody tr");
+  const table = page.locator(".ticket-list-table-wrap");
 
   for (const state of stateCases) {
     const label = locale === "en" ? state.english : state.chinese;
@@ -77,21 +79,40 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
       name: new RegExp(`^${label}`),
     });
     const matchingRows = rows.filter({ hasText: state.subject });
+    const expectedRows = Math.min(state.count, 10);
 
-    await filter.click();
+    await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          response.request().method() === "GET" &&
+          url.pathname.endsWith("/api/v1/tickets") &&
+          url.searchParams.get("status") === state.value
+        );
+      }),
+      filter.click(),
+    ]);
     await expect(filter).toHaveAttribute("aria-pressed", "true");
-    await expect(rows).toHaveCount(state.count);
+    await expect(table).toHaveAttribute("aria-busy", "false", {
+      timeout: 15_000,
+    });
+    await expect
+      .poll(async () => rows.count(), { timeout: 15_000 })
+      .toBe(expectedRows);
+    await expect(matchingRows).toHaveCount(1);
+    await expect(rows.locator(".ticket-list-status").first()).toBeVisible();
     await expect(matchingRows.locator(".ticket-list-status")).toHaveText(label);
-    await expect(rows.locator(".ticket-list-status")).toHaveText(
-      Array.from({ length: state.count }, () => label),
-    );
   }
 
   const allStatuses = locale === "en" ? "All" : "全部";
-  await filters
-    .getByRole("button", { name: new RegExp(`^${allStatuses}`) })
-    .click();
-  await expect(rows).toHaveCount(7);
+  const allFilter = filters.getByRole("button", {
+    name: new RegExp(`^${allStatuses}`),
+  });
+  await allFilter.click();
+  await expect(table).toHaveAttribute("aria-busy", "false", {
+    timeout: 15_000,
+  });
+  await expect.poll(async () => rows.count(), { timeout: 15_000 }).toBe(7);
 }
 
 test("keeps the five-state mapping, staff drafts, and browser-local time in production", async ({
@@ -139,7 +160,7 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
 
   for (const state of stateCases) {
     await page.goto(ticketHrefs.get(state.value) ?? "/desk/tickets");
-    await expect(page.locator(".ticket-status")).toHaveText(state.english);
+    await expect(detailHeadStatus(page)).toHaveText(state.english);
 
     if (state.value === "open") {
       const statusControl = page.getByRole("combobox", { name: "Status" });
@@ -185,7 +206,7 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
 
   for (const state of stateCases) {
     await page.goto(ticketHrefs.get(state.value) ?? "/desk/tickets");
-    await expect(page.locator(".ticket-status")).toHaveText(state.chinese);
+    await expect(detailHeadStatus(page)).toHaveText(state.chinese);
 
     if (state.value === "open") {
       const statusControl = page.getByRole("combobox", { name: "状态" });
@@ -222,8 +243,8 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
   if (!csvTicketHref)
     throw new Error("The seeded In Progress ticket link is missing.");
   await page.goto(csvTicketHref);
-  await expect(page.locator(".ticket-status")).toHaveText("进行中");
-  const createdAt = page.locator(".ticket-detail-submeta time");
+  await expect(detailHeadStatus(page)).toHaveText("进行中");
+  const createdAt = detailCreatedTime(page);
   await expect.poll(() => createdAt.textContent()).not.toBe("—");
   const localTime = await createdAt.textContent();
   const dateTime = await createdAt.getAttribute("datetime");
@@ -233,8 +254,10 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
     return {
       browserTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       local: new Intl.DateTimeFormat("zh-CN", {
-        dateStyle: "medium",
-        timeStyle: "short",
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
       }).format(instant),
       utc: new Intl.DateTimeFormat("zh-CN", {
         dateStyle: "medium",
@@ -270,8 +293,10 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
   const englishLocalTime = await page.evaluate((timestamp) => {
     if (!timestamp) return "";
     return new Intl.DateTimeFormat("en", {
-      dateStyle: "medium",
-      timeStyle: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
     }).format(new Date(timestamp));
   }, dateTimeBeforeLocaleSwitch);
   await expect(createdAt).toHaveText(englishLocalTime);

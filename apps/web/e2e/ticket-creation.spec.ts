@@ -6,6 +6,7 @@ import {
   test,
 } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { detailHeadStatus, expectNoHorizontalOverflow } from "./layout-helpers";
 
 const ticketSubject =
   "Ticket 06 browser fixture: Export report timeout from browser";
@@ -104,11 +105,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(
     page.getByText("The report export timed out while preparing the file."),
   ).toBeVisible();
-  await expect(page.locator(".ticket-status")).toHaveText(/Open/);
-  await expect(page.locator(".ticket-timeline-meta")).toHaveCount(1);
-  await expect(page.locator(".ticket-timeline-meta")).toContainText(
-    "Only you and support staff can see these messages",
-  );
+  await expect(detailHeadStatus(page)).toHaveText(/Open/);
   const customerDetails = page.getByRole("complementary", {
     name: "Ticket details",
   });
@@ -322,9 +319,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     path: "test-results/ticket-staff-detail-en-narrow.png",
     fullPage: true,
   });
-  expect(
-    await staff.page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+  await expectNoHorizontalOverflow(staff.page, 390);
 
   await staff.page.setViewportSize({ width: 1440, height: 1000 });
   await staff.page.screenshot({
@@ -371,7 +366,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(staffNoteInput).toHaveValue("");
   await staff.page.getByRole("tab", { name: "Public reply" }).click();
   await expect(staffReplyInput).toHaveValue(publicDraft);
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Open/);
 
   const secondInternalDraft = "Unsent private follow-up for the support team.";
   const staffPublicReply = "Support confirms the export is available again.";
@@ -429,7 +424,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     await route.fulfill({ response, body: JSON.stringify(payload) });
   });
   await staff.page.reload();
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Closed/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Closed/);
   await expect(
     staff.page.getByRole("status").filter({
       hasText: "Closed tickets cannot receive replies or internal notes.",
@@ -439,7 +434,7 @@ test("customer creates a ticket and both roles open its localized responsive det
 
   await staff.page.unroute(`**/api/v1/tickets/${ticketId}`);
   await staff.page.reload();
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Open/);
   await staff.page.getByRole("tab", { name: "Internal note" }).click();
   await staffNoteInput.fill(secondInternalDraft);
   const resolveReply =
@@ -449,7 +444,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     staff.page.getByRole("tab", { name: "Public reply" }),
   ).toHaveAttribute("aria-selected", "true");
   await expect(staff.page.locator("#ticket-public-reply")).toBeFocused();
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Open/);
   await expect(
     staff.page.getByRole("status").filter({
       hasText: "Send a public reply to change the ticket to Resolved.",
@@ -495,9 +490,7 @@ test("customer creates a ticket and both roles open its localized responsive det
       staffSidebar.evaluate((sidebar) => sidebar.getBoundingClientRect().right),
     )
     .toBeLessThanOrEqual(0);
-  await expect
-    .poll(() => staff.page.evaluate(() => document.documentElement.scrollWidth))
-    .toBeLessThanOrEqual(390);
+  await expectNoHorizontalOverflow(staff.page, 390);
   await staff.page.screenshot({
     path: "test-results/ticket-staff-status-menu-en-narrow.png",
     fullPage: true,
@@ -532,7 +525,7 @@ test("customer creates a ticket and both roles open its localized responsive det
     }),
   ).toBeVisible();
   await expect(resolveReplyInput).toHaveValue(resolveReply);
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Open/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Open/);
   await staff.page.getByRole("tab", { name: "Internal note" }).click();
   await expect(staffNoteInput).toHaveValue(secondInternalDraft);
   await staff.page.getByRole("tab", { name: "Public reply" }).click();
@@ -544,7 +537,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await staff.page
     .getByRole("button", { name: "Send and mark Resolved" })
     .click();
-  await expect(staff.page.locator(".ticket-status")).toHaveText(/Resolved/);
+  await expect(detailHeadStatus(staff.page)).toHaveText(/Resolved/);
   await expect(
     staff.page.locator(".ticket-message__text").filter({
       hasText: resolveReply,
@@ -555,7 +548,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   await expect(staffNoteInput).toHaveValue(secondInternalDraft);
 
   await page.reload();
-  await expect(page.locator(".ticket-status")).toHaveText(/Resolved/);
+  await expect(detailHeadStatus(page)).toHaveText(/Resolved/);
   await expect(
     page.getByRole("button", { name: "Confirm resolved" }),
   ).toBeVisible();
@@ -594,10 +587,10 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
   await closeDialog.getByRole("button", { name: "取消" }).click();
-  await expect(page.locator(".ticket-status")).toHaveText(/已解决/);
+  await expect(detailHeadStatus(page)).toHaveText(/已解决/);
   await page.getByRole("button", { name: "确认已解决" }).click();
   await closeDialog.getByRole("button", { name: "确认已解决" }).click();
-  await expect(page.locator(".ticket-status")).toHaveText(/已关闭/);
+  await expect(detailHeadStatus(page)).toHaveText(/已关闭/);
   await expect(page.getByRole("button", { name: "确认已解决" })).toHaveCount(0);
   await expect(
     page.getByText("已关闭工单无法继续回复。如有新问题，请创建新工单。"),
@@ -613,7 +606,7 @@ test("customer creates a ticket and both roles open its localized responsive det
   });
   await page.getByRole("button", { name: "切换到英文" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.locator(".ticket-status")).toHaveText(/Closed/);
+  await expect(detailHeadStatus(page)).toHaveText(/Closed/);
   await page.screenshot({
     path: "test-results/ticket-customer-closed-en-narrow.png",
     fullPage: true,

@@ -12,6 +12,10 @@ import { TicketDetailError } from "./ticket-detail-error";
 import {
   actionErrorMessage,
   analysisRetryErrorMessage,
+  detailRefreshErrorMessage,
+  isProtectedDetailReadError,
+  isTransientDetailReadError,
+  messagesRefreshErrorMessage,
 } from "./ticket-detail-errors";
 import { TicketDetailHeader } from "./ticket-detail-header";
 import { TicketDetailLoading } from "./ticket-detail-loading";
@@ -92,13 +96,55 @@ export function TicketDetailWorkspace({
     assignableAgents: assignableAgentsQuery.data,
   });
 
-  if (currentUser.isError || detailQuery.isError) {
-    return <TicketDetailError error={detailQuery.error ?? null} kind={kind} />;
+  const detailBlocked =
+    detailQuery.isError &&
+    (!detail || isProtectedDetailReadError(detailQuery.error));
+
+  if (currentUser.isError || detailBlocked) {
+    const retryInitialLoad =
+      !detail && !isProtectedDetailReadError(detailQuery.error);
+    return (
+      <TicketDetailError
+        error={
+          currentUser.isError
+            ? (currentUser.error ?? null)
+            : (detailQuery.error ?? null)
+        }
+        isRetrying={
+          retryInitialLoad
+            ? currentUser.isFetching || detailQuery.isFetching
+            : false
+        }
+        kind={kind}
+        onRetry={
+          retryInitialLoad
+            ? () => {
+                void currentUser.refetch();
+                void detailQuery.refetch();
+              }
+            : undefined
+        }
+      />
+    );
   }
 
   if (!detail || currentUser.isPending || detailQuery.isPending) {
     return <TicketDetailLoading />;
   }
+
+  const detailRefreshFailed = isTransientDetailReadError(
+    detailQuery.error,
+    Boolean(detail),
+  );
+  const messagesRefreshFailed =
+    Boolean(messages.length) &&
+    messagesQuery.isError &&
+    !isProtectedDetailReadError(messagesQuery.error);
+  const refreshError = detailRefreshFailed
+    ? detailRefreshErrorMessage(t, detailQuery.error)
+    : messagesRefreshFailed
+      ? messagesRefreshErrorMessage(t, messagesQuery.error)
+      : null;
 
   const ticket = detail.ticket;
   const customerView = access.customerView;
@@ -183,6 +229,7 @@ export function TicketDetailWorkspace({
       messagesRefreshing={messagesQuery.isFetching}
       onLoadOlder={() => void messagesQuery.fetchNextPage()}
       onRefresh={() => void refresh()}
+      refreshError={refreshError}
       timeline={timeline}
     >
       {customerView ? (

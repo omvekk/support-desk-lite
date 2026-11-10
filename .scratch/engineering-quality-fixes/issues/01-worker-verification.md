@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Source:** [Engineering Quality Fixes Spec](../spec.md), especially User Stories 1–4 and 18, the Worker implementation/testing decisions, and audit evidence in Further Notes. Read the full Spec; this ticket does not replace its shared acceptance and scope boundaries.
 
@@ -22,3 +22,9 @@
 ## Comments
 
 - 2026-11-08: Published with the approved three-ticket remediation breakdown using `to-tickets`. Scope is specification and ticket publication only; implementation has not started.
+
+## Answer
+
+- Turbo `test` env now includes `TEST_REDIS_URL`; stalled-job child spawn forwards `TEST_REDIS_URL` (with the same fallback as the parent module).
+- `TEST_DATABASE_URL=… TEST_REDIS_URL=redis://127.0.0.1:56379/0 corepack pnpm test` → **195/195** API integration tests passed (full root workspace test including contracts/web).
+- Contributor note added in `docs/environment.md`.

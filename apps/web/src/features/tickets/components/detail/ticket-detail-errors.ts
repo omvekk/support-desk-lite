@@ -6,6 +6,47 @@ type AnalysisTranslator = ReturnType<
   typeof useTranslations<"tickets.analysis">
 >;
 
+export function isProtectedDetailReadError(error: unknown): boolean {
+  if (error instanceof ApiHttpError) {
+    return error.status === 401 || error.status === 403 || error.status === 404;
+  }
+  return false;
+}
+
+export function isTransientDetailReadError(
+  error: unknown,
+  hasLoadedDetail: boolean,
+): boolean {
+  if (!hasLoadedDetail || isProtectedDetailReadError(error)) {
+    return false;
+  }
+  if (error instanceof ApiNetworkError) return true;
+  if (error instanceof ApiHttpError) return error.status >= 500;
+  return error instanceof Error;
+}
+
+export function detailRefreshErrorMessage(
+  t: TicketsTranslator,
+  error: unknown,
+): string {
+  if (error instanceof ApiNetworkError) return t("detailRefreshNetwork");
+  if (error instanceof ApiHttpError && error.status >= 500) {
+    return t("detailRefreshServer");
+  }
+  return t("detailRefreshError");
+}
+
+export function messagesRefreshErrorMessage(
+  t: TicketsTranslator,
+  error: unknown,
+): string {
+  if (error instanceof ApiNetworkError) return t("messagesRefreshNetwork");
+  if (error instanceof ApiHttpError && error.status >= 500) {
+    return t("messagesRefreshServer");
+  }
+  return t("messagesRefreshError");
+}
+
 export function actionErrorMessage(
   t: TicketsTranslator,
   error: unknown,

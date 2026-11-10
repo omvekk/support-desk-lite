@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { expectNoHorizontalOverflow } from "./layout-helpers";
 
 const subject = "Ticket 10 browser fixture: asynchronous analysis";
 const description =
@@ -10,12 +11,6 @@ async function signIn(page: Page, email: string, password: string) {
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: /Sign in|登录/ }).click();
-}
-
-async function expectNoHorizontalOverflow(page: Page, width: number) {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(width);
 }
 
 async function expectMobileSidebarClosed(page: Page) {
@@ -137,9 +132,11 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   analysisState = "completed";
   await adminPage.reload();
   await expect(
-    panel.getByText("Technical issue", { exact: true }),
+    panel.getByText("Category: Technical issue", { exact: true }),
   ).toBeVisible();
-  await expect(panel.getByText("High", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("Priority: High", { exact: true }),
+  ).toBeVisible();
   await expect(panel.getByText(results.summary, { exact: true })).toBeVisible();
   await expect(
     panel.getByText(results.suggestedReply, { exact: true }),
