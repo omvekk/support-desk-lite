@@ -1,9 +1,18 @@
 # 环境配置契约
 
-本文描述当前 starter 的实际配置；产品目标配置与部署模式见 [Final Spec](../.scratch/support-desk-mvp/spec.md)和[架构说明](architecture.md)，由对应[实施票据](../.scratch/support-desk-mvp/issues/)落实。HTML 原型的运行参数仅服务于[界面评审](../prototypes/index.html)，不能作为正式服务端配置或权限来源。
+本文描述当前项目的实际配置；产品目标配置与部署模式见 [Final Spec](../.scratch/support-desk-mvp/spec.md)和[架构说明](architecture.md)，由对应[实施票据](../.scratch/support-desk-mvp/issues/)落实。HTML 原型的运行参数仅服务于[界面评审](../prototypes/index.html)，不能作为正式服务端配置或权限来源。
 
 所有 .env.example 都只是模板，不会自动加载。应用实际文件被 Git 和 Docker 忽略。
 不将密钥放入 NEXT_PUBLIC_* 或 Docker build args。
+
+| 配置位置 | 职责 |
+| --- | --- |
+| 根 `.env`（模板 `.env.example`） | 仅供本地 `compose.dev.yaml` 配置 PostgreSQL、Redis 的五项初始化与端口变量。 |
+| `apps/api/.env.local`（模板 `apps/api/.env.example`） | 本地 API、Worker 配置；数据库工具也从该文件读取目标连接。 |
+| `apps/web/.env.local`（模板 `apps/web/.env.example`） | 本地 Web 的公开 API 地址和服务端 API 地址。 |
+| 根 `.env.production.example` | 生产参数参考模板；在 VPS 的 1Panel 中配置实际运行环境。 |
+
+本地 Docker 镜像构建不需要 `.env.production`，实际环境文件不会进入构建上下文；Web 的 `NEXT_PUBLIC_API_URL` 通过 `--build-arg` 提供。VPS 只拉取镜像并注入运行配置，完整步骤见[部署文档](deployment.md)。
 
 | 变量                          | 消费者 / 用途                                                | 必填与默认                                                    | 生效阶段               | 敏感       |
 | ----------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------- | ---------- |
