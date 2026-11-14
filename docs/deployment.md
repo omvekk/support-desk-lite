@@ -1,0 +1,175 @@
+# 使用 1Panel 部署
+
+本文说明本机构建镜像并推送到 Gitea Container Registry，再由 VPS 通过 1Panel 编排拉取运行的发布流程。PostgreSQL 和 Redis 单独部署，应用编排直接使用根目录的 [compose.yaml](../compose.yaml)，不包含这两个服务，也不在 VPS 上构建镜像。
+
+本项目需要三个镜像：API runner、Web runner 和一次性 maintenance。Worker 复用 API runner，通过不同命令启动。本文使用同一 HTTPS 域名 `https://support.example.com`：普通页面转发到 Web，`/api/` 转发到 API。
+
+| 执行位置 | 操作 |
+| --- | --- |
+| 本地电脑 | 使用源码和 Docker Buildx 构建三个镜像，并推送到 Gitea 镜像仓库。 |
+| VPS / 1Panel | 配置镜像标签和运行环境，拉取已发布镜像，通过编排启动服务，并运行一次性迁移容器。 |
+
+VPS 无需克隆源码、安装 Node.js/pnpm 或执行 `docker build`。只需将编排内容和运行环境配置到 1Panel；编排使用 `image:` 拉取镜像，不添加 `build:`。
+
+## 1. 在本地电脑构建并推送镜像
+
+以下命令全部在本地电脑的本项目根目录执行，替换仓库地址、owner、版本标签和正式域名。三个镜像使用同一次源码发布，每次发布使用新的明确标签。
+
+```sh
+API_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag
+WEB_IMAGE=gitea.example.com/owner/support-desk-lite-web:release-tag
+MAINTENANCE_IMAGE="${API_IMAGE}-maintenance"
+NEXT_PUBLIC_API_URL=https://support.example.com
+
+docker login gitea.example.com
+docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target runner --tag "$API_IMAGE" --push .
+docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target maintenance --tag "$MAINTENANCE_IMAGE" --push .
+docker buildx build --platform linux/amd64 --file apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" --tag "$WEB_IMAGE" --push .
+```
+
+`linux/amd64` 对应 x86_64 VPS；ARM64 VPS 使用 `linux/arm64`。构建上下文必须是仓库根目录的 `.`，不能切到 `apps/api` 或 `apps/web` 内构建。
+
+`NEXT_PUBLIC_API_URL` 是公开来源地址，不加 `/api` 或 `/api/v1`。它在构建时嵌入浏览器代码，修改域名后必须重新构建 Web 镜像；只改 1Panel 运行环境不会生效。构建无需连接 PostgreSQL、Redis 或 AI Provider，不要传入生产密钥或数据库连接串。
+
+VPS 必须能够访问镜像仓库。私有仓库在 1Panel 中配置拉取凭据；通过 SSH 执行 `docker pull` 或 `docker run` 时，也要确保该 Docker 客户端已执行 `docker login gitea.example.com`。
+
+## 2. 准备独立 PostgreSQL 和 Redis
+
+在 1Panel 中部署 PostgreSQL、Redis，准备专用数据库和用户，并将两个容器接入现有外部 Docker 网络，例如 `1panel-network`。应用也使用这个网络。
+
+- `DATABASE_URL` 使用 PostgreSQL 的容器名称或网络别名和容器端口，例如 `postgresql:5432`。
+- `REDIS_URL` 使用 Redis 的容器名称或网络别名和容器端口，例如 `redis:6379/0`。API 和 Worker 必须使用相同的数据库与 Redis 地址；为本应用分配独立 Redis 实例或逻辑库。
+- 用户名、密码中的保留字符需要 URL 编码。容器内的 `localhost` 指容器自身，不能用于连接这两个外部服务。
+- PostgreSQL、Redis 不向公网发布端口。Redis 承载 BullMQ 任务，应配置持久化并使用 `noeviction` 淘汰策略，避免队列键被缓存淘汰。
+
+## 3. 在 VPS 的 1Panel 创建编排并拉取镜像
+
+从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 填写环境变量，完整业务模式示例如下：
+
+```dotenv
+API_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag
+WEB_IMAGE=gitea.example.com/owner/support-desk-lite-web:release-tag
+COMPOSE_PROFILES=analysis
+DOCKER_NETWORK=1panel-network
+
+API_HOST_PORT=127.0.0.1:4000
+WEB_HOST_PORT=127.0.0.1:3000
+API_INTERNAL_URL=http://api:4000
+
+WEB_ORIGIN=https://support.example.com
+BETTER_AUTH_URL=https://support.example.com
+BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
+DATABASE_URL=postgresql://support_desk:replace-with-url-encoded-password@postgresql:5432/support_desk
+REDIS_URL=redis://:replace-with-url-encoded-password@redis:6379/0
+BUSINESS_READ_ONLY=false
+
+OPENDESIGN_API_KEY=replace-with-opendesign-api-key
+OPENDESIGN_API_BASE_URL=https://amr-link.open-design.ai/v1
+OPENDESIGN_MODEL=deepseek-v4.1-flash
+```
+
+| 配置 | 说明 |
+| --- | --- |
+| `API_IMAGE` / `WEB_IMAGE` | 本次发布的完整镜像标签；API 和 Worker 共用 `API_IMAGE`。 |
+| `COMPOSE_PROFILES=analysis` | 启动独立 Worker；仅启动 API 和 Web 不会消费 AI 队列。 |
+| `API_HOST_PORT` / `WEB_HOST_PORT` | 当前 Compose 在变量后追加容器端口，因此可填写 `127.0.0.1:4000` 和 `127.0.0.1:3000`，将宿主机端口限制在回环地址；模板中的裸端口会绑定所有接口。 |
+| `API_INTERNAL_URL` | Web 服务端通过 Docker 网络访问 API，保持 `http://api:4000`。 |
+| `WEB_ORIGIN` | 浏览器访问 Web 的 HTTPS 来源，用于凭据 CORS。 |
+| `BETTER_AUTH_URL` | 对外 API 的 HTTPS 来源；按本文同域名部署时与 `WEB_ORIGIN` 相同，不加路径。 |
+| `BETTER_AUTH_SECRET` | 至少 32 字符的稳定随机密钥，可用 `openssl rand -base64 32` 生成；升级时保持不变。 |
+| `BUSINESS_READ_ONLY` | `false` 启用完整业务；`true` 限制为登录、退出和授权读取。 |
+| `OPENDESIGN_*` | 仅 Worker 使用；密钥保存在 1Panel，端点和模型使用上面的账户配置。 |
+
+`NEXT_PUBLIC_API_URL` 只供本机构建，`MAINTENANCE_IMAGE` 只供一次性迁移使用；当前 Compose 不读取这两个变量。Web 运行时只需要内部 API 地址，数据库、Redis 和认证密钥留在 API/Worker。
+
+先保存配置，完成下一节迁移后再启动业务服务。如果 1Panel 保存编排时已经自动启动，请先停止 `web`、`api`、`worker`，直到迁移和首次数据初始化完成。不要启动尚未迁移的新版本服务。
+
+## 4. 执行迁移并初始化演示数据
+
+首次部署必须迁移数据库；后续发布在启动新版本前应用该版本已有迁移。迁移前备份目标数据库，并停止应用与 Worker，避免迁移期间继续写入。
+
+在 1Panel 中创建一次性容器：
+
+1. 镜像使用本次发布的 `gitea.example.com/owner/support-desk-lite-api:release-tag-maintenance`。
+2. 网络选择与数据库相同的 `1panel-network`，不发布端口，不设置自动重启。
+3. 仅注入目标库的 `DATABASE_URL`，保留镜像默认命令。
+4. 查看日志并确认退出码为 `0`，再删除一次性容器。失败时保持应用停止，修复后重试。
+
+默认命令运行 `drizzle-kit migrate`，只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
+
+首次需要演示账号和工单时，再创建一个一次性容器，使用本次 API runner 镜像，同样接入外部网络，将命令覆盖为：
+
+```sh
+node dist/demo/seed-cli.js
+```
+
+为 Seed 容器提供与 API 相同的 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET`、`BUSINESS_READ_ONLY` 和 `REDIS_URL`，以满足 API 环境校验。它无需 AI 密钥。确认退出码为 `0` 后删除容器。
+
+Seed 创建预设虚构账号和覆盖不同状态的工单，重复执行不会清空现有业务数据、重复插入 fixture 或调用 AI。它不是自定义生产账号管理工具；当前产品使用预设账号且不开放注册，不要将演示账号当作私有生产身份方案。Seed 是操作者显式执行的数据库维护操作，不会因 `BUSINESS_READ_ONLY=true` 自动禁止，因此不要将它配置成每次启动任务。
+
+## 5. 配置 OpenResty 反向代理
+
+在 1Panel 中为 `support.example.com` 创建网站，启用 HTTPS，将默认反向代理目标设置为 `http://127.0.0.1:3000`。再为同一网站增加 API 路径代理：
+
+| 外部路径 | 代理目标 | 用途 |
+| --- | --- | --- |
+| `/` | `http://127.0.0.1:3000` | Next.js 页面和静态资源。 |
+| `/api/` | `http://127.0.0.1:4000`，保留原路径 | Better Auth `/api/auth/*`、业务 API `/api/v1/*` 和 OpenAPI。 |
+| `/health` | `http://127.0.0.1:4000`，保留原路径 | 可选的 API 存活探针。 |
+| `/reference` | `http://127.0.0.1:4000`，保留原路径 | 可选的 Scalar 文档入口。 |
+
+API 的 Nginx/OpenResty location 核心配置如下，可合并到网站配置中；不要重复添加已有的同名 location：
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:4000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+`proxy_pass` 的目标末尾不要加 `/`，以保留 `/api/` 前缀；否则认证和业务路由会返回 404。Web 默认代理也应保留 Host 并转发 HTTPS 协议。
+
+上面的回环地址要求 OpenResty 能访问宿主机回环网络。若你的 OpenResty 使用隔离的 bridge 网络，应将它加入应用外部网络，并将目标改为应用容器在该网络中可解析且唯一的别名及容器端口；容器内的 `127.0.0.1` 不能访问其他容器。
+
+确认公网域名与构建时的 `NEXT_PUBLIC_API_URL`、运行时的 `WEB_ORIGIN`、`BETTER_AUTH_URL` 完全一致。使用同一域名可以沿用当前认证 Cookie 方案。当前 API 登录限流按直接连接的代理地址分桶，不会因设置 `X-Forwarded-For` 自动变成按访客 IP 限流，详见[环境配置契约](environment.md)。
+
+## 6. 启动和验证
+
+迁移及首次 Seed 成功后，在 1Panel 部署编排，确认 `api`、`web`、`worker` 均已运行，API 健康检查通过。当前 Compose 未配置自动重启策略；如需要进程退出或 VPS 重启后自动恢复，可在 1Panel 编排中为三个常驻服务添加 `restart: unless-stopped`。
+
+如果通过 SSH 管理同一个项目，进入 1Panel 实际编排目录，使用相同项目名称和环境文件：
+
+```sh
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env config --quiet
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env pull
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env up -d
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env ps
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env logs --tail=100 api web worker
+```
+
+替换实际项目名称和文件路径。1Panel 网页配置不会自动导出到 SSH Shell；若使用自己的环境文件，将它放在仓库之外、限制读取权限，并填入与 1Panel 一致的值。`config --quiet` 仅检查解析，不输出完整密钥配置。
+
+检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式再用测试工单验证创建、Worker 分析、客服回复和 Customer 关闭；真实 AI 分析会消耗账户额度。
+
+## 7. 公开只读部署
+
+公开演示使用相同镜像和编排，将 `BUSINESS_READ_ONLY=true`，清空或移除 `COMPOSE_PROFILES`，移除 AI 密钥。当前 Compose 仍要求填写 `REDIS_URL`，即使只读 API 不会使用队列。
+
+从完整业务切换为只读时，先显式停止并移除旧 Worker，再重新创建 Web/API。仅删除 `analysis` profile 不保证已经运行的 Worker 停止；旧 Worker 仍可能持有 `BUSINESS_READ_ONLY=false` 的进程环境。可在原项目环境仍启用 `analysis` 时执行：
+
+```sh
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env --profile analysis stop worker
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env --profile analysis rm -f worker
+```
+
+然后更新 1Panel 环境并重新部署。只读模式允许登录、退出、切换账号和授权读取，业务写入由 API 拒绝；预置 AI 结果仍可按权限展示。若以只读环境误启动 Worker，它会安全退出，不连接 Redis 或调用 Provider。
+
+## 8. 后续发布和备份
+
+后续发布先在本地电脑构建并推送三个新标签。然后在 VPS 上按顺序操作：备份数据库 → 停止 Web/API/Worker → 拉取新 maintenance 镜像并迁移 → 更新 `API_IMAGE`、`WEB_IMAGE` → 拉取并重新创建常驻服务 → 验证登录、工单和 Worker。迁移失败时不要启动新版本。保留上一版本标签；数据库迁移可能不向后兼容，不能仅回退镜像就认定完成回滚。
+
+由 1Panel 管理 PostgreSQL 一致性备份和 Redis 持久化数据备份，并单独保存受访问控制的部署配置、`BETTER_AUTH_SECRET` 与必要凭据。应用容器不保存附件或业务文件，替换它们不会替代或清空外部数据库。不要删除 PostgreSQL/Redis 的持久卷。
+
+Redis 中存在待执行任务，恢复时应协调 PostgreSQL 和 Redis 的状态。当前 MVP 不提供数据库与队列的自动对账；Redis 丢失或进程中断可能留下 pending/processing 分析，需要人工排查，具体边界见 [Final Spec](../.scratch/support-desk-mvp/spec.md#confirmed-ai-queue-reliability-boundary)。每次发布记录镜像标签、迁移退出码、验证结果及备份位置。
