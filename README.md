@@ -68,6 +68,8 @@ corepack pnpm --filter @repo/db db:check
 
 ## Docker 和部署
 
+完整的构建推送、1Panel 编排、迁移、反向代理和更新步骤见 [部署文档](docs/deployment.md)。
+
 镜像在本机通过 Buildx 按目标平台构建并推送到 Gitea Container Registry；VPS 上的 1Panel Compose 只拉取和运行镜像，不需要源码目录或 Dockerfile。API 与 Worker 共用 API 镜像。将 Registry 地址、owner 和版本标签替换为实际值，并将浏览器 API 地址设为线上公开地址：
 
 ```sh
