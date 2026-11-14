@@ -21,6 +21,8 @@
 
 首次启动本地 Compose 前，将 `.env.example` 复制为根 `.env`。如果根 `.env` 已存在，不要覆盖；确认其中的 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT` 已配置。API、Web、Worker 的本地环境变量分别由应用目录下的 `.env.local` 提供。
 
+根 `.env` 只配置本地 PostgreSQL、Redis，不会被 API 或 Web 读取。生产运行配置在 VPS 的 1Panel 中填写，参考 `.env.production.example`；本地 Docker 镜像构建无需准备 `.env.production`，Web 的公开 API 地址通过构建参数传入。
+
 ```sh
 npm install --global corepack@0.36.0
 corepack enable
