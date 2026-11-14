@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!apps/web/next-env.d.ts", "!pnpm-lock.yaml"]
+    "includes": [
+      "**",
+      "!apps/web/next-env.d.ts",
+      "!pnpm-lock.yaml",
+      "!prototypes",
+      "!.scratch",
+      "!docs"
+    ]
   },
   "formatter": {
     "enabled": true,

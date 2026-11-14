@@ -16,4 +16,7 @@ engineStrict: true
 
 # esbuild requires its install script to select the platform binary used by tooling.
 allowBuilds:
+  "@parcel/watcher": false
   esbuild: true
+  "@swc/core": true
+  msgpackr-extract: false

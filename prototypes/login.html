@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="auth-page" data-page="login">
+  <div class="auth">
+    <aside class="auth-aside">
+      <a class="brand" href="login.html" aria-label="Support Desk Lite">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>AI-assisted support</small></span>
+      </a>
+      <div class="auth-aside__body">
+        <h1>把每一次求助，<br>变成<em>可追踪的进展</em>。</h1>
+        <p class="auth-aside__lead">一个轻量工单系统：客户提交问题，客服在同一处处理对话、内部协作与 AI 建议。没有复杂流程配置，只有清晰的状态和可靠的权限边界。</p>
+        <div class="auth-points">
+          <div class="auth-point">
+            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg></span>
+            <div>
+              <h2>完整生命周期</h2>
+              <p>从待处理到已关闭，每一次状态变化都有明确的业务规则。</p>
+            </div>
+          </div>
+          <div class="auth-point">
+            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+            <div>
+              <h2>公开回复与内部备注隔离</h2>
+              <p>客户只能看到公开消息，内部讨论留在工作台。</p>
+            </div>
+          </div>
+          <div class="auth-point">
+            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+            <div>
+              <h2>AI 只做建议</h2>
+              <p>分类、优先级与回复草稿由客服确认，AI 不会自动发送。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-aside__foot">
+        <span class="dot" aria-hidden="true"></span>
+        <span>虚构演示数据 · 无公开注册 · 公开部署默认只读</span>
+      </div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="lang-switch lang-switch--floating" data-lang-switch role="group" aria-label="切换语言 / Language">
+        <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+        <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+      </div>
+      <div class="auth-card">
+        <div class="auth-card__head">
+          <span class="auth-card__eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>统一登录</span>
+          <h2>进入 Support Desk Lite</h2>
+          <p class="auth-card__sub">选择下方演示身份，自动填入账号信息。不同角色会进入对应的客户门户或客服工作台。</p>
+        </div>
+
+        <form class="auth-form" id="login-form" novalidate>
+          <div id="login-error" class="form-alert" role="alert" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+            <span id="login-error-text"></span>
+          </div>
+          <div class="field">
+            <label for="email">邮箱</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <div class="password-wrap">
+              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="输入演示密码" required>
+              <button class="password-toggle" id="password-toggle" type="button" aria-label="显示密码">
+                <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+            <span class="hint">选择演示身份后会自动填入演示密码。</span>
+          </div>
+          <button class="btn btn--primary btn--block" id="login-submit" type="submit">登录</button>
+        </form>
+
+        <div class="demo-accounts">
+          <div class="demo-accounts__head"><h3>演示账号</h3></div>
+          <div class="demo-list">
+            <button class="demo-account" type="button" data-demo-account data-email="su.rui@supportdesk.example" aria-pressed="false">
+              <span class="avatar">苏</span>
+              <span class="demo-account__meta">
+                <span class="demo-account__name">苏芮 <span class="role-tag badge badge--progress" style="height:19px;font-size:10px">Admin</span></span>
+                <span class="demo-account__email">su.rui@supportdesk.example</span>
+              </span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </button>
+            <button class="demo-account" type="button" data-demo-account data-email="chen.mu@supportdesk.example" aria-pressed="false">
+              <span class="avatar avatar--agent">陈</span>
+              <span class="demo-account__meta">
+                <span class="demo-account__name">陈牧 <span class="role-tag badge badge--open" style="height:19px;font-size:10px">Agent</span></span>
+                <span class="demo-account__email">chen.mu@supportdesk.example</span>
+              </span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </button>
+            <button class="demo-account" type="button" data-demo-account data-email="xu.zhiyuan@supportdesk.example" aria-pressed="false">
+              <span class="avatar avatar--agent">许</span>
+              <span class="demo-account__meta">
+                <span class="demo-account__name">许知远 <span class="role-tag badge badge--open" style="height:19px;font-size:10px">Agent</span></span>
+                <span class="demo-account__email">xu.zhiyuan@supportdesk.example</span>
+              </span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </button>
+            <button class="demo-account" type="button" data-demo-account data-email="lin.zhixia@northwind.example" aria-pressed="false">
+              <span class="avatar avatar--customer">林</span>
+              <span class="demo-account__meta">
+                <span class="demo-account__name">林知夏 <span class="role-tag badge badge--waiting" style="height:19px;font-size:10px">Customer</span></span>
+                <span class="demo-account__email">lin.zhixia@northwind.example</span>
+              </span>
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-readonly">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <span><strong>公开只读演示：</strong>登录、退出与账号切换保持可用；工单创建、回复、状态变更与 AI 重分析会被禁用。你可以 <a href="login.html?mode=readonly">以只读模式预览登录</a>，真实限制由服务端配置执行。</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <!-- Login flow amendment approved 2026-11-04:
+       See ../DESIGN.md and ../.scratch/support-desk-mvp/issues/18-login-navigation.md.
+       Cards fill credentials only. Production locks submission through completed
+       navigation and shows no continue/sign-out intermediate panel.
+       Production staff landing is /desk/overview; this static prototype retains
+       desk-tickets.html as a placeholder because no Overview HTML exists.
+       Its 700ms timer is a review fixture, not a production requirement. -->
+  <script src="assets/app.js"></script>
+</body>
+</html>

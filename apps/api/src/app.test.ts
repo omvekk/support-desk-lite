@@ -2,6 +2,7 @@ import {
   apiErrorResponseSchema,
   apiHealthSuccessResponseSchema,
   apiSuccessResponseSchema,
+  currentUserSuccessResponseSchema,
 } from '@repo/contracts';
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it, vi } from 'vitest';
@@ -166,6 +167,117 @@ describe('health routes', () => {
     expect(response.status).toBe(204);
     expectCorsHeaders(response);
     expect(response.headers.get('Access-Control-Allow-Methods')).toContain('POST');
+  });
+});
+
+describe('current-user route contract', () => {
+  it('returns the authenticated server identity and publishes its OpenAPI errors', async () => {
+    const currentUser = {
+      id: 'agent-123',
+      name: 'Chen Mu',
+      email: 'chen@example.test',
+      role: 'agent' as const,
+      status: 'active' as const,
+    };
+    const currentUserApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      async () => currentUser,
+    );
+
+    const response = await currentUserApp.request('/api/v1/me?role=admin', {
+      headers: corsRequestHeaders(),
+    });
+    const body = currentUserSuccessResponseSchema.parse(await response.json());
+    const openApiResponse = await currentUserApp.request('/api/v1/openapi.json');
+    const openApi = (await openApiResponse.json()) as {
+      paths: Record<string, { get?: { responses: Record<string, unknown> } }>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.data).toEqual({ ...currentUser, businessWritesAllowed: true });
+    expect(body.data.role).not.toBe('admin');
+    expect(expectCorsHeaders(response)).toBe(body.meta.requestId);
+    expect(openApi.paths['/api/v1/me']?.get?.responses).toHaveProperty('401');
+  });
+
+  it('rejects requests without an active server identity', async () => {
+    const currentUserApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      async () => null,
+    );
+
+    const response = await currentUserApp.request('/api/v1/me', {
+      headers: corsRequestHeaders(),
+    });
+    const body = apiErrorResponseSchema.parse(await response.json());
+
+    expect(response.status).toBe(401);
+    expect(body.error.code).toBe('UNAUTHORIZED');
+    expect(expectCorsHeaders(response)).toBe(body.meta.requestId);
+  });
+});
+
+describe('manual analysis resubmission route contract', () => {
+  it('publishes the explicit submission operation and its success and failure responses', async () => {
+    const app = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      async () => null,
+    );
+    const response = await app.request('/api/v1/openapi.json');
+    const openApi = (await response.json()) as {
+      paths: Record<string, { post?: { responses: Record<string, unknown> } }>;
+    };
+    const operation = openApi.paths['/api/v1/tickets/{ticketId}/analysis-submissions']?.post;
+
+    expect(response.status).toBe(200);
+    expect(operation?.responses).toHaveProperty('201');
+    expect(operation?.responses).toHaveProperty('400');
+    expect(operation?.responses).toHaveProperty('401');
+    expect(operation?.responses).toHaveProperty('403');
+    expect(operation?.responses).toHaveProperty('404');
+    expect(operation?.responses).toHaveProperty('409');
+    expect(operation?.responses).toHaveProperty('500');
+  });
+});
+
+describe('Better Auth rate-limit client identity', () => {
+  it('replaces spoofable forwarded IP with the direct Node socket peer', async () => {
+    let observedForwardedFor: string | null = null;
+    const authApp = createApp(webOrigin, async (request) => {
+      observedForwardedFor = request.headers.get('x-forwarded-for');
+      return new Response(null, { status: 204 });
+    });
+
+    const response = await authApp.request(
+      '/api/auth/sign-out',
+      {
+        method: 'POST',
+        headers: corsRequestHeaders({ 'X-Forwarded-For': '198.51.100.88' }),
+      },
+      { incoming: { socket: { remoteAddress: '203.0.113.42' } } },
+    );
+
+    expect(response.status).toBe(204);
+    expect(observedForwardedFor).toBe('203.0.113.42');
+  });
+
+  it('removes client-supplied forwarded IP when no trusted socket binding exists', async () => {
+    let observedForwardedFor: string | null = null;
+    const authApp = createApp(webOrigin, async (request) => {
+      observedForwardedFor = request.headers.get('x-forwarded-for');
+      return new Response(null, { status: 204 });
+    });
+
+    const response = await authApp.request('/api/auth/sign-out', {
+      method: 'POST',
+      headers: corsRequestHeaders({ 'X-Forwarded-For': '198.51.100.88' }),
+    });
+
+    expect(response.status).toBe(204);
+    expect(observedForwardedFor).toBeNull();
   });
 });
 

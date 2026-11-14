@@ -13,7 +13,26 @@ describe('API environment contract', () => {
       valid.WEB_ORIGIN,
     );
     expect(parseApiEnv(valid).PORT).toBe(4000);
+    expect(parseApiEnv(valid).BUSINESS_READ_ONLY).toBe(false);
   });
+  it.each([
+    ['true', true],
+    ['false', false],
+  ] as const)('parses read-only mode value %s', (BUSINESS_READ_ONLY, expected) => {
+    expect(parseApiEnv({ ...valid, BUSINESS_READ_ONLY }).BUSINESS_READ_ONLY).toBe(expected);
+  });
+  it('rejects ambiguous read-only mode values', () => {
+    expect(() => parseApiEnv({ ...valid, BUSINESS_READ_ONLY: 'yes' })).toThrow(
+      'BUSINESS_READ_ONLY',
+    );
+  });
+  it.each(['redis://localhost:6379/0', 'rediss://user:password@cache.example/2'])(
+    'accepts Redis URL %s',
+    (REDIS_URL) => expect(parseApiEnv({ ...valid, REDIS_URL }).REDIS_URL).toBe(REDIS_URL),
+  );
+  it.each(['http://localhost:6379', 'not-a-url'])('rejects unsupported Redis URL %s', (REDIS_URL) =>
+    expect(() => parseApiEnv({ ...valid, REDIS_URL })).toThrow('REDIS_URL'),
+  );
   it('requires origin even in development', () =>
     expect(() => parseApiEnv({})).toThrow('WEB_ORIGIN'));
   it.each(['0', '65536', '1.5', '', 'oops'])('rejects port %s', (PORT) => {

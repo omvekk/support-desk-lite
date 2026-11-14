@@ -1,0 +1,32 @@
+{
+  "tickets": [
+    {
+      "key": "invitation-delivery",
+      "id": "a54b1cfd-89c5-4cf1-aa98-821e4456f046"
+    },
+    {
+      "key": "csv-encoding",
+      "id": "40b4612e-1423-4c02-8b87-39ffcb070a02"
+    },
+    {
+      "key": "webhook-duplicates",
+      "id": "ab664e3a-e02a-45a0-9444-7a712e3ee1de"
+    },
+    {
+      "key": "invoice-address",
+      "id": "3343bad1-6cf1-46d9-88f1-91791da980dc"
+    },
+    {
+      "key": "report-copy",
+      "id": "d404a184-5cb8-4a17-ae6a-6bf50c10934a"
+    },
+    {
+      "key": "workspace-export",
+      "id": "bd48872d-46c1-4c98-bea4-257bbfd69af5"
+    },
+    {
+      "key": "recovery-email",
+      "id": "f31a0c22-1be1-4938-afad-8e257aa6ff47"
+    }
+  ]
+}

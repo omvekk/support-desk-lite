@@ -1,0 +1,42 @@
+services:
+  test-postgres:
+    image: postgres:18.6-alpine
+    environment:
+      POSTGRES_DB: support_desk_test
+      POSTGRES_USER: support_desk_test
+      POSTGRES_PASSWORD: support_desk_test
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - test-postgres-data:/var/lib/postgresql
+    networks:
+      - test-backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U support_desk_test -d support_desk_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+  test-redis:
+    image: redis:8.2-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:56379:6379"
+    volumes:
+      - test-redis-data:/data
+    networks:
+      - test-backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 2s
+
+volumes:
+  test-postgres-data:
+  test-redis-data:
+
+networks:
+  test-backend:

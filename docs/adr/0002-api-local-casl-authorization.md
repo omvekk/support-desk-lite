@@ -1,0 +1,5 @@
+# Use minimal API-local CASL authorization
+
+Support Desk Lite adopts `@casl/ability` to demonstrate declarative authorization alongside a complete TypeScript full-stack business workflow, choosing centralized typed Actions, Subjects, and resource conditions over only handwritten authorization functions. Keep the rules inside the Hono API, with Better Auth owning authentication, each user's single fixed role, and account status; prefer a stable v7 release after later workspace compatibility verification.
+
+This deliberately retains explicit Drizzle query scopes, conditional writes, transactions, and role-appropriate DTOs: CASL does not replace database isolation, concurrency guarantees, or response filtering. Accept the cost of keeping database predicates consistent with authorization rules, verified by automated tests; preserve precise Admin action limits and all established business rules, and exclude React bindings, CASL-Drizzle adapters, dynamic permission management, shared authorization packages, and a generic Policy Engine from MVP.

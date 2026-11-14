@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>创建工单 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="portal-body" data-page="portal-new">
+  <div class="portal-shell">
+    <header class="portal-nav">
+      <div class="portal-nav__inner">
+        <a class="brand" href="portal-tickets.html" aria-label="Support Desk Lite 客户门户">
+          <span class="brand__mark" aria-hidden="true">S</span>
+          <span class="brand__text">Support Desk Lite<small>Customer portal</small></span>
+        </a>
+        <nav class="portal-nav__links" aria-label="客户门户导航">
+          <a href="portal-tickets.html">我的工单</a>
+        </nav>
+        <div class="portal-nav__spacer"></div>
+        <div class="portal-user">
+          <span class="avatar avatar--customer" aria-hidden="true">林</span>
+          <span class="portal-user__name">林知夏</span>
+          <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+          </a>
+        </div>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="readonly-banner" data-readonly-banner hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+      <span><strong>公开只读演示。</strong>当前部署不允许创建工单，表单已停用。你可以返回工单列表浏览已有演示数据。 <a href="index.html#modes-title">查看说明</a></span>
+    </div>
+
+    <main class="portal-main">
+      <div class="portal-head">
+        <div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:4px">
+            <a href="portal-tickets.html" style="text-decoration:none;color:var(--muted)">← 返回我的工单</a>
+          </p>
+          <h1>创建工单</h1>
+          <p class="sub">描述你遇到的问题，客服会在收到后尽快查看。不需要自己选择分类、优先级或负责人。</p>
+        </div>
+      </div>
+
+      <div class="create-grid" id="create-grid">
+        <section class="card form-card" id="create-card">
+          <div class="panel__head">
+            <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
+            <h2>问题详情</h2>
+            <div class="spacer"></div>
+            <span class="tag">约 2 分钟</span>
+          </div>
+          <form id="new-ticket-form" novalidate>
+            <div class="panel__body" style="padding:18px 20px;gap:16px">
+              <div class="form-alert" id="form-summary" role="alert" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+                <span><span data-summary-text></span> 请检查 <a href="#subject">标题</a> 与 <a href="#description">问题描述</a>。</span>
+              </div>
+
+              <div class="field">
+                <div class="od-row" style="gap:8px">
+                  <label for="subject" style="flex:1">问题标题<span class="req" aria-hidden="true">*</span></label>
+                  <span class="hint mono" id="subject-count">0 / 120</span>
+                </div>
+                <input class="input" id="subject" name="subject" type="text" maxlength="120" placeholder="例如：导出月度报表时提示 504 超时" aria-describedby="subject-hint subject-error" data-write required>
+                <span class="hint" id="subject-hint">用一句话说明问题，方便客服快速定位。</span>
+                <span class="field-error" id="subject-error" hidden></span>
+              </div>
+
+              <div class="field">
+                <div class="od-row" style="gap:8px">
+                  <label for="description" style="flex:1">问题描述<span class="req" aria-hidden="true">*</span></label>
+                  <span class="hint mono" id="description-count">0 / 2000</span>
+                </div>
+                <textarea class="textarea" id="description" name="description" maxlength="2000" style="min-height:190px" placeholder="请描述你做了什么、看到了什么提示，以及问题发生的时间。如果方便，也可以补充账号类型或浏览器信息。" aria-describedby="description-hint description-error" data-write required></textarea>
+                <span class="hint" id="description-hint">不需要包含密码、支付信息或完整身份证号。</span>
+                <span class="field-error" id="description-error" hidden></span>
+              </div>
+
+              <div class="notice notice--accent">
+                <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+                <span>提交后，工单会自动分配给当班客服，并由 AI 生成仅供客服参考的分类、优先级与回复草稿。AI 不会自动回复你，也不会代替客服做决定。</span>
+              </div>
+            </div>
+            <div class="form-actions">
+              <a class="btn btn--ghost" href="portal-tickets.html">取消</a>
+              <button class="btn btn--primary" id="create-submit" type="submit" data-write>
+                <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+                提交工单
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="od-stack" style="--od-gap:14px">
+          <section class="card guide-card">
+            <div class="panel__head">
+              <svg class="icon" aria-hidden="true"><use href="#i-life-buoy"></use></svg>
+              <h2>提交后会发生什么</h2>
+            </div>
+            <div class="panel__body">
+              <div class="guide-item">
+                <span class="icon-box icon-box--accent"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+                <div>
+                  <h3>自动分配客服</h3>
+                  <p>工单按固定轮询顺序分配给一位在岗客服，你不需要选择负责人。</p>
+                </div>
+              </div>
+              <div class="guide-item">
+                <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+                <div>
+                  <h3>AI 辅助客服理解问题</h3>
+                  <p>AI 只根据标题与初始描述生成建议，客户看不到分析内容。</p>
+                </div>
+              </div>
+              <div class="guide-item">
+                <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg></span>
+                <div>
+                  <h3>在同一个工单里沟通</h3>
+                  <p>客服的公开回复会显示在工单详情中，状态也会随处理进展更新。</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card guide-card">
+            <div class="panel__body">
+              <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>隐私说明</p>
+              <p class="muted" style="font-size:11.5px;line-height:1.65">内部备注只有客服团队可见，不会出现在你的工单详情中。公开部署的演示数据由虚构内容组成，请勿提交真实敏感信息。</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="card success-panel" id="create-success" hidden style="margin-top:0">
+        <span class="icon-box icon-box--accent">
+          <svg class="icon" aria-hidden="true" style="width:20px;height:20px"><use href="#i-check-circle"></use></svg>
+        </span>
+        <h2>工单已创建</h2>
+        <p><span data-success-subject></span><br>客服会尽快查看，后续沟通都会显示在这张工单下。</p>
+        <div class="ticket-ref">
+          <svg class="icon" aria-hidden="true" style="width:13px;height:13px"><use href="#i-ticket"></use></svg>
+          <span id="created-number">SD-1088</span>
+        </div>
+        <div class="actions">
+          <a class="btn btn--primary" href="portal-ticket-detail.html?new=1" data-success-link>
+            查看工单详情
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+          </a>
+          <a class="btn btn--secondary" href="portal-tickets.html">返回我的工单</a>
+        </div>
+        <p class="muted" style="margin-top:14px;font-size:10.5px">原型提示：新工单只保存在当前浏览器会话中，不会写入真实数据库。</p>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

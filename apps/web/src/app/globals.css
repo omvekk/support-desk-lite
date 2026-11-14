@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --paper: #f4f6f4;
+  --paper-deep: #ecefeb;
+  --surface: #ffffff;
+  --surface-2: #f7f8f6;
+  --surface-3: #eef1ed;
+  --ink: #13181b;
+  --ink-2: #39454a;
+  --muted: #556267;
+  --muted-2: #667277;
+  --line: #e1e6e1;
+  --line-soft: #ebeeea;
+  --line-strong: #c9d1cb;
+  --accent: #0d6b5c;
+  --accent-strong: #095547;
+  --accent-ink: #084f43;
+  --accent-soft: #e7f2ee;
+  --accent-line: #c9e2da;
+  --amber: #865a05;
+  --amber-soft: #fbf2dd;
+  --amber-line: #eadbb8;
+  --red: #a62a1f;
+  --sidebar: #12181b;
+  --sidebar-ink: #dbe3e5;
+  --sidebar-muted: #8d9ba0;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --radius-sm: 7px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--accent);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--ink-2);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent-ink);
+  --color-destructive: var(--red);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--line);
+  --color-input: var(--line-strong);
+  --color-ring: var(--accent);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-ink);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
+  margin: 0;
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family:
+    var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.request-spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+  animation: request-spin 900ms linear infinite;
+}
+
+@keyframes request-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .request-spinner {
+    animation: none;
+  }
 }

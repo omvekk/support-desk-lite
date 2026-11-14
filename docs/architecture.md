@@ -1,5 +1,7 @@
 # 架构说明
 
+实施入口为 [AGENTS.md](../AGENTS.md)、[Final Spec](../.scratch/support-desk-mvp/spec.md)与[已发布票据](../.scratch/support-desk-mvp/issues/)。页面与交互还必须读取 [DESIGN.md](../DESIGN.md)，按 [Spec 原型映射](../.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)查看具体 HTML 与共享资源；[原型评审入口](../prototypes/index.html)只作导航。原型的模拟数据、查询参数和本地存储不替代本文及 Spec 的正式运行边界。
+
 ## 依赖关系
 
 ```text
@@ -11,9 +13,103 @@ Next.js Web ── HTTP + Hono RPC types ──> Hono API ──> Better Auth / 
 
 Web 保留脚手架启用的 Cache Components、React Compiler 和 Tailwind CSS。首页的动态 API 请求位于 Suspense 边界内，静态内容可先渲染；请求结果按请求流式返回。
 
-API 在 `apps/api/src/app.ts` 链式定义 Hono 路由，并通过 `@repo/api/rpc` 提供 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
+API 在 `apps/api/src/app.ts` 中初始化应用、注册全局中间件与错误处理，并用 OpenAPI 感知的 `OpenAPIHono.route()` 显式组合各业务子路由；`@repo/api/rpc` 导出完整组合后的 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
 
-API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。
+API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；`app.ts` 只负责应用初始化、全局中间件、错误处理、子路由组合以及 OpenAPI 文档和 Scalar 参考入口，不定义具体业务 handler。业务子路由由模块拥有：`tickets/` 包含列表、创建、详情、分配、字段、会话与生命周期子路由，`analysis/` 拥有手动分析重提交路由与入队实现，`overview/` 拥有概览路由；`auth/` 拥有当前身份路由及 Better Auth 入口，`health/` 拥有版本化健康探针和基础设施探活。Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。五个 HTTP 写命令预检（Public Reply、Internal Note、状态变更、关闭 Resolved 工单与 AI 重分析）使用该读取器；字段与负责人命令的 handler 不经过预检读取器，而是在自身事务内重新读取、执行 CASL 检查并条件写入。
+
+Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。共享工作台外壳可以消费 `features/auth` 的身份基础设施（账号缓存、当前身份查询与 auth client），但不得依赖任何业务视图；feature → shared 仍是方向规则，且不产生循环依赖。
+
+工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
+
+工单详情在 `features/tickets/components/detail/` 内按职责拆分：`ticket-detail-workspace` 只协调详情查询结果、回复/状态 intent、关闭弹窗和 Customer/Support 两种布局；`use-ticket-detail-data` 拥有当前身份、详情/消息/可分配 Agent 查询、时间线合并与手动刷新；`use-ticket-lifecycle-actions` 拥有状态、关闭和 AI 重分析写操作；`use-ticket-field-actions` 拥有分类/优先级/负责人写操作及其 pending 选择；`use-copy-ticket-link` 封装剪贴板回退。头部、时间线、信息属性、字段确认、关闭弹窗和错误视图分别独立，展示组件不持有请求状态。对话组件位于 `components/conversation/`，Public Reply 与 Internal Note 的独立页面本地草稿仍保存在各自表单组件内；AI 面板位于 `components/analysis/`。详情路由继续通过同名 `TicketDetailLoading` 与 `TicketDetailWorkspace` 导入面使用这些模块。
+
+工单列表视图位于 `features/tickets/components/list/`：页面外壳只组合 Customer Portal 与 Support Desk 布局；`use-ticket-list-filters.ts` 拥有编辑值与已应用筛选、300ms 搜索防抖、重置、分页状态及角色投影后的请求参数，`use-ticket-list-result.ts` 拥有列表查询及计数/结果快照；筛选控件、状态计数、表格与门户行、空状态、页脚和分页为独立展示模块。列表快照的 scope key 有意不包含状态（计数额外不包含页码），以在新页面加载或失败时继续显示上一份计数与结果；这些语义属于既有交互契约，不因拆分改变。
+
+## Web 数据与表单方案（已实现）
+
+采用 TanStack Query（`@tanstack/react-query`）管理客户端服务端状态，采用 React Hook Form（`react-hook-form`）和 `@hookform/resolvers/zod` 管理表单。各层职责如下：
+
+| 层                             | 职责                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Server Components              | 页面结构与服务端渲染，按需通过内部地址访问 Hono 完成当前请求的初始读取，传递当前请求的认证上下文；不直接访问数据库或承担业务授权 |
+| Hono RPC 与请求封装            | 类型安全的 HTTP 调用、共享响应校验和错误解析；浏览器使用公开 API 地址和既有认证凭据                                              |
+| TanStack Query                 | 浏览器内的工单查询、缓存、详情轮询、mutation 状态及操作成功后的数据刷新                                                          |
+| React 本地状态                 | 弹窗开关、消息类型等临时交互状态；回复草稿属于页面本地表单状态，不放入服务端数据缓存                                             |
+| React Hook Form + Zod Resolver | 表单值、输入校验、字段错误及提交状态；API 请求 Schema 复用 contracts，Web 专用 Schema 留在 Web                                   |
+
+服务端组件与客户端组件按页面实际需求选择，不把全部页面强制改为客户端组件。TanStack Query 补充 Hono RPC 的浏览器数据生命周期管理，不替代 HTTP 传输，也不在 Server Components 中另建一套浏览器查询缓存。所有业务操作仍由 Hono API 验证和执行。
+
+查询缓存按登录用户和查询参数隔离；退出登录或切换账号时清理旧账号业务缓存，防止旧请求完成后将数据重新写入新会话。Public Reply 与 Internal Note 使用独立的页面本地表单状态，轮询及查询刷新不能清空或覆盖草稿，不增加服务端草稿持久化或跨设备同步。写操作成功后刷新相关查询，首版不做复杂乐观更新。
+
+### 登录与退出状态
+
+- 登录页使用明确的检查会话、可填写、提交中、跳转中和会话检查失败状态。选择演示账号只填值；提交中和跳转中禁止重复登录或切换账号。错误密码与网络失败分别提示，保留已填内容。
+- 初次进入登录页时检查 Better Auth 会话；已有会话再用 `/api/v1/me` 确认 Active 身份及角色。临时网络失败只提供重试，不自动退出有效会话。服务器明确拒绝的失效身份清理后恢复登录表单。
+- 登录提交按“认证 → `/api/v1/me` 身份匹配 → 角色默认页”执行。已认证但身份校验失败时先结束该会话，避免可选账号表单与未清理的认证 Cookie 并存。无法确认会话时保留重试入口。
+- 登录或退出成功使用 `window.location.replace` 完整加载目标文档，让身份变更跨越新的页面生命周期，清除 Next.js 页面缓存中上一账号的组件状态。普通工作台导航、语言切换和数据刷新继续沿用现有客户端机制。
+- 退出接口成功即完成退出，不再根据随后自动刷新的本地会话快照判定失败。清理账号查询缓存后回登录页，期间保持退出按钮锁定；接口失败才留在工作台显示可重试的退出错误。身份边界直接清理查询缓存，不额外调用 `cancelQueries()` 或等待请求取消；不增加用户确认、取消或额外进入工作台步骤。
+
+确有跨组件客户端状态需求、需要共享 store 时采用 Zustand（`zustand`），不为选型提前安装依赖或建立全局 store。组件内部状态继续留在本地，不在 Zustand 中重复保存 TanStack Query 的服务端数据、Better Auth 会话、React Hook Form 表单值或 next-intl 语言状态；保留既定页面草稿边界，不默认增加持久化。若引入 store，须保证请求与用户隔离，并在实施时验证版本及 React/Next.js 兼容性。
+
+共享 API Schema 保留在 `packages/contracts`，仅用于 Web 交互的 Schema 留在 `apps/web`。不建立通用表单生成器，不强制把简单按钮操作包装成表单；服务端校验继续作为权威边界。Web 交互 Schema 与业务视图一起放在所属 feature 内，例如工单列表筛选 Schema 位于 `apps/web/src/features/tickets/`。
+
+## 界面国际化（next-intl 已选定并实现）
+
+全部 P0 页面提供简体中文 `zh-CN` 与英文 `en`，覆盖登录页、Customer Portal 和 Support Desk。保留 `/login`、`/portal/tickets`、`/desk/tickets` 等既有路由，不增加 `/zh`、`/en` 或其他语言前缀页面；客户端可切换语言，无需重新登录。
+
+语言偏好保存在浏览器 Cookie 中，与 Better Auth 账号无关；切换 Customer、Agent、Admin 身份仍保留当前语言。不增加数据库用户语言字段、跨设备同步或语言偏好 API。首次没有已保存偏好时按浏览器的 `Accept-Language` 偏好匹配中文或英文，中文映射为 `zh-CN`，没有匹配项时默认 `en`；用户手动选择并保存后，以该偏好为准。
+
+翻译范围包括导航、标题、按钮、状态/优先级/分类的显示名称，表单标签、占位符与校验错误，空状态、加载状态、操作反馈、确认弹窗和 Demo 只读提示。Web 根据稳定 API 错误码映射用户可读的本地化提示，保持错误契约不变，不依赖翻译任意服务端消息。工单标题和描述、公开回复、内部备注及 AI 生成内容保留原文，不提供自动翻译；API 枚举、数据库值和业务规则不随界面语言改变。中英文共用已确认的 `DESIGN.md` 视觉系统，并适应英文文案长度。
+
+五个工单状态统一由 next-intl 翻译资源管理：Open / 待处理、In Progress / 进行中、Waiting Customer / 待客户回复、Resolved / 已解决、Closed / 已关闭。具体名称已确认，不再由各组件自行调整；列表、详情、筛选项、状态变更记录和状态操作入口复用同一套翻译。历史事件保存原始状态值，展示时按当前 UI Locale 翻译，不保存本地化标签。语言切换同步更新各处状态显示，数据库枚举、API 返回值、业务逻辑和用户原始内容保持不变；Resolved 与 Closed 的业务区别及既有状态流转规则继续生效。完整显示名称表见 Spec。
+
+日期、时间、数字和计数随 UI Locale 格式化：中文使用 `zh-CN`，英文使用 `en`，必要时采用 `en-US` 格式约定。统一使用原生 `Intl.DateTimeFormat`、`Intl.NumberFormat`，不额外引入日期国际化库；语言切换只改变显示格式，不改变实际时间、数值或数据库存储。
+
+PostgreSQL 统一保存 UTC 时间，API 返回 ISO 8601 UTC 时间字符串；前端按浏览器本地时区显示，不固定使用 `Asia/Shanghai`，不根据界面语言推断时区，也不新增数据库用户时区字段或独立时区设置。详情等必要场景提供时区说明。Server Components 的运行时区可能不同于浏览器，不能将服务器默认时区当作用户时区；浏览器本地时间隔离在 `LocalDate` 等客户端组件中，以 hydration-safe 的方式渲染，避免首次服务端与客户端输出不一致。测试覆盖服务端与浏览器时区不同的情况。
+
+采用 next-intl 的无语言路由接入方式，使用请求配置与 Client Provider 支持 Server Components 和 Client Components。保持既有 App Router 页面目录，不引入 `[locale]`、`[lng]` 或任何语言路由 Rewrite，包括浏览器不可见的内部 Rewrite；不同时引入 i18next 集成方案。
+
+保留 Cache Components。服务端根据当前请求的语言 Cookie 决定首屏语言，无 Cookie 时沿用已确认的 `Accept-Language` 回退，再初始化一致的客户端翻译。客户端切换语言保持 URL 不变，并正确更新 Server Components。当前实现通过请求级 Cookie、动态渲染及缓存边界处理语言状态，不直接在根布局中随意读取动态请求数据，也不跨用户共享请求级语言状态。`<html lang>` 在首屏和语言切换后均正确；不假定只在 body 内放 Provider 就能解决根元素语言与动态请求数据的关系。
+
+切换语言仅更新界面语言，不重置未提交的表单或 Public Reply / Internal Note 独立草稿，也不视为账号切换。语言选择不承担认证或业务授权职责。测试覆盖两种语言、首次检测与手动偏好优先级、刷新及身份切换后的语言保留、草稿保留、英文布局以及 Cache Components 下的首屏一致性和请求隔离。
+
+实施必须通过以下十项验收：既有 App Router 目录不变；无 `[locale]`、`[lng]`；无语言路由 Rewrite；保留 Cache Components；Cookie 决定服务端首屏语言；客户端切换时 URL 不变；Server Components 正确更新；`<html lang>` 正确同步；未提交表单及两类消息草稿不丢失；生产构建和浏览器测试通过。不得仅凭开发模式或官方示例认定兼容通过，切换实现不能因 Locale key、组件重挂载或表单 reset 丢弃输入。
+
+next-intl 选型已确认并在无语言路由方式下实现；语言资源、请求配置与 Client Provider 保留在 `apps/web/src/i18n/`，登录、工单和概览视图从同一套消息资源取文案。实施与验收记录见已发布票据；不自建复杂国际化框架。详细范围与验收见 [Spec](../.scratch/support-desk-mvp/spec.md)。
+
+## 测试方案（已实现）
+
+保留 Vitest，负责业务规则、Schema、CASL 授权、API、数据库及队列集成测试。事务、行锁、条件更新及负责人变更后的并发权限使用真实 PostgreSQL 验证；BullMQ 重试与失败处理等队列集成行为使用真实 Redis 和 Worker。Playwright 覆盖登录、创建工单、客服处理、Customer 关闭和公开只读等关键用户操作链路，不在浏览器层重复完整业务规则或权限矩阵。
+
+自动化测试中的外部 AI 调用使用确定性 Mock；OpenDesign Cloud 上配置的 DeepSeek V4.1 Flash 兼容性通过单独显式运行的 live check 验证，不作为每次普通测试的前置条件。Mock 仅替代外部调用，不代替数据库或队列集成验证，也不改变正式业务的 AI 实现。
+
+实施已交付独立 `compose.test.yaml`，由 `scripts/test-services.sh` 启动并清理，提供与开发及 Demo 完全隔离的 PostgreSQL、Redis。测试连接、数据、卷、网络及 Compose 资源独立，若发布端口则避免冲突；等待服务就绪后运行迁移、测试数据准备和测试，并提供清理流程。所有初始化及清理仅针对测试资源，保持既有 Demo Seed 不清空业务数据的约定。首版不引入 Testcontainers。
+
+缓存账号隔离、草稿不受刷新影响、表单校验与错误反馈在合适的测试层验证。依赖具体版本、Zod 4/React/Next.js 兼容性和测试文件组织按当前实现维护。已发布票据定义了测试 Compose 和测试代码的交付，均在真实隔离 PostgreSQL/Redis 上执行。
+
+## 授权方案（已实现）
+
+采用最小化 CASL 方案，在完整业务之外展示声明式授权设计。仅引入 `@casl/ability`；版本经现有 workspace 兼容性验证后固定为 v7。Better Auth 继续负责身份认证、用户角色和账号状态，每个账号只有 Customer、Agent、Admin 中的一个固定角色，不提供自定义角色或权限管理功能。
+
+Hono API 内集中定义带类型约束的 Action、Subject 和资源条件，覆盖不同角色的业务动作、Customer 的工单归属和 Agent 的当前负责人权限。资源级授权基于具体工单数据检查，不能仅检查 Subject 类型。Admin 按明确业务动作授权，不使用宽泛的 `manage all`；只有工单所属 Customer 可以确认关闭等既有规则继续生效。写命令的 HTTP 预检使用轻量工单资源读取，只提前映射缺失、越权、Closed 与只读错误；预检不构成写授权保证，实际写入仍在事务内重新读取、加行锁、条件更新并执行 CASL 检查。
+
+Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数据库条件更新，保持与 CASL 规则一致；不得先读取全部记录再在内存中过滤。负责人变更、Closed 状态及并发写入的正确性继续由数据库条件更新、事务和业务逻辑保证，在实际写入时校验当前权限与业务状态，不依赖旧页面或过期工单对象。Customer 公开响应与内部备注、AI 数据及内部事件的隔离由服务端查询和 DTO 保证，CASL 字段权限不能替代响应裁剪。
+
+前端可依据 API 返回的允许操作信息控制 UI；该信息仅用于交互展示，Hono API 始终是授权的权威执行点。所需响应 Schema 放入 `packages/contracts`，授权规则保留在 API。首版不引入 `@casl/react`、CASL-Drizzle 适配器、动态权限管理后台、共享权限包或通用 Policy Engine。
+
+自动化测试必须覆盖跨 Customer、跨 Agent 访问，负责人变更后的权限失效和并发写入，角色操作边界，以及数据库查询范围、条件更新与 CASL 规则的一致性；继续验证账号禁用、Closed、公开只读模式和响应数据隔离。既有业务规则与错误语义保持不变。决策理由见 [ADR](adr/0002-api-local-casl-authorization.md)，验收边界见 [Spec](../.scratch/support-desk-mvp/spec.md)。
+
+## AI 调用方案
+
+Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，通过 OpenDesign Cloud 账户提供的 Chat Completions Base URL 调用 DeepSeek V4.1 Flash。当前账户的 Base URL 为 `https://amr-link.open-design.ai/v1`，模型 ID 为 `deepseek-v4.1-flash`；Worker 从 `OPENDESIGN_API_BASE_URL` 与 `OPENDESIGN_MODEL` 读取这些值，并在启动时验证其精确匹配。API Key 通过服务端 `OPENDESIGN_API_KEY` 读取，不向 Web 或浏览器暴露。
+
+使用 `generateText` + `Output.object` + Zod，在一次调用中生成并校验分类、优先级、问题摘要和建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验四字段，不假定 OpenDesign Cloud 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送未经账户文档确认的 reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
+
+MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
+
+### 分析提交归属
+
+AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/analysis/` 统一实现。工单创建与手动重新提交只提交已提交的 `ticketId`、`submissionId` 及现有数据库和队列依赖，复用同一实现，不在 HTTP handler 内复制可靠性逻辑。调用方必须先提交业务记录再入队；入队失败时仅把仍为 `pending` 的提交标记为 `failed` / `provider_unavailable`，数据库不可用则保留已提交记录。该边界保持既有队列名称、载荷、重试与保留策略，不引入 outbox、扫描器或额外投递保证。
 
 ## 请求地址和部署
 
@@ -21,10 +117,16 @@ Next.js 服务端使用 `API_INTERNAL_URL`，浏览器使用构建时嵌入的 `
 
 ## API 契约
 
+OpenAPI 生成采用 `@hono/zod-openapi`，交互式 API 文档与接口调试采用 Scalar，不同时接入 `hono-openapi`。业务路由按模块使用 `OpenAPIHono`、`createRoute` 与 `.openapi()` 定义契约和 handler，再由 `apps/api/src/app.ts` 通过 OpenAPI 感知的 `.route('/api/v1', child)` 组合；每个子路由只声明挂载前缀之后的路径，根文档汇总全部子路由注册。`@repo/api/rpc` 继续导出完整组合后的 `ApiApp` 类型，Web 的类型化 Hono 客户端和请求/参数/响应推导保持不变。Scalar 读取根应用生成的 OpenAPI 文档；核心 OpenAPI 为 P0，文档界面的完整打磨仍为 P1。
+
+请求和响应复用 `packages/contracts` 的共享 Zod Schema；路由声明及 OpenAPI 专用元数据留在 API，不在 contracts 中引入 Hono 运行时依赖，也不为文档复制一套数据结构。相关错误响应显式复用共享错误 Schema 声明，不能假定全局错误处理或中间件会自动成为每条路由的文档或 RPC 错误类型。响应运行时校验继续保留，OpenAPI 声明及 handler 类型检查不能替代它。
+
 `GET /health` 是基础设施探活；`GET /api/v1/health` 使用共享查询 Schema 校验并返回统一 envelope。两项探活均不访问数据库。业务 JSON 接口返回 `{ success, data | error, meta }`，HTTP 状态码保留语义；错误包含稳定错误码、公开消息及可选字段问题。Better Auth 端点使用 Cookie 凭据和已配置的 Web origin。
 
-`apiValidator` 包装 `@hono/zod-validator`：损坏 JSON 映射为 `INVALID_JSON`，Schema 校验失败映射为 `VALIDATION_ERROR`。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
+每个业务子路由以 `new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook })` 创建并显式配置共享校验 hook；根应用不能假定默认 hook 会自动传递到已挂载的子路由。`apiValidationHook` 将 Schema 校验失败映射为 `VALIDATION_ERROR` 并附标准化字段问题；OpenAPI 路由中无法解析的 JSON 由全局错误边界返回通用 400（当前错误码为 `BAD_REQUEST`），与 Schema 失败保持明确区分。直接使用 `apiValidator` 的附加路由保留 `INVALID_JSON` 解析分类。路由级 middleware（认证、资源授权、只读限制）作为 `createRoute().middleware` 与契约一起定义，保持原有顺序和作用范围；全局 request ID、CORS 与错误边界仍由根应用注册并包围所有子路由。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
 
-API 负责身份认证和未来的业务授权；前端守卫只改善导航体验。Better Auth 使用 email/password，Web 客户端通过凭据 CORS 调用 API。未来其他客户端复用 Hono API 和共享契约，不直接访问数据库。
+OpenAPI 与 Scalar 已实现并接入生产构建；根应用提供 `/api/v1/openapi.json` 与 `/reference`，文档调试继续遵守认证、授权及公开只读模式。业务子路由的契约与 handler 同属模块，OpenAPI 文档、RPC 类型推导、共享 Zod Schema、统一错误与响应辅助函数的兼容性由现有测试和组合后文档断言覆盖。
+
+API 负责身份认证和业务授权，授权按上述最小化 CASL 方案实施；前端守卫只改善导航体验。Better Auth 使用 email/password，Web 客户端通过凭据 CORS 调用 API。未来其他客户端复用 Hono API 和共享契约，不直接访问数据库。
 
 配置生命周期和变量契约见 [环境配置](environment.md)。standalone 必须通过生成的 scripts/start-server.mjs 启动，先校验再导入 Next.js server。instrumentation 作为额外防线，不能代替启动包装脚本。

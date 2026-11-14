@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support Desk Lite · 原型评审</title>
+  <meta name="description" content="Support Desk Lite 的 P0 前端原型：统一登录、客户门户、客服工作台与 AI 辅助工单处理。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="index">
+  <header class="index-hero">
+    <div class="index-hero__inner">
+      <a class="brand" href="index.html" aria-label="Support Desk Lite 原型入口">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>Prototype review</small></span>
+      </a>
+      <div class="lang-switch lang-switch--dark lang-switch--index" data-lang-switch role="group" aria-label="切换语言 / Language">
+        <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+        <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+      </div>
+      <div class="index-hero__grid">
+        <div>
+          <h1>一套可信、可追踪的<br><em>AI 辅助工单流程</em></h1>
+          <p>基于已确认的 MVP 范围，把客户门户与内部工作台放在同一套视觉语言里。这一次先完成 P0 核心流程，重点评审工单详情、公开回复与内部备注、状态流转和 AI 辅助。</p>
+          <div class="index-meta">
+            <span><svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>P0 范围</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>虚构演示数据</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-panel-left"></use></svg>桌面优先 · 响应式</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>Tailwind CSS v4 基础</span>
+          </div>
+          <div class="od-row" style="margin-top:22px;gap:9px;flex-wrap:wrap">
+            <a class="btn btn--secondary" href="desk-ticket-detail.html">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              打开核心工单详情
+            </a>
+            <a class="btn btn--secondary" href="login.html?mode=readonly" style="background:transparent;border-color:#344247;color:#c6d4d2">
+              <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+              查看公开只读演示
+            </a>
+          </div>
+        </div>
+        <aside class="index-aside-note">
+          <h2>评审建议顺序</h2>
+          <p>先看内部工单详情的三栏结构，再看客户侧的同一个工单视角，最后检查只读模式与 AI 失败状态。</p>
+          <div class="row"><svg class="icon" aria-hidden="true"><use href="#i-circle-dot"></use></svg>工单详情 → 客户详情 → 只读模式</div>
+          <div class="row"><svg class="icon" aria-hidden="true"><use href="#i-circle-dot"></use></svg>AI 完成 / 失败 / 处理中</div>
+          <div class="row"><svg class="icon" aria-hidden="true"><use href="#i-circle-dot"></use></svg>所有操作均为本地模拟</div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <main class="index-main">
+    <section class="index-section" aria-labelledby="pages-title">
+      <div class="index-section__head">
+        <h2 id="pages-title">P0 页面</h2>
+        <span class="hint">6 个页面 · 共享导航、状态语义与组件形态</span>
+      </div>
+      <div class="index-grid">
+        <a class="index-card" href="desk-ticket-detail.html">
+          <div class="index-card__top">
+            <span class="index-card__num">01</span>
+            <span class="badge badge--progress"><span class="dot"></span>核心</span>
+          </div>
+          <h3>客服 · 工单详情</h3>
+          <p>三栏处理工作台：工单信息、公开回复与内部备注时间线、AI 分类与回复建议。包含状态操作、重新分配与人工确认。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="desk-tickets.html">
+          <div class="index-card__top"><span class="index-card__num">02</span></div>
+          <h3>客服 · 工单列表</h3>
+          <p>管理员视角的全局列表，支持未分配与按客服查看、状态筛选、编号与标题搜索，信息密度适配日常扫描。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="portal-tickets.html">
+          <div class="index-card__top"><span class="index-card__num">03</span></div>
+          <h3>客户 · 我的工单</h3>
+          <p>轻量客户门户：只展示自己的工单，支持基础状态筛选，创建入口清晰，不暴露分类、优先级与内部信息。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="portal-ticket-new.html">
+          <div class="index-card__top"><span class="index-card__num">04</span></div>
+          <h3>客户 · 创建工单</h3>
+          <p>只要求标题与问题描述，不要求客户选择分类或负责人。包含字段校验、提交中与创建成功状态。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="portal-ticket-detail.html">
+          <div class="index-card__top"><span class="index-card__num">05</span></div>
+          <h3>客户 · 工单详情</h3>
+          <p>公开对话时间线、回复编辑器，以及已解决状态下的「确认已解决」。关闭后进入终态只读。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="login.html">
+          <div class="index-card__top"><span class="index-card__num">06</span></div>
+          <h3>统一登录</h3>
+          <p>Customer / Agent / Admin 通过同一入口登录，演示账号可快速切换；明确不存在公开注册。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+      </div>
+    </section>
+
+    <section class="index-section" aria-labelledby="modes-title">
+      <div class="index-section__head">
+        <h2 id="modes-title">状态与模式</h2>
+        <span class="hint">用真实页面检查边界，而不是静态截图</span>
+      </div>
+      <div class="index-cols">
+        <div class="card index-panel">
+          <h3>公开只读模式</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="login.html?mode=readonly">登录页 · 只读提示</a>，登录与切换账号仍可用。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?mode=readonly">客服工单详情 · 只读</a>，隐藏编辑器，状态与 AI 写入禁用。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-new.html?mode=readonly">创建工单 · 只读</a>，表单禁用并解释当前部署限制。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-detail.html?mode=readonly">客户详情 · 只读</a>，保留登录、读取与账号切换。</span></li>
+          </ul>
+        </div>
+        <div class="card index-panel">
+          <h3>AI 与工单状态</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html">AI 已完成</a>，查看建议分类、优先级、摘要与可插入的回复。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=failed">AI 最终失败</a>，可手动重新分析并观察处理中状态。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=pending">AI 等待处理</a>，自动进入处理中再到完成。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?state=closed">客服 · 已关闭终态</a>，回复、备注、字段与分配全部只读。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-detail.html?state=closed">客户 · 已关闭终态</a>，确认关闭后的只读体验。</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="index-section" aria-labelledby="direction-title">
+      <div class="index-section__head">
+        <h2 id="direction-title">设计方向</h2>
+        <span class="hint">已确认的视觉方向 · 已写入 DESIGN.md</span>
+      </div>
+      <div class="index-cols">
+        <div class="card index-panel">
+          <h3>克制的运营工作台</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>冷中性纸面与深墨色文字，青绿色只用于 AI、处理中与关键确认。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>等宽字体承载工单号与时间，正文保持 14.5–16px 的可读密度。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>状态、优先级同时使用文字、圆点与形状，不依赖颜色单独传达。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>内部备注使用独立的暖色表面与锁图标，不复用公开回复的容器层级。</span></li>
+          </ul>
+          <div class="od-row" style="margin-top:14px;gap:6px;flex-wrap:wrap">
+            <span style="width:26px;height:26px;border-radius:6px;background:#13181b" title="Ink #13181B"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#f4f6f4;border:1px solid #e1e6e1" title="Paper #F4F6F4"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#0d6b5c" title="Accent #0D6B5C"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#fbf2dd;border:1px solid #eadbb8" title="Amber #FBF2DD"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#1e4fc2" title="Blue #1E4FC2"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#a62a1f" title="Red #A62A1F"></span>
+            <span style="width:26px;height:26px;border-radius:6px;background:#126a42" title="Green #126A42"></span>
+          </div>
+        </div>
+        <div class="card index-panel">
+          <h3>覆盖的评审点</h3>
+          <ul>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>公开回复 / 内部备注切换、回复并等待、回复并解决。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>非法状态操作被拦截，进入待客户回复 / 已解决前强制要求公开回复。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>AI 建议与正式字段分离，人工确认后标记为已确认，AI 不再覆盖。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span>重新分配、未分配、空列表、表单错误、只读与终态。</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="index-note">
+        <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+        <span>所有客户、客服、工单与 AI 内容均为虚构演示数据，仅用于视觉与交互评审。原型不连接真实 API、不执行真实 AI 调用，也不代表后端已实现。公开只读模式是前端表现层演示，真实限制由服务端配置执行。</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="index-footer">
+    Support Desk Lite · P0 前端原型 · 本页仅为原型评审入口，不属于业务页面；视觉方案已确认并同步至项目 <span class="mono">prototypes/</span>。
+  </footer>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

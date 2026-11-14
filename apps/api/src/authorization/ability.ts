@@ -1,0 +1,85 @@
+import {
+  AbilityBuilder,
+  createMongoAbility,
+  type ForcedSubject,
+  type MongoAbility,
+} from '@casl/ability';
+import type { CurrentUser } from '@repo/contracts';
+
+export type BusinessAction =
+  | 'read'
+  | 'create'
+  | 'reply'
+  | 'addInternalNote'
+  | 'changeStatus'
+  | 'assign'
+  | 'updateFields'
+  | 'resubmitAnalysis'
+  | 'close';
+
+export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
+export type TicketSubject = ForcedSubject<'Ticket'> & {
+  id: string;
+  customerId: string;
+  assigneeId: string | null;
+  status: string;
+};
+export type TicketMessageSubject = ForcedSubject<'TicketMessage'> & {
+  id: string;
+  ticketId: string;
+  authorId: string;
+  visibility: 'public' | 'internal';
+};
+
+export type BusinessSubject =
+  | 'CurrentUser'
+  | CurrentUserSubject
+  | 'SupportOverview'
+  | 'Ticket'
+  | TicketSubject
+  | 'TicketMessage'
+  | TicketMessageSubject;
+export type BusinessAbility = MongoAbility<[BusinessAction, BusinessSubject]>;
+
+export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): BusinessAbility {
+  const { can, cannot, build } = new AbilityBuilder<BusinessAbility>(createMongoAbility);
+
+  switch (user.role) {
+    case 'customer':
+      can('read', 'CurrentUser', { id: user.id });
+      can('create', 'Ticket');
+      can('read', 'Ticket', { customerId: user.id });
+      can('reply', 'Ticket', { customerId: user.id });
+      can('close', 'Ticket', { customerId: user.id, status: 'resolved' });
+      break;
+    case 'agent':
+      can('read', 'CurrentUser', { id: user.id });
+      can('read', 'SupportOverview');
+      can('read', 'Ticket', { assigneeId: user.id });
+      can('reply', 'Ticket', { assigneeId: user.id });
+      can('addInternalNote', 'Ticket', { assigneeId: user.id });
+      can('changeStatus', 'Ticket', { assigneeId: user.id });
+      can('updateFields', 'Ticket', { assigneeId: user.id });
+      can('resubmitAnalysis', 'Ticket', { assigneeId: user.id });
+      break;
+    case 'admin':
+      can('read', 'CurrentUser', { id: user.id });
+      can('read', 'SupportOverview');
+      can('read', 'Ticket');
+      can('reply', 'Ticket');
+      can('addInternalNote', 'Ticket');
+      can('changeStatus', 'Ticket');
+      can('assign', 'Ticket');
+      can('updateFields', 'Ticket');
+      can('resubmitAnalysis', 'Ticket');
+      break;
+  }
+
+  cannot('reply', 'Ticket', { status: 'closed' });
+  cannot('addInternalNote', 'Ticket', { status: 'closed' });
+  cannot('changeStatus', 'Ticket', { status: 'closed' });
+  cannot('updateFields', 'Ticket', { status: 'closed' });
+  cannot('resubmitAnalysis', 'Ticket', { status: 'closed' });
+
+  return build();
+}

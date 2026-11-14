@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工单 SD-1042 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body data-page="desk-detail" data-desk-detail>
+  <div class="desk-shell">
+    <aside class="sidebar" data-sidebar aria-label="工作台导航">
+      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
+      </a>
+      <div class="workspace-chip">
+        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
+        <span>Northwind 支持中心</span>
+        <span class="dot-live" title="演示数据"></span>
+      </div>
+      <div class="nav-label">工作台</div>
+      <nav class="nav">
+        <a class="nav-item" href="desk-tickets.html" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
+          <span>工单</span>
+          <span class="nav-count" data-nav-count>10</span>
+        </a>
+        <a class="nav-item" href="#overview" data-soon>
+          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+          <span>概览</span>
+          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
+        </a>
+      </nav>
+      <div class="sidebar__spacer"></div>
+      <div class="sidebar-note">
+        <strong>虚构演示数据</strong>
+        工单、客户与 AI 内容仅用于设计评审，不代表真实业务数据。
+      </div>
+      <div class="user-card">
+        <span class="avatar" data-user-avatar>苏</span>
+        <div class="user-card__meta">
+          <div class="user-card__name" data-user-name>苏芮</div>
+          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
+        </div>
+        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+        </a>
+      </div>
+    </aside>
+
+    <div class="desk-main">
+      <header class="topbar">
+        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="desk-tickets.html">工单</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <span class="current mono">SD-1042</span>
+        </nav>
+        <div class="topbar__spacer"></div>
+        <span class="tag" data-role-tag>Admin · 完整模式</span>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
+      </header>
+
+      <div class="readonly-banner" data-readonly-banner hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+        <span><strong>公开只读演示。</strong>你可以浏览工单与对话，但创建、回复、内部备注、状态变更、分配与 AI 重分析均不可用。这是部署配置的表现，不是权限缺失。 <a href="index.html#modes-title">查看说明</a></span>
+      </div>
+
+      <main class="detail-main">
+        <section class="conversation-col" aria-labelledby="ticket-title">
+          <div class="ticket-head">
+            <div class="ticket-eyebrow">
+              <span class="mono">SD-1042</span>
+              <span aria-hidden="true">·</span>
+              <span>技术故障</span>
+              <span aria-hidden="true">·</span>
+              <span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高优先级</span>
+            </div>
+            <h1 id="ticket-title" data-i18n-skip>导出报表时提示 504 超时</h1>
+            <div class="ticket-submeta">
+              <span class="who"><span class="avatar avatar--customer">林</span>林知夏 · Customer</span>
+              <span>创建于 11月1日 09:24</span>
+              <span>更新于 12 分钟前</span>
+              <span>来源：客户门户</span>
+            </div>
+            <div class="head-actions">
+              <span class="badge badge--progress" id="ticket-status"><span class="dot"></span>进行中</span>
+              <a class="btn btn--primary btn--sm readonly-hide" href="#composer" data-closed-hide>
+                <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
+                回复客户
+              </a>
+              <button class="btn btn--secondary btn--sm" data-copy-link>
+                <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+                复制链接
+              </button>
+            </div>
+          </div>
+
+          <section class="card timeline-card" aria-labelledby="timeline-title">
+            <div class="timeline-head">
+              <h2 id="timeline-title">对话</h2>
+              <span class="meta" id="timeline-meta">4 条消息 · 含 1 条内部备注</span>
+              <div class="spacer"></div>
+              <span class="tag tag--accent"><svg class="icon" aria-hidden="true" style="width:11px;height:11px"><use href="#i-shield"></use></svg>客户不可见内部备注</span>
+            </div>
+
+            <ol class="timeline" id="timeline-list">
+              <li class="msg msg--customer">
+                <span class="avatar avatar--customer" aria-hidden="true">林</span>
+                <div class="msg__body">
+                  <div class="msg__meta">
+                    <span class="msg__name">林知夏</span>
+                    <span class="msg__role">Customer</span>
+                    <span class="msg__time">11月1日 09:24</span>
+                  </div>
+                  <div class="msg__text" data-i18n-skip>
+                    <p>你好，我们在导出 10 月账单报表时遇到问题：点击导出后等待大约 30 秒，页面提示 504 Gateway Timeout。行数少的时候可以成功，超过 5000 行就会失败。</p>
+                    <p>浏览器是 Chrome 129，账号 finance@northwind.example。报表包含 10 月的全部交易记录，麻烦帮忙看一下，谢谢。</p>
+                  </div>
+                </div>
+              </li>
+
+              <li class="event">
+                <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
+                <span>工单已创建，自动分配给陈牧</span>
+                <span class="mono">09:24</span>
+              </li>
+              <li class="event">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                <span>陈牧将状态更新为进行中</span>
+                <span class="mono">10:01</span>
+              </li>
+
+              <li class="msg msg--agent msg--staff">
+                <span class="avatar avatar--agent" aria-hidden="true">陈</span>
+                <div class="msg__body">
+                  <div class="msg__meta">
+                    <span class="msg__name">陈牧</span>
+                    <span class="msg__role">Agent · 公开回复</span>
+                    <span class="msg__time">11月1日 10:02</span>
+                  </div>
+                  <div class="msg__text" data-i18n-skip>
+                    <p>你好，已复现该问题。当前大数据量导出走的是同步通道，30 秒会触发网关超时。我们已经切换到异步导出的方案，预计今天下午上线。</p>
+                    <p>临时方案：在「账单 → 导出」里把时间范围拆成两个月分别导出，文件可以正常生成。给你带来不便，抱歉。</p>
+                  </div>
+                </div>
+              </li>
+
+              <li class="note">
+                <div class="note__head">
+                  <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+                  <span>内部备注 · 仅客服可见</span>
+                  <span class="time">陈牧 · 11月1日 10:03</span>
+                </div>
+                <p class="note__text" data-i18n-skip>已确认是 exportWorker 的同步路径，PR #482 改为队列导出。客户是付费账户，优先处理。<span class="mention">@苏芮</span> 需要你确认是否给 10 月账单延长导出窗口。</p>
+              </li>
+
+              <li class="msg msg--customer">
+                <span class="avatar avatar--customer" aria-hidden="true">林</span>
+                <div class="msg__body">
+                  <div class="msg__meta">
+                    <span class="msg__name">林知夏</span>
+                    <span class="msg__role">Customer</span>
+                    <span class="msg__time">今天 11:40</span>
+                  </div>
+                  <div class="msg__text" data-i18n-skip>
+                    <p>临时方案已经生效，谢谢。不过导出的 CSV 少了最后两列（税额和总计），这个能一起看一下吗？如果需要，我可以把脱敏后的文件发给你们。</p>
+                  </div>
+                </div>
+              </li>
+            </ol>
+
+            <div class="composer" id="composer" data-composer>
+              <div class="composer__tabs" role="tablist" aria-label="消息类型">
+                <button class="composer-tab" id="tab-public" type="button" role="tab" aria-selected="true" data-composer-tab="public">
+                  <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
+                  公开回复
+                </button>
+                <button class="composer-tab" id="tab-note" type="button" role="tab" aria-selected="false" data-composer-tab="note">
+                  <svg class="icon lock" aria-hidden="true"><use href="#i-lock"></use></svg>
+                  内部备注
+                </button>
+              </div>
+              <div class="composer__box">
+                <label class="sr-only" for="reply-text">回复内容</label>
+                <textarea id="reply-text" maxlength="4000" placeholder="回复客户。发送后将通过公开回复对客户可见。" data-write></textarea>
+                <div class="composer__foot">
+                  <span class="composer__hint" id="composer-hint">
+                    <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
+                    客户与客服均可见
+                  </span>
+                  <span class="composer__count" id="reply-count">0 / 4000</span>
+                  <div class="composer__actions">
+                    <div class="split" id="send-split">
+                      <button class="btn btn--accent btn--sm" id="send-reply" type="button" data-write>
+                        <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
+                        发送回复
+                      </button>
+                      <button class="btn btn--accent btn--sm split__toggle" id="send-menu-toggle" type="button" aria-label="更多发送方式" aria-haspopup="menu" aria-expanded="false" data-write>
+                        <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                      </button>
+                      <div class="menu" id="send-menu" role="menu" hidden>
+                        <div class="menu__note">发送公开回复并同时更新状态</div>
+                        <button type="button" role="menuitem" data-send-intent="wait" data-write>
+                          <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                          发送并标记待客户回复
+                        </button>
+                        <button type="button" role="menuitem" data-send-intent="resolve" data-write>
+                          <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+                          发送并标记已解决
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="field-error" id="composer-error" hidden style="margin-top:8px">
+                <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+                请先输入回复内容。进入待客户回复或已解决也需要一条公开回复。
+              </p>
+            </div>
+
+            <div class="readonly-composer" data-readonly-note hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <div><strong>公开只读演示：消息编辑器已停用。</strong>公开部署只允许读取已授权的数据；登录、退出与演示账号切换不受影响。</div>
+            </div>
+
+            <div class="readonly-composer" id="desk-closed-note" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+              <div><strong>这张工单已关闭。</strong>已关闭是终态，无法回复、添加内部备注、修改分类或优先级、重新分配，也不能重新发起 AI 分析。如果客户有新问题，请引导客户创建新工单。</div>
+            </div>
+          </section>
+        </section>
+
+        <aside class="context-col" aria-label="工单属性与 AI 辅助">
+          <section class="card panel">
+            <div class="panel__head">
+              <svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>
+              <h2>工单信息</h2>
+              <div class="spacer"></div>
+              <span class="tag" data-info-mode>更改即保存</span>
+            </div>
+            <div class="panel__body">
+              <dl class="od-stack" style="margin:0;--od-gap:13px">
+                <div class="prop-row">
+                  <dt>状态</dt>
+                  <dd>
+                    <select class="select" id="status-select" aria-label="工单状态" data-write>
+                      <option value="progress" selected>进行中</option>
+                      <option value="waiting">待客户回复</option>
+                      <option value="resolved">已解决</option>
+                    </select>
+                    <span class="hint" style="display:block;margin-top:4px" data-closed-hide>进入待客户回复或已解决时需要发送公开回复。</span>
+                  </dd>
+                </div>
+                <div class="prop-row">
+                  <dt>分类</dt>
+                  <dd>
+                    <select class="select" id="category-select" aria-label="工单分类" aria-describedby="category-state" data-confirm-field="category" data-write>
+                      <option value="account">账户与登录</option>
+                      <option value="usage">功能使用</option>
+                      <option value="technical" selected>技术故障</option>
+                      <option value="billing">账单与支付</option>
+                      <option value="feature">功能建议</option>
+                      <option value="other">其他</option>
+                    </select>
+                    <div class="field-state is-synced" id="category-state" data-field-state="category" data-confirmed="false" aria-live="polite">
+                      <span class="field-state__main">
+                        <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+                        AI 已自动写入
+                      </span>
+                      <span class="field-state__note">待人工确认</span>
+                      <button class="field-confirm" type="button" data-confirm-now="category" aria-label="确认分类">确认</button>
+                    </div>
+                  </dd>
+                </div>
+                <div class="prop-row">
+                  <dt>优先级</dt>
+                  <dd>
+                    <select class="select" id="priority-select" aria-label="工单优先级" aria-describedby="priority-state" data-confirm-field="priority" data-write>
+                      <option value="Low">低 · Low</option>
+                      <option value="Medium">中 · Medium</option>
+                      <option value="High" selected>高 · High</option>
+                    </select>
+                    <div class="field-state is-synced" id="priority-state" data-field-state="priority" data-confirmed="false" aria-live="polite">
+                      <span class="field-state__main">
+                        <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+                        AI 已自动写入
+                      </span>
+                      <span class="field-state__note">待人工确认</span>
+                      <button class="field-confirm" type="button" data-confirm-now="priority" aria-label="确认优先级">确认</button>
+                    </div>
+                  </dd>
+                </div>
+                <div class="prop-row">
+                  <dt>负责人</dt>
+                  <dd>
+                    <select class="select" id="assignee-select" aria-label="负责人" data-write data-admin-only>
+                      <option value="chen" selected>陈牧</option>
+                      <option value="xu">许知远</option>
+                      <option value="">未分配</option>
+                    </select>
+                    <div class="person" id="assignee-current" style="margin-top:6px">
+                      <span class="avatar avatar--agent">陈</span>
+                      <span>陈牧</span>
+                    </div>
+                    <div data-agent-only hidden style="margin-top:6px;color:var(--muted);font-size:11.5px">只有 Admin 可以重新分配负责人。</div>
+                  </dd>
+                </div>
+                <div class="prop-row">
+                  <dt>客户</dt>
+                  <dd>
+                    <div class="person">
+                      <span class="avatar avatar--customer">林</span>
+                      <span>林知夏</span>
+                    </div>
+                  </dd>
+                </div>
+                <div class="prop-row">
+                  <dt>工单编号</dt>
+                  <dd class="mono">SD-1042</dd>
+                </div>
+                <div class="prop-row">
+                  <dt>创建时间</dt>
+                  <dd>11月1日 09:24</dd>
+                </div>
+                <div class="prop-row">
+                  <dt>更新时间</dt>
+                  <dd>12 分钟前</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="panel__foot" data-closed-hide>
+              <svg class="icon" aria-hidden="true" style="width:12px;height:12px;vertical-align:-2px;margin-right:4px"><use href="#i-shield"></use></svg>
+              分类与优先级分别确认；人工确认后 AI 不再自动覆盖，但仍可手动修改。
+            </div>
+          </section>
+
+          <section class="card panel ai-panel" id="ai-panel" aria-labelledby="ai-title">
+            <div class="panel__head ai-head">
+              <span class="ai-mark"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+              <h2 id="ai-title">AI 辅助</h2>
+              <div class="spacer"></div>
+              <span class="ai-status" id="ai-status"><span class="dot"></span>完成于 09:26</span>
+            </div>
+
+            <div data-ai-state="completed">
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="od-stack" style="--od-gap:6px">
+                  <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>建议字段</p>
+                  <p class="ai-sync-note">新建工单默认「其他 / 中 · Medium」，两项均未确认；分析完成会自动更新尚未人工确认的正式字段，人工确认后不再覆盖。</p>
+                  <div class="ai-suggest">
+                    <div class="ai-suggest__top">
+                      <span class="ai-suggest__value">技术故障</span>
+                    </div>
+                    <p class="ai-suggest__why" data-i18n-skip>标题与描述都指向报表导出失败，属于技术故障。</p>
+                  </div>
+                  <div class="ai-suggest">
+                    <div class="ai-suggest__top">
+                      <span class="ai-suggest__value">高 · High</span>
+                    </div>
+                    <p class="ai-suggest__why" data-i18n-skip>账单导出受阻会影响对账流程，建议按高优先级处理。</p>
+                  </div>
+                </div>
+
+                <div class="od-stack" style="--od-gap:6px">
+                  <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>问题摘要</p>
+                  <p class="ai-summary" data-i18n-skip>客户在导出超过 5000 行的 10 月账单报表时遇到 30 秒后的 504 超时，小批量导出正常。问题与同步导出通道的超时限制一致。</p>
+                </div>
+
+                <div class="od-stack" style="--od-gap:6px">
+                  <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>建议回复</p>
+                  <div class="ai-reply">
+                    <p class="ai-reply__text" data-i18n-skip>你好，感谢你的耐心等待。已确认大数据量导出会触发 30 秒网关超时，我们正在切换为异步导出，并会在今天 18:00 前通过本工单同步进度。临时可以按「账单 → 导出」把时间范围拆成两个月分别导出。如果仍然失败，请直接回复我。</p>
+                    <div class="ai-reply__foot">
+                      <button class="btn btn--secondary btn--sm" type="button" data-insert-reply data-write data-closed-hide>
+                        <svg class="icon" aria-hidden="true"><use href="#i-corner-down-right"></use></svg>
+                        填入回复
+                      </button>
+                      <span class="tag">不会自动发送</span>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="ai-foot">
+                  <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+                  仅基于标题与初始描述生成，后续回复与内部备注不参与分析。
+                </p>
+              </div>
+              <div class="panel__foot" data-closed-hide>建议值不会直接发送给客户；只有你手动发送，客户才会收到回复。</div>
+            </div>
+
+            <div data-ai-state="failed" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="ai-error">
+                  <div class="ai-error__top">
+                    <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+                    分析最终失败
+                  </div>
+                  <p>连续 2 次尝试后仍未完成，最近一次为模型服务超时。工单本身未受影响，可以手动重新发起分析。</p>
+                  <div class="ai-error__actions">
+                    <button class="btn btn--secondary btn--sm" type="button" data-reanalyze data-write data-closed-hide>
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+                      重新分析
+                    </button>
+                    <span class="tag">失败于 09:28</span>
+                  </div>
+                </div>
+                <p class="ai-foot">
+                  <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+                  仅当前负责人与 Admin 可以查看失败原因并发起重新分析；关闭后的工单不可重试。
+                </p>
+              </div>
+            </div>
+
+            <div data-ai-state="processing" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="od-row" style="gap:8px;color:var(--ink-2);font-size:13px;font-weight:500">
+                  <svg class="icon spin" aria-hidden="true" style="width:16px;height:16px;color:var(--accent)"><use href="#i-loader"></use></svg>
+                  正在分析工单…
+                </div>
+                <div class="ai-steps">
+                  <div class="ai-step is-done" data-step="1">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+                    读取标题与初始描述
+                  </div>
+                  <div class="ai-step is-active" data-step="2">
+                    <svg class="icon spin" aria-hidden="true"><use href="#i-loader"></use></svg>
+                    生成分类与优先级建议
+                  </div>
+                  <div class="ai-step" data-step="3">
+                    <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+                    整理摘要与回复草稿
+                  </div>
+                </div>
+                <div class="ai-loading">
+                  <div class="skeleton skeleton--sm"></div>
+                  <div class="skeleton skeleton--lg"></div>
+                  <div class="skeleton skeleton--box"></div>
+                </div>
+                <p class="ai-foot">最多自动尝试 2 次；失败后可手动重新分析。</p>
+              </div>
+            </div>
+
+            <div data-ai-state="pending" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="od-row" style="gap:8px;color:var(--ink-2);font-size:13px;font-weight:500">
+                  <svg class="icon" aria-hidden="true" style="width:16px;height:16px;color:var(--amber)"><use href="#i-clock"></use></svg>
+                  等待 Worker 处理
+                </div>
+                <p class="ai-summary">分析任务已入队。AI 运行不会阻塞工单创建，也不会改变工单状态。</p>
+                <div class="ai-loading">
+                  <div class="skeleton skeleton--sm"></div>
+                  <div class="skeleton skeleton--lg"></div>
+                </div>
+                <p class="ai-foot">状态：pending · 通常几秒内开始处理。</p>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

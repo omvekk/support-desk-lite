@@ -8,7 +8,8 @@ FROM base AS build
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 COPY . .
-RUN pnpm install --frozen-lockfile
+# Optional native accelerators have JavaScript fallbacks in production.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 RUN pnpm exec turbo run build --filter=@repo/web...
 
 FROM node:26-bookworm-slim AS runner

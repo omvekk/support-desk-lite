@@ -28,6 +28,26 @@ export const apiEnvSchema = z.object({
   WEB_ORIGIN: httpOrigin,
   BETTER_AUTH_URL: httpOrigin,
   BETTER_AUTH_SECRET: z.string().min(32),
+  BUSINESS_READ_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  REDIS_URL: z
+    .string()
+    .url()
+    .refine(
+      (value) => {
+        try {
+          return ['redis:', 'rediss:'].includes(new URL(value).protocol);
+        } catch {
+          return false;
+        }
+      },
+      {
+        message: 'Expected redis:// or rediss:// URL',
+      },
+    )
+    .optional(),
   DATABASE_URL: z.string().refine((value) => {
     try {
       const url = new URL(value);

@@ -1,9 +1,16 @@
 # 工程规则
 
+## 开发前上下文
+
+- 实现或评审 Support Desk Lite 时，先读取当前[票据](.scratch/support-desk-mvp/issues/)、其前置票据的完成记录、[Final Spec](.scratch/support-desk-mvp/spec.md)、[架构说明](docs/architecture.md)、[领域词汇](GLOSSARY.md)和相关 [ADR](docs/adr/)。票据是交付切片，不能替代完整 Spec。
+- 涉及页面、文案或交互时，必须读取 [DESIGN.md](DESIGN.md)，按 [Spec 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)及票内链接查看对应 HTML、共享样式和交互脚本，并在浏览器中对照原型验收实现。 [原型评审入口](prototypes/index.html)仅用于导航，不是业务页面。
+- 产品范围和业务规则以 Final Spec 为准；工程边界以本文件、架构和 ADR 为准；视觉与交互细节以 DESIGN.md 为准，HTML 原型提供具体参考。原型的演示数据、URL 参数和存储方式不覆盖正式方案。发现冲突时明确指出并按上述职责处理，不能凭原型扩大业务范围或自行重新设计。
+
 ## 目录边界
 
 - `apps/web` 负责 Next.js 页面和浏览器交互；`apps/api` 负责 Hono HTTP 路由、校验、错误和服务端数据访问。
-- `apps/api/src` 的目录划分遵循[架构说明](docs/architecture.md)：入口模块保留在根层，其他模块按明确职责归组，避免把语义不明的 `lib/` 用作默认收纳目录。
+- `apps/api/src` 的目录划分遵循[架构说明](docs/architecture.md)：入口模块保留在根层，其他模块按明确职责归组，避免把语义不明的 `lib/` 用作默认收纳目录。业务 HTTP 路由按模块归属：`tickets/`、`analysis/`、`overview/` 拥有各自的子路由、路由契约、OpenAPI 元数据和 handler；`auth/` 负责当前身份与 Better Auth 入口，`health/` 负责探活；`app.ts` 只负责初始化、全局中间件、错误处理、显式组合和 OpenAPI 文档/参考入口。
+- `apps/web/src` 业务代码按 `features/auth`、`features/tickets`、`features/overview` 归组：每个 feature 拥有自己的请求、查询、缓存键与失效策略、交互 Schema 和业务视图。通用 HTTP 传输/响应解码留在 `lib/api/`，通用 UI 基础组件留在 `components/ui/`，工作台导航与共享外壳留在 `components/`；页面只负责路由与 Server/Client 边界。
 - `packages/contracts` 只放 API 与客户端之间共享的 Zod Schema、DTO 和推导类型；Web 专用表单或路由搜索 Schema 放在 `apps/web`。`packages/db` 只放 Drizzle Schema、数据库客户端及迁移配置。
 - PostgreSQL 只能由 API 运行时访问。Web 页面和浏览器模块不得导入 `@repo/db`、数据库驱动或连接配置。
 - 新增客户端时复用 Hono API 与 `packages/contracts`；按实际需要新增 `apps/`，不预建小程序或微服务。
@@ -11,9 +18,11 @@
 ## 类型和调用
 
 - 在 `packages/contracts` 中定义 API 与客户端共同使用的请求、响应 Schema，并通过 `z.infer` 导出对应类型；只用于 Web 本地交互的表单和路由搜索 Schema 放在 `apps/web`。
-- API 路由定义在 `apps/api/src/app.ts`；Web 通过 `import type` 从 `@repo/api/rpc` 获取 Hono RPC 路由类型，再用 Hono 客户端发请求。
+- 业务路由契约和 handler 定义在所属模块的子路由中，由 `apps/api/src/app.ts` 使用 OpenAPI 感知的 `OpenAPIHono.route()` 显式组合；不要把具体业务 handler 重新集中到 `app.ts`，也不要在 OpenAPI 路由与根应用之间插入丢失注册信息的普通 Hono 层。每个业务子路由必须自行配置现有 `apiValidationHook`，不能依赖根应用的默认 hook 传递到子路由。
+- 各模块以挂载前缀组织路径：`app.ts` 将子路由挂到 `/api/v1`，子路由只声明该前缀之后的路径；挂载前缀与子路由路径共同决定唯一有效 URL，不得重复注册同一 operation。全局中间件（request ID、CORS、错误边界、Better Auth allowlist）保留在根应用，路由级认证/授权/只读中间件留在所属子路由并保持顺序与作用范围。
+- Web 通过 `import type` 从 `@repo/api/rpc` 获取完整组合后的 Hono RPC 路由类型，再用 Hono 客户端发请求。组合过程必须保留请求/参数/响应推导，不得用宽泛返回类型、cast 或 `any` 抹除子路由类型；全局错误处理不会自动扩展每条路由的 RPC 错误联合类型，错误契约仍需逐路由显式声明。
 - 服务端秘密只在 API 环境读取。`NEXT_PUBLIC_*` 变量是公开值，不得放入密钥、连接串或令牌。
-- API 负责未来的身份认证和业务授权；前端路由守卫只提供导航体验。
+- API 负责身份认证和业务授权；前端路由守卫只提供导航体验。
 
 ## 依赖和架构
 
