@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/knowledge.css">
 </head>
 <body data-page="desk-detail" data-desk-detail>
   <div class="desk-shell">
@@ -345,6 +346,74 @@
             </div>
           </section>
 
+          <section class="card panel ai-panel kb-reply-panel" data-kb-reply-panel aria-labelledby="kb-reply-title" hidden>
+            <div class="panel__head ai-head">
+              <span class="ai-mark"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg></span>
+              <h2 id="kb-reply-title">知识回复建议</h2>
+              <div class="spacer"></div>
+              <span class="ai-status" id="kb-reply-status-label"></span>
+            </div>
+
+            <div data-kb-reply="ready">
+              <div class="panel__body" style="--od-gap:14px">
+                <p class="ai-summary">基于已发布的 Public 文章生成，仅供参考，不会自动发送。</p>
+                <div class="ai-reply">
+                  <p class="ai-reply__text">你好，大批量报表导出超时通常与同步导出的 30 秒限制有关。可以先把时间范围拆成按月导出，每次不超过 3 个月。如仍失败，请回复工单编号，我们会继续跟进。</p>
+                  <div class="ai-reply__foot">
+                    <button class="btn btn--secondary btn--sm" type="button" data-kb-insert>
+                      <svg class="icon" aria-hidden="true"><use href="#i-corner-down-right"></use></svg>填入回复
+                    </button>
+                    <span class="tag">不会自动发送</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div data-kb-reply="processing" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="od-row" style="gap:8px;color:var(--ink-2);font-size:13px;font-weight:500">
+                  <svg class="icon spin" aria-hidden="true" style="width:16px;height:16px;color:var(--accent)"><use href="#i-loader"></use></svg>
+                  正在检索已发布文章并生成回复…
+                </div>
+                <div class="ai-loading">
+                  <div class="skeleton skeleton--sm"></div>
+                  <div class="skeleton skeleton--lg"></div>
+                </div>
+                <p class="ai-foot">仅检索已发布的 Public 文章，草稿与 Internal 内容不参与。</p>
+              </div>
+            </div>
+
+            <div data-kb-reply="insufficient" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="ai-error">
+                  <div class="ai-error__top">
+                    <svg class="icon" aria-hidden="true"><use href="#i-help-circle"></use></svg>
+                    知识不足，未生成回复
+                  </div>
+                  <p>已发布的文章中没有找到与该问题足够相关的内容。请人工回复，或在知识库中补充文章。</p>
+                </div>
+                <p class="ai-foot">不会基于猜测生成回复。</p>
+              </div>
+            </div>
+
+            <div data-kb-reply="failed" hidden>
+              <div class="panel__body" style="--od-gap:14px">
+                <div class="ai-error">
+                  <div class="ai-error__top">
+                    <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+                    回复生成失败
+                  </div>
+                  <p>检索或生成过程出错，工单与知识库本身未受影响。可以稍后重试。</p>
+                  <div class="ai-error__actions">
+                    <button class="btn btn--secondary btn--sm" type="button" data-kb-retry>
+                      <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>重试
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section class="card panel ai-panel" id="ai-panel" aria-labelledby="ai-title">
             <div class="panel__head ai-head">
               <span class="ai-mark"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
@@ -474,5 +543,6 @@
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
+  <script src="assets/knowledge.js"></script>
 </body>
 </html>

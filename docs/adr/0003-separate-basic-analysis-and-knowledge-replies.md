@@ -1,0 +1,5 @@
+# Separate basic ticket analysis from knowledge-grounded replies
+
+Support Desk Lite uses two generation stages within the existing ticket-analysis job: basic category/priority/summary generation sees only the original ticket, while reply generation additionally sees retrieved Public Knowledge. This accepts an additional generation request when usable knowledge exists to enforce distinct input boundaries and retain useful basic results if retrieval or reply generation fails.
+
+Persist successful basic results with existing manual-confirmation and Closed protections; technical reply retries reuse them and retrieve knowledge again. Insufficient knowledge is a normal completed outcome with no reply, waiting state, or resubmission action; human support continues through ordinary business channels. The [confirmed Feature Spec](../../.scratch/knowledge-base-rag/spec.md) replaces the previous single-call, all-or-nothing analysis requirement for this feature without adding a general task system or changing human reply review/sending.

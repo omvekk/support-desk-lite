@@ -13,7 +13,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets and authority to assign or reassign them to Agents.
+A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.
@@ -42,7 +42,29 @@ _Avoid_: Resolved
 A preset user who is not permitted to log in or access protected business functions; a Disabled Agent is also ineligible for assignment.
 
 **AI Suggestion**:
-A proposed category, priority, summary, or reply derived from a ticket's subject and original problem description, distinct from the ticket's official fields and sent messages.
+A proposed category, priority, or summary derived from a ticket's subject and original problem description, or a reply based on that input and supported by applicable Public Knowledge. Suggestions are distinct from the ticket's official fields and sent messages.
 
 **Manual Confirmation**:
 A support user's explicit submission of an official category or priority, including an unchanged value, which protects that individual field from subsequent AI changes.
+
+**Knowledge Article**:
+A managed piece of support knowledge with a title and body, assigned to one Knowledge Category and designated as Public Knowledge or Internal Knowledge.
+
+**Knowledge Category**:
+A grouping used to organize Knowledge Articles for support staff, distinct from a ticket's issue category.
+
+**Working Draft**:
+Unpublished article content being prepared by Admin, which may coexist with currently Published Content.
+
+**Published Content**:
+The currently released content of a Knowledge Article, available for reading by authorized support staff.
+
+**Public Knowledge**:
+Knowledge approved for customer-facing reply suggestions and potential future customer reading. The designation alone does not grant Customer or anonymous access.
+
+**Internal Knowledge**:
+Knowledge intended only for authorized support staff, excluded from customer-facing reply generation.
+
+**Insufficient Knowledge**:
+A normal AI reply outcome indicating that the available Public Knowledge does not support an answer, leaving support staff to handle the ticket through normal business channels.
+_Avoid_: Waiting for Knowledge, Analysis Failure
