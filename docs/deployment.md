@@ -139,7 +139,23 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 3. 仅注入目标库的 `DATABASE_URL`，保留镜像默认命令。
 4. 创建并启动后，在容器列表查看日志和容器详情。迁移完成后显示已退出是正常现象；确认退出码为 `0`，再删除该容器。失败时保持应用停止，修复后重试。
 
-默认命令运行 `drizzle-kit migrate`，只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
+如果 1Panel 要求手动填写启动配置，按以下字段填写；`Command` 必须使用完整命令，不能只填 `drizzle-kit migrate`：
+
+| 1Panel 字段 | 值 |
+| --- | --- |
+| Command | `node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts` |
+| Entrypoint | `docker-entrypoint.sh`（镜像默认值） |
+| 工作目录 | `/repo/packages/db` |
+| 用户 | `node` |
+| 控制台交互 | 伪终端 `-t`、标准输入 `-i` 均不勾选 |
+
+完整命令与 maintenance 镜像的默认 `CMD` 一致：
+
+```sh
+node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
+```
+
+只填 `drizzle-kit migrate` 时，入口脚本会将其交给 Node 执行，导致 `Cannot find module '/repo/packages/db/drizzle-kit'`，迁移不会运行。上述完整命令只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
 
 首次需要演示账号和工单时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
 
