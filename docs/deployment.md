@@ -11,6 +11,16 @@
 
 VPS 无需克隆源码、安装 Node.js/pnpm 或执行 `docker build`。只需将编排内容和运行环境配置到 1Panel；编排使用 `image:` 拉取镜像，不添加 `build:`。
 
+三个文件的职责如下，配置时按消费位置区分参数：
+
+| 文件 | 职责 |
+| --- | --- |
+| [compose.yaml](../compose.yaml) | 定义 API、Web、Worker 的镜像、命令、端口、网络和实际注入的环境变量。 |
+| [.env.production.example](../.env.production.example) | 全部生产参数的填写模板，按编排、容器运行、本机构建和手动迁移分组；不会自动加载。 |
+| 本文 | 说明模板参数如何用于构建、1Panel 编排、迁移和反向代理，并给出操作顺序。 |
+
+1Panel 编排环境或 CLI 的 `--env-file` 为 `${...}` 提供插值；只有 Compose 的 `environment:` 条目会注入容器。镜像标签、端口、网络和 profile 属于编排参数。`NEXT_PUBLIC_API_URL` 与 `MAINTENANCE_IMAGE` 不由当前 Compose 消费，分别用于本机构建和手动迁移。
+
 ## 1. 在本地电脑构建并推送镜像
 
 以下命令全部在本地电脑的本项目根目录执行，替换仓库地址、owner、版本标签和正式域名。三个镜像使用同一次源码发布，每次发布使用新的明确标签。
@@ -18,7 +28,7 @@ VPS 无需克隆源码、安装 Node.js/pnpm 或执行 `docker build`。只需�
 ```sh
 API_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag
 WEB_IMAGE=gitea.example.com/owner/support-desk-lite-web:release-tag
-MAINTENANCE_IMAGE="${API_IMAGE}-maintenance"
+MAINTENANCE_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag-maintenance
 NEXT_PUBLIC_API_URL=https://support.example.com
 
 docker login gitea.example.com
@@ -35,27 +45,43 @@ VPS 必须能够访问镜像仓库。私有仓库在 1Panel 中配置拉取凭�
 
 ## 2. 准备独立 PostgreSQL 和 Redis
 
-在 1Panel 中部署 PostgreSQL、Redis，准备专用数据库和用户，并将两个容器接入现有外部 Docker 网络，例如 `1panel-network`。应用也使用这个网络。
+在 1Panel 中部署 PostgreSQL、Redis，准备专用数据库和用户，并将两个容器接入现有外部 Docker 网络，例如 `1panel-network`。该公共网络在 Compose 中叫 `system`，由 `SYSTEM_NETWORK` 指定实际名称。PostgreSQL、Redis 保留原有共享网络，无需加入每个项目的网络。
 
 - `DATABASE_URL` 使用 PostgreSQL 的容器名称或网络别名和容器端口，例如 `postgresql:5432`。
 - `REDIS_URL` 使用 Redis 的容器名称或网络别名和容器端口，例如 `redis:6379/0`。API 和 Worker 必须使用相同的数据库与 Redis 地址；为本应用分配独立 Redis 实例或逻辑库。
 - 用户名、密码中的保留字符需要 URL 编码。容器内的 `localhost` 指容器自身，不能用于连接这两个外部服务。
 - PostgreSQL、Redis 不向公网发布端口。Redis 承载 BullMQ 任务，应配置持久化并使用 `noeviction` 淘汰策略，避免队列键被缓存淘汰。
 
+应用另外使用项目私有的 `app` 网络，连接关系如下：
+
+| 服务 | `app`（项目私有） | `system`（1Panel 公共） |
+| --- | --- | --- |
+| Web | ✓ | — |
+| API | ✓ | ✓ |
+| Worker | — | ✓ |
+| PostgreSQL、Redis | — | ✓（由 1Panel 管理） |
+
+Web 通过 `app` 访问 `http://api:4000`；API 通过 `system` 访问数据库和 Redis。Worker 直接消费 Redis 队列、读写数据库并调用外部 AI，不通过 API，因此只加入 `system`。
+
+`system` 是已存在的外部网络。`app` 由 Compose 自动创建，实际名称为 `<项目名>_app`，例如 `support-desk-lite-prod_app`；不要为它设置跨项目固定的 `name` 或声明为外部网络。不同部署使用不同项目名，即可隔离各自的 `api` 服务名。Web 不加入 `system`，避免解析到其他项目的同名 API。这里的“私有”指项目独享网络，不设置 `internal: true` 来禁止出网。
+
 ## 3. 在 VPS 的 1Panel 创建编排并拉取镜像
 
-从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 填写环境变量，完整业务模式示例如下：
+从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`；同机其他部署使用不同项目名和宿主机发布端口。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 第 1–4 组填写编排环境；第 5–6 组用于本机构建和手动迁移，不需要填入编排。原来使用 `DOCKER_NETWORK` 的部署需将该参数改名为 `SYSTEM_NETWORK`，值仍可使用 `1panel-network`；`app` 不需要额外环境变量。下面是完整业务模式的全部 16 项编排参数，值与模板一致：
 
 ```dotenv
+# 编排控制参数，不注入应用进程
 API_IMAGE=gitea.example.com/owner/support-desk-lite-api:release-tag
 WEB_IMAGE=gitea.example.com/owner/support-desk-lite-web:release-tag
 COMPOSE_PROFILES=analysis
-DOCKER_NETWORK=1panel-network
-
+SYSTEM_NETWORK=1panel-network
 API_HOST_PORT=127.0.0.1:4000
 WEB_HOST_PORT=127.0.0.1:3000
+
+# Web 运行环境
 API_INTERNAL_URL=http://api:4000
 
+# API 运行环境；其中数据库、Redis、只读开关也注入 Worker
 WEB_ORIGIN=https://support.example.com
 BETTER_AUTH_URL=https://support.example.com
 BETTER_AUTH_SECRET=replace-with-at-least-32-random-characters
@@ -63,22 +89,40 @@ DATABASE_URL=postgresql://support_desk:replace-with-url-encoded-password@postgre
 REDIS_URL=redis://:replace-with-url-encoded-password@redis:6379/0
 BUSINESS_READ_ONLY=false
 
+# 仅 Worker 使用
 OPENDESIGN_API_KEY=replace-with-opendesign-api-key
 OPENDESIGN_API_BASE_URL=https://amr-link.open-design.ai/v1
 OPENDESIGN_MODEL=deepseek-v4.1-flash
 ```
 
-| 配置 | 说明 |
-| --- | --- |
-| `API_IMAGE` / `WEB_IMAGE` | 本次发布的完整镜像标签；API 和 Worker 共用 `API_IMAGE`。 |
-| `COMPOSE_PROFILES=analysis` | 启动独立 Worker；仅启动 API 和 Web 不会消费 AI 队列。 |
-| `API_HOST_PORT` / `WEB_HOST_PORT` | 当前 Compose 在变量后追加容器端口，因此可填写 `127.0.0.1:4000` 和 `127.0.0.1:3000`，将宿主机端口限制在回环地址；模板中的裸端口会绑定所有接口。 |
-| `API_INTERNAL_URL` | Web 服务端通过 Docker 网络访问 API，保持 `http://api:4000`。 |
-| `WEB_ORIGIN` | 浏览器访问 Web 的 HTTPS 来源，用于凭据 CORS。 |
-| `BETTER_AUTH_URL` | 对外 API 的 HTTPS 来源；按本文同域名部署时与 `WEB_ORIGIN` 相同，不加路径。 |
-| `BETTER_AUTH_SECRET` | 至少 32 字符的稳定随机密钥，可用 `openssl rand -base64 32` 生成；升级时保持不变。 |
-| `BUSINESS_READ_ONLY` | `false` 启用完整业务；`true` 限制为登录、退出和授权读取。 |
-| `OPENDESIGN_*` | 仅 Worker 使用；密钥保存在 1Panel，端点和模型使用上面的账户配置。 |
+下表覆盖模板全部 18 项参数及其在当前 Compose 中的对应关系：
+
+| 参数 | 消费位置 | 填写规则 |
+| --- | --- | --- |
+| `API_IMAGE` | `api.image`、`worker.image`；本机构建标签 | 必填，API runner 的完整镜像标签；Worker 复用它。 |
+| `WEB_IMAGE` | `web.image`；本机构建标签 | 必填，Web runner 的完整镜像标签。 |
+| `COMPOSE_PROFILES` | Compose 服务选择 | 完整业务填 `analysis`；公开只读留空，不注入容器。 |
+| `SYSTEM_NETWORK` | `networks.system.name` | 必填，现有 1Panel 公共网络，PostgreSQL、Redis 已加入；仅 API、Worker 接入。 |
+| `API_HOST_PORT` | `api.ports` | 必填，模板为 `127.0.0.1:4000`，Compose 追加 `:4000`。 |
+| `WEB_HOST_PORT` | `web.ports` | 必填，模板为 `127.0.0.1:3000`，Compose 追加 `:3000`。 |
+| `API_INTERNAL_URL` | Web 环境 | 必填，保持 `http://api:4000`，通过项目 `app` 网络解析；改宿主机发布端口不改变此内部地址。 |
+| `WEB_ORIGIN` | API 环境 | 必填，浏览器访问 Web 的 HTTPS 来源，用于凭据 CORS。 |
+| `BETTER_AUTH_URL` | API 环境 | 必填，对外 API 来源；本文同域名方案与 `WEB_ORIGIN` 相同，不加路径。 |
+| `BETTER_AUTH_SECRET` | API 环境 | 必填，至少 32 字符的稳定随机密钥，可用 `openssl rand -base64 32` 生成；升级保持不变。 |
+| `DATABASE_URL` | API、Worker 环境；手动迁移和 Seed | 必填，使用 PostgreSQL 网络别名和容器端口；各处必须指向同一目标库。 |
+| `REDIS_URL` | API、Worker 环境 | 当前 Compose 始终必填，包括只读部署；使用 Redis 网络别名和容器端口。 |
+| `BUSINESS_READ_ONLY` | API、Worker 环境 | 必填；`false` 允许业务写入，`true` 限制为登录、退出和授权读取。 |
+| `OPENDESIGN_API_KEY` | Worker 环境 | 可写 Worker 启动时必填；只读部署移除密钥。 |
+| `OPENDESIGN_API_BASE_URL` | Worker 环境 | 可写 Worker 启动时必填，使用模板中的固定账户端点。 |
+| `OPENDESIGN_MODEL` | Worker 环境 | 可写 Worker 启动时必填，使用 `deepseek-v4.1-flash`。 |
+| `NEXT_PUBLIC_API_URL` | 本机 Web Docker build arg | Compose 不读取；按第 1 节显式传入，改变后须重建 Web 镜像。 |
+| `MAINTENANCE_IMAGE` | 本机构建标签、1Panel 手动迁移镜像选择 | Compose 不读取；与 API/Web 使用同一 release 源码构建。 |
+
+Compose 对 `OPENDESIGN_*` 以外的应用必填参数使用 `${VAR:?...}` 拒绝缺失或空值；`OPENDESIGN_*` 使用空值回退，方便只读部署省略。**编排解析成功不代表可写 Worker 配置有效**，Worker 启动时仍会校验三项 AI 参数。
+
+API 的监听地址和容器端口由 Compose 固定为 `HOST=0.0.0.0`、`PORT=4000`；Web 镜像固定监听 `0.0.0.0:3000`。宿主机发布端口只影响反向代理目标；如果修改它们，第 5 节代理目标也要同步修改。模板使用回环地址，要求代理能访问宿主机回环网络；裸端口会绑定所有接口。
+
+Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启用认证时替换并 URL 编码示例密码。
 
 `NEXT_PUBLIC_API_URL` 只供本机构建，`MAINTENANCE_IMAGE` 只供一次性迁移使用；当前 Compose 不读取这两个变量。Web 运行时只需要内部 API 地址，数据库、Redis 和认证密钥留在 API/Worker。
 
@@ -88,16 +132,16 @@ OPENDESIGN_MODEL=deepseek-v4.1-flash
 
 首次部署必须迁移数据库；后续发布在启动新版本前应用该版本已有迁移。迁移前备份目标数据库，并停止应用与 Worker，避免迁移期间继续写入。
 
-在 1Panel 中创建一次性容器：
+这里的“一次性容器”表示只执行一次迁移任务、完成后退出的普通容器，不是 1Panel 的编排类型或名为“一次性容器”的菜单项。按 [1Panel 容器文档](https://1panel-dev.github.io/docs/v2/user_manual/containers/container/)，应进入 **容器列表 → 创建容器**，不是编排创建页面。先在镜像管理中拉取本次 maintenance 镜像，再创建普通容器：
 
-1. 镜像使用本次发布的 `gitea.example.com/owner/support-desk-lite-api:release-tag-maintenance`。
-2. 网络选择与数据库相同的 `1panel-network`，不发布端口，不设置自动重启。
+1. 名称可填写 `support-desk-migrate-release-tag`，镜像使用本次发布的 `gitea.example.com/owner/support-desk-lite-api:release-tag-maintenance`。
+2. 网络选择 `SYSTEM_NETWORK` 指向的公共网络（模板为 `1panel-network`），不发布端口，重启策略选择 `no`（不自动重启）。
 3. 仅注入目标库的 `DATABASE_URL`，保留镜像默认命令。
-4. 查看日志并确认退出码为 `0`，再删除一次性容器。失败时保持应用停止，修复后重试。
+4. 创建并启动后，在容器列表查看日志和容器详情。迁移完成后显示已退出是正常现象；确认退出码为 `0`，再删除该容器。失败时保持应用停止，修复后重试。
 
 默认命令运行 `drizzle-kit migrate`，只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
 
-首次需要演示账号和工单时，再创建一个一次性容器，使用本次 API runner 镜像，同样接入外部网络，将命令覆盖为：
+首次需要演示账号和工单时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
 
 ```sh
 node dist/demo/seed-cli.js
@@ -131,7 +175,7 @@ location /api/ {
 
 `proxy_pass` 的目标末尾不要加 `/`，以保留 `/api/` 前缀；否则认证和业务路由会返回 404。Web 默认代理也应保留 Host 并转发 HTTPS 协议。
 
-上面的回环地址要求 OpenResty 能访问宿主机回环网络。若你的 OpenResty 使用隔离的 bridge 网络，应将它加入应用外部网络，并将目标改为应用容器在该网络中可解析且唯一的别名及容器端口；容器内的 `127.0.0.1` 不能访问其他容器。
+上面的回环地址要求 OpenResty 能访问宿主机回环网络。若你的 OpenResty 使用隔离的 bridge 网络，应将它加入本项目的 `app` 网络（例如 `support-desk-lite-prod_app`），并将目标改为应用容器在该网络中可解析且唯一的名称及容器端口。若代理同时加入多个项目网络，不要使用可能重复的 `api` / `web` 短名称，应使用完整容器名（例如 `support-desk-lite-prod-api-1`，以实际名称为准）或唯一网络别名；容器内的 `127.0.0.1` 不能访问其他容器。
 
 确认公网域名与构建时的 `NEXT_PUBLIC_API_URL`、运行时的 `WEB_ORIGIN`、`BETTER_AUTH_URL` 完全一致。使用同一域名可以沿用当前认证 Cookie 方案。当前 API 登录限流按直接连接的代理地址分桶，不会因设置 `X-Forwarded-For` 自动变成按访客 IP 限流，详见[环境配置契约](environment.md)。
 
@@ -155,7 +199,14 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 
 ## 7. 公开只读部署
 
-公开演示使用相同镜像和编排，将 `BUSINESS_READ_ONLY=true`，清空或移除 `COMPOSE_PROFILES`，移除 AI 密钥。当前 Compose 仍要求填写 `REDIS_URL`，即使只读 API 不会使用队列。
+公开演示使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，移除三项 `OPENDESIGN_*`（或留空）。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
+
+```dotenv
+COMPOSE_PROFILES=
+BUSINESS_READ_ONLY=true
+```
+
+当前 Compose 仍要求填写 `REDIS_URL`，即使只读 API 不会使用队列。
 
 从完整业务切换为只读时，先显式停止并移除旧 Worker，再重新创建 Web/API。仅删除 `analysis` profile 不保证已经运行的 Worker 停止；旧 Worker 仍可能持有 `BUSINESS_READ_ONLY=false` 的进程环境。可在原项目环境仍启用 `analysis` 时执行：
 

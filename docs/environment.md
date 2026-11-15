@@ -36,7 +36,7 @@
 | POSTGRES_DB / POSTGRES_USER   | 开发 Compose 数据库初始化                                    | 从根 `.env` 插值；模板值仅供本机                              | Compose / 数据库初始化 | 否         |
 | POSTGRES_PASSWORD             | 开发 Compose 数据库初始化                                    | 从根 `.env` 插值；模板值仅供本机                              | Compose / 数据库初始化 | 是         |
 | POSTGRES_PORT / REDIS_PORT    | 本机开发数据库与 Redis 的发布端口                            | 从根 `.env` 插值，绑定到 `127.0.0.1`                          | Compose 解析           | 否         |
-| DOCKER_NETWORK                | 外部应用网络                                                 | 生产 Compose 必填；`1panel-network` 必须预先存在              | Compose 解析           | 否         |
+| SYSTEM_NETWORK                | API、Worker 使用的 1Panel 公共网络                                                 | 生产 Compose 必填；`1panel-network` 必须预先存在              | Compose 解析           | 否         |
 | API_HOST_PORT / WEB_HOST_PORT | 生产 API / Web 映射到宿主机的端口                            | 生产 Compose 必填                                             | Compose 解析           | 否         |
 | COMPOSE_PROFILES              | Compose 服务 profile                                         | 完整业务部署设为 `analysis` 以启动 Worker                     | Compose 解析           | 否         |
 
@@ -87,8 +87,8 @@ API 负例、standalone 启动负例、首页动态请求和 API 响应/CORS/req
 根 `.env` 仅供本地 Compose 插值，并为 `compose.dev.yaml` 提供 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT`。生产参数清单见根目录 `.env.production.example`；该文件不会自动加载，应将值复制到 1Panel 编排的环境变量设置中，也可将其复制、编辑为仅供人工部署使用的 `.env.production`。
 生产镜像在本机通过各自 Dockerfile 构建并推送至 Gitea Container Registry；API 和 Worker 共用 API 镜像。API Dockerfile 另有 `maintenance` target，使用相同 release 源码和 Drizzle Kit，构建为手动迁移镜像。1Panel VPS 上的 `compose.yaml` 不含 `build` 配置，只插值读取 `API_IMAGE`、`WEB_IMAGE` 及运行配置并拉取常驻服务镜像。VPS 必须能认证并访问 Gitea Registry。
 Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时作为 build arg 嵌入浏览器代码；修改该值后需重建、推送 Web 镜像，并更新 `WEB_IMAGE` 标签。它不需要作为 1Panel 容器运行环境设置。`API_INTERNAL_URL` 则在容器运行时注入，填写 `http://api:4000` 供 Next.js 服务端通过 Compose 服务名访问 API。
-部署中包含新迁移时，先将同一 release 的 `MAINTENANCE_IMAGE` 推送到 Registry，再在 1Panel 创建一次性容器：使用该镜像、连接 `1panel-network`、不发布端口，只注入目标库的 `DATABASE_URL`，保留默认命令 `drizzle-kit migrate`。确认进程退出码为 0 后删除临时容器，再更新 API/Web Compose 镜像标签。Maintenance 不作为常驻服务，也不由 API 启动时自动运行；数据库迁移由操作者明确触发。首次初始化演示数据时可另行通过 API runner 显式运行 `node dist/demo/seed-cli.js`，提供 API 的数据库、origin 和 Better Auth 配置；不在每次部署中自动 Seed。
-生产 API、Web、Worker 全部连接预先创建的外部网络（1Panel 默认 `1panel-network`）；PostgreSQL 和 Redis 由 1Panel 独立管理，也必须加入该网络。`DATABASE_URL` 和 `REDIS_URL` 中使用 PostgreSQL/Redis 的容器网络别名及容器端口，不使用 `localhost`。Compose 不迁移数据库；首次启动前，操作者应明确选定该生产数据库并执行迁移。
+部署中包含新迁移时，先将同一 release 的 `MAINTENANCE_IMAGE` 推送到 Registry，再在 1Panel 的容器列表中通过“创建容器”运行一次迁移任务；这不是独立的“一次性容器编排”功能。使用该镜像、连接 `1panel-network`、不发布端口、重启策略为 `no`，只注入目标库的 `DATABASE_URL`，保留默认命令 `drizzle-kit migrate`。确认进程退出码为 0 后删除临时容器，再更新 API/Web Compose 镜像标签。Maintenance 不作为常驻服务，也不由 API 启动时自动运行；数据库迁移由操作者明确触发。首次初始化演示数据时可另行通过 API runner 显式运行 `node dist/demo/seed-cli.js`，提供 API 的数据库、origin 和 Better Auth 配置；不在每次部署中自动 Seed。
+生产网络分为 `system` 和 `app`：`system` 是 `SYSTEM_NETWORK` 指向的现有 1Panel 公共网络（模板为 `1panel-network`），API、Worker 和独立管理的 PostgreSQL、Redis 接入它。`app` 由 Compose 按项目名自动创建，仅 Web、API 接入；Web 通过该网络解析 `api`，不加入公共网络。Worker 不调用 API，只加入 `system`。不同部署使用不同 Compose 项目名和宿主机端口；不为 `app` 设置全局固定名称。`DATABASE_URL` 和 `REDIS_URL` 中使用 PostgreSQL/Redis 的容器网络别名及容器端口，不使用 `localhost`。Compose 不迁移数据库；首次启动前，操作者应明确选定该生产数据库并执行迁移。
 完整业务部署设置 `BUSINESS_READ_ONLY=false` 并通过 `COMPOSE_PROFILES=analysis` 启用 Worker。Worker 还需同一数据库和 Redis 连接，以及服务端 `OPENDESIGN_API_KEY`、`OPENDESIGN_API_BASE_URL` 和 `OPENDESIGN_MODEL`。公开只读配置可将 `BUSINESS_READ_ONLY=true` 并停用 `analysis` profile；Web 与 API 仍提供授权读取，API 拒绝业务写入，Worker 不会执行。
 
 `compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。

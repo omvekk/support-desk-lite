@@ -86,13 +86,13 @@ docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target m
 docker buildx build --platform linux/amd64 --file apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" --tag "$WEB_IMAGE" --push .
 ```
 
-API runner、API maintenance 和 Web runner 使用相同的 release 版本构建；Worker 通过 API 镜像和不同启动命令运行。Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时写入浏览器代码；更改该地址要重新构建并推送 Web 镜像。根目录 `compose.yaml` 用于通过 1Panel 编排运行预构建的 Web、API 和独立 Worker，不创建 PostgreSQL 或 Redis。请先在 1Panel 部署这两个服务，将它们和应用容器接入同一个外部 `1panel-network`，配置 Gitea Registry 拉取凭据，并在编排环境变量中填写 [.env.production.example](.env.production.example) 的 `API_IMAGE`、`WEB_IMAGE` 与运行参数。`MAINTENANCE_IMAGE` 用于手动运行迁移；模板里的 `NEXT_PUBLIC_API_URL` 只供本机 Web 镜像构建，不需填入 1Panel Compose 环境。数据库连接地址使用该网络中的 PostgreSQL 容器别名和容器端口，不使用 `localhost`。`COMPOSE_PROFILES=analysis` 启用 Worker；`BUSINESS_READ_ONLY=false` 启用工单业务写入。
+API runner、API maintenance 和 Web runner 使用相同的 release 版本构建；Worker 通过 API 镜像和不同启动命令运行。Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时写入浏览器代码；更改该地址要重新构建并推送 Web 镜像。根目录 `compose.yaml` 用于通过 1Panel 编排运行预构建的 Web、API 和独立 Worker，不创建 PostgreSQL 或 Redis。请先在 1Panel 部署这两个服务，将它们保留在 `SYSTEM_NETWORK` 指定的公共网络（模板为 `1panel-network`）。API 加入公共 `system` 和项目私有 `app` 网络，Web 仅加入 `app`，Worker 仅加入 `system`；`app` 由 Compose 按项目名自动创建。然后配置 Gitea Registry 拉取凭据，并在编排环境变量中填写 [.env.production.example](.env.production.example) 的 `API_IMAGE`、`WEB_IMAGE` 与运行参数。`MAINTENANCE_IMAGE` 用于手动运行迁移；模板里的 `NEXT_PUBLIC_API_URL` 只供本机 Web 镜像构建，不需填入 1Panel Compose 环境。数据库连接地址使用该网络中的 PostgreSQL 容器别名和容器端口，不使用 `localhost`。`COMPOSE_PROFILES=analysis` 启用 Worker；`BUSINESS_READ_ONLY=false` 启用工单业务写入。
 
 ### 部署前运行数据库迁移
 
-每次发布如包含数据库迁移，先用本次 release 构建并推送的 maintenance 镜像，在 1Panel 中创建一次性容器：
+每次发布如包含数据库迁移，先用本次 release 构建并推送的 maintenance 镜像，在 1Panel 的 **容器列表 → 创建容器** 中创建普通容器，仅运行一次迁移任务。这里的“一次性”描述任务用途，不是编排类型：
 
-1. 镜像选择 `MAINTENANCE_IMAGE`，网络选择 `1panel-network`，不发布端口。
+1. 先拉取 `MAINTENANCE_IMAGE`，创建容器时选择该镜像，网络选择 `1panel-network`，不发布端口，重启策略为 `no`。
 2. 设置运行环境变量 `DATABASE_URL`，使用 1Panel PostgreSQL 在该网络中的别名和容器端口。
 3. 保持默认启动命令。它会执行 `drizzle-kit migrate`，迁移成功后容器正常退出；确认退出码为 `0` 后删除这个一次性容器。
 4. 再将 1Panel Compose 的 `API_IMAGE` 和 `WEB_IMAGE` 更新到本次 release 标签并重新部署应用。
