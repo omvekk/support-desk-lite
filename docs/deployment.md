@@ -16,7 +16,7 @@ VPS 无需克隆源码、安装 Node.js/pnpm 或执行 `docker build`。只需�
 | 文件 | 职责 |
 | --- | --- |
 | [compose.yaml](../compose.yaml) | 定义 API、Web、Worker 的镜像、命令、端口、网络和实际注入的环境变量。 |
-| [.env.production.example](../.env.production.example) | 全部生产参数的填写模板，按编排、容器运行、本机构建和手动迁移分组；不会自动加载。 |
+| [.env.production.example](../.env.production.example) | 编排、容器运行和本机构建参数的填写模板；不会自动加载。 |
 | 本文 | 说明模板参数如何用于构建、1Panel 编排、迁移和反向代理，并给出操作顺序。 |
 
 1Panel 编排环境或 CLI 的 `--env-file` 为 `${...}` 提供插值；只有 Compose 的 `environment:` 条目会注入容器。镜像标签、端口、网络和 profile 属于编排参数。`NEXT_PUBLIC_API_URL` 与 `MAINTENANCE_IMAGE` 不由当前 Compose 消费，分别用于本机构建和手动迁移。
@@ -67,7 +67,7 @@ Web 通过 `app` 访问 `http://api:4000`；API 通过 `system` 访问数据库�
 
 ## 3. 在 VPS 的 1Panel 创建编排并拉取镜像
 
-从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`；同机其他部署使用不同项目名和宿主机发布端口。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 第 1–4 组填写编排环境；第 5–6 组用于本机构建和手动迁移，不需要填入编排。原来使用 `DOCKER_NETWORK` 的部署需将该参数改名为 `SYSTEM_NETWORK`，值仍可使用 `1panel-network`；`app` 不需要额外环境变量。下面是完整业务模式的全部 16 项编排参数，值与模板一致：
+从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`；同机其他部署使用不同项目名和宿主机发布端口。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 第 1–4 组填写编排环境；第 5 组仅用于本机 Web 镜像构建，不需要填入编排。手动迁移镜像的构建标签 `MAINTENANCE_IMAGE` 在第 1 节单独设置，不放入环境变量模板。原来使用 `DOCKER_NETWORK` 的部署需将该参数改名为 `SYSTEM_NETWORK`，值仍可使用 `1panel-network`；`app` 不需要额外环境变量。下面是完整业务模式的全部 16 项编排参数，值与模板一致：
 
 ```dotenv
 # 编排控制参数，不注入应用进程
@@ -139,7 +139,23 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 3. 仅注入目标库的 `DATABASE_URL`，保留镜像默认命令。
 4. 创建并启动后，在容器列表查看日志和容器详情。迁移完成后显示已退出是正常现象；确认退出码为 `0`，再删除该容器。失败时保持应用停止，修复后重试。
 
-默认命令运行 `drizzle-kit migrate`，只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
+如果 1Panel 要求手动填写启动配置，按以下字段填写；`Command` 必须使用完整命令，不能只填 `drizzle-kit migrate`：
+
+| 1Panel 字段 | 值 |
+| --- | --- |
+| Command | `node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts` |
+| Entrypoint | `docker-entrypoint.sh`（镜像默认值） |
+| 工作目录 | `/repo/packages/db` |
+| 用户 | `node` |
+| 控制台交互 | 伪终端 `-t`、标准输入 `-i` 均不勾选 |
+
+完整命令与 maintenance 镜像的默认 `CMD` 一致：
+
+```sh
+node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
+```
+
+只填 `drizzle-kit migrate` 时，入口脚本会将其交给 Node 执行，导致 `Cannot find module '/repo/packages/db/drizzle-kit'`，迁移不会运行。上述完整命令只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
 
 首次需要演示账号和工单时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
 
