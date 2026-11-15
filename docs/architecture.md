@@ -113,7 +113,7 @@ AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/an
 
 ## 请求地址和部署
 
-Next.js 服务端使用 `API_INTERNAL_URL`，浏览器使用构建时嵌入的 `NEXT_PUBLIC_API_URL`；两者必填，不提供隐式回退。容器组将内部地址设为 `http://api:4000`，公开地址仍须由浏览器访问。Web 不代理 API，也不通过 Next.js Route Handler 实现后端。公开环境变量不得包含密钥，部署时确保 API 的 `WEB_ORIGIN` 与 Web origin 一致。
+Next.js 服务端使用 `API_INTERNAL_URL`，浏览器使用构建时嵌入的 `NEXT_PUBLIC_API_URL`；两者必填，不提供隐式回退。生产 Compose 使用两个网络：`app` 由 Compose 按项目名创建，供 Web 与 API 通信；`system` 指向 `SYSTEM_NETWORK` 指定的 1Panel 公共网络，供 API、Worker 访问共享 PostgreSQL 和 Redis。API 加入两个网络，Web 仅加入 `app`，Worker 仅加入 `system`。不同部署使用不同项目名，Web 在私有网络内解析 `api`，避免公共网络上的同名服务混淆。容器组将内部地址设为 `http://api:4000`，公开地址仍须由浏览器访问。Web 不代理 API，也不通过 Next.js Route Handler 实现后端。公开环境变量不得包含密钥，部署时确保 API 的 `WEB_ORIGIN` 与 Web origin 一致。
 
 ## API 契约
 

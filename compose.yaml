@@ -1,4 +1,9 @@
-# 1Panel deployment. PostgreSQL and Redis are managed separately on the external network.
+# 1Panel deployment. PostgreSQL and Redis stay on the shared system network.
+# app is private to this Compose project; Web resolves api only on that network.
+# Parameter reference: .env.production.example; deployment steps: docs/deployment.md.
+# Supply interpolation values through 1Panel or an explicit --env-file.
+# NEXT_PUBLIC_API_URL is a local build arg; MAINTENANCE_IMAGE is selected manually.
+# Neither is consumed here. Only environment: entries reach application processes.
 services:
   api:
     image: ${API_IMAGE:?Set API_IMAGE in 1Panel}
@@ -14,6 +19,8 @@ services:
       BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
     networks:
       - app
+      - system
+    # API_HOST_PORT includes the host bind address, e.g. 127.0.0.1:4000.
     ports:
       - "${API_HOST_PORT:?Set API_HOST_PORT in 1Panel}:4000"
     healthcheck:
@@ -35,12 +42,14 @@ services:
       API_INTERNAL_URL: ${API_INTERNAL_URL:?Set API_INTERNAL_URL in 1Panel}
     networks:
       - app
+    # WEB_HOST_PORT includes the host bind address, e.g. 127.0.0.1:3000.
     ports:
       - "${WEB_HOST_PORT:?Set WEB_HOST_PORT in 1Panel}:3000"
     depends_on:
       api:
         condition: service_healthy
 
+  # Enable with COMPOSE_PROFILES=analysis; disable for public read-only mode.
   worker:
     profiles: ["analysis"]
     image: ${API_IMAGE:?Set API_IMAGE in 1Panel}
@@ -50,13 +59,18 @@ services:
       BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in 1Panel}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in 1Panel}
+      # Optional at Compose parse time; required by a writable Worker at startup.
       OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:-}
       OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:-}
       OPENDESIGN_MODEL: ${OPENDESIGN_MODEL:-}
+    # Worker talks to PostgreSQL, Redis and the AI provider, not Web/API.
     networks:
-      - app
+      - system
 
 networks:
-  app:
+  system:
     external: true
-    name: ${DOCKER_NETWORK:?Set DOCKER_NETWORK in 1Panel}
+    name: ${SYSTEM_NETWORK:?Set SYSTEM_NETWORK in 1Panel}
+  # Do not set a global name: Compose creates <project>_app for each deployment.
+  app:
+    driver: bridge
