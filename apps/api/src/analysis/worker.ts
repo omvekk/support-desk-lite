@@ -149,9 +149,21 @@ async function processTicketAnalysis(
       return;
     }
 
+    const finishedAt = new Date();
     await transaction
       .update(ticketAnalysis)
-      .set({ ...output, status: 'completed', failureReason: null, finishedAt: new Date() })
+      .set({
+        category: output.category,
+        priority: output.priority,
+        summary: output.summary,
+        suggestedReply: output.suggestedReply,
+        status: 'completed',
+        failureReason: null,
+        replyFailureReason: null,
+        replyStatus: 'ready',
+        basicCompletedAt: finishedAt,
+        finishedAt,
+      })
       .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
 
     if (ticketRecord.status !== 'closed') {

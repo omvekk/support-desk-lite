@@ -17,9 +17,11 @@ export type {
   CurrentUserResponse,
   CurrentUserSuccessResponse,
   PublicReplyOperationRequest,
+  StaffTicketAnalysis,
   SupportOverview,
   SupportOverviewSuccessResponse,
   TicketAnalysisFailure,
+  TicketAnalysisReplyStatus,
   TicketAnalysisStatus,
   TicketAnalysisSubmission,
   TicketAnalysisSubmissionSuccessResponse,
@@ -75,9 +77,11 @@ export {
   currentUserSchema,
   currentUserSuccessResponseSchema,
   publicReplyOperationRequestSchema,
+  staffTicketAnalysisSchema,
   supportOverviewSchema,
   supportOverviewSuccessResponseSchema,
   ticketAnalysisFailureSchema,
+  ticketAnalysisReplyStatusSchema,
   ticketAnalysisStatusSchema,
   ticketAnalysisSubmissionSchema,
   ticketAnalysisSubmissionSuccessResponseSchema,
@@ -113,3 +117,5 @@ export {
   userRoleSchema,
   userStatusSchema,
 } from './schemas.js';
+export type { TicketAnalysisPresentationRow } from './ticket-analysis-presentation.js';
+export { presentStaffTicketAnalysis } from './ticket-analysis-presentation.js';

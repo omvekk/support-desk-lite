@@ -43,16 +43,24 @@ test("AI suggestions insert into the public draft with a confirmation and manual
   await adminPage.route(`**/api/v1/tickets/${ticketId}`, async (route) => {
     const response = await route.fetch();
     const payload = await response.json();
+    const now = "2026-11-03T08:30:00.000Z";
     payload.data.analysis = {
+      submissionId: "123e4567-e89b-42d3-a456-426614174088",
       status: "completed",
-      category: "technical",
-      priority: "high",
-      summary: "The browser fixture summary.",
-      suggestedReply: suggestion,
-      failureReason: null,
-      createdAt: "2026-11-03T08:30:00.000Z",
-      startedAt: "2026-11-03T08:30:00.000Z",
-      finishedAt: "2026-11-03T08:30:00.000Z",
+      createdAt: now,
+      startedAt: now,
+      finishedAt: now,
+      basic: {
+        status: "completed",
+        category: "technical",
+        priority: "high",
+        summary: "The browser fixture summary.",
+        completedAt: now,
+      },
+      reply: {
+        status: "ready",
+        suggestedReply: suggestion,
+      },
     };
     payload.data.ticket.category = "technical";
     payload.data.ticket.priority = "high";

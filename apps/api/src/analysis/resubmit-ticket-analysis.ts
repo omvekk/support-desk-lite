@@ -63,6 +63,10 @@ export async function resubmitTicketAnalysis(
         id: ticketAnalysis.id,
         status: ticketAnalysis.status,
         createdAt: ticketAnalysis.createdAt,
+        category: ticketAnalysis.category,
+        priority: ticketAnalysis.priority,
+        summary: ticketAnalysis.summary,
+        basicCompletedAt: ticketAnalysis.basicCompletedAt,
       })
       .from(ticketAnalysis)
       .where(eq(ticketAnalysis.ticketId, ticketId))
@@ -74,9 +78,28 @@ export async function resubmitTicketAnalysis(
     }
 
     const createdAt = new Date(Math.max(Date.now(), latestAnalysis.createdAt.getTime() + 1));
+    const basicCopied =
+      latestAnalysis.basicCompletedAt !== null &&
+      latestAnalysis.category !== null &&
+      latestAnalysis.priority !== null &&
+      typeof latestAnalysis.summary === 'string' &&
+      latestAnalysis.summary.trim().length > 0;
     const [newAnalysis] = await transaction
       .insert(ticketAnalysis)
-      .values({ ticketId, status: 'pending', createdAt })
+      .values({
+        ticketId,
+        status: 'pending',
+        createdAt,
+        replyStatus: 'not_started',
+        ...(basicCopied
+          ? {
+              category: latestAnalysis.category,
+              priority: latestAnalysis.priority,
+              summary: latestAnalysis.summary,
+              basicCompletedAt: latestAnalysis.basicCompletedAt,
+            }
+          : {}),
+      })
       .returning({
         id: ticketAnalysis.id,
         status: ticketAnalysis.status,

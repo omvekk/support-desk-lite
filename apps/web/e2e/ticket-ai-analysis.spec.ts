@@ -66,6 +66,7 @@ test("staff detail displays safe AI analysis states in both locales and responsi
 
   let analysisState = "pending";
   let closed = false;
+  const analysisSubmissionId = "123e4567-e89b-42d3-a456-426614174099";
   const results = {
     category: "technical",
     priority: "high",
@@ -73,25 +74,64 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     suggestedReply:
       "Thanks for reporting this. We are investigating the filtered export failure.",
   };
+  const buildMockAnalysis = (state: string, now: string) => {
+    if (state === "pending") {
+      return {
+        submissionId: analysisSubmissionId,
+        status: "pending",
+        createdAt: now,
+        startedAt: null,
+        finishedAt: null,
+        basic: { status: "pending" },
+        reply: { status: "not_started" },
+      };
+    }
+    if (state === "processing") {
+      return {
+        submissionId: analysisSubmissionId,
+        status: "processing",
+        createdAt: now,
+        startedAt: now,
+        finishedAt: null,
+        basic: { status: "processing" },
+        reply: { status: "not_started" },
+      };
+    }
+    if (state === "completed") {
+      return {
+        submissionId: analysisSubmissionId,
+        status: "completed",
+        createdAt: now,
+        startedAt: now,
+        finishedAt: now,
+        basic: {
+          status: "completed",
+          category: results.category,
+          priority: results.priority,
+          summary: results.summary,
+          completedAt: now,
+        },
+        reply: {
+          status: "ready",
+          suggestedReply: results.suggestedReply,
+        },
+      };
+    }
+    return {
+      submissionId: analysisSubmissionId,
+      status: "failed",
+      createdAt: now,
+      startedAt: now,
+      finishedAt: now,
+      basic: { status: "failed", failureReason: "timed_out" },
+      reply: { status: "not_started" },
+    };
+  };
   await adminPage.route(`**/api/v1/tickets/${ticketId}`, async (route) => {
     const response = await route.fetch();
     const payload = await response.json();
     const now = "2026-11-03T08:30:00.000Z";
-    payload.data.analysis = {
-      status: analysisState,
-      category: analysisState === "completed" ? results.category : null,
-      priority: analysisState === "completed" ? results.priority : null,
-      summary: analysisState === "completed" ? results.summary : null,
-      suggestedReply:
-        analysisState === "completed" ? results.suggestedReply : null,
-      failureReason: analysisState === "failed" ? "timed_out" : null,
-      createdAt: now,
-      startedAt: analysisState === "pending" ? null : now,
-      finishedAt:
-        analysisState === "completed" || analysisState === "failed"
-          ? now
-          : null,
-    };
+    payload.data.analysis = buildMockAnalysis(analysisState, now);
     if (analysisState === "completed" && !closed) {
       payload.data.ticket.category = results.category;
       payload.data.ticket.priority = results.priority;

@@ -361,7 +361,10 @@ if (!testDatabaseUrl) {
       ).toEqual(['public', 'internal']);
       expect(staffDetail.events.map((event) => event.type)).toEqual(['created', 'assigned']);
       expect(staffDetail.analysis?.status).toBe('failed');
-      expect(staffDetail.analysis?.failureReason).toBe('provider_unavailable');
+      expect(staffDetail.analysis?.basic.status).toBe('failed');
+      if (staffDetail.analysis?.basic.status === 'failed') {
+        expect(staffDetail.analysis.basic.failureReason).toBe('provider_unavailable');
+      }
 
       const otherCustomerResponse = await primaryApp.request(
         `/api/v1/tickets/${assignedTicketId}`,

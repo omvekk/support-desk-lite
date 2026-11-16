@@ -48,6 +48,13 @@ export const ticketAnalysisFailureEnum = pgEnum('ticket_analysis_failure', [
   'invalid_response',
   'timed_out',
 ]);
+export const ticketAnalysisReplyStatusEnum = pgEnum('ticket_analysis_reply_status', [
+  'not_started',
+  'processing',
+  'ready',
+  'insufficient_knowledge',
+  'failed',
+]);
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -191,6 +198,9 @@ export const ticketAnalysis = pgTable(
     summary: text('summary'),
     suggestedReply: text('suggested_reply'),
     failureReason: ticketAnalysisFailureEnum('failure_reason'),
+    replyFailureReason: ticketAnalysisFailureEnum('reply_failure_reason'),
+    replyStatus: ticketAnalysisReplyStatusEnum('reply_status').default('not_started').notNull(),
+    basicCompletedAt: timestamp('basic_completed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),

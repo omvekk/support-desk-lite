@@ -295,17 +295,61 @@ export const ticketAnalysisSubmissionSuccessResponseSchema = apiSuccessResponseS
   ticketAnalysisSubmissionSchema,
 );
 
-const staffTicketAnalysisSchema = z
+export const ticketAnalysisReplyStatusSchema = z.enum([
+  'not_started',
+  'processing',
+  'ready',
+  'insufficient_knowledge',
+  'failed',
+]);
+
+const ticketAnalysisBasicSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('pending') }).strict(),
+  z.object({ status: z.literal('processing') }).strict(),
+  z
+    .object({
+      status: z.literal('completed'),
+      category: ticketCategorySchema,
+      priority: ticketPrioritySchema,
+      summary: z.string().min(1),
+      completedAt: z.iso.datetime({ offset: false }),
+    })
+    .strict(),
+  z
+    .object({
+      status: z.literal('failed'),
+      failureReason: ticketAnalysisFailureSchema,
+    })
+    .strict(),
+]);
+
+const ticketAnalysisReplySchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('not_started') }).strict(),
+  z.object({ status: z.literal('processing') }).strict(),
+  z
+    .object({
+      status: z.literal('ready'),
+      suggestedReply: z.string().min(1),
+    })
+    .strict(),
+  z.object({ status: z.literal('insufficient_knowledge') }).strict(),
+  z
+    .object({
+      status: z.literal('failed'),
+      failureReason: ticketAnalysisFailureSchema,
+    })
+    .strict(),
+]);
+
+export const staffTicketAnalysisSchema = z
   .object({
+    submissionId: z.uuid(),
     status: ticketAnalysisStatusSchema,
-    category: ticketCategorySchema.nullable(),
-    priority: ticketPrioritySchema.nullable(),
-    summary: z.string().nullable(),
-    suggestedReply: z.string().nullable(),
-    failureReason: ticketAnalysisFailureSchema.nullable(),
     createdAt: z.iso.datetime({ offset: false }),
     startedAt: z.iso.datetime({ offset: false }).nullable(),
     finishedAt: z.iso.datetime({ offset: false }).nullable(),
+    basic: ticketAnalysisBasicSchema,
+    reply: ticketAnalysisReplySchema,
   })
   .strict();
 
@@ -656,6 +700,8 @@ export type TicketCreateSuccessResponse = z.infer<typeof ticketCreateSuccessResp
 export type TicketDetail = z.infer<typeof ticketDetailSchema>;
 export type TicketAnalysisStatus = z.infer<typeof ticketAnalysisStatusSchema>;
 export type TicketAnalysisFailure = z.infer<typeof ticketAnalysisFailureSchema>;
+export type TicketAnalysisReplyStatus = z.infer<typeof ticketAnalysisReplyStatusSchema>;
+export type StaffTicketAnalysis = z.infer<typeof staffTicketAnalysisSchema>;
 export type TicketAnalysisSubmission = z.infer<typeof ticketAnalysisSubmissionSchema>;
 export type TicketAnalysisSubmissionSuccessResponse = z.infer<
   typeof ticketAnalysisSubmissionSuccessResponseSchema

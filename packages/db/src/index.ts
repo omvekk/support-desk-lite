@@ -8,6 +8,7 @@ export {
   ticket,
   ticketAnalysis,
   ticketAnalysisFailureEnum,
+  ticketAnalysisReplyStatusEnum,
   ticketAnalysisStatusEnum,
   ticketCategoryEnum,
   ticketEvent,

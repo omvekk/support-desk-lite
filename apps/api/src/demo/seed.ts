@@ -396,6 +396,9 @@ export async function seedDemoData(
         suggestedReply:
           fixture.agentReply ?? '感谢提供信息。客服团队会继续查看这个问题并及时回复。',
         failureReason: null,
+        replyFailureReason: null,
+        replyStatus: 'ready' as const,
+        basicCompletedAt: replyAt,
         createdAt: initialMessageAt,
         startedAt: replyAt,
         finishedAt: new Date(createdAt.getTime() + 4 * 60 * 60 * 1000),

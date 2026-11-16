@@ -17,6 +17,48 @@ import { Button } from "@/components/ui/button";
 
 type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
+function BasicResults({
+  analysis,
+}: {
+  analysis: NonNullable<StaffDetail["analysis"]>;
+}) {
+  const t = useTranslations("tickets.analysis");
+  const tTickets = useTranslations("tickets");
+  if (analysis.basic.status !== "completed") return null;
+  return (
+    <>
+      <div className="ticket-analysis-group">
+        <p className="ticket-analysis-label">
+          <Tag aria-hidden="true" size={12} />
+          {t("suggestedFields")}
+        </p>
+        <p className="ticket-analysis-sync-note">{t("fieldSyncNote")}</p>
+        <div className="ticket-analysis-suggestion">
+          <strong>
+            {t("categoryValue", {
+              value: tTickets(`category.${analysis.basic.category}`),
+            })}
+          </strong>
+        </div>
+        <div className="ticket-analysis-suggestion">
+          <strong>
+            {t("priorityValue", {
+              value: tTickets(`priority.${analysis.basic.priority}`),
+            })}
+          </strong>
+        </div>
+      </div>
+      <div className="ticket-analysis-group">
+        <p className="ticket-analysis-label">
+          <BookOpen aria-hidden="true" size={12} />
+          {t("summary")}
+        </p>
+        <p className="ticket-analysis-generated">{analysis.basic.summary}</p>
+      </div>
+    </>
+  );
+}
+
 export function TicketAnalysisPanel({
   analysis,
   onInsertSuggestion,
@@ -37,10 +79,17 @@ export function TicketAnalysisPanel({
   writesAllowed: boolean;
 }) {
   const t = useTranslations("tickets.analysis");
-  const tTickets = useTranslations("tickets");
   const locale = useLocale();
   const state = analysis?.status ?? "unavailable";
-  const suggestedReply = analysis?.suggestedReply;
+  const readyReply =
+    analysis?.reply.status === "ready" ? analysis.reply.suggestedReply : null;
+  const basicCompleted = analysis?.basic.status === "completed";
+  const basicFailed = analysis?.basic.status === "failed";
+  const replyFailed = analysis?.reply.status === "failed";
+  const replyInsufficient = analysis?.reply.status === "insufficient_knowledge";
+  const showWholeJobFailure = state === "failed" && !basicCompleted;
+  const showRetry =
+    canResubmitAnalysis && state === "failed" && (basicFailed || replyFailed);
 
   return (
     <section
@@ -115,7 +164,7 @@ export function TicketAnalysisPanel({
           </ul>
           <p className="ticket-analysis-note">{t("processingDescription")}</p>
         </div>
-      ) : state === "failed" ? (
+      ) : showWholeJobFailure ? (
         <div className="ticket-analysis-body">
           <div className="ticket-analysis-error" role="status">
             <strong>
@@ -125,11 +174,15 @@ export function TicketAnalysisPanel({
             <p>
               {t("failedDescription", {
                 reason: t(
-                  `failure.${analysis?.failureReason ?? "provider_unavailable"}`,
+                  `failure.${
+                    analysis?.basic.status === "failed"
+                      ? analysis.basic.failureReason
+                      : "provider_unavailable"
+                  }`,
                 ),
               })}
             </p>
-            {canResubmitAnalysis ? (
+            {showRetry ? (
               <div className="ticket-analysis-error__actions">
                 <Button
                   className="ticket-button ticket-button--quiet"
@@ -162,10 +215,132 @@ export function TicketAnalysisPanel({
             </p>
           ) : null}
         </div>
-      ) : !analysis?.category ||
-        !analysis.priority ||
-        !analysis.summary ||
-        !analysis.suggestedReply ? (
+      ) : basicCompleted || state === "completed" || state === "failed" ? (
+        <div className="ticket-analysis-body">
+          {basicCompleted && analysis ? (
+            <BasicResults analysis={analysis} />
+          ) : null}
+
+          {replyInsufficient ? (
+            <div className="ticket-analysis-group" role="status">
+              <p className="ticket-analysis-label">
+                <MessageSquare aria-hidden="true" size={12} />
+                {t("suggestedReply")}
+              </p>
+              <div className="ticket-analysis-error">
+                <strong>
+                  <AlertTriangle aria-hidden="true" size={15} />
+                  {t("insufficientKnowledgeTitle")}
+                </strong>
+                <p>{t("insufficientKnowledgeDescription")}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {replyFailed ? (
+            <div className="ticket-analysis-group">
+              <p className="ticket-analysis-label">
+                <MessageSquare aria-hidden="true" size={12} />
+                {t("suggestedReply")}
+              </p>
+              <div className="ticket-analysis-error" role="status">
+                <strong>
+                  <AlertTriangle aria-hidden="true" size={15} />
+                  {t("replyFailedTitle")}
+                </strong>
+                <p>
+                  {t("failedDescription", {
+                    reason: t(
+                      `failure.${
+                        analysis.reply.status === "failed"
+                          ? analysis.reply.failureReason
+                          : "provider_unavailable"
+                      }`,
+                    ),
+                  })}
+                </p>
+                {showRetry ? (
+                  <div className="ticket-analysis-error__actions">
+                    <Button
+                      className="ticket-button ticket-button--quiet"
+                      data-testid="retry-analysis"
+                      disabled={isResubmitting}
+                      onClick={onRetryAnalysis}
+                      type="button"
+                    >
+                      <RefreshCw
+                        aria-hidden="true"
+                        className={
+                          isResubmitting ? "ticket-analysis-spinner" : undefined
+                        }
+                        size={14}
+                      />
+                      {t(isResubmitting ? "retrySubmitting" : "retryAnalysis")}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+              <p className="ticket-analysis-note">
+                {t("basicRetainedFootnote")}
+              </p>
+            </div>
+          ) : null}
+
+          {readyReply ? (
+            <div className="ticket-analysis-group">
+              <p className="ticket-analysis-label">
+                <MessageSquare aria-hidden="true" size={12} />
+                {t("suggestedReply")}
+              </p>
+              <div className="ticket-analysis-reply">
+                <p className="ticket-analysis-generated">{readyReply}</p>
+                <div className="ticket-analysis-reply-footer">
+                  {writesAllowed && status !== "closed" ? (
+                    <Button
+                      className="ticket-button ticket-button--quiet"
+                      onClick={() => onInsertSuggestion(readyReply)}
+                      type="button"
+                    >
+                      <CornerDownRight aria-hidden="true" size={14} />
+                      {t("insertReply")}
+                    </Button>
+                  ) : null}
+                  <span className="ticket-analysis-tag">
+                    {t("neverAutoSend")}
+                  </span>
+                  {!writesAllowed ? (
+                    <span className="ticket-status-hint">
+                      {t("readOnlyNotice")}
+                    </span>
+                  ) : status === "closed" ? (
+                    <span className="ticket-status-hint">
+                      {t("closedNotice")}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : analysis?.reply.status === "processing" ? (
+            <div className="ticket-analysis-group">
+              <p className="ticket-analysis-label">
+                <MessageSquare aria-hidden="true" size={12} />
+                {t("suggestedReply")}
+              </p>
+              <p className="ticket-analysis-note">
+                {t("replyProcessingDescription")}
+              </p>
+            </div>
+          ) : null}
+
+          {retryError ? (
+            <p className="ticket-analysis-note" role="alert">
+              {retryError}
+            </p>
+          ) : null}
+
+          <p className="ticket-analysis-note">{t("sourceNote")}</p>
+        </div>
+      ) : (
         <div className="ticket-analysis-body">
           <div className="ticket-analysis-error" role="status">
             <strong>
@@ -175,86 +350,16 @@ export function TicketAnalysisPanel({
             <p>{t("invalidResult")}</p>
           </div>
         </div>
-      ) : (
-        <div className="ticket-analysis-body">
-          <div className="ticket-analysis-group">
-            <p className="ticket-analysis-label">
-              <Tag aria-hidden="true" size={12} />
-              {t("suggestedFields")}
-            </p>
-            <p className="ticket-analysis-sync-note">{t("fieldSyncNote")}</p>
-            <div className="ticket-analysis-suggestion">
-              <strong>
-                {t("categoryValue", {
-                  value: tTickets(`category.${analysis.category}`),
-                })}
-              </strong>
-            </div>
-            <div className="ticket-analysis-suggestion">
-              <strong>
-                {t("priorityValue", {
-                  value: tTickets(`priority.${analysis.priority}`),
-                })}
-              </strong>
-            </div>
-          </div>
-
-          <div className="ticket-analysis-group">
-            <p className="ticket-analysis-label">
-              <BookOpen aria-hidden="true" size={12} />
-              {t("summary")}
-            </p>
-            <p className="ticket-analysis-generated">{analysis.summary}</p>
-          </div>
-
-          <div className="ticket-analysis-group">
-            <p className="ticket-analysis-label">
-              <MessageSquare aria-hidden="true" size={12} />
-              {t("suggestedReply")}
-            </p>
-            <div className="ticket-analysis-reply">
-              <p className="ticket-analysis-generated">
-                {analysis.suggestedReply}
-              </p>
-              <div className="ticket-analysis-reply-footer">
-                {writesAllowed &&
-                status !== "closed" &&
-                typeof suggestedReply === "string" ? (
-                  <Button
-                    className="ticket-button ticket-button--quiet"
-                    onClick={() => onInsertSuggestion(suggestedReply)}
-                    type="button"
-                  >
-                    <CornerDownRight aria-hidden="true" size={14} />
-                    {t("insertReply")}
-                  </Button>
-                ) : null}
-                <span className="ticket-analysis-tag">
-                  {t("neverAutoSend")}
-                </span>
-                {!writesAllowed ? (
-                  <span className="ticket-status-hint">
-                    {t("readOnlyNotice")}
-                  </span>
-                ) : status === "closed" ? (
-                  <span className="ticket-status-hint">
-                    {t("closedNotice")}
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <p className="ticket-analysis-note">{t("sourceNote")}</p>
-        </div>
       )}
 
-      {state === "completed" ? (
+      {state === "completed" || (state === "failed" && basicCompleted) ? (
         <footer className="ticket-analysis-footer">
           {status === "closed"
             ? t("closedReviewOnly")
             : writesAllowed
-              ? t("reviewBeforeSend")
+              ? replyInsufficient
+                ? t("insufficientKnowledgeFooter")
+                : t("reviewBeforeSend")
               : t("readOnlyNoSend")}
         </footer>
       ) : null}

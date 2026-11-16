@@ -310,10 +310,13 @@ if (!testDatabaseUrl) {
       if (staffDetail?.detail.viewerRole === 'agent') {
         expect(staffDetail.detail.analysis).toMatchObject({
           status: 'completed',
-          category: 'technical',
-          priority: 'high',
-          summary: result.summary,
-          suggestedReply: result.suggestedReply,
+          basic: {
+            status: 'completed',
+            category: 'technical',
+            priority: 'high',
+            summary: result.summary,
+          },
+          reply: { status: 'ready', suggestedReply: result.suggestedReply },
         });
       }
       const customer: CurrentUser = {

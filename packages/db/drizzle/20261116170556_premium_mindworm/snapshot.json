@@ -1,0 +1,117 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6be6c9d5-9cd4-4c1b-a535-f669e11183b4",
+  "prevIds": ["cf8f70a4-95b3-45da-bc53-fd1befe7a590"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "ticket_analysis_reply_status"],
+      "writes": [
+        "s|enum|public.ticket_analysis_reply_status",
+        "n|enum|public.ticket_analysis_reply_status",
+        "e|enum|public.ticket_analysis_reply_status",
+        "n|type|public.ticket_analysis_reply_status"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "ticket_analysis", "reply_failure_reason"],
+      "writes": [
+        "s|col|public.ticket_analysis.reply_failure_reason",
+        "n|col|public.ticket_analysis.reply_failure_reason",
+        "e|col|public.ticket_analysis.reply_failure_reason"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_analysis",
+        "n|sch|public",
+        "n|enum|public.ticket_analysis_failure"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "ticket_analysis", "reply_status"],
+      "writes": [
+        "s|col|public.ticket_analysis.reply_status",
+        "n|col|public.ticket_analysis.reply_status",
+        "e|col|public.ticket_analysis.reply_status"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_analysis",
+        "n|sch|public",
+        "n|enum|public.ticket_analysis_reply_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "ticket_analysis", "basic_completed_at"],
+      "writes": [
+        "s|col|public.ticket_analysis.basic_completed_at",
+        "n|col|public.ticket_analysis.basic_completed_at",
+        "e|col|public.ticket_analysis.basic_completed_at"
+      ],
+      "reads": ["n|tbl|public.ticket_analysis", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_analysis_reply_status",
+        "values": ["not_started", "processing", "ready", "insufficient_knowledge", "failed"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_analysis",
+        "name": "reply_failure_reason",
+        "type": "ticket_analysis_failure",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_analysis",
+        "name": "reply_status",
+        "type": "ticket_analysis_reply_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'not_started'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_analysis",
+        "name": "basic_completed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

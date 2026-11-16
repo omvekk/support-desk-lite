@@ -629,6 +629,49 @@ if (!testDatabaseUrl) {
       expect(record).toEqual({ status: 'pending', failureReason: null });
     });
 
+    it('copies saved basic output when resubmitting after reply-stage failure', async () => {
+      const fixture = await createTicketFixture();
+      const basicAt = new Date('2026-11-01T10:05:00.000Z');
+      await database.db
+        .update(ticketAnalysis)
+        .set({
+          status: 'failed',
+          failureReason: null,
+          replyFailureReason: 'provider_unavailable',
+          replyStatus: 'failed',
+          category: 'technical',
+          priority: 'high',
+          summary: 'Retained basic summary',
+          basicCompletedAt: basicAt,
+          suggestedReply: null,
+          finishedAt: basicAt,
+        })
+        .where(eq(ticketAnalysis.id, fixture.failedSubmissionId));
+
+      const response = await submit(fixture.ticketId, agentId, acceptedQueueApp);
+      expect(response.status).toBe(201);
+      const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
+        await response.json(),
+      ).data;
+      const [record] = await database.db
+        .select({
+          status: ticketAnalysis.status,
+          category: ticketAnalysis.category,
+          summary: ticketAnalysis.summary,
+          basicCompletedAt: ticketAnalysis.basicCompletedAt,
+          replyStatus: ticketAnalysis.replyStatus,
+        })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.id, submission.submissionId));
+      expect(record).toMatchObject({
+        status: 'pending',
+        category: 'technical',
+        summary: 'Retained basic summary',
+        replyStatus: 'not_started',
+      });
+      expect(record?.basicCompletedAt).not.toBeNull();
+    });
+
     it('rejects unauthorized, closed, unfinished, stale-assignee, and read-only submissions', async () => {
       const assigned = await createTicketFixture();
       expect((await submit(assigned.ticketId, customerId)).status).toBe(403);
