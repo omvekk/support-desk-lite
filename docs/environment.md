@@ -91,7 +91,9 @@ Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时作为 build arg 嵌入�
 生产网络分为 `system` 和 `app`：`system` 是 `SYSTEM_NETWORK` 指向的现有 1Panel 公共网络（模板为 `1panel-network`），API、Worker 和独立管理的 PostgreSQL、Redis 接入它。`app` 由 Compose 按项目名自动创建，仅 Web、API 接入；Web 通过该网络解析 `api`，不加入公共网络。Worker 不调用 API，只加入 `system`。不同部署使用不同 Compose 项目名和宿主机端口；不为 `app` 设置全局固定名称。`DATABASE_URL` 和 `REDIS_URL` 中使用 PostgreSQL/Redis 的容器网络别名及容器端口，不使用 `localhost`。Compose 不迁移数据库；首次启动前，操作者应明确选定该生产数据库并执行迁移。
 完整业务部署设置 `BUSINESS_READ_ONLY=false` 并通过 `COMPOSE_PROFILES=analysis` 启用 Worker。Worker 还需同一数据库和 Redis 连接，以及服务端 `OPENDESIGN_API_KEY`、`OPENDESIGN_API_BASE_URL` 和 `OPENDESIGN_MODEL`。公开只读配置可将 `BUSINESS_READ_ONLY=true` 并停用 `analysis` profile；Web 与 API 仍提供授权读取，API 拒绝业务写入，Worker 不会执行。
 
-`compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。
+`compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。开发库与隔离测试库均使用 [pgvector 项目镜像](https://hub.docker.com/r/pgvector/pgvector) `pgvector/pgvector:0.8.7-pg18-trixie`（本机验收时 `RepoDigests` 为 `pgvector/pgvector@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa`，运行于 `linux/amd64`；镜像内 PostgreSQL 为 18.7，预装扩展文件版本为 0.8.7）。应用侧仍通过既有 `pg` 驱动、Drizzle `postgresql` 方言和 `DATABASE_URL` 连接；`packages/db` 迁移中包含 `CREATE EXTENSION IF NOT EXISTS vector`，首次对空库执行 `db:migrate` 即在应用数据库中启用 vector。Knowledge Base 功能要求在**新的可丢弃卷**上重建本项目的开发/测试 Postgres，再回放迁移；不要用旧物理数据目录挂载，也不要把 Seed 改成破坏性重置。换新卷后按 README 顺序：`compose` 启动 → `db:migrate` → 可选 `seed:demo`。
+
+`compose.dev.yaml` 数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。
 
 根 `compose.yaml` 使用 `pull_policy: always` 拉取所配置的 API 和 Web 镜像；镜像构建规则由对应 Dockerfile 定义。启动命令、数据库迁移和幂等 Seed 操作见根 [README](../README.md)。`.env.example` 中的开发凭据仅供本机使用，不得用于公网主机。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。

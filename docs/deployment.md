@@ -47,6 +47,8 @@ VPS 必须能够访问镜像仓库。私有仓库在 1Panel 中配置拉取凭�
 
 在 1Panel 中部署 PostgreSQL、Redis，准备专用数据库和用户，并将两个容器接入现有外部 Docker 网络，例如 `1panel-network`。该公共网络在 Compose 中叫 `system`，由 `SYSTEM_NETWORK` 指定实际名称。PostgreSQL、Redis 保留原有共享网络，无需加入每个项目的网络。
 
+Knowledge Base / RAG 需要带预装 pgvector 文件的 PostgreSQL 18 镜像（推荐与开发一致的 `pgvector/pgvector:0.8.7-pg18-trixie`；部署前在目标平台核对 `RepoDigests` 与服务器版本）。1Panel 中运行的 Postgres **与本仓库 `compose.dev.yaml` / `compose.test.yaml` 相互独立**：换镜像或新建实例时只影响该应用的 `DATABASE_URL` 指向的库，不要清空其他应用共用的 Redis 或数据库。启 knowledge 功能时，对**选定的新库或经备份后清空回放迁移的库**运行 `MAINTENANCE_IMAGE`（`drizzle-kit migrate`），使 `CREATE EXTENSION vector` 随迁移启用；不要 attach 旧的非 pgvector 数据目录指望就地升级。演示数据仍通过 API runner 的 `seed:demo` 显式、幂等写入，不作为每次部署的强制步骤。
+
 - `DATABASE_URL` 使用 PostgreSQL 的容器名称或网络别名和容器端口，例如 `postgresql:5432`。
 - `REDIS_URL` 使用 Redis 的容器名称或网络别名和容器端口，例如 `redis:6379/0`。API 和 Worker 必须使用相同的数据库与 Redis 地址；为本应用分配独立 Redis 实例或逻辑库。
 - 用户名、密码中的保留字符需要 URL 编码。容器内的 `localhost` 指容器自身，不能用于连接这两个外部服务。
