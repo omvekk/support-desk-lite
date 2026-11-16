@@ -305,6 +305,12 @@
   text-decoration: none;
 }
 
+.desk-nav__item--sub {
+  margin-left: 14px;
+  padding-left: 24px;
+  font-size: 0.88rem;
+}
+
 .desk-nav__item[aria-current="page"] {
   background: rgb(255 255 255 / 8%);
   color: white;

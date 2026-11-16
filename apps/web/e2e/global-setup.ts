@@ -8,7 +8,9 @@ const isolatedDatabaseEnv = {
 };
 
 export default async function globalSetup() {
-  console.log("[e2e global-setup] fixture up → purge → seed:demo → write demo-fixtures.json");
+  console.log(
+    "[e2e global-setup] fixture up → purge → seed:demo → write demo-fixtures.json",
+  );
   execFileSync(
     "corepack",
     ["pnpm", "--filter", "@repo/api", "test:fixture", "up"],

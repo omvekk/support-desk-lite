@@ -1,5 +1,5 @@
-import { allDemoTicketIds } from '../src/demo/demo-fixture-ids.js';
 import { createDbClient } from '@repo/db';
+import { allDemoTicketIds } from '../src/demo/demo-fixture-ids.js';
 import { assertIsolatedTestDatabaseUrl } from '../src/testing/isolated-test-env.js';
 
 const databaseUrl = assertIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
