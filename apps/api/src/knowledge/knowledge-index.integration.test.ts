@@ -13,6 +13,7 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
@@ -73,6 +74,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
     }
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
       await database.db.insert(user).values({
         id: adminId,
         name: 'KB 06 Admin',
@@ -120,7 +122,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           'content-type': 'application/json',
           'x-kb-06-user': adminId,
         },
-        body: JSON.stringify({ name: `KB06-${suffix}-${createdCategoryIds.length}` }),
+        body: JSON.stringify({ name: `KB06-${suffix.slice(0, 8)}-${createdCategoryIds.length}` }),
       });
       const body = await parseSuccess(response, knowledgeCategorySuccessResponseSchema);
       createdCategoryIds.push(body.data.id);

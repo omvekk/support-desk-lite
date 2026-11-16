@@ -1,5 +1,5 @@
 import type { DatabaseClient } from '@repo/db';
-import { knowledgeCategory, knowledgeChunk, knowledgeArticle } from '@repo/db';
+import { knowledgeArticle, knowledgeCategory, knowledgeChunk } from '@repo/db';
 import { inArray } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';

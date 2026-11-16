@@ -8,6 +8,7 @@ import { createDbClient, knowledgeCategory, user } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -103,6 +104,7 @@ if (!testDatabaseUrl) {
     );
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
           id: fixture.id,

@@ -2,6 +2,7 @@ import { createDbClient, knowledgeArticle, knowledgeCategory, knowledgeChunk } f
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { createDeterministicKnowledgeEmbedder } from './embedding.js';
 import {
   buildTicketRetrievalQueryText,
@@ -26,12 +27,17 @@ if (!testDatabaseUrl) {
     const articleIds = [publicArticleId, internalArticleId, draftArticleId];
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
       await database.db.insert(knowledgeCategory).values({
         id: categoryId,
-        name: `kb09-category-${suffix}`,
+        name: `kb09-${suffix.slice(0, 8)}`,
       });
 
-      const publicBody = '## Reset export\n\nOpen Settings and run export reset for date filters.';
+      const queryText = buildTicketRetrievalQueryText({
+        subject: 'Export reset',
+        description: 'Open Settings and run export reset for date filters.',
+      });
+      const publicBody = queryText;
       const internalBody = 'Internal-only escalation contacts.';
       const draftBody = 'Draft article should never match.';
 

@@ -8,6 +8,7 @@ import { createKnowledgeIndexWorker } from '../knowledge/index-worker.js';
 import { readIsolatedTestRedisUrl } from '../testing/isolated-test-env.js';
 import { demoTicketId } from './demo-fixture-ids.js';
 import { demoKnowledgeArticleId, demoKnowledgeCategoryId } from './demo-knowledge-fixtures.js';
+import { purgeDemoKnowledgeFixtures } from './purge-demo-knowledge-fixtures.js';
 import { seedDemoData } from './seed.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
@@ -67,6 +68,7 @@ if (!testDatabaseUrl) {
     });
 
     afterAll(async () => {
+      await purgeDemoKnowledgeFixtures(database.db);
       await database.pool.end();
     });
 

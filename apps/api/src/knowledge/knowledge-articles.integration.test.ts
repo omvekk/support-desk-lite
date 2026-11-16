@@ -11,6 +11,8 @@ import { createDbClient, knowledgeArticle, knowledgeCategory, user } from '@repo
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { purgeDemoKnowledgeFixtures } from '../demo/purge-demo-knowledge-fixtures.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -96,8 +98,24 @@ if (!testDatabaseUrl) {
         businessWritesAllowed: true,
       },
     );
+    const failingEnqueueApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      {
+        database: database.db,
+        businessWritesAllowed: true,
+        knowledgeIndexQueue: {
+          add: async () => {
+            throw new Error('Simulated knowledge index enqueue failure');
+          },
+        },
+      },
+    );
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
+      await purgeDemoKnowledgeFixtures(database.db);
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
           id: fixture.id,
@@ -188,7 +206,7 @@ if (!testDatabaseUrl) {
       createdArticleIds.push(createdBody.data.id);
       expect(createdBody.data.editVersion).toBe(1);
       expect(createdBody.data.published).toBeNull();
-      expect(createdBody.data.indexing).toBe('not_applicable');
+      expect(createdBody.data.indexing).toEqual({ status: 'not_applicable' });
 
       const agentGet = await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}`, {
         headers: { 'x-kb-04-user': agentId },
@@ -315,7 +333,7 @@ if (!testDatabaseUrl) {
       );
       expect(publishedBody.data.publicationState).toBe('published');
       expect(publishedBody.data.published?.title).toBe('Refund timeline');
-      expect(publishedBody.data.indexing).toBe('not_applicable');
+      expect(publishedBody.data.indexing).toEqual({ status: 'not_applicable' });
 
       const agentList = await app.request('/api/v1/knowledge/articles', {
         headers: { 'x-kb-04-user': agentId },
@@ -396,7 +414,7 @@ if (!testDatabaseUrl) {
       );
       createdArticleIds.push(createdBody.data.id);
 
-      const rejected = await app.request(
+      const rejected = await failingEnqueueApp.request(
         `/api/v1/knowledge/articles/${createdBody.data.id}/publish`,
         {
           method: 'POST',
@@ -415,6 +433,18 @@ if (!testDatabaseUrl) {
       expect(rejectedBody.data.indexing).toEqual({
         status: 'failed',
         failureReason: 'provider_unavailable',
+      });
+      const [persistedIndex] = await database.db
+        .select({
+          indexState: knowledgeArticle.indexState,
+          indexFailureReason: knowledgeArticle.indexFailureReason,
+        })
+        .from(knowledgeArticle)
+        .where(eq(knowledgeArticle.id, createdBody.data.id))
+        .limit(1);
+      expect(persistedIndex).toEqual({
+        indexState: 'failed',
+        indexFailureReason: 'provider_unavailable',
       });
 
       await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}/draft`, {

@@ -85,9 +85,19 @@ export async function publishKnowledgeArticle(
     });
   }
 
+  let articleRow = row;
+  if (publishingPublic && indexSubmissionId) {
+    const [refreshed] = await database
+      .select()
+      .from(knowledgeArticle)
+      .where(eq(knowledgeArticle.id, articleId))
+      .limit(1);
+    if (refreshed) articleRow = refreshed;
+  }
+
   return {
     status: 'published',
-    article: mapKnowledgeArticleManagement(row),
+    article: mapKnowledgeArticleManagement(articleRow),
     detectedIndexEnqueueFailure,
   };
 }

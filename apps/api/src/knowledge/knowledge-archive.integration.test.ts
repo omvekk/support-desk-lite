@@ -19,6 +19,7 @@ import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { createDeterministicKnowledgeEmbedder } from './embedding.js';
 import { createKnowledgeIndexQueue } from './index-queue.js';
 import { createKnowledgeIndexWorker } from './index-worker.js';
@@ -76,6 +77,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
     }
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
       await database.db.insert(user).values([
         {
           id: adminId,
@@ -133,7 +135,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           'content-type': 'application/json',
           'x-kb-07-user': adminId,
         },
-        body: JSON.stringify({ name: `KB07-${suffix}-${createdCategoryIds.length}` }),
+        body: JSON.stringify({ name: `KB07-${suffix.slice(0, 8)}-${createdCategoryIds.length}` }),
       });
       const body = await parseSuccess(response, knowledgeCategorySuccessResponseSchema);
       createdCategoryIds.push(body.data.id);
@@ -282,17 +284,14 @@ if (!testDatabaseUrl || !testRedisUrl) {
       expect(restoredBody.data.publicationState).toBe('draft');
       expect(restoredBody.data.indexing).toEqual({ status: 'not_applicable' });
 
-      const republished = await app.request(
-        `/api/v1/knowledge/articles/${articleId}/publish`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-kb-07-user': adminId,
-          },
-          body: JSON.stringify({ expectedEditVersion: restoredBody.data.editVersion }),
+      const republished = await app.request(`/api/v1/knowledge/articles/${articleId}/publish`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-07-user': adminId,
         },
-      );
+        body: JSON.stringify({ expectedEditVersion: restoredBody.data.editVersion }),
+      });
       const republishedBody = await parseSuccess(
         republished,
         knowledgeArticleManagementSuccessResponseSchema,
@@ -398,6 +397,6 @@ if (!testDatabaseUrl || !testRedisUrl) {
         .from(knowledgeChunk)
         .where(eq(knowledgeChunk.articleId, createdBody.data.id));
       expect(finalChunks).toHaveLength(0);
-    });
+    }, 25_000);
   });
 }

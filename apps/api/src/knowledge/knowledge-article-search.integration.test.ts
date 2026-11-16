@@ -8,6 +8,8 @@ import { createDbClient, knowledgeArticle, knowledgeCategory, user } from '@repo
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { purgeDemoKnowledgeFixtures } from '../demo/purge-demo-knowledge-fixtures.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -89,6 +91,8 @@ if (!testDatabaseUrl) {
     );
 
     beforeAll(async () => {
+      await purgeOversizedKnowledgeTestCategories(database.db);
+      await purgeDemoKnowledgeFixtures(database.db);
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
           id: fixture.id,
@@ -173,18 +177,19 @@ if (!testDatabaseUrl) {
     }
 
     it('filters published articles by keyword, category, pagination and literal wildcards', async () => {
+      const scopeToken = `kb08-${suffix.slice(0, 8)}`;
       categoryRefund = await createCategory(`Refund-${suffix.slice(0, 6)}`);
       categoryBilling = await createCategory(`Billing-${suffix.slice(0, 6)}`);
 
       const refundArticle = await createDraft({
-        title: 'Refund timeline',
+        title: `Refund timeline ${scopeToken}`,
         body: 'Seven business days after approval',
         categoryId: categoryRefund,
       });
       await publishArticle(refundArticle);
 
       const literalArticle = await createDraft({
-        title: '50% off path_clear',
+        title: `50% off path_clear ${scopeToken}`,
         body: 'Literal percent underscore backslash \\ match',
         categoryId: categoryBilling,
       });
@@ -206,7 +211,7 @@ if (!testDatabaseUrl) {
         knowledgeArticleStaffListSuccessResponseSchema,
       );
       expect(keywordBody.data.pagination.totalItems).toBe(1);
-      expect(keywordBody.data.items[0]?.title).toBe('Refund timeline');
+      expect(keywordBody.data.items[0]?.title).toBe(`Refund timeline ${scopeToken}`);
 
       const agentCategory = await app.request(
         `/api/v1/knowledge/articles?categoryId=${categoryBilling}&page=1&pageSize=10`,
@@ -217,7 +222,7 @@ if (!testDatabaseUrl) {
         knowledgeArticleStaffListSuccessResponseSchema,
       );
       expect(categoryBody.data.pagination.totalItems).toBe(1);
-      expect(categoryBody.data.items[0]?.title).toBe('50% off path_clear');
+      expect(categoryBody.data.items[0]?.title).toBe(`50% off path_clear ${scopeToken}`);
 
       const agentLiteral = await app.request(
         '/api/v1/knowledge/articles?search=50%25%20off%20path_clear&page=1&pageSize=10',
@@ -249,9 +254,10 @@ if (!testDatabaseUrl) {
       );
       expect(combinedBody.data.pagination.totalItems).toBe(0);
 
-      const pageOne = await app.request('/api/v1/knowledge/articles?page=1&pageSize=1', {
-        headers: { 'x-kb-08-user': agentId },
-      });
+      const pageOne = await app.request(
+        `/api/v1/knowledge/articles?search=${encodeURIComponent(scopeToken)}&page=1&pageSize=1`,
+        { headers: { 'x-kb-08-user': agentId } },
+      );
       const pageOneBody = await parseSuccess(
         pageOne,
         knowledgeArticleStaffListSuccessResponseSchema,
@@ -259,6 +265,7 @@ if (!testDatabaseUrl) {
       expect(pageOneBody.data.pagination.totalItems).toBe(2);
       expect(pageOneBody.data.pagination.totalPages).toBe(2);
       expect(pageOneBody.data.items).toHaveLength(1);
+      expect(pageOneBody.data.items[0]?.title).toContain(scopeToken);
     });
   });
 }
