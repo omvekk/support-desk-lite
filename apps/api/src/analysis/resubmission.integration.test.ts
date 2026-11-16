@@ -146,6 +146,7 @@ if (!testDatabaseUrl) {
     async function createTicketFixture(
       options: {
         analysisStatus?: 'pending' | 'processing' | 'completed' | 'failed';
+        replyStatus?: 'not_started' | 'processing' | 'ready' | 'insufficient_knowledge' | 'failed';
         assigneeId?: string | null;
         categoryManuallyConfirmed?: boolean;
         priorityManuallyConfirmed?: boolean;
@@ -178,21 +179,32 @@ if (!testDatabaseUrl) {
         body: 'The export returns an error after I apply a date filter.',
         createdAt: now,
       });
+      const analysisStatus = options.analysisStatus ?? 'failed';
       const [failed] = await database.db
         .insert(ticketAnalysis)
         .values({
           ticketId: created.id,
-          status: options.analysisStatus ?? 'failed',
-          failureReason:
-            options.analysisStatus === 'failed' || options.analysisStatus === undefined
-              ? 'timed_out'
-              : null,
+          status: analysisStatus,
+          category: analysisStatus === 'completed' ? 'technical' : null,
+          priority: analysisStatus === 'completed' ? 'medium' : null,
+          summary:
+            analysisStatus === 'completed' ? 'Basic summary saved without a grounded reply.' : null,
+          basicCompletedAt: analysisStatus === 'completed' ? now : null,
+          replyStatus:
+            options.replyStatus ??
+            (analysisStatus === 'completed'
+              ? 'ready'
+              : analysisStatus === 'failed'
+                ? 'failed'
+                : 'not_started'),
+          failureReason: analysisStatus === 'failed' ? 'timed_out' : null,
+          replyFailureReason: analysisStatus === 'failed' ? 'timed_out' : null,
           createdAt: now,
-          startedAt: options.analysisStatus === 'processing' ? now : null,
+          startedAt: analysisStatus === 'processing' ? now : null,
           finishedAt:
-            options.analysisStatus === 'failed' ||
-            options.analysisStatus === 'completed' ||
-            options.analysisStatus === undefined
+            analysisStatus === 'failed' ||
+            analysisStatus === 'completed' ||
+            analysisStatus === undefined
               ? now
               : null,
         })
@@ -729,6 +741,12 @@ if (!testDatabaseUrl) {
         const unfinished = await createTicketFixture({ analysisStatus });
         expect((await submit(unfinished.ticketId)).status).toBe(409);
       }
+
+      const insufficientKnowledge = await createTicketFixture({
+        analysisStatus: 'completed',
+        replyStatus: 'insufficient_knowledge',
+      });
+      expect((await submit(insufficientKnowledge.ticketId)).status).toBe(409);
 
       const adminTicket = await createTicketFixture({ assigneeId: otherAgentId });
       expect((await submit(adminTicket.ticketId, adminId, acceptedQueueApp)).status).toBe(201);

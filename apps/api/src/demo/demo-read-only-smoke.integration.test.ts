@@ -1,11 +1,12 @@
 import { apiErrorResponseSchema, type CurrentUser } from '@repo/contracts';
-import { createDbClient, knowledgeArticle } from '@repo/db';
+import { createDbClient, knowledgeArticle, ticketAnalysis } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { createKnowledgeIndexQueue, knowledgeIndexJobName } from '../knowledge/index-queue.js';
 import { createKnowledgeIndexWorker } from '../knowledge/index-worker.js';
 import { readIsolatedTestRedisUrl } from '../testing/isolated-test-env.js';
+import { demoTicketId } from './demo-fixture-ids.js';
 import { demoKnowledgeArticleId, demoKnowledgeCategoryId } from './demo-knowledge-fixtures.js';
 import { seedDemoData } from './seed.js';
 
@@ -141,6 +142,25 @@ if (!testDatabaseUrl) {
       );
       expect(resubmit.status).toBe(403);
       expect(knowledgeIndexQueue.add).not.toHaveBeenCalled();
+    });
+
+    it('blocks ticket analysis resubmission in read-only demo mode', async () => {
+      const ticketId = demoTicketId('recovery-email');
+      await database.db
+        .update(ticketAnalysis)
+        .set({ status: 'failed', failureReason: 'provider_unavailable' })
+        .where(eq(ticketAnalysis.ticketId, ticketId));
+
+      const response = await readOnlyApp.request(
+        `/api/v1/tickets/${ticketId}/analysis-submissions`,
+        {
+          method: 'POST',
+          headers: { 'x-demo-user': admin.id },
+        },
+      );
+      expect(response.status).toBe(403);
+      expect(apiErrorResponseSchema.parse(await response.json()).error.code).toBe('READ_ONLY_MODE');
+      expect(analysisQueue.add).not.toHaveBeenCalled();
     });
 
     it('does not start the knowledge index Worker while business writes are read only', () => {
