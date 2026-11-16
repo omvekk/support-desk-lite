@@ -107,6 +107,8 @@ Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `
 
 MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
 
+知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`），工单回复阶段仍复用上述 DeepSeek 配置。`verify:knowledge --preflight` 在无网络下校验两类服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
+
 ### 分析提交归属
 
 AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/analysis/` 统一实现。工单创建与手动重新提交只提交已提交的 `ticketId`、`submissionId` 及现有数据库和队列依赖，复用同一实现，不在 HTTP handler 内复制可靠性逻辑。调用方必须先提交业务记录再入队；入队失败时仅把仍为 `pending` 的提交标记为 `failed` / `provider_unavailable`，数据库不可用则保留已提交记录。该边界保持既有队列名称、载荷、重试与保留策略，不引入 outbox、扫描器或额外投递保证。

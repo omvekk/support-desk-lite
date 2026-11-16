@@ -8,7 +8,7 @@ export type RetrievedPublicKnowledgeChunk = {
 };
 
 export const publicKnowledgeRetrievalMaxResults = 5;
-/** Placeholder until ticket 10 calibrates against a real corpus. */
+/** Calibrated via `verify:knowledge --live`; adjust only with recorded evidence. */
 export const publicKnowledgeRetrievalMaxCosineDistance = 0.45;
 
 export function buildTicketRetrievalQueryText(input: {

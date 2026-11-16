@@ -50,7 +50,7 @@ Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/dr
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
 `BUSINESS_READ_ONLY=true` 时，Hono API 拒绝业务写入并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
 生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
-可写 API 必须配置 `REDIS_URL`（工单分析与知识索引两条 BullMQ 队列共用同一 Redis）。独立 Worker 需要相同的 Redis URL、数据库连接、上述三项 OpenDesign 配置，以及 `QWEN_EMBEDDING_*` 以消费 `knowledge-index` 队列（并发 1）。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
+可写 API 必须配置 `REDIS_URL`（工单分析与知识索引两条 BullMQ 队列共用同一 Redis）。独立 Worker 需要相同的 Redis URL、数据库连接、上述三项 OpenDesign 配置，以及 `QWEN_EMBEDDING_*` 以消费 `knowledge-index` 队列（并发 1）。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `verify:opendesign --preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。知识 RAG Ticket 10 使用 `verify:knowledge --preflight` 校验 `QWEN_EMBEDDING_*` 与 OpenDesign 配置；仅在设置 `KNOWLEDGE_LIVE_VALIDATION=1` 且显式 `--live` 时嵌入虚构语料并调用生成模型。
 该开关只在服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
 
 ## 本地加载

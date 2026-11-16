@@ -69,6 +69,15 @@ const qwenEmbeddingBaseUrlSchema = z
 
 const qwenEmbeddingModelSchema = z.string().trim().min(1).default('text-embedding-v3');
 
+export const qwenEmbeddingEndpointEnvSchema = z.object({
+  QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
+  QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,
+});
+
+export const qwenEmbeddingProviderEnvSchema = z
+  .object({ QWEN_EMBEDDING_API_KEY: z.string().trim().min(1) })
+  .extend(qwenEmbeddingEndpointEnvSchema.shape);
+
 export const workerEnvSchema = z
   .object({
     BUSINESS_READ_ONLY: z.literal('false'),
