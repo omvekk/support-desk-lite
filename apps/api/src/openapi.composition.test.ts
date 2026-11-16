@@ -195,6 +195,20 @@ const expectedOperations = [
   },
   {
     method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/archive',
+    operationId: 'archiveKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '409', '422', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/restore',
+    operationId: 'restoreKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '409', '422', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'post',
     path: '/api/v1/knowledge/articles/{articleId}/index-submissions',
     operationId: 'retryKnowledgeArticleIndex',
     statuses: ['200', '401', '403', '404', '409', '422', '500'],
@@ -266,7 +280,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(25);
+    expect(operations).toHaveLength(27);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

@@ -561,6 +561,25 @@
       "retryConflict": "文章已在别处更新，请刷新后重试索引。",
       "retryUnavailable": "仅在索引最终失败后可重试。",
       "failed": "发布失败，已保存草稿仍在，请重试。"
+    },
+    "archived": {
+      "banner": "本文已归档，仅 Admin 可查看。恢复为草稿后方可再次编辑或发布。",
+      "archiveAction": "归档",
+      "archiving": "正在归档…",
+      "archivedSuccess": "文章已归档，员工端与后续 AI 检索将不再包含本文。",
+      "restoreAction": "恢复为草稿",
+      "restoring": "正在恢复…",
+      "restoredSuccess": "已恢复为工作草稿，请显式发布后再对员工可见。"
+    },
+    "archiveErrors": {
+      "conflict": "文章已在别处更新，请刷新后重试归档。",
+      "failed": "归档失败，请重试。",
+      "unavailable": "当前状态无法归档。"
+    },
+    "restoreErrors": {
+      "conflict": "文章已在别处更新，请刷新后重试恢复。",
+      "failed": "恢复失败，请重试。",
+      "unavailable": "仅已归档文章可以恢复。"
     }
   }
 }

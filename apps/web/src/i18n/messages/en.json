@@ -561,6 +561,25 @@
       "retryConflict": "The article changed elsewhere. Reload and try the index retry again.",
       "retryUnavailable": "Index retry is only available after a final failure.",
       "failed": "Could not publish. The saved draft is still here; please try again."
+    },
+    "archived": {
+      "banner": "This article is archived and visible only to Admins. Restore it as a draft to edit or publish again.",
+      "archiveAction": "Archive",
+      "archiving": "Archiving…",
+      "archivedSuccess": "Article archived. Staff browsing and future AI retrieval no longer include it.",
+      "restoreAction": "Restore as draft",
+      "restoring": "Restoring…",
+      "restoredSuccess": "Restored as a working draft. Publish explicitly before staff can read it again."
+    },
+    "archiveErrors": {
+      "conflict": "The article changed elsewhere. Reload and try archiving again.",
+      "failed": "Could not archive. Please try again.",
+      "unavailable": "This article cannot be archived in its current state."
+    },
+    "restoreErrors": {
+      "conflict": "The article changed elsewhere. Reload and try restoring again.",
+      "failed": "Could not restore. Please try again.",
+      "unavailable": "Only archived articles can be restored."
     }
   }
 }

@@ -7,13 +7,22 @@ export type UpdateKnowledgeArticleDraftResult =
   | { status: 'updated'; article: ReturnType<typeof mapKnowledgeArticleManagement> }
   | { status: 'not_found' }
   | { status: 'category_not_found' }
-  | { status: 'version_conflict' };
+  | { status: 'version_conflict' }
+  | { status: 'archived_read_only' };
 
 export async function updateKnowledgeArticleDraft(
   database: DatabaseClient['db'],
   articleId: string,
   body: KnowledgeArticleDraftUpdateRequest,
 ): Promise<UpdateKnowledgeArticleDraftResult> {
+  const [locked] = await database
+    .select({ publicationState: knowledgeArticle.publicationState })
+    .from(knowledgeArticle)
+    .where(eq(knowledgeArticle.id, articleId))
+    .limit(1);
+  if (!locked) return { status: 'not_found' };
+  if (locked.publicationState === 'archived') return { status: 'archived_read_only' };
+
   const [category] = await database
     .select({ id: knowledgeCategory.id })
     .from(knowledgeCategory)

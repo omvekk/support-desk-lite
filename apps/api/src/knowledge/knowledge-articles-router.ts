@@ -10,7 +10,9 @@ import {
   knowledgeArticleListQuerySchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticleArchiveRequestSchema,
   knowledgeArticlePublishRequestSchema,
+  knowledgeArticleRestoreRequestSchema,
   knowledgeArticleStaffListSuccessResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
@@ -25,7 +27,9 @@ import type { KnowledgeIndexQueue } from './enqueue-knowledge-index.js';
 import { getKnowledgeArticle } from './get-knowledge-article.js';
 import { listKnowledgeArticlesForAdmin } from './list-knowledge-articles-admin.js';
 import { listKnowledgeArticlesForStaff } from './list-knowledge-articles-staff.js';
+import { archiveKnowledgeArticle } from './archive-knowledge-article.js';
 import { publishKnowledgeArticle } from './publish-knowledge-article.js';
+import { restoreKnowledgeArticle } from './restore-knowledge-article.js';
 import { retryKnowledgeIndex } from './retry-knowledge-index.js';
 import { updateKnowledgeArticleDraft } from './update-knowledge-article-draft.js';
 
@@ -398,6 +402,177 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     );
   });
 
+  const archiveRoute = createRoute({
+    method: 'post',
+    path: '/articles/{articleId}/archive',
+    operationId: 'archiveKnowledgeArticle',
+    tags: ['Knowledge'],
+    summary: 'Archive a knowledge article',
+    description:
+      'Immediately removes staff reading and RAG eligibility while retaining Admin inspection.',
+    middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
+    request: {
+      params: knowledgeArticleIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: knowledgeArticleArchiveRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
+        },
+        description: 'The article was archived.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins can archive, or business writes are disabled.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article was not found.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article changed elsewhere. Reload and try again.',
+      },
+      422: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article cannot be archived in its current state.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+
+  const archiveApp = indexRetryApp.openapi(archiveRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.database) throw new Error('Knowledge articles require a database connection');
+
+    const { articleId } = context.req.valid('param');
+    const body = context.req.valid('json');
+    const result = await archiveKnowledgeArticle(options.database, articleId, body);
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
+    }
+    if (result.status === 'version_conflict') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'The article changed elsewhere. Reload and try again.',
+      );
+    }
+    if (result.status === 'not_archivable') {
+      return errorResponse(
+        context,
+        422,
+        'UNPROCESSABLE_ENTITY',
+        'The article cannot be archived in its current state.',
+      );
+    }
+    return successResponse(
+      context,
+      result.article,
+      knowledgeArticleManagementSuccessResponseSchema,
+    );
+  });
+
+  const restoreRoute = createRoute({
+    method: 'post',
+    path: '/articles/{articleId}/restore',
+    operationId: 'restoreKnowledgeArticle',
+    tags: ['Knowledge'],
+    summary: 'Restore an archived article as a working draft',
+    description: 'Restores archived content to an Admin-only draft without publishing or indexing.',
+    middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
+    request: {
+      params: knowledgeArticleIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: knowledgeArticleRestoreRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
+        },
+        description: 'The article was restored as a draft.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins can restore, or business writes are disabled.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article was not found.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article changed elsewhere. Reload and try again.',
+      },
+      422: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only archived articles can be restored.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+
+  const restoreApp = archiveApp.openapi(restoreRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.database) throw new Error('Knowledge articles require a database connection');
+
+    const { articleId } = context.req.valid('param');
+    const body = context.req.valid('json');
+    const result = await restoreKnowledgeArticle(options.database, articleId, body);
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
+    }
+    if (result.status === 'version_conflict') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'The article changed elsewhere. Reload and try again.',
+      );
+    }
+    if (result.status === 'not_restorable') {
+      return errorResponse(
+        context,
+        422,
+        'UNPROCESSABLE_ENTITY',
+        'Only archived articles can be restored.',
+      );
+    }
+    return successResponse(
+      context,
+      result.article,
+      knowledgeArticleManagementSuccessResponseSchema,
+    );
+  });
+
   const updateDraftRoute = createRoute({
     method: 'patch',
     path: '/articles/{articleId}/draft',
@@ -447,7 +622,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     },
   });
 
-  return indexRetryApp.openapi(updateDraftRoute, async (context) => {
+  return restoreApp.openapi(updateDraftRoute, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
@@ -459,6 +634,14 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     const result = await updateKnowledgeArticleDraft(options.database, articleId, body);
     if (result.status === 'not_found') {
       return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
+    }
+    if (result.status === 'archived_read_only') {
+      return errorResponse(
+        context,
+        403,
+        'FORBIDDEN',
+        'Archived articles are read-only. Restore to a draft before editing.',
+      );
     }
     if (result.status === 'category_not_found') {
       return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge category was not found');

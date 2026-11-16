@@ -32,6 +32,7 @@ export async function publishKnowledgeArticle(
     .limit(1);
 
   if (!existing) return { status: 'not_found' };
+  if (existing.publicationState === 'archived') return { status: 'not_found' };
   if (existing.editVersion !== body.expectedEditVersion) {
     return { status: 'version_conflict' };
   }

@@ -23,8 +23,10 @@ import {
   knowledgeArticleListQueryKey,
 } from "@/features/knowledge/query-keys";
 import {
+  archiveKnowledgeArticle,
   createKnowledgeArticle,
   publishKnowledgeArticle,
+  restoreKnowledgeArticle,
   retryKnowledgeArticleIndex,
   updateKnowledgeArticleDraft,
 } from "@/features/knowledge/requests";
@@ -39,6 +41,8 @@ type EditorTab = "edit" | "preview";
 
 type SavePhase = "idle" | "saving" | "saved" | "error";
 type PublishPhase = "idle" | "publishing" | "published" | "error";
+type ArchivePhase = "idle" | "archiving" | "archived" | "error";
+type RestorePhase = "idle" | "restoring" | "restored" | "error";
 
 const emptyValues: KnowledgeArticleEditorValues = {
   title: "",
@@ -87,6 +91,10 @@ export function KnowledgeArticleEditorWorkspace({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [publishPhase, setPublishPhase] = useState<PublishPhase>("idle");
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [archivePhase, setArchivePhase] = useState<ArchivePhase>("idle");
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [restorePhase, setRestorePhase] = useState<RestorePhase>("idle");
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
   const lastSavedKeyRef = useRef<string>("");
 
@@ -134,7 +142,82 @@ export function KnowledgeArticleEditorWorkspace({
       ? article.data
       : null;
 
+  const isArchived = managementArticle?.publicationState === "archived";
   const indexing = managementArticle?.indexing;
+
+  const archiveMutation = useMutation({
+    mutationFn: async () => {
+      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
+      return archiveKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
+        expectedEditVersion: baselineVersion,
+      });
+    },
+    onMutate: () => {
+      setArchivePhase("archiving");
+      setArchiveError(null);
+    },
+    onSuccess: async (archived) => {
+      setArchivePhase("archived");
+      setBaselineVersion(archived.editVersion);
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleListQueryKey,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleDetailQueryKey(archived.id),
+      });
+    },
+    onError: (error) => {
+      setArchivePhase("error");
+      if (error instanceof ApiHttpError && error.status === 409) {
+        setArchiveError(t("archiveErrors.conflict"));
+      } else if (error instanceof ApiHttpError && error.status === 422) {
+        setArchiveError(t("archiveErrors.unavailable"));
+      } else if (error instanceof Error) {
+        setArchiveError(error.message);
+      } else {
+        setArchiveError(t("archiveErrors.failed"));
+      }
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: async () => {
+      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
+      return restoreKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
+        expectedEditVersion: baselineVersion,
+      });
+    },
+    onMutate: () => {
+      setRestorePhase("restoring");
+      setRestoreError(null);
+    },
+    onSuccess: async (restored) => {
+      setRestorePhase("restored");
+      const nextValues = valuesFromArticle(restored);
+      setValues(nextValues);
+      setBaselineVersion(restored.editVersion);
+      lastSavedKeyRef.current = valuesKey(nextValues);
+      hydratedRef.current = true;
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleListQueryKey,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleDetailQueryKey(restored.id),
+      });
+    },
+    onError: (error) => {
+      setRestorePhase("error");
+      if (error instanceof ApiHttpError && error.status === 409) {
+        setRestoreError(t("restoreErrors.conflict"));
+      } else if (error instanceof ApiHttpError && error.status === 422) {
+        setRestoreError(t("restoreErrors.unavailable"));
+      } else if (error instanceof Error) {
+        setRestoreError(error.message);
+      } else {
+        setRestoreError(t("restoreErrors.failed"));
+      }
+    },
+  });
 
   useEffect(() => {
     if (!articleId) return;
@@ -311,6 +394,27 @@ export function KnowledgeArticleEditorWorkspace({
         </span>
       </header>
       <Card className="knowledge-editor-panel">
+        {isArchived ? (
+          <p className="knowledge-editor-alert" role="status">
+            {t("archived.banner")}
+          </p>
+        ) : null}
+        {archiveError ? (
+          <p
+            className="knowledge-editor-alert knowledge-editor-alert--error"
+            role="alert"
+          >
+            {archiveError}
+          </p>
+        ) : null}
+        {restoreError ? (
+          <p
+            className="knowledge-editor-alert knowledge-editor-alert--error"
+            role="alert"
+          >
+            {restoreError}
+          </p>
+        ) : null}
         {saveError ? (
           <p
             className="knowledge-editor-alert knowledge-editor-alert--error"
@@ -322,6 +426,7 @@ export function KnowledgeArticleEditorWorkspace({
         <div className="field">
           <label htmlFor="kb-title">{t("fields.title")}</label>
           <Input
+            disabled={isArchived}
             id="kb-title"
             maxLength={120}
             onChange={(event) =>
@@ -336,6 +441,7 @@ export function KnowledgeArticleEditorWorkspace({
         <div className="field">
           <label htmlFor="kb-category">{t("fields.category")}</label>
           <select
+            disabled={isArchived}
             id="kb-category"
             onChange={(event) =>
               setValues((current) => ({
@@ -358,6 +464,7 @@ export function KnowledgeArticleEditorWorkspace({
             <label>
               <input
                 checked={values.visibility === "public"}
+                disabled={isArchived}
                 name="visibility"
                 onChange={() =>
                   setValues((c) => ({ ...c, visibility: "public" }))
@@ -370,6 +477,7 @@ export function KnowledgeArticleEditorWorkspace({
             <label>
               <input
                 checked={values.visibility === "internal"}
+                disabled={isArchived}
                 onChange={() =>
                   setValues((c) => ({ ...c, visibility: "internal" }))
                 }
@@ -412,6 +520,7 @@ export function KnowledgeArticleEditorWorkspace({
           <textarea
             aria-label={t("fields.body")}
             className="knowledge-editor-body textarea"
+            disabled={isArchived}
             maxLength={20000}
             onChange={(event) =>
               setValues((current) => ({ ...current, body: event.target.value }))
@@ -422,7 +531,27 @@ export function KnowledgeArticleEditorWorkspace({
           <MarkdownPreview body={values.body} emptyLabel={t("previewEmpty")} />
         )}
         <p className="knowledge-articles-row__meta">{t("previewHint")}</p>
-        {articleId ? (
+        {articleId && isArchived ? (
+          <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
+            <Button
+              disabled={
+                !user.businessWritesAllowed || restoreMutation.isPending
+              }
+              onClick={() => restoreMutation.mutate()}
+              type="button"
+            >
+              {restoreMutation.isPending
+                ? t("archived.restoring")
+                : t("archived.restoreAction")}
+            </Button>
+            {restorePhase === "restored" ? (
+              <p className="knowledge-editor-alert" role="status">
+                {t("archived.restoredSuccess")}
+              </p>
+            ) : null}
+          </Card>
+        ) : null}
+        {articleId && !isArchived ? (
           <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
             <h2>{t("publish.title")}</h2>
             {managementArticle?.published ? (
@@ -501,11 +630,42 @@ export function KnowledgeArticleEditorWorkspace({
                 {t("publish.success")}
               </p>
             ) : null}
+            <section aria-labelledby="kb-archive-title">
+              <h2 id="kb-archive-title">{t("archived.archiveAction")}</h2>
+              <Button
+                disabled={
+                  !user.businessWritesAllowed ||
+                  isDirty ||
+                  archiveMutation.isPending
+                }
+                onClick={() => archiveMutation.mutate()}
+                type="button"
+                variant="secondary"
+              >
+                {archiveMutation.isPending
+                  ? t("archived.archiving")
+                  : t("archived.archiveAction")}
+              </Button>
+              {isDirty ? (
+                <p className="knowledge-editor-disabled-reason" role="status">
+                  {t("publish.unsavedHint")}
+                </p>
+              ) : null}
+              {archivePhase === "archived" ? (
+                <p className="knowledge-editor-alert" role="status">
+                  {t("archived.archivedSuccess")}
+                </p>
+              ) : null}
+            </section>
           </Card>
         ) : null}
         <div className="knowledge-editor-save-row">
           <Button
-            disabled={!user.businessWritesAllowed || saveMutation.isPending}
+            disabled={
+              isArchived ||
+              !user.businessWritesAllowed ||
+              saveMutation.isPending
+            }
             onClick={() => saveMutation.mutate()}
             type="button"
           >

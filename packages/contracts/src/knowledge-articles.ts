@@ -163,6 +163,14 @@ export const knowledgeArticlePublishRequestSchema = z.object({
   expectedEditVersion: z.number().int().positive(),
 });
 
+export const knowledgeArticleArchiveRequestSchema = z.object({
+  expectedEditVersion: z.number().int().positive(),
+});
+
+export const knowledgeArticleRestoreRequestSchema = z.object({
+  expectedEditVersion: z.number().int().positive(),
+});
+
 export const knowledgeArticleIndexRetryRequestSchema = z.object({
   expectedEditVersion: z.number().int().positive(),
 });
@@ -198,6 +206,8 @@ export type KnowledgeArticleDraftUpdateRequest = z.infer<
   typeof knowledgeArticleDraftUpdateRequestSchema
 >;
 export type KnowledgeArticlePublishRequest = z.infer<typeof knowledgeArticlePublishRequestSchema>;
+export type KnowledgeArticleArchiveRequest = z.infer<typeof knowledgeArticleArchiveRequestSchema>;
+export type KnowledgeArticleRestoreRequest = z.infer<typeof knowledgeArticleRestoreRequestSchema>;
 export type KnowledgeArticleIndexRetryRequest = z.infer<
   typeof knowledgeArticleIndexRetryRequestSchema
 >;

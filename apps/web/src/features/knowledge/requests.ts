@@ -1,10 +1,12 @@
 import type {
   KnowledgeArticleCreateRequest,
+  KnowledgeArticleArchiveRequest,
   KnowledgeArticleDraftUpdateRequest,
   KnowledgeArticleIndexRetryRequest,
   KnowledgeArticleManagement,
   KnowledgeArticleManagementList,
   KnowledgeArticlePublishRequest,
+  KnowledgeArticleRestoreRequest,
   KnowledgeArticleStaffList,
   KnowledgeCategory,
   KnowledgeCategoryCreateRequest,
@@ -218,6 +220,38 @@ export function retryKnowledgeArticleIndex(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles[":articleId"]["index-submissions"].$post(
+        { param: { articleId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function archiveKnowledgeArticle(
+  baseUrl: string,
+  articleId: string,
+  body: KnowledgeArticleArchiveRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"].archive.$post(
+        { param: { articleId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function restoreKnowledgeArticle(
+  baseUrl: string,
+  articleId: string,
+  body: KnowledgeArticleRestoreRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"].restore.$post(
         { param: { articleId }, json: body },
         { init: { credentials: "include" } },
       ),
