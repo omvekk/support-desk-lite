@@ -5,6 +5,7 @@ import { createApp } from './app.js';
 import { createCurrentUserResolver } from './auth/identity.js';
 import { createAuth } from './auth/index.js';
 import { apiEnv } from './env.js';
+import { createKnowledgeIndexQueue } from './knowledge/index-queue.js';
 
 if (!apiEnv.BUSINESS_READ_ONLY && !apiEnv.REDIS_URL) {
   throw new Error('REDIS_URL is required when business writes are enabled');
@@ -12,6 +13,10 @@ if (!apiEnv.BUSINESS_READ_ONLY && !apiEnv.REDIS_URL) {
 const analysisQueue =
   !apiEnv.BUSINESS_READ_ONLY && apiEnv.REDIS_URL
     ? createTicketAnalysisQueue(apiEnv.REDIS_URL)
+    : undefined;
+const knowledgeIndexQueue =
+  !apiEnv.BUSINESS_READ_ONLY && apiEnv.REDIS_URL
+    ? createKnowledgeIndexQueue(apiEnv.REDIS_URL)
     : undefined;
 const database = createDbClient(apiEnv.DATABASE_URL);
 const auth = createAuth(database.db, apiEnv);
@@ -23,6 +28,7 @@ const app = createApp(
     database: database.db,
     businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY,
     ...(analysisQueue ? { analysisQueue } : {}),
+    ...(knowledgeIndexQueue ? { knowledgeIndexQueue } : {}),
   },
 );
 const server = serve({ fetch: app.fetch, hostname: apiEnv.HOST, port: apiEnv.PORT }, (info) =>
@@ -32,6 +38,7 @@ const server = serve({ fetch: app.fetch, hostname: apiEnv.HOST, port: apiEnv.POR
 const shutdown = async () => {
   server.close();
   await analysisQueue?.close();
+  await knowledgeIndexQueue?.close();
   await database.pool.end();
 };
 

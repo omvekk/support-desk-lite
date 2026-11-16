@@ -528,20 +528,27 @@
       "title": "Publication",
       "action": "Publish saved draft",
       "publishing": "Publishing…",
-      "success": "The saved internal draft was published.",
+      "success": "The saved draft was published.",
       "unsavedHint": "You have unsaved changes. Save the draft before publishing.",
-      "publicUnavailableHint": "Publishing Public knowledge is not available in this release.",
       "summary": "Publication makes the saved title, body, category, and visibility effective together without waiting for indexing.",
       "currentRelease": "Current published release: {at}"
     },
     "indexing": {
       "title": "AI search indexing",
-      "notApplicable": "Not applicable for Internal knowledge. Public indexing is delivered separately."
+      "notApplicable": "Not applicable for Internal or draft knowledge.",
+      "pending": "Indexing is queued for the current Public release.",
+      "processing": "Indexing the current Public release.",
+      "available": "The current Public release is indexed for AI retrieval.",
+      "failed": "Indexing failed for the current Public release.",
+      "failureReason": "Technical reason: {reason}",
+      "retry": "Retry indexing",
+      "retrying": "Retrying…"
     },
     "publishErrors": {
       "needsArticle": "Save the article before publishing.",
       "conflict": "The saved draft changed elsewhere. Reload and try publishing again.",
-      "publicUnavailable": "Public publication is not available in this release.",
+      "retryConflict": "The article changed elsewhere. Reload and try the index retry again.",
+      "retryUnavailable": "Index retry is only available after a final failure.",
       "failed": "Could not publish. The saved draft is still here; please try again."
     }
   }

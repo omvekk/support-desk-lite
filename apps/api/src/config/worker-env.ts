@@ -61,11 +61,22 @@ export const opendesignProviderEnvSchema = z
   .object({ OPENDESIGN_API_KEY: z.string().trim().min(1) })
   .extend(opendesignEndpointEnvSchema.shape);
 
+const qwenEmbeddingBaseUrlSchema = z
+  .string()
+  .trim()
+  .url()
+  .default('https://dashscope.aliyuncs.com/compatible-mode/v1');
+
+const qwenEmbeddingModelSchema = z.string().trim().min(1).default('text-embedding-v3');
+
 export const workerEnvSchema = z
   .object({
     BUSINESS_READ_ONLY: z.literal('false'),
     DATABASE_URL: databaseUrlSchema,
     REDIS_URL: redisUrlSchema,
+    QWEN_EMBEDDING_API_KEY: z.string().trim().min(1),
+    QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
+    QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,
   })
   .extend(opendesignProviderEnvSchema.shape);
 

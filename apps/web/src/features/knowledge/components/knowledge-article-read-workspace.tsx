@@ -69,8 +69,9 @@ export function KnowledgeArticleReadWorkspace({
   const publishedContent = article.data.published;
 
   const categoryName =
-    categories.data?.items.find((item) => item.id === publishedContent.categoryId)
-      ?.name ?? publishedContent.categoryId;
+    categories.data?.items.find(
+      (item) => item.id === publishedContent.categoryId,
+    )?.name ?? publishedContent.categoryId;
 
   return (
     <main className="knowledge-articles-page">
@@ -78,8 +79,7 @@ export function KnowledgeArticleReadWorkspace({
         <div>
           <h1>{publishedContent.title}</h1>
           <p className="knowledge-articles-row__meta">
-            {categoryName} ·{" "}
-            {t(`visibility.${publishedContent.visibility}`)}
+            {categoryName} · {t(`visibility.${publishedContent.visibility}`)}
           </p>
         </div>
         <Link
@@ -90,7 +90,10 @@ export function KnowledgeArticleReadWorkspace({
         </Link>
       </header>
       <Card className="knowledge-editor-panel">
-        <MarkdownPreview body={publishedContent.body} emptyLabel={t("emptyBody")} />
+        <MarkdownPreview
+          body={publishedContent.body}
+          emptyLabel={t("emptyBody")}
+        />
       </Card>
     </main>
   );

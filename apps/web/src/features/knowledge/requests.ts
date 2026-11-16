@@ -1,6 +1,7 @@
 import type {
   KnowledgeArticleCreateRequest,
   KnowledgeArticleDraftUpdateRequest,
+  KnowledgeArticleIndexRetryRequest,
   KnowledgeArticleManagement,
   KnowledgeArticleManagementList,
   KnowledgeArticlePublishRequest,
@@ -193,6 +194,22 @@ export function publishKnowledgeArticle(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles[":articleId"].publish.$post(
+        { param: { articleId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function retryKnowledgeArticleIndex(
+  baseUrl: string,
+  articleId: string,
+  body: KnowledgeArticleIndexRetryRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"]["index-submissions"].$post(
         { param: { articleId }, json: body },
         { init: { credentials: "include" } },
       ),

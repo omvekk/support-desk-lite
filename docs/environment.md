@@ -29,6 +29,9 @@
 | OPENDESIGN_API_KEY            | 独立 AI Worker 与显式 `--live` CLI 调用 OpenDesign Cloud API | 可写 Worker/`--live` 必填；`--preflight` 可省略；仅服务端读取 | Worker / CLI 启动      | 是         |
 | OPENDESIGN_API_BASE_URL       | OpenDesign Cloud Chat Completions Base URL                   | 必填，须为账户控制台的 `https://amr-link.open-design.ai/v1`   | Worker 启动            | 否         |
 | OPENDESIGN_MODEL              | OpenDesign Cloud 账户支持的模型 ID                           | 必填，须为 `deepseek-v4.1-flash`；无隐式默认                  | Worker 启动            | 否         |
+| QWEN_EMBEDDING_API_KEY        | 知识索引 Worker 调用的北京 qwen Embedding API 密钥            | 可写 Worker 必填；仅服务端读取；普通测试使用 mock              | Worker 启动            | 是         |
+| QWEN_EMBEDDING_BASE_URL       | qwen OpenAI 兼容 Embedding Base URL                          | 默认 `https://dashscope.aliyuncs.com/compatible-mode/v1`    | Worker 启动            | 否         |
+| QWEN_EMBEDDING_MODEL          | qwen Embedding 模型 ID                                       | 默认 `text-embedding-v3`；向量维度固定 1024                   | Worker 启动            | 否         |
 | API_INTERNAL_URL              | Web Server Component 请求 API                                | 必填，无默认                                                  | dev 启动 / 生产启动    | 内部地址   |
 | NEXT_PUBLIC_API_URL           | 浏览器 Hono RPC 地址                                         | 必填；生产 Web 镜像在本机 build 时通过 build arg 传入         | dev / image build      | 公开       |
 | API_IMAGE / WEB_IMAGE         | 1Panel Compose 要拉取的 Gitea 镜像标签                       | 生产 Compose 必填                                             | 容器创建 / 拉取        | 否         |
@@ -47,7 +50,7 @@ Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/dr
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
 `BUSINESS_READ_ONLY=true` 时，Hono API 拒绝业务写入并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
 生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
-可写 API 必须配置 `REDIS_URL`；独立 Worker 需要相同的 Redis URL、数据库连接及上述三项 OpenDesign 配置。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
+可写 API 必须配置 `REDIS_URL`（工单分析与知识索引两条 BullMQ 队列共用同一 Redis）。独立 Worker 需要相同的 Redis URL、数据库连接、上述三项 OpenDesign 配置，以及 `QWEN_EMBEDDING_*` 以消费 `knowledge-index` 队列（并发 1）。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
 该开关只在服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
 
 ## 本地加载

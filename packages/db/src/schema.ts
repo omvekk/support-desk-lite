@@ -8,6 +8,7 @@ import {
   text,
   timestamp,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', ['customer', 'agent', 'admin']);
@@ -222,6 +223,13 @@ export const knowledgePublicationStateEnum = pgEnum('knowledge_publication_state
 
 export const knowledgeVisibilityEnum = pgEnum('knowledge_visibility', ['public', 'internal']);
 
+export const knowledgeIndexStateEnum = pgEnum('knowledge_index_state', [
+  'pending',
+  'processing',
+  'available',
+  'failed',
+]);
+
 export const knowledgeCategory = pgTable('knowledge_category', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull().unique(),
@@ -249,6 +257,9 @@ export const knowledgeArticle = pgTable(
     publishedRevision: integer('published_revision'),
     editVersion: integer('edit_version').default(1).notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
+    indexSubmissionId: uuid('index_submission_id'),
+    indexState: knowledgeIndexStateEnum('index_state'),
+    indexFailureReason: ticketAnalysisFailureEnum('index_failure_reason'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -259,6 +270,32 @@ export const knowledgeArticle = pgTable(
       table.publicationState,
       table.updatedAt,
       table.id,
+    ),
+    index('knowledge_article_index_submission_idx').on(table.indexSubmissionId),
+  ],
+);
+
+export const knowledgeChunk = pgTable(
+  'knowledge_chunk',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => knowledgeArticle.id, { onDelete: 'cascade' }),
+    publishedRevision: integer('published_revision').notNull(),
+    indexSubmissionId: uuid('index_submission_id').notNull(),
+    ordinal: integer('ordinal').notNull(),
+    sectionContext: text('section_context').notNull(),
+    content: text('content').notNull(),
+    embedding: vector('embedding', { dimensions: 1024 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('knowledge_chunk_article_revision_idx').on(table.articleId, table.publishedRevision),
+    index('knowledge_chunk_submission_ordinal_idx').on(
+      table.articleId,
+      table.indexSubmissionId,
+      table.ordinal,
     ),
   ],
 );
