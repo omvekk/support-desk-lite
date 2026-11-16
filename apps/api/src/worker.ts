@@ -1,7 +1,10 @@
 import './config/load-env.js';
 import { createDbClient } from '@repo/db';
-import { createTicketAnalyzer } from './analysis/analyzer.js';
-import { createTicketAnalysisWorker } from './analysis/worker.js';
+import { createTicketBasicAnalyzer, createTicketReplyAnalyzer } from './analysis/analyzer.js';
+import {
+  createDefaultTicketAnalysisRuntime,
+  createTicketAnalysisWorker,
+} from './analysis/worker.js';
 import { parseWorkerEnv } from './config/worker-env.js';
 import { createKnowledgeEmbedder } from './knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from './knowledge/index-worker.js';
@@ -11,7 +14,12 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
 } else {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);
-  const analyze = createTicketAnalyzer({
+  const analyzeBasic = createTicketBasicAnalyzer({
+    apiKey: workerEnv.OPENDESIGN_API_KEY,
+    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
+    model: workerEnv.OPENDESIGN_MODEL,
+  });
+  const analyzeReply = createTicketReplyAnalyzer({
     apiKey: workerEnv.OPENDESIGN_API_KEY,
     baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
     model: workerEnv.OPENDESIGN_MODEL,
@@ -21,11 +29,17 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
     baseURL: workerEnv.QWEN_EMBEDDING_BASE_URL,
     model: workerEnv.QWEN_EMBEDDING_MODEL,
   });
+  const ticketAnalysisRuntime = createDefaultTicketAnalysisRuntime({
+    database,
+    analyzeBasic,
+    analyzeReply,
+    embed,
+  });
   const ticketAnalysisWorker = createTicketAnalysisWorker({
     database: database.db,
     redisUrl: workerEnv.REDIS_URL,
     businessWritesAllowed: true,
-    analyze,
+    runtime: ticketAnalysisRuntime,
   });
   const knowledgeIndexWorker = createKnowledgeIndexWorker({
     database: database.db,
