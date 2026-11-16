@@ -1,5 +1,5 @@
-import type { UserRole } from "@repo/contracts";
 import { clientEnv } from "@/config/env.client";
+import type { KnowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
 import {
   knowledgeArticleDetailQueryKey,
   knowledgeArticleListQueryKey,
@@ -12,35 +12,52 @@ import {
   fetchKnowledgeCategories,
 } from "@/features/knowledge/requests";
 
-export function knowledgeCategoryListQueryOptions() {
+export function knowledgeCategoryListQueryOptions(accountId: string) {
   return {
-    queryKey: knowledgeCategoryListQueryKey,
+    queryKey: [...knowledgeCategoryListQueryKey, accountId] as const,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       fetchKnowledgeCategories(clientEnv.NEXT_PUBLIC_API_URL, signal),
   };
 }
 
-export function knowledgeArticleAdminListQueryOptions() {
+export function knowledgeArticleAdminListQueryOptions(
+  accountId: string,
+  request: KnowledgeArticleListRequest,
+) {
   return {
-    queryKey: [...knowledgeArticleListQueryKey, "admin"] as const,
+    queryKey: [
+      ...knowledgeArticleListQueryKey,
+      accountId,
+      "admin",
+      request,
+    ] as const,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchKnowledgeArticlesForAdmin(clientEnv.NEXT_PUBLIC_API_URL, signal),
+      fetchKnowledgeArticlesForAdmin(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        request,
+        signal,
+      ),
   };
 }
 
-export function knowledgeArticleStaffListQueryOptions() {
+export function knowledgeArticleStaffListQueryOptions(
+  accountId: string,
+  request: KnowledgeArticleListRequest,
+) {
   return {
-    queryKey: [...knowledgeArticleListQueryKey, "staff"] as const,
+    queryKey: [
+      ...knowledgeArticleListQueryKey,
+      accountId,
+      "staff",
+      request,
+    ] as const,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchKnowledgeArticlesForStaff(clientEnv.NEXT_PUBLIC_API_URL, signal),
+      fetchKnowledgeArticlesForStaff(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        request,
+        signal,
+      ),
   };
-}
-
-/** @deprecated Use role-specific list query options instead. */
-export function knowledgeArticleListQueryOptions(role?: UserRole) {
-  return role === "admin"
-    ? knowledgeArticleAdminListQueryOptions()
-    : knowledgeArticleStaffListQueryOptions();
 }
 
 export function knowledgeArticleDetailQueryOptions(articleId: string) {

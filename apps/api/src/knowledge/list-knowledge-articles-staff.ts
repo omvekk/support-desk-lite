@@ -1,6 +1,7 @@
 import type { KnowledgeArticleListQuery, KnowledgeArticleStaffList } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle } from '@repo/db';
-import { and, asc, count, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc } from 'drizzle-orm';
+import { publishedBrowseConditions } from './knowledge-article-published-filters.js';
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
@@ -11,18 +12,17 @@ export async function listKnowledgeArticlesForStaff(
   database: DatabaseClient['db'],
   query: KnowledgeArticleListQuery,
 ): Promise<KnowledgeArticleStaffList> {
-  const readable = and(
-    eq(knowledgeArticle.publicationState, 'published'),
-    isNotNull(knowledgeArticle.publishedTitle),
-    isNotNull(knowledgeArticle.publishedCategoryId),
-    isNotNull(knowledgeArticle.publishedVisibility),
-    isNotNull(knowledgeArticle.publishedAt),
+  const whereClause = and(
+    ...publishedBrowseConditions({
+      ...(query.search ? { search: query.search } : {}),
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    }),
   );
 
   const totalRows = await database
     .select({ totalItems: count() })
     .from(knowledgeArticle)
-    .where(readable);
+    .where(whereClause);
   const totalItems = Number(totalRows[0]?.totalItems ?? 0);
 
   const offset = (query.page - 1) * query.pageSize;
@@ -37,7 +37,7 @@ export async function listKnowledgeArticlesForStaff(
       updatedAt: knowledgeArticle.updatedAt,
     })
     .from(knowledgeArticle)
-    .where(readable)
+    .where(whereClause)
     .orderBy(desc(knowledgeArticle.publishedAt), asc(knowledgeArticle.id))
     .limit(query.pageSize)
     .offset(offset);

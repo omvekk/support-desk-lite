@@ -164,7 +164,13 @@ const expectedOperations = [
     path: '/api/v1/knowledge/articles',
     operationId: 'listKnowledgeArticles',
     statuses: ['200', '401', '403', '500'],
-    parameters: ['query:publicationState:false', 'query:page:false', 'query:pageSize:false'],
+    parameters: [
+      'query:publicationState:false',
+      'query:categoryId:false',
+      'query:search:false',
+      'query:page:false',
+      'query:pageSize:false',
+    ],
   },
   {
     method: 'post',

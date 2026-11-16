@@ -49,7 +49,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     tags: ['Knowledge'],
     summary: 'List knowledge articles within the caller scope',
     description:
-      'Admins receive working-draft management rows with pagination. Agents receive published reading items only.',
+      'Admins receive working-draft management rows with pagination, or published browsing when search/category filters are used. Agents receive published reading items with optional keyword and category filters.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       query: knowledgeArticleListQuerySchema,

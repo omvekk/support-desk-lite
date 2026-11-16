@@ -68,7 +68,11 @@ export function KnowledgeArticleEditorWorkspace({
   const router = useRouter();
   const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
-  const categories = useQuery(knowledgeCategoryListQueryOptions());
+  const accountId = currentUser.data?.id ?? "";
+  const categories = useQuery({
+    ...knowledgeCategoryListQueryOptions(accountId),
+    enabled: Boolean(accountId),
+  });
   const article = useQuery({
     ...knowledgeArticleDetailQueryOptions(articleId ?? ""),
     enabled: Boolean(articleId),

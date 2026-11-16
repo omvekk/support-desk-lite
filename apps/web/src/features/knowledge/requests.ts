@@ -19,7 +19,17 @@ import {
   knowledgeCategoryListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
 } from "@repo/contracts";
+import type { KnowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
 import { requestWithApiClient } from "@/lib/api/http-client";
+
+function buildKnowledgeArticleListQuery(request: KnowledgeArticleListRequest) {
+  return {
+    page: String(request.page),
+    pageSize: String(request.pageSize),
+    ...(request.search ? { search: request.search } : {}),
+    ...(request.categoryId ? { categoryId: request.categoryId } : {}),
+  };
+}
 
 export function fetchKnowledgeCategories(
   baseUrl: string,
@@ -87,15 +97,14 @@ export function deleteKnowledgeCategory(baseUrl: string, categoryId: string) {
 
 export function fetchKnowledgeArticlesForAdmin(
   baseUrl: string,
+  request: KnowledgeArticleListRequest,
   signal?: AbortSignal,
-  page = 1,
-  pageSize = 20,
 ) {
   return requestWithApiClient<KnowledgeArticleManagementList>(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles.$get(
-        { query: { page: String(page), pageSize: String(pageSize) } },
+        { query: buildKnowledgeArticleListQuery(request) },
         {
           init: {
             cache: "no-store",
@@ -110,15 +119,14 @@ export function fetchKnowledgeArticlesForAdmin(
 
 export function fetchKnowledgeArticlesForStaff(
   baseUrl: string,
+  request: KnowledgeArticleListRequest,
   signal?: AbortSignal,
-  page = 1,
-  pageSize = 20,
 ) {
   return requestWithApiClient<KnowledgeArticleStaffList>(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles.$get(
-        { query: { page: String(page), pageSize: String(pageSize) } },
+        { query: buildKnowledgeArticleListQuery(request) },
         {
           init: {
             cache: "no-store",

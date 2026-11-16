@@ -1,37 +1,67 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FilePlus, LoaderCircle } from "lucide-react";
+import { FilePlus, LoaderCircle, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { currentUserQueryOptions } from "@/features/auth/queries";
+import {
+  knowledgeArticleBrowseActive,
+  knowledgeArticleListRequest,
+} from "@/features/knowledge/knowledge-article-list-request";
 import {
   knowledgeArticleAdminListQueryOptions,
   knowledgeArticleStaffListQueryOptions,
   knowledgeCategoryListQueryOptions,
 } from "@/features/knowledge/queries";
+import { useKnowledgeArticleListFilters } from "@/features/knowledge/use-knowledge-article-list-filters";
 import "./knowledge-articles.css";
 
 export function KnowledgeArticlesListWorkspace() {
   const t = useTranslations("knowledgeArticles");
   const currentUser = useQuery(currentUserQueryOptions());
+  const accountId = currentUser.data?.id ?? "";
+  const identityKey =
+    accountId && currentUser.data?.role
+      ? `${accountId}:${currentUser.data.role}`
+      : null;
   const isAdmin = currentUser.data?.role === "admin";
   const isStaff =
     currentUser.data?.role === "admin" || currentUser.data?.role === "agent";
+
+  const {
+    filters,
+    appliedFilters,
+    page,
+    setPage,
+    updateFilters,
+    clearFilters,
+    hasActiveFilters,
+    canReset,
+  } = useKnowledgeArticleListFilters(identityKey);
+
+  const listRequest = knowledgeArticleListRequest(page, appliedFilters);
+  const browsePublished =
+    !isAdmin || knowledgeArticleBrowseActive(appliedFilters);
+
   const categories = useQuery({
-    ...knowledgeCategoryListQueryOptions(),
-    enabled: isStaff,
+    ...knowledgeCategoryListQueryOptions(accountId),
+    enabled: Boolean(accountId) && isStaff,
   });
   const adminArticles = useQuery({
-    ...knowledgeArticleAdminListQueryOptions(),
-    enabled: isAdmin,
+    ...knowledgeArticleAdminListQueryOptions(accountId, listRequest),
+    enabled: Boolean(accountId) && isAdmin && !browsePublished,
   });
   const staffArticles = useQuery({
-    ...knowledgeArticleStaffListQueryOptions(),
-    enabled: currentUser.data?.role === "agent",
+    ...knowledgeArticleStaffListQueryOptions(accountId, listRequest),
+    enabled:
+      Boolean(accountId) &&
+      (currentUser.data?.role === "agent" || browsePublished),
   });
-  const articles = isAdmin ? adminArticles : staffArticles;
+  const articles = isAdmin && !browsePublished ? adminArticles : staffArticles;
 
   const categoryNameById = new Map(
     (categories.data?.items ?? []).map((item) => [item.id, item.name]),
@@ -61,6 +91,8 @@ export function KnowledgeArticlesListWorkspace() {
   const intro = isAdmin ? t("introAdmin") : t("introStaff");
   const items = articles.data?.items ?? [];
   const pagination = articles.data?.pagination;
+  const totalItems = pagination?.totalItems ?? 0;
+  const totalPages = pagination?.totalPages ?? 0;
 
   return (
     <main className="knowledge-articles-page">
@@ -79,6 +111,67 @@ export function KnowledgeArticlesListWorkspace() {
           </Link>
         ) : null}
       </header>
+
+      <div className="knowledge-articles-toolbar">
+        <div className="knowledge-articles-search">
+          <Search
+            aria-hidden
+            className="knowledge-articles-search__icon"
+            size={16}
+          />
+          <label className="sr-only" htmlFor="knowledge-articles-search">
+            {t("searchLabel")}
+          </label>
+          <Input
+            className="knowledge-articles-search__input"
+            id="knowledge-articles-search"
+            onChange={(event) => updateFilters({ search: event.target.value })}
+            placeholder={t("searchPlaceholder")}
+            type="search"
+            value={filters.search}
+          />
+        </div>
+        <p className="knowledge-articles-toolbar__note">{t("searchNote")}</p>
+      </div>
+
+      <fieldset className="knowledge-articles-chips">
+        <legend className="sr-only">{t("categoryFilterLabel")}</legend>
+        <button
+          className="knowledge-articles-chip"
+          type="button"
+          aria-pressed={filters.categoryId === null}
+          onClick={() => updateFilters({ categoryId: null })}
+        >
+          {t("allCategories")}
+        </button>
+        {(categories.data?.items ?? []).map((category) => (
+          <button
+            key={category.id}
+            className="knowledge-articles-chip"
+            type="button"
+            aria-pressed={filters.categoryId === category.id}
+            onClick={() => updateFilters({ categoryId: category.id })}
+          >
+            {category.name}
+          </button>
+        ))}
+      </fieldset>
+
+      <p className="knowledge-articles-count">
+        {t("resultCount", { count: totalItems })}
+        {canReset ? (
+          <Button
+            className="knowledge-articles-reset"
+            onClick={clearFilters}
+            type="button"
+            variant="ghost"
+          >
+            <X aria-hidden size={14} />
+            {t("resetFilters")}
+          </Button>
+        ) : null}
+      </p>
+
       <Card className="knowledge-articles-panel">
         {articles.isError ? (
           <p
@@ -86,11 +179,26 @@ export function KnowledgeArticlesListWorkspace() {
             role="alert"
           >
             {t("loadError")}
+            <Button
+              className="knowledge-articles-retry"
+              onClick={() => void articles.refetch()}
+              type="button"
+              variant="ghost"
+            >
+              {t("retry")}
+            </Button>
           </p>
         ) : null}
-        {items.length === 0 ? (
-          <p>{isAdmin ? t("emptyAdmin") : t("emptyStaff")}</p>
-        ) : (
+        {!articles.isError && items.length === 0 ? (
+          <p>
+            {hasActiveFilters
+              ? t("emptySearch")
+              : isAdmin
+                ? t("emptyAdmin")
+                : t("emptyStaff")}
+          </p>
+        ) : null}
+        {items.length > 0 ? (
           <>
             <ul className="knowledge-articles-list">
               {items.map((item) => {
@@ -107,7 +215,9 @@ export function KnowledgeArticlesListWorkspace() {
                     </Link>
                     <span className="knowledge-articles-row__meta">
                       {categoryLabel}
-                      {isAdmin && "publicationState" in item ? (
+                      {isAdmin &&
+                      !browsePublished &&
+                      "publicationState" in item ? (
                         <> · {t(`state.${item.publicationState}`)}</>
                       ) : null}
                       {"publishedAt" in item && item.publishedAt ? (
@@ -124,17 +234,37 @@ export function KnowledgeArticlesListWorkspace() {
                 );
               })}
             </ul>
-            {pagination && pagination.totalPages > 1 ? (
-              <p className="knowledge-articles-row__meta">
-                {t("pagination", {
-                  page: pagination.page,
-                  totalPages: pagination.totalPages,
-                  totalItems: pagination.totalItems,
-                })}
-              </p>
+            {pagination && totalPages > 1 ? (
+              <div className="knowledge-articles-pager">
+                <p className="knowledge-articles-row__meta">
+                  {t("pagination", {
+                    page: pagination.page,
+                    totalPages: pagination.totalPages,
+                    totalItems: pagination.totalItems,
+                  })}
+                </p>
+                <div className="knowledge-articles-pager__actions">
+                  <Button
+                    disabled={page <= 1}
+                    onClick={() => setPage(page - 1)}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {t("previousPage")}
+                  </Button>
+                  <Button
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(page + 1)}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {t("nextPage")}
+                  </Button>
+                </div>
+              </div>
             ) : null}
           </>
-        )}
+        ) : null}
       </Card>
     </main>
   );

@@ -1,0 +1,264 @@
+import {
+  type CurrentUser,
+  knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticleStaffListSuccessResponseSchema,
+  knowledgeCategorySuccessResponseSchema,
+} from '@repo/contracts';
+import { createDbClient, knowledgeArticle, knowledgeCategory, user } from '@repo/db';
+import { eq, inArray } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp } from '../app.js';
+
+function getTestDatabaseUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+
+  const url = new URL(value);
+  if (
+    url.protocol !== 'postgresql:' ||
+    url.hostname !== '127.0.0.1' ||
+    url.port !== '55432' ||
+    url.pathname !== '/support_desk_test' ||
+    url.username !== 'support_desk_test'
+  ) {
+    throw new Error(
+      'TEST_DATABASE_URL must point to the isolated support-desk-test Compose database on 127.0.0.1:55432.',
+    );
+  }
+
+  return value;
+}
+
+const testDatabaseUrl = getTestDatabaseUrl(process.env.TEST_DATABASE_URL);
+const webOrigin = 'http://localhost:3410';
+
+if (!testDatabaseUrl) {
+  describe.skip('knowledge article keyword search integration', () => {});
+} else {
+  describe('knowledge article keyword search integration', () => {
+    const database = createDbClient(testDatabaseUrl);
+    const suffix = crypto.randomUUID();
+    const agentId = `kb-08-agent-${suffix}`;
+    const adminId = `kb-08-admin-${suffix}`;
+    const fixtures: CurrentUser[] = [
+      {
+        id: agentId,
+        name: 'KB 08 Agent',
+        email: `kb-08-agent-${suffix}@example.test`,
+        role: 'agent',
+        status: 'active',
+      },
+      {
+        id: adminId,
+        name: 'KB 08 Admin',
+        email: `kb-08-admin-${suffix}@example.test`,
+        role: 'admin',
+        status: 'active',
+      },
+    ];
+    const createdCategoryIds: string[] = [];
+    const createdArticleIds: string[] = [];
+    let categoryRefund = '';
+    let categoryBilling = '';
+
+    const currentUserResolver = async (request: Request): Promise<CurrentUser | null> => {
+      const id = request.headers.get('x-kb-08-user');
+      if (!id) return null;
+      const [record] = await database.db
+        .select({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          status: user.status,
+        })
+        .from(user)
+        .where(eq(user.id, id))
+        .limit(1);
+      if (record?.status !== 'active') return null;
+      return record as CurrentUser;
+    };
+
+    const app = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      {
+        database: database.db,
+        businessWritesAllowed: true,
+      },
+    );
+
+    beforeAll(async () => {
+      await database.db.insert(user).values(
+        fixtures.map((fixture) => ({
+          id: fixture.id,
+          name: fixture.name,
+          email: fixture.email,
+          role: fixture.role,
+          status: fixture.status,
+          emailVerified: true,
+        })),
+      );
+    });
+
+    afterAll(async () => {
+      if (createdArticleIds.length > 0) {
+        await database.db
+          .delete(knowledgeArticle)
+          .where(inArray(knowledgeArticle.id, createdArticleIds));
+      }
+      if (createdCategoryIds.length > 0) {
+        await database.db
+          .delete(knowledgeCategory)
+          .where(inArray(knowledgeCategory.id, createdCategoryIds));
+      }
+      await database.db.delete(user).where(
+        inArray(
+          user.id,
+          fixtures.map((fixture) => fixture.id),
+        ),
+      );
+    });
+
+    async function parseSuccess<T>(response: Response, schema: { parse: (value: unknown) => T }) {
+      expect(response.status).toBeGreaterThanOrEqual(200);
+      expect(response.status).toBeLessThan(300);
+      const json = await response.json();
+      return schema.parse(json);
+    }
+
+    async function createCategory(name: string) {
+      const created = await app.request('/api/v1/knowledge/categories', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-08-user': adminId,
+        },
+        body: JSON.stringify({ name }),
+      });
+      const body = await parseSuccess(created, knowledgeCategorySuccessResponseSchema);
+      createdCategoryIds.push(body.data.id);
+      return body.data.id;
+    }
+
+    async function createDraft(input: { title: string; body: string; categoryId: string }) {
+      const created = await app.request('/api/v1/knowledge/articles', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-08-user': adminId,
+        },
+        body: JSON.stringify({ ...input, visibility: 'internal' }),
+      });
+      const body = await parseSuccess(created, knowledgeArticleManagementSuccessResponseSchema);
+      createdArticleIds.push(body.data.id);
+      return body.data.id;
+    }
+
+    async function publishArticle(articleId: string) {
+      const row = await database.db
+        .select({ editVersion: knowledgeArticle.editVersion })
+        .from(knowledgeArticle)
+        .where(eq(knowledgeArticle.id, articleId))
+        .limit(1);
+      const version = row[0]?.editVersion ?? 1;
+      await app.request(`/api/v1/knowledge/articles/${articleId}/publish`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-08-user': adminId,
+        },
+        body: JSON.stringify({ expectedEditVersion: version }),
+      });
+    }
+
+    it('filters published articles by keyword, category, pagination and literal wildcards', async () => {
+      categoryRefund = await createCategory(`Refund-${suffix.slice(0, 6)}`);
+      categoryBilling = await createCategory(`Billing-${suffix.slice(0, 6)}`);
+
+      const refundArticle = await createDraft({
+        title: 'Refund timeline',
+        body: 'Seven business days after approval',
+        categoryId: categoryRefund,
+      });
+      await publishArticle(refundArticle);
+
+      const literalArticle = await createDraft({
+        title: '50% off path_clear',
+        body: 'Literal percent underscore backslash \\ match',
+        categoryId: categoryBilling,
+      });
+      await publishArticle(literalArticle);
+
+      const secretDraft = await createDraft({
+        title: 'Hidden draft only keyword',
+        body: 'secret-draft-token',
+        categoryId: categoryRefund,
+      });
+      expect(secretDraft).toBeTruthy();
+
+      const agentKeyword = await app.request(
+        '/api/v1/knowledge/articles?search=timeline&page=1&pageSize=10',
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      const keywordBody = await parseSuccess(
+        agentKeyword,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(keywordBody.data.pagination.totalItems).toBe(1);
+      expect(keywordBody.data.items[0]?.title).toBe('Refund timeline');
+
+      const agentCategory = await app.request(
+        `/api/v1/knowledge/articles?categoryId=${categoryBilling}&page=1&pageSize=10`,
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      const categoryBody = await parseSuccess(
+        agentCategory,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(categoryBody.data.pagination.totalItems).toBe(1);
+      expect(categoryBody.data.items[0]?.title).toBe('50% off path_clear');
+
+      const agentLiteral = await app.request(
+        '/api/v1/knowledge/articles?search=50%25%20off%20path_clear&page=1&pageSize=10',
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      const literalBody = await parseSuccess(
+        agentLiteral,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(literalBody.data.pagination.totalItems).toBe(1);
+
+      const agentDraftKeyword = await app.request(
+        '/api/v1/knowledge/articles?search=secret-draft-token',
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      const draftKeywordBody = await parseSuccess(
+        agentDraftKeyword,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(draftKeywordBody.data.pagination.totalItems).toBe(0);
+
+      const combined = await app.request(
+        `/api/v1/knowledge/articles?search=timeline&categoryId=${categoryBilling}&page=1&pageSize=10`,
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      const combinedBody = await parseSuccess(
+        combined,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(combinedBody.data.pagination.totalItems).toBe(0);
+
+      const pageOne = await app.request('/api/v1/knowledge/articles?page=1&pageSize=1', {
+        headers: { 'x-kb-08-user': agentId },
+      });
+      const pageOneBody = await parseSuccess(
+        pageOne,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(pageOneBody.data.pagination.totalItems).toBe(2);
+      expect(pageOneBody.data.pagination.totalPages).toBe(2);
+      expect(pageOneBody.data.items).toHaveLength(1);
+    });
+  });
+}

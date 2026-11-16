@@ -35,6 +35,14 @@ const knowledgeArticleListPageSizeQuerySchema = z
   .transform((value) => Number(value ?? '10'))
   .pipe(z.number().int().min(1).max(50));
 
+const knowledgeArticleListSearchQuerySchema = z
+  .string()
+  .trim()
+  .max(200)
+  .optional()
+  .transform((value) => value || undefined)
+  .describe('Case-insensitive substring match on published title or body.');
+
 export const knowledgeArticleListPaginationSchema = z.object({
   page: z.number().int().positive(),
   pageSize: z.number().int().min(1).max(50),
@@ -111,6 +119,8 @@ export const knowledgeArticleStaffListSchema = z.object({
 
 export const knowledgeArticleListQuerySchema = z.object({
   publicationState: knowledgePublicationStateSchema.optional(),
+  categoryId: z.uuid().optional(),
+  search: knowledgeArticleListSearchQuerySchema,
   page: knowledgeArticleListPageQuerySchema,
   pageSize: knowledgeArticleListPageSizeQuerySchema,
 });

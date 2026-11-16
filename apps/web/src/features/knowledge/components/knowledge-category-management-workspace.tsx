@@ -173,7 +173,11 @@ export function KnowledgeCategoryManagementWorkspace() {
   const queryClient = useQueryClient();
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const currentUser = useQuery(currentUserQueryOptions());
-  const categories = useQuery(knowledgeCategoryListQueryOptions());
+  const accountId = currentUser.data?.id ?? "";
+  const categories = useQuery({
+    ...knowledgeCategoryListQueryOptions(accountId),
+    enabled: Boolean(accountId),
+  });
   const [newName, setNewName] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
