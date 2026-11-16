@@ -1,0 +1,361 @@
+"use client";
+
+import type { KnowledgeArticleManagement } from "@repo/contracts";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { LoaderCircle } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { clientEnv } from "@/config/env.client";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
+import {
+  knowledgeArticleDetailQueryOptions,
+  knowledgeCategoryListQueryOptions,
+} from "@/features/knowledge/queries";
+import {
+  knowledgeArticleDetailQueryKey,
+  knowledgeArticleListQueryKey,
+} from "@/features/knowledge/query-keys";
+import {
+  createKnowledgeArticle,
+  updateKnowledgeArticleDraft,
+} from "@/features/knowledge/requests";
+import {
+  type KnowledgeArticleEditorValues,
+  knowledgeArticleEditorSchema,
+} from "@/features/knowledge/schemas";
+import { ApiHttpError } from "@/lib/api/http-client";
+import "./knowledge-articles.css";
+
+type EditorTab = "edit" | "preview";
+
+type SavePhase = "idle" | "saving" | "saved" | "error";
+
+const emptyValues: KnowledgeArticleEditorValues = {
+  title: "",
+  body: "",
+  categoryId: "",
+  visibility: "public",
+};
+
+function valuesFromArticle(article: KnowledgeArticleManagement) {
+  return {
+    title: article.draft.title,
+    body: article.draft.body,
+    categoryId: article.draft.categoryId,
+    visibility: article.draft.visibility,
+  };
+}
+
+function valuesKey(values: KnowledgeArticleEditorValues) {
+  return JSON.stringify(values);
+}
+
+export function KnowledgeArticleEditorWorkspace({
+  articleId,
+}: {
+  articleId?: string;
+}) {
+  const t = useTranslations("knowledgeEditor");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const currentUser = useQuery(currentUserQueryOptions());
+  const categories = useQuery(knowledgeCategoryListQueryOptions());
+  const article = useQuery({
+    ...knowledgeArticleDetailQueryOptions(articleId ?? ""),
+    enabled: Boolean(articleId),
+  });
+
+  const [tab, setTab] = useState<EditorTab>("edit");
+  const [values, setValues] =
+    useState<KnowledgeArticleEditorValues>(emptyValues);
+  const [baselineVersion, setBaselineVersion] = useState(1);
+  const [savePhase, setSavePhase] = useState<SavePhase>("idle");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const hydratedRef = useRef(false);
+  const lastSavedKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    const first = categories.data?.items[0]?.id;
+    if (first && !values.categoryId) {
+      setValues((current) => ({ ...current, categoryId: first }));
+    }
+  }, [categories.data?.items, values.categoryId]);
+
+  useEffect(() => {
+    if (!articleId) {
+      hydratedRef.current = true;
+      lastSavedKeyRef.current = valuesKey(emptyValues);
+      return;
+    }
+    if (!article.data) return;
+    if (hydratedRef.current) return;
+    const fromServer = valuesFromArticle(article.data);
+    setValues(fromServer);
+    setBaselineVersion(article.data.editVersion);
+    lastSavedKeyRef.current = valuesKey(fromServer);
+    hydratedRef.current = true;
+  }, [articleId, article.data]);
+
+  const currentKey = valuesKey(values);
+  const isDirty = currentKey !== lastSavedKeyRef.current;
+
+  const unsavedWarning = useCallback(
+    (event: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      event.preventDefault();
+      event.returnValue = "";
+    },
+    [isDirty],
+  );
+
+  useEffect(() => {
+    window.addEventListener("beforeunload", unsavedWarning);
+    return () => window.removeEventListener("beforeunload", unsavedWarning);
+  }, [unsavedWarning]);
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const parsed = knowledgeArticleEditorSchema.safeParse(values);
+      if (!parsed.success) {
+        throw new Error(t("validation.form"));
+      }
+      const payload = parsed.data;
+      if (articleId) {
+        return updateKnowledgeArticleDraft(
+          clientEnv.NEXT_PUBLIC_API_URL,
+          articleId,
+          {
+            ...payload,
+            expectedEditVersion: baselineVersion,
+          },
+        );
+      }
+      return createKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, payload);
+    },
+    onMutate: () => {
+      setSavePhase("saving");
+      setSaveError(null);
+    },
+    onSuccess: async (saved) => {
+      const nextValues = valuesFromArticle(saved);
+      setValues(nextValues);
+      setBaselineVersion(saved.editVersion);
+      lastSavedKeyRef.current = valuesKey(nextValues);
+      setSavePhase("saved");
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleListQueryKey,
+      });
+      if (articleId) {
+        await queryClient.invalidateQueries({
+          queryKey: knowledgeArticleDetailQueryKey(articleId),
+        });
+      } else {
+        router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
+      }
+    },
+    onError: (error) => {
+      setSavePhase("error");
+      if (error instanceof ApiHttpError && error.status === 409) {
+        setSaveError(t("errors.conflict"));
+      } else if (error instanceof Error) {
+        setSaveError(error.message);
+      } else {
+        setSaveError(t("errors.save"));
+      }
+    },
+  });
+
+  const saveStateLabel = useMemo(() => {
+    if (savePhase === "saving") return t("saveState.saving");
+    if (savePhase === "saved" && !isDirty) return t("saveState.saved");
+    if (isDirty) return t("saveState.unsaved");
+    return t("saveState.saved");
+  }, [savePhase, isDirty, t]);
+
+  const loading =
+    currentUser.isPending ||
+    categories.isPending ||
+    (articleId ? article.isPending : false);
+
+  if (loading) {
+    return (
+      <main className="knowledge-articles-loading" role="status">
+        <LoaderCircle className="request-spinner" size={28} />
+        {t("loading")}
+      </main>
+    );
+  }
+
+  const user = currentUser.data;
+  if (user?.role !== "admin") {
+    return (
+      <main className="knowledge-articles-page">
+        <Card className="knowledge-articles-forbidden">
+          <h1>{t("forbiddenTitle")}</h1>
+          <p>{t("forbiddenBody")}</p>
+          <Link
+            className="workspace-primary-link"
+            href="/desk/knowledge/articles"
+          >
+            {t("backToList")}
+          </Link>
+        </Card>
+      </main>
+    );
+  }
+
+  const categoryItems = categories.data?.items ?? [];
+  const defaultCategoryId = categoryItems[0]?.id ?? "";
+  const effectiveCategoryId = values.categoryId || defaultCategoryId;
+
+  return (
+    <main className="knowledge-articles-page">
+      <header className="knowledge-articles-page__head">
+        <div>
+          <h1>{articleId ? t("editTitle") : t("newTitle")}</h1>
+          <p>{t("intro")}</p>
+        </div>
+        <span className="knowledge-editor-save-state" role="status">
+          {saveStateLabel}
+        </span>
+      </header>
+      <Card className="knowledge-editor-panel">
+        {saveError ? (
+          <p
+            className="knowledge-editor-alert knowledge-editor-alert--error"
+            role="alert"
+          >
+            {saveError}
+          </p>
+        ) : null}
+        <div className="field">
+          <label htmlFor="kb-title">{t("fields.title")}</label>
+          <Input
+            id="kb-title"
+            maxLength={120}
+            onChange={(event) =>
+              setValues((current) => ({
+                ...current,
+                title: event.target.value,
+              }))
+            }
+            value={values.title}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="kb-category">{t("fields.category")}</label>
+          <select
+            id="kb-category"
+            onChange={(event) =>
+              setValues((current) => ({
+                ...current,
+                categoryId: event.target.value,
+              }))
+            }
+            value={effectiveCategoryId}
+          >
+            {categoryItems.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <span id="kb-visibility-label">{t("fields.visibility")}</span>
+          <div role="radiogroup" aria-labelledby="kb-visibility-label">
+            <label>
+              <input
+                checked={values.visibility === "public"}
+                name="visibility"
+                onChange={() =>
+                  setValues((c) => ({ ...c, visibility: "public" }))
+                }
+                type="radio"
+                value="public"
+              />
+              {t("visibility.public")}
+            </label>
+            <label>
+              <input
+                checked={values.visibility === "internal"}
+                onChange={() =>
+                  setValues((c) => ({ ...c, visibility: "internal" }))
+                }
+                name="visibility"
+                type="radio"
+                value="internal"
+              />
+              {t("visibility.internal")}
+            </label>
+          </div>
+        </div>
+        <div
+          className="knowledge-editor-tabs"
+          role="tablist"
+          aria-label={t("tabsLabel")}
+        >
+          <button
+            aria-selected={tab === "edit"}
+            className="knowledge-editor-tab"
+            onClick={() => setTab("edit")}
+            role="tab"
+            type="button"
+          >
+            {t("tabEdit")}
+          </button>
+          <button
+            aria-selected={tab === "preview"}
+            className="knowledge-editor-tab"
+            onClick={() => setTab("preview")}
+            role="tab"
+            type="button"
+          >
+            {t("tabPreview")}
+          </button>
+          <span className="knowledge-articles-row__meta">
+            {values.body.length} / 20000
+          </span>
+        </div>
+        {tab === "edit" ? (
+          <textarea
+            aria-label={t("fields.body")}
+            className="knowledge-editor-body textarea"
+            maxLength={20000}
+            onChange={(event) =>
+              setValues((current) => ({ ...current, body: event.target.value }))
+            }
+            value={values.body}
+          />
+        ) : (
+          <MarkdownPreview body={values.body} emptyLabel={t("previewEmpty")} />
+        )}
+        <p className="knowledge-articles-row__meta">{t("previewHint")}</p>
+        <div className="knowledge-editor-save-row">
+          <Button
+            disabled={!user.businessWritesAllowed || saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+            type="button"
+          >
+            {saveMutation.isPending ? t("saving") : t("saveDraft")}
+          </Button>
+          <Link
+            className="workspace-primary-link"
+            href="/desk/knowledge/articles"
+          >
+            {t("backToList")}
+          </Link>
+        </div>
+        {!user.businessWritesAllowed ? (
+          <p className="knowledge-articles-row__meta">{t("readOnlyNotice")}</p>
+        ) : null}
+      </Card>
+    </main>
+  );
+}

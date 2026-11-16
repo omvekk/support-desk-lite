@@ -93,7 +93,8 @@
     "deskIntro": "The ticket list is being prepared.",
     "knowledge": "Knowledge",
     "knowledgeCategories": "Categories",
-    "language": "Language"
+    "language": "Language",
+    "knowledgeArticles": "Articles"
   },
   "knowledgeCategories": {
     "title": "Category management",
@@ -452,5 +453,59 @@
     "heading": "Language switch draft fixture",
     "publicLabel": "Public Reply draft",
     "internalLabel": "Internal Note draft"
+  },
+  "knowledgeArticles": {
+    "title": "Knowledge articles",
+    "intro": "Create and save working drafts. Publishing is handled separately.",
+    "loading": "Loading articles…",
+    "loadError": "Could not load articles. Please try again.",
+    "empty": "No articles yet.",
+    "newArticle": "New article",
+    "forbiddenTitle": "Only Admins can manage knowledge articles",
+    "forbiddenBody": "You can read published articles in the knowledge area when available.",
+    "state": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    }
+  },
+  "knowledgeEditor": {
+    "newTitle": "New article",
+    "editTitle": "Edit article",
+    "intro": "Working drafts save separately from publication. Save explicitly before leaving.",
+    "loading": "Loading editor…",
+    "forbiddenTitle": "Only Admins can edit knowledge articles",
+    "forbiddenBody": "Draft content is visible to Admins only.",
+    "backToList": "Back to articles",
+    "fields": {
+      "title": "Title",
+      "body": "Body (Markdown)",
+      "category": "Category",
+      "visibility": "Visibility"
+    },
+    "visibility": {
+      "public": "Public",
+      "internal": "Internal"
+    },
+    "tabsLabel": "Edit and preview",
+    "tabEdit": "Edit",
+    "tabPreview": "Preview",
+    "previewEmpty": "Nothing to preview yet.",
+    "previewHint": "Preview renders locally. It does not save, publish, or call a model.",
+    "saveDraft": "Save draft",
+    "saving": "Saving…",
+    "saveState": {
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…",
+      "saved": "All changes saved"
+    },
+    "readOnlyNotice": "Business writes are disabled in this deployment.",
+    "validation": {
+      "form": "Check the title, category, and body before saving."
+    },
+    "errors": {
+      "save": "Could not save the draft. Your edits are still here; please try again.",
+      "conflict": "Someone else saved this article. Reload and reconcile before saving again."
+    }
   }
 }

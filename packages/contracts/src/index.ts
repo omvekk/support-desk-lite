@@ -1,4 +1,27 @@
 export type {
+  KnowledgeArticleCreateRequest,
+  KnowledgeArticleDraftUpdateRequest,
+  KnowledgeArticleIdParams,
+  KnowledgeArticleListQuery,
+  KnowledgeArticleManagement,
+  KnowledgeArticleManagementList,
+} from './knowledge-articles.js';
+export {
+  knowledgeArticleBodySchema,
+  knowledgeArticleCreateRequestSchema,
+  knowledgeArticleDraftUpdateRequestSchema,
+  knowledgeArticleIdParamsSchema,
+  knowledgeArticleListQuerySchema,
+  knowledgeArticleManagementListSchema,
+  knowledgeArticleManagementListSuccessResponseSchema,
+  knowledgeArticleManagementSchema,
+  knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticleTitleSchema,
+  knowledgePublicationStateSchema,
+  knowledgeVisibilitySchema,
+} from './knowledge-articles.js';
+
+export type {
   KnowledgeCategory,
   KnowledgeCategoryCreateRequest,
   KnowledgeCategoryIdParams,

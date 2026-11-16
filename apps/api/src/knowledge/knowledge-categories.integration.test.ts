@@ -79,7 +79,7 @@ if (!testDatabaseUrl) {
         .from(user)
         .where(eq(user.id, id))
         .limit(1);
-      if (!record || record.status !== 'active') return null;
+      if (record?.status !== 'active') return null;
       return record as CurrentUser;
     };
 

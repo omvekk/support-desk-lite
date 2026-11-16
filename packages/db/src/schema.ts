@@ -214,11 +214,53 @@ export const roundRobinState = pgTable('round_robin_state', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const knowledgePublicationStateEnum = pgEnum('knowledge_publication_state', [
+  'draft',
+  'published',
+  'archived',
+]);
+
+export const knowledgeVisibilityEnum = pgEnum('knowledge_visibility', ['public', 'internal']);
+
 export const knowledgeCategory = pgTable('knowledge_category', {
   id: uuid('id').defaultRandom().primaryKey(),
   name: text('name').notNull().unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const knowledgeArticle = pgTable(
+  'knowledge_article',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    publicationState: knowledgePublicationStateEnum('publication_state').default('draft').notNull(),
+    draftTitle: text('draft_title').notNull(),
+    draftBody: text('draft_body').notNull().default(''),
+    draftCategoryId: uuid('draft_category_id')
+      .notNull()
+      .references(() => knowledgeCategory.id, { onDelete: 'restrict' }),
+    draftVisibility: knowledgeVisibilityEnum('draft_visibility').default('public').notNull(),
+    publishedTitle: text('published_title'),
+    publishedBody: text('published_body'),
+    publishedCategoryId: uuid('published_category_id').references(() => knowledgeCategory.id, {
+      onDelete: 'restrict',
+    }),
+    publishedVisibility: knowledgeVisibilityEnum('published_visibility'),
+    publishedRevision: integer('published_revision'),
+    editVersion: integer('edit_version').default(1).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('knowledge_article_draft_category_idx').on(table.draftCategoryId),
+    index('knowledge_article_published_category_idx').on(table.publishedCategoryId),
+    index('knowledge_article_publication_state_idx').on(
+      table.publicationState,
+      table.updatedAt,
+      table.id,
+    ),
+  ],
+);
 
 export const authSchema = { user, session, account, verification };

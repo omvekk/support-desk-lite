@@ -17,6 +17,27 @@ describe('API business ability', () => {
     expect(admin.can('update', 'KnowledgeCategory')).toBe(true);
     expect(admin.can('delete', 'KnowledgeCategory')).toBe(true);
   });
+  it('limits knowledge article draft management to Admin while Agent reads published only', () => {
+    const agent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const admin = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+    const customer = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+
+    expect(agent.can('create', 'KnowledgeArticle')).toBe(false);
+    expect(admin.can('create', 'KnowledgeArticle')).toBe(true);
+    expect(admin.can('update', 'KnowledgeArticle')).toBe(true);
+    expect(
+      customer.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const })),
+    ).toBe(false);
+    expect(
+      agent.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const })),
+    ).toBe(true);
+    expect(
+      agent.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const })),
+    ).toBe(false);
+    expect(
+      admin.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const })),
+    ).toBe(true);
+  });
 
   it('allows only Agent and Admin users to read the Support Overview', () => {
     const agent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });

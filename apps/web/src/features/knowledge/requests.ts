@@ -1,10 +1,16 @@
 import type {
+  KnowledgeArticleCreateRequest,
+  KnowledgeArticleDraftUpdateRequest,
+  KnowledgeArticleManagement,
+  KnowledgeArticleManagementList,
   KnowledgeCategory,
   KnowledgeCategoryCreateRequest,
   KnowledgeCategoryList,
   KnowledgeCategoryUpdateRequest,
 } from "@repo/contracts";
 import {
+  knowledgeArticleManagementListSuccessResponseSchema,
+  knowledgeArticleManagementSuccessResponseSchema,
   knowledgeCategoryDeleteSuccessResponseSchema,
   knowledgeCategoryListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
@@ -72,5 +78,76 @@ export function deleteKnowledgeCategory(baseUrl: string, categoryId: string) {
         { init: { credentials: "include" } },
       ),
     knowledgeCategoryDeleteSuccessResponseSchema,
+  );
+}
+
+export function fetchKnowledgeArticles(baseUrl: string, signal?: AbortSignal) {
+  return requestWithApiClient<KnowledgeArticleManagementList>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles.$get(
+        { query: {} },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    knowledgeArticleManagementListSuccessResponseSchema,
+  );
+}
+
+export function fetchKnowledgeArticle(
+  baseUrl: string,
+  articleId: string,
+  signal?: AbortSignal,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"].$get(
+        { param: { articleId } },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function createKnowledgeArticle(
+  baseUrl: string,
+  body: KnowledgeArticleCreateRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles.$post(
+        { json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function updateKnowledgeArticleDraft(
+  baseUrl: string,
+  articleId: string,
+  body: KnowledgeArticleDraftUpdateRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"].draft.$patch(
+        { param: { articleId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
   );
 }

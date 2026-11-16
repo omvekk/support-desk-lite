@@ -128,6 +128,7 @@ export function AuthenticatedWorkspace({
   );
   const nameInitial = [...user.name][0] ?? "?";
   const isOverview = pathname === "/desk/overview";
+  const isKnowledgeArticles = pathname.startsWith("/desk/knowledge/articles");
   const isKnowledgeCategories = pathname === "/desk/knowledge/categories";
 
   if (isCustomer) {
@@ -238,7 +239,9 @@ export function AuthenticatedWorkspace({
       </Link>
       <Link
         aria-current={
-          !isOverview && !isKnowledgeCategories ? "page" : undefined
+          !isOverview && !isKnowledgeArticles && !isKnowledgeCategories
+            ? "page"
+            : undefined
         }
         className="desk-nav__item"
         href="/desk/tickets"
@@ -247,7 +250,12 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
-      <Link className="desk-nav__item" href="/desk/tickets">
+      <Link
+        aria-current={isKnowledgeArticles ? "page" : undefined}
+        className="desk-nav__item"
+        href="/desk/knowledge/articles"
+        onClick={() => setMenuOpen(false)}
+      >
         <BookOpen aria-hidden="true" size={16} />
         <span>{t("knowledge")}</span>
       </Link>

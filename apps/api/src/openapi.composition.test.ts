@@ -159,6 +159,34 @@ const expectedOperations = [
     statuses: ['200', '401', '403', '404', '409', '500'],
     parameters: ['path:categoryId:true'],
   },
+  {
+    method: 'get',
+    path: '/api/v1/knowledge/articles',
+    operationId: 'listKnowledgeArticles',
+    statuses: ['200', '401', '403', '500'],
+    parameters: ['query:publicationState:false'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles',
+    operationId: 'createKnowledgeArticle',
+    statuses: ['201', '400', '401', '403', '404', '500'],
+    parameters: [],
+  },
+  {
+    method: 'get',
+    path: '/api/v1/knowledge/articles/{articleId}',
+    operationId: 'getKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/knowledge/articles/{articleId}/draft',
+    operationId: 'updateKnowledgeArticleDraft',
+    statuses: ['200', '400', '401', '403', '404', '409', '500'],
+    parameters: ['path:articleId:true'],
+  },
 ] as const;
 
 const api = createApp('http://localhost:3000', async () => new Response(null, { status: 404 }));
@@ -218,7 +246,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(19);
+    expect(operations).toHaveLength(23);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

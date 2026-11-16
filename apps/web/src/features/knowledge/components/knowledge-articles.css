@@ -1,0 +1,149 @@
+.knowledge-articles-page {
+  display: grid;
+  gap: 14px;
+}
+
+.knowledge-articles-page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.knowledge-articles-page__head h1 {
+  font-size: 1.45rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.knowledge-articles-page__head p {
+  margin: 0;
+  color: var(--desk-muted);
+  font-size: 0.92rem;
+}
+
+.knowledge-articles-panel,
+.knowledge-editor-panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.knowledge-articles-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 200px;
+  color: var(--desk-muted);
+}
+
+.knowledge-articles-forbidden h1 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.knowledge-articles-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.knowledge-articles-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--desk-border) 80%, white);
+  border-radius: 10px;
+}
+
+.knowledge-articles-row__title {
+  font-weight: 500;
+  color: var(--desk-text);
+  text-decoration: none;
+}
+
+.knowledge-articles-row__title:hover {
+  text-decoration: underline;
+}
+
+.knowledge-articles-row__meta {
+  font-size: 0.85rem;
+  color: var(--desk-muted);
+}
+
+.knowledge-articles-alert--error,
+.knowledge-editor-alert--error {
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, #dc2626 12%, white);
+  color: #7f1d1d;
+  font-size: 0.9rem;
+}
+
+.knowledge-editor-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.knowledge-editor-tab {
+  border-radius: 999px;
+  border: 1px solid var(--desk-border);
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  background: white;
+}
+
+.knowledge-editor-tab[aria-selected="true"] {
+  background: var(--desk-text);
+  color: white;
+  border-color: var(--desk-text);
+}
+
+.knowledge-editor-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.knowledge-editor-save-state {
+  font-size: 0.85rem;
+  color: var(--desk-muted);
+}
+
+.knowledge-editor-body {
+  width: 100%;
+  min-height: 280px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.knowledge-md-preview {
+  border: 1px solid var(--desk-border);
+  border-radius: 10px;
+  padding: 14px;
+  min-height: 200px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.knowledge-md-preview--empty {
+  color: var(--desk-muted);
+  margin: 0;
+}
+
+.knowledge-md-preview pre {
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--desk-border) 30%, white);
+}

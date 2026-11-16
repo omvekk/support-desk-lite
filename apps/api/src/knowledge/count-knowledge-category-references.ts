@@ -1,13 +1,19 @@
-import type { DatabaseClient } from '@repo/db';
+import { type DatabaseClient, knowledgeArticle } from '@repo/db';
+import { eq, or, sql } from 'drizzle-orm';
 
-/**
- * Returns how many knowledge articles reference a category in saved working or
- * published content. Article relations arrive in tickets 04/05; until then the
- * count is honestly zero for every category.
- */
 export async function countKnowledgeCategoryReferences(
-  _database: DatabaseClient['db'],
-  _categoryId: string,
+  database: DatabaseClient['db'],
+  categoryId: string,
 ): Promise<number> {
-  return 0;
+  const [row] = await database
+    .select({ count: sql<number>`count(*)::int` })
+    .from(knowledgeArticle)
+    .where(
+      or(
+        eq(knowledgeArticle.draftCategoryId, categoryId),
+        eq(knowledgeArticle.publishedCategoryId, categoryId),
+      ),
+    );
+
+  return row?.count ?? 0;
 }

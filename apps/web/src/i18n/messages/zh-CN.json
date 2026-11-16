@@ -93,7 +93,8 @@
     "deskIntro": "工单列表正在准备中。",
     "knowledge": "知识库",
     "knowledgeCategories": "分类管理",
-    "language": "语言"
+    "language": "语言",
+    "knowledgeArticles": "文章"
   },
   "knowledgeCategories": {
     "title": "分类管理",
@@ -452,5 +453,59 @@
     "heading": "语言切换草稿验证",
     "publicLabel": "公开回复草稿",
     "internalLabel": "内部备注草稿"
+  },
+  "knowledgeArticles": {
+    "title": "知识文章",
+    "intro": "创建并保存工作草稿。发布将在后续步骤单独处理。",
+    "loading": "正在加载文章…",
+    "loadError": "无法加载文章，请重试。",
+    "empty": "还没有文章。",
+    "newArticle": "新建文章",
+    "forbiddenTitle": "只有 Admin 可以管理知识文章",
+    "forbiddenBody": "你可以在知识库中阅读已发布的文章（功能可用后）。",
+    "state": {
+      "draft": "草稿",
+      "published": "已发布",
+      "archived": "已归档"
+    }
+  },
+  "knowledgeEditor": {
+    "newTitle": "新建文章",
+    "editTitle": "编辑文章",
+    "intro": "工作草稿与发布分开保存。离开前请显式保存。",
+    "loading": "正在加载编辑器…",
+    "forbiddenTitle": "只有 Admin 可以编辑知识文章",
+    "forbiddenBody": "草稿内容仅 Admin 可见。",
+    "backToList": "返回文章列表",
+    "fields": {
+      "title": "标题",
+      "body": "正文（Markdown）",
+      "category": "分类",
+      "visibility": "可见性"
+    },
+    "visibility": {
+      "public": "公开",
+      "internal": "内部"
+    },
+    "tabsLabel": "编辑与预览",
+    "tabEdit": "编辑",
+    "tabPreview": "预览",
+    "previewEmpty": "暂无内容",
+    "previewHint": "预览只在本地渲染，不会保存、发布或调用模型。",
+    "saveDraft": "保存草稿",
+    "saving": "正在保存…",
+    "saveState": {
+      "unsaved": "有未保存的更改",
+      "saving": "正在保存…",
+      "saved": "已保存"
+    },
+    "readOnlyNotice": "当前为只读部署，无法保存草稿。",
+    "validation": {
+      "form": "保存前请检查标题、分类与正文。"
+    },
+    "errors": {
+      "save": "无法保存草稿，已输入内容仍保留，请重试。",
+      "conflict": "文章已在别处更新，请刷新页面后重新保存。"
+    }
   }
 }

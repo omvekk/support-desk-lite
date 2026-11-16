@@ -21,6 +21,10 @@ export type BusinessAction =
 
 export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
 export type KnowledgeCategorySubject = ForcedSubject<'KnowledgeCategory'> & { id: string };
+export type KnowledgeArticleSubject = ForcedSubject<'KnowledgeArticle'> & {
+  id: string;
+  publicationState: 'draft' | 'published' | 'archived';
+};
 export type TicketSubject = ForcedSubject<'Ticket'> & {
   id: string;
   customerId: string;
@@ -40,6 +44,8 @@ export type BusinessSubject =
   | 'SupportOverview'
   | 'KnowledgeCategory'
   | KnowledgeCategorySubject
+  | 'KnowledgeArticle'
+  | KnowledgeArticleSubject
   | 'Ticket'
   | TicketSubject
   | 'TicketMessage'
@@ -61,6 +67,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'SupportOverview');
       can('read', 'KnowledgeCategory');
+      can('read', 'KnowledgeArticle', { publicationState: 'published' });
       can('read', 'Ticket', { assigneeId: user.id });
       can('reply', 'Ticket', { assigneeId: user.id });
       can('addInternalNote', 'Ticket', { assigneeId: user.id });
@@ -75,6 +82,9 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('create', 'KnowledgeCategory');
       can('update', 'KnowledgeCategory');
       can('delete', 'KnowledgeCategory');
+      can('read', 'KnowledgeArticle');
+      can('create', 'KnowledgeArticle');
+      can('update', 'KnowledgeArticle');
       can('read', 'Ticket');
       can('reply', 'Ticket');
       can('addInternalNote', 'Ticket');
