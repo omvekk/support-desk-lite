@@ -106,6 +106,17 @@
   border-color: var(--desk-text);
 }
 
+.knowledge-editor-publish-panel {
+  margin-top: 4px;
+  border: 1px dashed color-mix(in srgb, var(--desk-border) 70%, white);
+}
+
+.knowledge-editor-disabled-reason {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--desk-muted);
+}
+
 .knowledge-editor-save-row {
   display: flex;
   flex-wrap: wrap;

@@ -3,14 +3,18 @@ import type {
   KnowledgeArticleDraftUpdateRequest,
   KnowledgeArticleManagement,
   KnowledgeArticleManagementList,
+  KnowledgeArticlePublishRequest,
+  KnowledgeArticleStaffList,
   KnowledgeCategory,
   KnowledgeCategoryCreateRequest,
   KnowledgeCategoryList,
   KnowledgeCategoryUpdateRequest,
 } from "@repo/contracts";
 import {
+  knowledgeArticleDetailSuccessResponseSchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticleStaffListSuccessResponseSchema,
   knowledgeCategoryDeleteSuccessResponseSchema,
   knowledgeCategoryListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
@@ -81,12 +85,17 @@ export function deleteKnowledgeCategory(baseUrl: string, categoryId: string) {
   );
 }
 
-export function fetchKnowledgeArticles(baseUrl: string, signal?: AbortSignal) {
+export function fetchKnowledgeArticlesForAdmin(
+  baseUrl: string,
+  signal?: AbortSignal,
+  page = 1,
+  pageSize = 20,
+) {
   return requestWithApiClient<KnowledgeArticleManagementList>(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles.$get(
-        { query: {} },
+        { query: { page: String(page), pageSize: String(pageSize) } },
         {
           init: {
             cache: "no-store",
@@ -99,12 +108,35 @@ export function fetchKnowledgeArticles(baseUrl: string, signal?: AbortSignal) {
   );
 }
 
+export function fetchKnowledgeArticlesForStaff(
+  baseUrl: string,
+  signal?: AbortSignal,
+  page = 1,
+  pageSize = 20,
+) {
+  return requestWithApiClient<KnowledgeArticleStaffList>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles.$get(
+        { query: { page: String(page), pageSize: String(pageSize) } },
+        {
+          init: {
+            cache: "no-store",
+            credentials: "include",
+            ...(signal ? { signal } : {}),
+          },
+        },
+      ),
+    knowledgeArticleStaffListSuccessResponseSchema,
+  );
+}
+
 export function fetchKnowledgeArticle(
   baseUrl: string,
   articleId: string,
   signal?: AbortSignal,
 ) {
-  return requestWithApiClient<KnowledgeArticleManagement>(
+  return requestWithApiClient(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles[":articleId"].$get(
@@ -117,7 +149,7 @@ export function fetchKnowledgeArticle(
           },
         },
       ),
-    knowledgeArticleManagementSuccessResponseSchema,
+    knowledgeArticleDetailSuccessResponseSchema,
   );
 }
 
@@ -145,6 +177,22 @@ export function updateKnowledgeArticleDraft(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles[":articleId"].draft.$patch(
+        { param: { articleId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    knowledgeArticleManagementSuccessResponseSchema,
+  );
+}
+
+export function publishKnowledgeArticle(
+  baseUrl: string,
+  articleId: string,
+  body: KnowledgeArticlePublishRequest,
+) {
+  return requestWithApiClient<KnowledgeArticleManagement>(
+    baseUrl,
+    (client) =>
+      client.api.v1.knowledge.articles[":articleId"].publish.$post(
         { param: { articleId }, json: body },
         { init: { credentials: "include" } },
       ),

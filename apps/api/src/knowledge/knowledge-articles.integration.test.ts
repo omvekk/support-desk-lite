@@ -1,8 +1,10 @@
 import {
   apiErrorResponseSchema,
   type CurrentUser,
+  knowledgeArticleDetailSuccessResponseSchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticleStaffListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
 } from '@repo/contracts';
 import { createDbClient, knowledgeArticle, knowledgeCategory, user } from '@repo/db';
@@ -161,7 +163,7 @@ if (!testDatabaseUrl) {
       });
       const agentListBody = await parseSuccess(
         agentList,
-        knowledgeArticleManagementListSuccessResponseSchema,
+        knowledgeArticleStaffListSuccessResponseSchema,
       );
       expect(agentListBody.data.items).toHaveLength(0);
 
@@ -185,6 +187,8 @@ if (!testDatabaseUrl) {
       );
       createdArticleIds.push(createdBody.data.id);
       expect(createdBody.data.editVersion).toBe(1);
+      expect(createdBody.data.published).toBeNull();
+      expect(createdBody.data.indexing).toBe('not_applicable');
 
       const agentGet = await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}`, {
         headers: { 'x-kb-04-user': agentId },
@@ -271,6 +275,167 @@ if (!testDatabaseUrl) {
         headers: { 'x-kb-04-user': adminId },
       });
       expect(deleteBlocked.status).toBe(409);
+    });
+
+    it('publishes internal knowledge, then Agent reads published content while drafts stay private', async () => {
+      const categoryId = await createCategory();
+      const created = await app.request('/api/v1/knowledge/articles', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-04-user': adminId,
+        },
+        body: JSON.stringify({
+          title: 'Refund timeline',
+          body: '# Policy\nSeven business days',
+          categoryId,
+          visibility: 'internal',
+        }),
+      });
+      const createdBody = await parseSuccess(
+        created,
+        knowledgeArticleManagementSuccessResponseSchema,
+      );
+      createdArticleIds.push(createdBody.data.id);
+
+      const published = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}/publish`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-kb-04-user': adminId,
+          },
+          body: JSON.stringify({ expectedEditVersion: 1 }),
+        },
+      );
+      const publishedBody = await parseSuccess(
+        published,
+        knowledgeArticleManagementSuccessResponseSchema,
+      );
+      expect(publishedBody.data.publicationState).toBe('published');
+      expect(publishedBody.data.published?.title).toBe('Refund timeline');
+      expect(publishedBody.data.indexing).toBe('not_applicable');
+
+      const agentList = await app.request('/api/v1/knowledge/articles', {
+        headers: { 'x-kb-04-user': agentId },
+      });
+      const agentListBody = await parseSuccess(
+        agentList,
+        knowledgeArticleStaffListSuccessResponseSchema,
+      );
+      expect(agentListBody.data.items).toHaveLength(1);
+      expect(agentListBody.data.pagination.totalItems).toBe(1);
+
+      const agentDetail = await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}`, {
+        headers: { 'x-kb-04-user': agentId },
+      });
+      const agentDetailBody = await parseSuccess(
+        agentDetail,
+        knowledgeArticleDetailSuccessResponseSchema,
+      );
+      expect(agentDetailBody.data).toMatchObject({
+        publicationState: 'published',
+        published: { title: 'Refund timeline', body: '# Policy\nSeven business days' },
+      });
+      expect('draft' in agentDetailBody.data).toBe(false);
+
+      const workingEdit = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}/draft`,
+        {
+          method: 'PATCH',
+          headers: {
+            'content-type': 'application/json',
+            'x-kb-04-user': adminId,
+          },
+          body: JSON.stringify({
+            title: 'Refund timeline (draft edit)',
+            body: '# Policy\nTen business days',
+            categoryId,
+            visibility: 'internal',
+            expectedEditVersion: 1,
+          }),
+        },
+      );
+      const workingEditBody = await parseSuccess(
+        workingEdit,
+        knowledgeArticleManagementSuccessResponseSchema,
+      );
+      expect(workingEditBody.data.draft.title).toBe('Refund timeline (draft edit)');
+      expect(workingEditBody.data.published?.title).toBe('Refund timeline');
+
+      const agentDetailAfterEdit = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}`,
+        { headers: { 'x-kb-04-user': agentId } },
+      );
+      const agentAfterEditBody = await parseSuccess(
+        agentDetailAfterEdit,
+        knowledgeArticleDetailSuccessResponseSchema,
+      );
+      expect(agentAfterEditBody.data.published?.title).toBe('Refund timeline');
+    });
+
+    it('rejects public publication and stale publish conflicts', async () => {
+      const categoryId = await createCategory();
+      const created = await app.request('/api/v1/knowledge/articles', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-04-user': adminId,
+        },
+        body: JSON.stringify({
+          title: 'OAuth scopes',
+          body: 'Body',
+          categoryId,
+          visibility: 'public',
+        }),
+      });
+      const createdBody = await parseSuccess(
+        created,
+        knowledgeArticleManagementSuccessResponseSchema,
+      );
+      createdArticleIds.push(createdBody.data.id);
+
+      const rejected = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}/publish`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-kb-04-user': adminId,
+          },
+          body: JSON.stringify({ expectedEditVersion: 1 }),
+        },
+      );
+      expect(rejected.status).toBe(422);
+
+      await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}/draft`, {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-04-user': adminId,
+        },
+        body: JSON.stringify({
+          title: 'OAuth scopes',
+          body: 'Body',
+          categoryId,
+          visibility: 'internal',
+          expectedEditVersion: 1,
+        }),
+      });
+
+      const stalePublish = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}/publish`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-kb-04-user': adminId,
+          },
+          body: JSON.stringify({ expectedEditVersion: 1 }),
+        },
+      );
+      expect(stalePublish.status).toBe(409);
     });
   });
 }

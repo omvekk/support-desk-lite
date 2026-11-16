@@ -1,3 +1,4 @@
+import type { UserRole } from "@repo/contracts";
 import { clientEnv } from "@/config/env.client";
 import {
   knowledgeArticleDetailQueryKey,
@@ -6,7 +7,8 @@ import {
 } from "@/features/knowledge/query-keys";
 import {
   fetchKnowledgeArticle,
-  fetchKnowledgeArticles,
+  fetchKnowledgeArticlesForAdmin,
+  fetchKnowledgeArticlesForStaff,
   fetchKnowledgeCategories,
 } from "@/features/knowledge/requests";
 
@@ -18,12 +20,27 @@ export function knowledgeCategoryListQueryOptions() {
   };
 }
 
-export function knowledgeArticleListQueryOptions() {
+export function knowledgeArticleAdminListQueryOptions() {
   return {
-    queryKey: knowledgeArticleListQueryKey,
+    queryKey: [...knowledgeArticleListQueryKey, "admin"] as const,
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchKnowledgeArticles(clientEnv.NEXT_PUBLIC_API_URL, signal),
+      fetchKnowledgeArticlesForAdmin(clientEnv.NEXT_PUBLIC_API_URL, signal),
   };
+}
+
+export function knowledgeArticleStaffListQueryOptions() {
+  return {
+    queryKey: [...knowledgeArticleListQueryKey, "staff"] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      fetchKnowledgeArticlesForStaff(clientEnv.NEXT_PUBLIC_API_URL, signal),
+  };
+}
+
+/** @deprecated Use role-specific list query options instead. */
+export function knowledgeArticleListQueryOptions(role?: UserRole) {
+  return role === "admin"
+    ? knowledgeArticleAdminListQueryOptions()
+    : knowledgeArticleStaffListQueryOptions();
 }
 
 export function knowledgeArticleDetailQueryOptions(articleId: string) {

@@ -456,17 +456,34 @@
   },
   "knowledgeArticles": {
     "title": "Knowledge articles",
-    "intro": "Create and save working drafts. Publishing is handled separately.",
+    "introAdmin": "Create and save working drafts. Publish saved internal content separately.",
+    "introStaff": "Browse published articles you are allowed to read.",
     "loading": "Loading articles…",
     "loadError": "Could not load articles. Please try again.",
-    "empty": "No articles yet.",
+    "emptyAdmin": "No articles yet.",
+    "emptyStaff": "No published articles yet.",
     "newArticle": "New article",
-    "forbiddenTitle": "Only Admins can manage knowledge articles",
-    "forbiddenBody": "You can read published articles in the knowledge area when available.",
+    "forbiddenTitle": "Knowledge is available to support staff only",
+    "forbiddenBody": "Sign in as Agent or Admin to read published articles.",
+    "publishedAt": "Published {at}",
+    "pagination": "Page {page} of {totalPages} · {totalItems} articles",
     "state": {
       "draft": "Draft",
       "published": "Published",
       "archived": "Archived"
+    }
+  },
+  "knowledgeArticle": {
+    "loading": "Loading article…",
+    "forbiddenTitle": "Knowledge is available to support staff only",
+    "forbiddenBody": "Sign in as Agent or Admin to read this article.",
+    "notReadableTitle": "This article is not available",
+    "notReadableBody": "It may be a draft or you do not have access.",
+    "backToList": "Back to articles",
+    "emptyBody": "No published body.",
+    "visibility": {
+      "public": "Public",
+      "internal": "Internal"
     }
   },
   "knowledgeEditor": {
@@ -506,6 +523,26 @@
     "errors": {
       "save": "Could not save the draft. Your edits are still here; please try again.",
       "conflict": "Someone else saved this article. Reload and reconcile before saving again."
+    },
+    "publish": {
+      "title": "Publication",
+      "action": "Publish saved draft",
+      "publishing": "Publishing…",
+      "success": "The saved internal draft was published.",
+      "unsavedHint": "You have unsaved changes. Save the draft before publishing.",
+      "publicUnavailableHint": "Publishing Public knowledge is not available in this release.",
+      "summary": "Publication makes the saved title, body, category, and visibility effective together without waiting for indexing.",
+      "currentRelease": "Current published release: {at}"
+    },
+    "indexing": {
+      "title": "AI search indexing",
+      "notApplicable": "Not applicable for Internal knowledge. Public indexing is delivered separately."
+    },
+    "publishErrors": {
+      "needsArticle": "Save the article before publishing.",
+      "conflict": "The saved draft changed elsewhere. Reload and try publishing again.",
+      "publicUnavailable": "Public publication is not available in this release.",
+      "failed": "Could not publish. The saved draft is still here; please try again."
     }
   }
 }

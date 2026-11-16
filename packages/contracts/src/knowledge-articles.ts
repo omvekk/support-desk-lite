@@ -15,8 +15,40 @@ export const knowledgeVisibilitySchema = z.enum(['public', 'internal']);
 
 export const knowledgePublicationStateSchema = z.enum(['draft', 'published', 'archived']);
 
+export const knowledgeArticleIndexingSchema = z.enum(['not_applicable']);
+
 export const knowledgeArticleIdParamsSchema = z.object({
   articleId: z.uuid(),
+});
+
+const knowledgeArticleListPageQuerySchema = z
+  .string()
+  .regex(/^\d+$/)
+  .optional()
+  .transform((value) => Number(value ?? '1'))
+  .pipe(z.number().int().positive());
+
+const knowledgeArticleListPageSizeQuerySchema = z
+  .string()
+  .regex(/^\d+$/)
+  .optional()
+  .transform((value) => Number(value ?? '10'))
+  .pipe(z.number().int().min(1).max(50));
+
+export const knowledgeArticleListPaginationSchema = z.object({
+  page: z.number().int().positive(),
+  pageSize: z.number().int().min(1).max(50),
+  totalItems: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+});
+
+export const knowledgeArticlePublishedSchema = z.object({
+  title: z.string().min(1).max(120),
+  body: z.string().max(20_000),
+  categoryId: z.uuid(),
+  visibility: knowledgeVisibilitySchema,
+  revision: z.number().int().positive(),
+  publishedAt: z.iso.datetime({ offset: false }),
 });
 
 export const knowledgeArticleManagementSchema = z.object({
@@ -28,10 +60,24 @@ export const knowledgeArticleManagementSchema = z.object({
     categoryId: z.uuid(),
     visibility: knowledgeVisibilitySchema,
   }),
+  published: knowledgeArticlePublishedSchema.nullable(),
+  indexing: knowledgeArticleIndexingSchema,
   editVersion: z.number().int().positive(),
   createdAt: z.iso.datetime({ offset: false }),
   updatedAt: z.iso.datetime({ offset: false }),
 });
+
+export const knowledgeArticleReadingSchema = z.object({
+  id: z.uuid(),
+  publicationState: z.literal('published'),
+  published: knowledgeArticlePublishedSchema,
+  updatedAt: z.iso.datetime({ offset: false }),
+});
+
+export const knowledgeArticleDetailSchema = z.union([
+  knowledgeArticleManagementSchema,
+  knowledgeArticleReadingSchema,
+]);
 
 export const knowledgeArticleManagementListSchema = z.object({
   items: z.array(
@@ -39,16 +85,34 @@ export const knowledgeArticleManagementListSchema = z.object({
       id: z.uuid(),
       publicationState: knowledgePublicationStateSchema,
       title: z.string().min(1).max(120),
+      publishedTitle: z.string().min(1).max(120).nullable(),
       categoryId: z.uuid(),
       visibility: knowledgeVisibilitySchema,
       editVersion: z.number().int().positive(),
       updatedAt: z.iso.datetime({ offset: false }),
     }),
   ),
+  pagination: knowledgeArticleListPaginationSchema,
+});
+
+export const knowledgeArticleStaffListSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string().min(1).max(120),
+      categoryId: z.uuid(),
+      visibility: knowledgeVisibilitySchema,
+      publishedAt: z.iso.datetime({ offset: false }),
+      updatedAt: z.iso.datetime({ offset: false }),
+    }),
+  ),
+  pagination: knowledgeArticleListPaginationSchema,
 });
 
 export const knowledgeArticleListQuerySchema = z.object({
   publicationState: knowledgePublicationStateSchema.optional(),
+  page: knowledgeArticleListPageQuerySchema,
+  pageSize: knowledgeArticleListPageSizeQuerySchema,
 });
 
 export const knowledgeArticleCreateRequestSchema = z.object({
@@ -66,19 +130,40 @@ export const knowledgeArticleDraftUpdateRequestSchema = z.object({
   expectedEditVersion: z.number().int().positive(),
 });
 
+export const knowledgeArticlePublishRequestSchema = z.object({
+  expectedEditVersion: z.number().int().positive(),
+});
+
 export const knowledgeArticleManagementSuccessResponseSchema = apiSuccessResponseSchema(
   knowledgeArticleManagementSchema,
+);
+
+export const knowledgeArticleReadingSuccessResponseSchema = apiSuccessResponseSchema(
+  knowledgeArticleReadingSchema,
+);
+
+export const knowledgeArticleDetailSuccessResponseSchema = apiSuccessResponseSchema(
+  knowledgeArticleDetailSchema,
 );
 
 export const knowledgeArticleManagementListSuccessResponseSchema = apiSuccessResponseSchema(
   knowledgeArticleManagementListSchema,
 );
 
+export const knowledgeArticleStaffListSuccessResponseSchema = apiSuccessResponseSchema(
+  knowledgeArticleStaffListSchema,
+);
+
+export type KnowledgeArticlePublished = z.infer<typeof knowledgeArticlePublishedSchema>;
 export type KnowledgeArticleManagement = z.infer<typeof knowledgeArticleManagementSchema>;
+export type KnowledgeArticleReading = z.infer<typeof knowledgeArticleReadingSchema>;
+export type KnowledgeArticleDetail = z.infer<typeof knowledgeArticleDetailSchema>;
 export type KnowledgeArticleManagementList = z.infer<typeof knowledgeArticleManagementListSchema>;
+export type KnowledgeArticleStaffList = z.infer<typeof knowledgeArticleStaffListSchema>;
 export type KnowledgeArticleCreateRequest = z.infer<typeof knowledgeArticleCreateRequestSchema>;
 export type KnowledgeArticleDraftUpdateRequest = z.infer<
   typeof knowledgeArticleDraftUpdateRequestSchema
 >;
+export type KnowledgeArticlePublishRequest = z.infer<typeof knowledgeArticlePublishRequestSchema>;
 export type KnowledgeArticleListQuery = z.infer<typeof knowledgeArticleListQuerySchema>;
 export type KnowledgeArticleIdParams = z.infer<typeof knowledgeArticleIdParamsSchema>;

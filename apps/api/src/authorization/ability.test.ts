@@ -26,16 +26,28 @@ describe('API business ability', () => {
     expect(admin.can('create', 'KnowledgeArticle')).toBe(true);
     expect(admin.can('update', 'KnowledgeArticle')).toBe(true);
     expect(
-      customer.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const })),
+      customer.can(
+        'read',
+        subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const }),
+      ),
     ).toBe(false);
     expect(
-      agent.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const })),
+      agent.can(
+        'read',
+        subject('KnowledgeArticle', { id: 'a', publicationState: 'published' as const }),
+      ),
     ).toBe(true);
     expect(
-      agent.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const })),
+      agent.can(
+        'read',
+        subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const }),
+      ),
     ).toBe(false);
     expect(
-      admin.can('read', subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const })),
+      admin.can(
+        'read',
+        subject('KnowledgeArticle', { id: 'a', publicationState: 'draft' as const }),
+      ),
     ).toBe(true);
   });
 

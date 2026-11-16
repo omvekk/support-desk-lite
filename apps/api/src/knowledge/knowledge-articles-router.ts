@@ -3,11 +3,14 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   apiErrorResponseSchema,
   knowledgeArticleCreateRequestSchema,
+  knowledgeArticleDetailSuccessResponseSchema,
   knowledgeArticleDraftUpdateRequestSchema,
   knowledgeArticleIdParamsSchema,
   knowledgeArticleListQuerySchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeArticlePublishRequestSchema,
+  knowledgeArticleStaffListSuccessResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
 import type { MiddlewareHandler } from 'hono';
@@ -19,6 +22,8 @@ import { apiValidationHook } from '../http/validation.js';
 import { createKnowledgeArticle } from './create-knowledge-article.js';
 import { getKnowledgeArticle } from './get-knowledge-article.js';
 import { listKnowledgeArticlesForAdmin } from './list-knowledge-articles-admin.js';
+import { listKnowledgeArticlesForStaff } from './list-knowledge-articles-staff.js';
+import { publishKnowledgeArticle } from './publish-knowledge-article.js';
 import { updateKnowledgeArticleDraft } from './update-knowledge-article-draft.js';
 
 type KnowledgeArticlesRouterOptions = {
@@ -44,7 +49,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     tags: ['Knowledge'],
     summary: 'List knowledge articles within the caller scope',
     description:
-      'Admins receive working-draft management rows. Agents receive only published reading items; draft rows are hidden.',
+      'Admins receive working-draft management rows with pagination. Agents receive published reading items only.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       query: knowledgeArticleListQuerySchema,
@@ -52,7 +57,11 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     responses: {
       200: {
         content: {
-          'application/json': { schema: knowledgeArticleManagementListSuccessResponseSchema },
+          'application/json': {
+            schema: knowledgeArticleManagementListSuccessResponseSchema.or(
+              knowledgeArticleStaffListSuccessResponseSchema,
+            ),
+          },
         },
         description: 'Role-scoped article list.',
       },
@@ -77,15 +86,12 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     }
     if (!options.database) throw new Error('Knowledge articles require a database connection');
 
+    const query = context.req.valid('query');
     if (currentUser.role === 'agent') {
-      return successResponse(
-        context,
-        { items: [] },
-        knowledgeArticleManagementListSuccessResponseSchema,
-      );
+      const list = await listKnowledgeArticlesForStaff(options.database, query);
+      return successResponse(context, list, knowledgeArticleStaffListSuccessResponseSchema);
     }
 
-    const query = context.req.valid('query');
     const list = await listKnowledgeArticlesForAdmin(options.database, query);
     return successResponse(context, list, knowledgeArticleManagementListSuccessResponseSchema);
   });
@@ -159,15 +165,15 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     tags: ['Knowledge'],
     summary: 'Read a knowledge article within caller scope',
     description:
-      'Admins read working drafts. Agents and Customers cannot read draft-only articles.',
+      'Admins read working drafts with published snapshots when present. Agents read published content only.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: { params: knowledgeArticleIdParamsSchema },
     responses: {
       200: {
         content: {
-          'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
+          'application/json': { schema: knowledgeArticleDetailSuccessResponseSchema },
         },
-        description: 'Article management payload for Admin.',
+        description: 'Article payload for the caller scope.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -203,6 +209,10 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
+    if (result.status === 'found_reading') {
+      return successResponse(context, result.article, knowledgeArticleDetailSuccessResponseSchema);
+    }
+
     const ability = defineBusinessAbility(currentUser);
     const articleSubject = subject('KnowledgeArticle', {
       id: result.article.id,
@@ -212,6 +222,92 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
 
+    return successResponse(
+      context,
+      result.article,
+      knowledgeArticleManagementSuccessResponseSchema,
+    );
+  });
+
+  const publishRoute = createRoute({
+    method: 'post',
+    path: '/articles/{articleId}/publish',
+    operationId: 'publishKnowledgeArticle',
+    tags: ['Knowledge'],
+    summary: 'Publish the saved internal working draft',
+    description:
+      'Copies the saved draft into published columns with a version check. Public publication and indexing are not available in this slice.',
+    middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
+    request: {
+      params: knowledgeArticleIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: knowledgeArticlePublishRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
+        },
+        description: 'The internal article was published.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins can publish, or business writes are disabled.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article was not found.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The saved draft changed elsewhere. Reload and try again.',
+      },
+      422: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Publication is not available for this visibility yet.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+
+  const publishApp = getApp.openapi(publishRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.database) throw new Error('Knowledge articles require a database connection');
+
+    const { articleId } = context.req.valid('param');
+    const body = context.req.valid('json');
+    const result = await publishKnowledgeArticle(options.database, articleId, body);
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
+    }
+    if (result.status === 'version_conflict') {
+      return errorResponse(
+        context,
+        409,
+        'CONFLICT',
+        'The article draft changed elsewhere. Reload and try again.',
+      );
+    }
+    if (result.status === 'public_publication_not_available') {
+      return errorResponse(
+        context,
+        422,
+        'UNPROCESSABLE_ENTITY',
+        'Publishing Public knowledge is not available in this release.',
+      );
+    }
     return successResponse(
       context,
       result.article,
@@ -268,7 +364,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     },
   });
 
-  return getApp.openapi(updateDraftRoute, async (context) => {
+  return publishApp.openapi(updateDraftRoute, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');

@@ -456,17 +456,34 @@
   },
   "knowledgeArticles": {
     "title": "知识文章",
-    "intro": "创建并保存工作草稿。发布将在后续步骤单独处理。",
+    "introAdmin": "创建并保存工作草稿。内部内容请单独发布。",
+    "introStaff": "浏览你有权阅读的已发布文章。",
     "loading": "正在加载文章…",
     "loadError": "无法加载文章，请重试。",
-    "empty": "还没有文章。",
+    "emptyAdmin": "还没有文章。",
+    "emptyStaff": "暂无可阅读的已发布文章。",
     "newArticle": "新建文章",
-    "forbiddenTitle": "只有 Admin 可以管理知识文章",
-    "forbiddenBody": "你可以在知识库中阅读已发布的文章（功能可用后）。",
+    "forbiddenTitle": "知识库仅对客服开放",
+    "forbiddenBody": "请使用 Agent 或 Admin 账号阅读已发布文章。",
+    "publishedAt": "发布于 {at}",
+    "pagination": "第 {page}/{totalPages} 页 · 共 {totalItems} 篇",
     "state": {
       "draft": "草稿",
       "published": "已发布",
       "archived": "已归档"
+    }
+  },
+  "knowledgeArticle": {
+    "loading": "正在加载文章…",
+    "forbiddenTitle": "知识库仅对客服开放",
+    "forbiddenBody": "请使用 Agent 或 Admin 账号阅读本文。",
+    "notReadableTitle": "无法阅读该文章",
+    "notReadableBody": "可能仍为草稿，或你无权限访问。",
+    "backToList": "返回文章列表",
+    "emptyBody": "暂无正文。",
+    "visibility": {
+      "public": "公开",
+      "internal": "内部"
     }
   },
   "knowledgeEditor": {
@@ -506,6 +523,26 @@
     "errors": {
       "save": "无法保存草稿，已输入内容仍保留，请重试。",
       "conflict": "文章已在别处更新，请刷新页面后重新保存。"
+    },
+    "publish": {
+      "title": "发布",
+      "action": "发布已保存的草稿",
+      "publishing": "正在发布…",
+      "success": "已发布当前保存的内部草稿。",
+      "unsavedHint": "有未保存的修改，请先保存草稿再发布。",
+      "publicUnavailableHint": "当前版本尚不支持发布公开知识。",
+      "summary": "发布会同时生效已保存的标题、正文、分类与可见性，不等待索引完成。",
+      "currentRelease": "当前已发布版本：{at}"
+    },
+    "indexing": {
+      "title": "AI 检索索引",
+      "notApplicable": "内部知识不适用索引。公开索引将在后续交付。"
+    },
+    "publishErrors": {
+      "needsArticle": "请先保存文章后再发布。",
+      "conflict": "草稿已在别处更新，请刷新后重试发布。",
+      "publicUnavailable": "当前版本尚不支持发布公开知识。",
+      "failed": "发布失败，已保存草稿仍在，请重试。"
     }
   }
 }

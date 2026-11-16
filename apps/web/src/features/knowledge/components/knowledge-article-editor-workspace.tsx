@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
+import { isKnowledgeArticleManagement } from "@/features/knowledge/knowledge-article-guards";
 import {
   knowledgeArticleDetailQueryOptions,
   knowledgeCategoryListQueryOptions,
@@ -23,6 +24,7 @@ import {
 } from "@/features/knowledge/query-keys";
 import {
   createKnowledgeArticle,
+  publishKnowledgeArticle,
   updateKnowledgeArticleDraft,
 } from "@/features/knowledge/requests";
 import {
@@ -35,6 +37,7 @@ import "./knowledge-articles.css";
 type EditorTab = "edit" | "preview";
 
 type SavePhase = "idle" | "saving" | "saved" | "error";
+type PublishPhase = "idle" | "publishing" | "published" | "error";
 
 const emptyValues: KnowledgeArticleEditorValues = {
   title: "",
@@ -77,6 +80,8 @@ export function KnowledgeArticleEditorWorkspace({
   const [baselineVersion, setBaselineVersion] = useState(1);
   const [savePhase, setSavePhase] = useState<SavePhase>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [publishPhase, setPublishPhase] = useState<PublishPhase>("idle");
+  const [publishError, setPublishError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
   const lastSavedKeyRef = useRef<string>("");
 
@@ -93,7 +98,7 @@ export function KnowledgeArticleEditorWorkspace({
       lastSavedKeyRef.current = valuesKey(emptyValues);
       return;
     }
-    if (!article.data) return;
+    if (!article.data || !isKnowledgeArticleManagement(article.data)) return;
     if (hydratedRef.current) return;
     const fromServer = valuesFromArticle(article.data);
     setValues(fromServer);
@@ -118,6 +123,45 @@ export function KnowledgeArticleEditorWorkspace({
     window.addEventListener("beforeunload", unsavedWarning);
     return () => window.removeEventListener("beforeunload", unsavedWarning);
   }, [unsavedWarning]);
+
+  const managementArticle =
+    article.data && isKnowledgeArticleManagement(article.data)
+      ? article.data
+      : null;
+
+  const publishMutation = useMutation({
+    mutationFn: async () => {
+      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
+      return publishKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
+        expectedEditVersion: baselineVersion,
+      });
+    },
+    onMutate: () => {
+      setPublishPhase("publishing");
+      setPublishError(null);
+    },
+    onSuccess: async (published) => {
+      setPublishPhase("published");
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleListQueryKey,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleDetailQueryKey(published.id),
+      });
+    },
+    onError: (error) => {
+      setPublishPhase("error");
+      if (error instanceof ApiHttpError && error.status === 409) {
+        setPublishError(t("publishErrors.conflict"));
+      } else if (error instanceof ApiHttpError && error.status === 422) {
+        setPublishError(t("publishErrors.publicUnavailable"));
+      } else if (error instanceof Error) {
+        setPublishError(error.message);
+      } else {
+        setPublishError(t("publishErrors.failed"));
+      }
+    },
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -337,6 +381,64 @@ export function KnowledgeArticleEditorWorkspace({
           <MarkdownPreview body={values.body} emptyLabel={t("previewEmpty")} />
         )}
         <p className="knowledge-articles-row__meta">{t("previewHint")}</p>
+        {articleId ? (
+          <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
+            <h2>{t("publish.title")}</h2>
+            {managementArticle?.published ? (
+              <p className="knowledge-articles-row__meta">
+                {t("publish.currentRelease", {
+                  at: managementArticle.published.publishedAt,
+                })}
+              </p>
+            ) : null}
+            {publishError ? (
+              <p
+                className="knowledge-editor-alert knowledge-editor-alert--error"
+                role="alert"
+              >
+                {publishError}
+              </p>
+            ) : null}
+            <Button
+              disabled={
+                !user.businessWritesAllowed ||
+                isDirty ||
+                values.visibility !== "internal" ||
+                publishMutation.isPending
+              }
+              onClick={() => publishMutation.mutate()}
+              type="button"
+            >
+              {publishMutation.isPending
+                ? t("publish.publishing")
+                : t("publish.action")}
+            </Button>
+            {isDirty ? (
+              <p className="knowledge-editor-disabled-reason" role="status">
+                {t("publish.unsavedHint")}
+              </p>
+            ) : null}
+            {values.visibility === "public" ? (
+              <p className="knowledge-editor-disabled-reason" role="status">
+                {t("publish.publicUnavailableHint")}
+              </p>
+            ) : null}
+            <p className="knowledge-articles-row__meta">
+              {t("publish.summary")}
+            </p>
+            <section aria-labelledby="kb-index-title">
+              <h2 id="kb-index-title">{t("indexing.title")}</h2>
+              <p className="knowledge-articles-row__meta">
+                {t("indexing.notApplicable")}
+              </p>
+            </section>
+            {publishPhase === "published" ? (
+              <p className="knowledge-editor-alert" role="status">
+                {t("publish.success")}
+              </p>
+            ) : null}
+          </Card>
+        ) : null}
         <div className="knowledge-editor-save-row">
           <Button
             disabled={!user.businessWritesAllowed || saveMutation.isPending}
