@@ -18,6 +18,7 @@ import {
   requestIdMiddleware,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
+import { createKnowledgeRouter } from './knowledge/knowledge-router.js';
 import { createSupportOverviewRouter } from './overview/overview-router.js';
 import { createTicketsRouter } from './tickets/ticket-router.js';
 
@@ -72,6 +73,7 @@ export function createApp(
     .route(apiMountPath, createCurrentUserRouter(routerOptions))
     .route(apiMountPath, createSupportOverviewRouter(routerOptions))
     .route(apiMountPath, createTicketsRouter(routerOptions))
+    .route(apiMountPath, createKnowledgeRouter(routerOptions))
     .route(apiMountPath, createTicketAnalysisRouter(routerOptions));
 
   composed.doc('/api/v1/openapi.json', {
@@ -110,6 +112,11 @@ export function createApp(
         name: 'Analysis',
         description:
           'Authorized retry of a finally failed analysis through the normal Worker queue.',
+      },
+      {
+        name: 'Knowledge',
+        description:
+          'Staff knowledge categories and later article management. Customers have no knowledge API.',
       },
     ],
   });

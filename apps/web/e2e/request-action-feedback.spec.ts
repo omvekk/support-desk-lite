@@ -253,10 +253,7 @@ test("Support Desk and Overview retries retain progress until requests settle", 
   }
 });
 
-async function expectPendingAction(
-  trigger: Locator,
-  pendingLabel: RegExp,
-) {
+async function expectPendingAction(trigger: Locator, pendingLabel: RegExp) {
   await expect(trigger).toContainText(pendingLabel, { timeout: 15_000 });
   await expect(trigger).toBeDisabled();
   await expect(trigger).toHaveAttribute("aria-busy", "true");

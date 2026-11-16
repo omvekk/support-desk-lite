@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BookOpen,
   Building2,
   LayoutDashboard,
   LoaderCircle,
@@ -127,6 +128,7 @@ export function AuthenticatedWorkspace({
   );
   const nameInitial = [...user.name][0] ?? "?";
   const isOverview = pathname === "/desk/overview";
+  const isKnowledgeCategories = pathname === "/desk/knowledge/categories";
 
   if (isCustomer) {
     return (
@@ -235,7 +237,9 @@ export function AuthenticatedWorkspace({
         <span>{t("overview")}</span>
       </Link>
       <Link
-        aria-current={isOverview ? undefined : "page"}
+        aria-current={
+          !isOverview && !isKnowledgeCategories ? "page" : undefined
+        }
         className="desk-nav__item"
         href="/desk/tickets"
         onClick={() => setMenuOpen(false)}
@@ -243,6 +247,20 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
+      <Link className="desk-nav__item" href="/desk/tickets">
+        <BookOpen aria-hidden="true" size={16} />
+        <span>{t("knowledge")}</span>
+      </Link>
+      {user.role === "admin" ? (
+        <Link
+          aria-current={isKnowledgeCategories ? "page" : undefined}
+          className="desk-nav__item desk-nav__item--sub"
+          href="/desk/knowledge/categories"
+          onClick={() => setMenuOpen(false)}
+        >
+          <span>{t("knowledgeCategories")}</span>
+        </Link>
+      ) : null}
     </nav>
   );
 

@@ -1,4 +1,22 @@
 export type {
+  KnowledgeCategory,
+  KnowledgeCategoryCreateRequest,
+  KnowledgeCategoryIdParams,
+  KnowledgeCategoryList,
+  KnowledgeCategoryUpdateRequest,
+} from './knowledge-categories.js';
+export {
+  knowledgeCategoryCreateRequestSchema,
+  knowledgeCategoryDeleteSuccessResponseSchema,
+  knowledgeCategoryIdParamsSchema,
+  knowledgeCategoryListSchema,
+  knowledgeCategoryListSuccessResponseSchema,
+  knowledgeCategoryNameSchema,
+  knowledgeCategorySchema,
+  knowledgeCategorySuccessResponseSchema,
+  knowledgeCategoryUpdateRequestSchema,
+} from './knowledge-categories.js';
+export type {
   ApiError,
   ApiErrorCode,
   ApiErrorResponse,

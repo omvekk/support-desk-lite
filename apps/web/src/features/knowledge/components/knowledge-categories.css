@@ -1,0 +1,137 @@
+.knowledge-categories-page {
+  display: grid;
+  gap: 14px;
+}
+
+.knowledge-categories-page__head h1 {
+  font-size: 1.45rem;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.knowledge-categories-page__head p {
+  margin: 0;
+  color: var(--desk-muted);
+  font-size: 0.92rem;
+}
+
+.knowledge-categories-panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.knowledge-categories-alert {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+}
+
+.knowledge-categories-alert--success {
+  background: color-mix(in srgb, var(--desk-accent) 12%, white);
+  color: var(--desk-text);
+}
+
+.knowledge-categories-alert--error {
+  background: color-mix(in srgb, #dc2626 12%, white);
+  color: #7f1d1d;
+}
+
+.knowledge-categories-add {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .knowledge-categories-add {
+    grid-template-columns: 1fr;
+  }
+}
+
+.knowledge-categories-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.knowledge-category-row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border: 1px solid var(--desk-border);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.knowledge-category-row__name {
+  font-weight: 600;
+}
+
+.knowledge-category-row__count {
+  color: var(--desk-muted);
+  font-size: 0.86rem;
+  margin-top: 2px;
+}
+
+.knowledge-category-row__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.knowledge-category-row__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--desk-muted);
+  font-size: 0.86rem;
+}
+
+.knowledge-category-edit {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .knowledge-category-edit {
+    grid-template-columns: 1fr;
+  }
+}
+
+.knowledge-categories-hint {
+  margin: 0;
+  color: var(--desk-muted);
+  font-size: 0.84rem;
+}
+
+.knowledge-categories-forbidden {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 20px;
+  text-align: left;
+}
+
+.knowledge-categories-forbidden h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.knowledge-categories-forbidden p {
+  margin: 0;
+  color: var(--desk-muted);
+}
+
+.knowledge-categories-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--desk-muted);
+}
