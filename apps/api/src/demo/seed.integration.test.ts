@@ -2,6 +2,9 @@ import { ticketIdParamsSchema } from '@repo/contracts';
 import {
   account,
   createDbClient,
+  knowledgeArticle,
+  knowledgeCategory,
+  knowledgeChunk,
   ticket,
   ticketAnalysis,
   ticketEvent,
@@ -11,6 +14,12 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  demoKnowledgeArticleFixtures,
+  demoKnowledgeArticleId,
+  demoKnowledgeCategoryFixtures,
+  demoKnowledgeCategoryId,
+} from './demo-knowledge-fixtures.js';
 import { seedDemoData } from './seed.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
@@ -182,6 +191,65 @@ if (!testDatabaseUrl) {
       ).toBe(true);
       expect(unrelatedTicket).toEqual([{ subject: 'Unrelated ticket preserved by the demo seed' }]);
       expect(fixtureTicketIds).toHaveLength(new Set(fixtureTicketIds).size);
+
+      const categories = await database.db
+        .select({ id: knowledgeCategory.id, name: knowledgeCategory.name })
+        .from(knowledgeCategory)
+        .where(
+          inArray(
+            knowledgeCategory.id,
+            demoKnowledgeCategoryFixtures.map((category) => demoKnowledgeCategoryId(category.key)),
+          ),
+        );
+      expect(categories).toHaveLength(demoKnowledgeCategoryFixtures.length);
+
+      const articles = await database.db
+        .select({
+          id: knowledgeArticle.id,
+          publicationState: knowledgeArticle.publicationState,
+          draftVisibility: knowledgeArticle.draftVisibility,
+          publishedVisibility: knowledgeArticle.publishedVisibility,
+          indexState: knowledgeArticle.indexState,
+        })
+        .from(knowledgeArticle)
+        .where(
+          inArray(
+            knowledgeArticle.id,
+            demoKnowledgeArticleFixtures.map((article) => demoKnowledgeArticleId(article.key)),
+          ),
+        );
+      expect(articles).toHaveLength(demoKnowledgeArticleFixtures.length);
+      expect(new Set(articles.map((article) => article.publicationState))).toEqual(
+        new Set(['draft', 'published', 'archived']),
+      );
+      expect(new Set(articles.map((article) => article.draftVisibility))).toEqual(
+        new Set(['public', 'internal']),
+      );
+      expect(new Set(articles.map((article) => article.indexState))).toEqual(
+        new Set(['pending', 'available', 'failed', null]),
+      );
+
+      const indexedChunks = await database.db
+        .select({ id: knowledgeChunk.id })
+        .from(knowledgeChunk)
+        .where(
+          inArray(
+            knowledgeChunk.articleId,
+            demoKnowledgeArticleFixtures
+              .filter((article) => article.indexState === 'available')
+              .map((article) => demoKnowledgeArticleId(article.key)),
+          ),
+        );
+      expect(indexedChunks.length).toBeGreaterThan(0);
+
+      const replyStates = await database.db
+        .select({ replyStatus: ticketAnalysis.replyStatus })
+        .from(ticketAnalysis)
+        .innerJoin(ticket, eq(ticket.id, ticketAnalysis.ticketId))
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      expect(new Set(replyStates.map((entry) => entry.replyStatus))).toEqual(
+        new Set(['ready', 'not_started', 'insufficient_knowledge', 'failed']),
+      );
     });
   });
 }

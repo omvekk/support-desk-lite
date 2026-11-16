@@ -1,5 +1,12 @@
 import { createHmac } from 'node:crypto';
-import type { TicketCategory, TicketPriority, TicketStatus, UserRole } from '@repo/contracts';
+import type {
+  TicketAnalysisFailure,
+  TicketAnalysisReplyStatus,
+  TicketCategory,
+  TicketPriority,
+  TicketStatus,
+  UserRole,
+} from '@repo/contracts';
 import {
   account,
   type DatabaseClient,
@@ -12,6 +19,7 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { demoFixtureUuid, demoTicketFixtureKeys } from './demo-fixture-ids.js';
+import { seedDemoKnowledge } from './seed-knowledge.js';
 
 type DemoIdentity = {
   id: string;
@@ -63,6 +71,9 @@ type DemoTicketFixture = {
   priority: TicketPriority;
   agentReply: string | null;
   internalNote?: string;
+  analysisReplyStatus?: TicketAnalysisReplyStatus;
+  analysisSuggestedReply?: string | null;
+  analysisReplyFailureReason?: TicketAnalysisFailure | null;
 };
 
 const demoTicketFixtures: readonly DemoTicketFixture[] = [
@@ -76,6 +87,8 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
     category: 'account',
     priority: 'low',
     agentReply: null,
+    analysisReplyStatus: 'not_started',
+    analysisSuggestedReply: null,
   },
   {
     key: 'csv-encoding',
@@ -88,6 +101,8 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
     priority: 'medium',
     agentReply: '我正在确认导出文件的编码与 Excel 兼容方式。',
     internalNote: '复现时记录原始响应头；不要把客户数据附加到备注。',
+    analysisSuggestedReply:
+      '根据演示知识库，UTF-8 CSV 导出可启用 BOM 以改善 Excel 中文列名显示，并记录筛选条件便于进一步排查。',
   },
   {
     key: 'webhook-duplicates',
@@ -133,6 +148,8 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
     category: 'other',
     priority: 'high',
     agentReply: null,
+    analysisReplyStatus: 'insufficient_knowledge',
+    analysisSuggestedReply: null,
   },
   {
     key: 'recovery-email',
@@ -144,6 +161,9 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
     category: 'account',
     priority: 'high',
     agentReply: '我们会先核实账户信息，再协助更新登录邮箱。',
+    analysisReplyStatus: 'failed',
+    analysisSuggestedReply: null,
+    analysisReplyFailureReason: 'provider_unavailable',
   },
 ];
 
@@ -394,10 +414,12 @@ export async function seedDemoData(
         priority: fixture.priority,
         summary: `客户反馈：${fixture.description}`,
         suggestedReply:
-          fixture.agentReply ?? '感谢提供信息。客服团队会继续查看这个问题并及时回复。',
+          fixture.analysisSuggestedReply ??
+          fixture.agentReply ??
+          '感谢提供信息。客服团队会继续查看这个问题并及时回复。',
         failureReason: null,
-        replyFailureReason: null,
-        replyStatus: 'ready' as const,
+        replyFailureReason: fixture.analysisReplyFailureReason ?? null,
+        replyStatus: fixture.analysisReplyStatus ?? ('ready' as const),
         basicCompletedAt: replyAt,
         createdAt: initialMessageAt,
         startedAt: replyAt,
@@ -424,4 +446,6 @@ export async function seedDemoData(
       .values(rows.map((row) => row.analysis))
       .onConflictDoNothing();
   });
+
+  await seedDemoKnowledge(database);
 }

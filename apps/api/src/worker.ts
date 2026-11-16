@@ -10,7 +10,7 @@ import { createKnowledgeEmbedder } from './knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from './knowledge/index-worker.js';
 
 if (process.env.BUSINESS_READ_ONLY !== 'false') {
-  console.log('Ticket analysis Worker is disabled while business writes are read only.');
+  console.log('Analysis and knowledge index Workers are disabled while business writes are read only.');
 } else {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);

@@ -159,7 +159,7 @@ node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
 
 只填 `drizzle-kit migrate` 时，入口脚本会将其交给 Node 执行，导致 `Cannot find module '/repo/packages/db/drizzle-kit'`，迁移不会运行。上述完整命令只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
 
-首次需要演示账号和工单时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
+首次需要演示账号、工单与知识库 fixture 时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
 
 ```sh
 node dist/demo/seed-cli.js
@@ -167,7 +167,7 @@ node dist/demo/seed-cli.js
 
 为 Seed 容器提供与 API 相同的 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET`、`BUSINESS_READ_ONLY` 和 `REDIS_URL`，以满足 API 环境校验。它无需 AI 密钥。确认退出码为 `0` 后删除容器。
 
-Seed 创建预设虚构账号和覆盖不同状态的工单，重复执行不会清空现有业务数据、重复插入 fixture 或调用 AI。它不是自定义生产账号管理工具；当前产品使用预设账号且不开放注册，不要将演示账号当作私有生产身份方案。Seed 是操作者显式执行的数据库维护操作，不会因 `BUSINESS_READ_ONLY=true` 自动禁止，因此不要将它配置成每次启动任务。
+Seed 创建预设虚构账号、工单，以及覆盖草稿/发布/归档、公开/内部与索引状态的演示知识条目；仅为公开检索样例写入确定性分块向量，不调用在线 Embedding 或生成。重复执行不会清空现有业务数据或重复插入 fixture。它不是自定义生产账号管理工具；当前产品使用预设账号且不开放注册，不要将演示账号当作私有生产身份方案。Seed 是操作者显式执行的数据库维护操作，不会因 `BUSINESS_READ_ONLY=true` 自动禁止，因此不要将它配置成每次启动任务。
 
 ## 5. 配置 OpenResty 反向代理
 

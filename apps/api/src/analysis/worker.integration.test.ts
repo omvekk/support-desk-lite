@@ -605,7 +605,7 @@ if (!testDatabaseUrl) {
       let calls = 0;
       await startWorker(
         createTicketAnalysisTestRuntime({
-          basic: async () => {
+          basicFn: async () => {
             calls += 1;
             return basicResult;
           },
