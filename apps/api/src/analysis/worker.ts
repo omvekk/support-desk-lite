@@ -3,11 +3,19 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketMessage } from '@repo/db';
 import { type Job, Worker, type WorkerOptions } from 'bullmq';
 import { and, asc, desc, eq } from 'drizzle-orm';
+import type { KnowledgeEmbedder } from '../knowledge/embedding.js';
+import {
+  buildTicketRetrievalQueryText,
+  type RetrievedPublicKnowledgeChunk,
+  retrieveEligiblePublicKnowledgeChunks,
+} from '../knowledge/retrieve-public-knowledge-chunks.js';
 import {
   TicketAnalysisError,
-  type TicketAnalysisInput,
-  type TicketAnalysisOutput,
-  ticketAnalysisOutputSchema,
+  type TicketBasicAnalysisOutput,
+  type TicketBasicAnalyzer,
+  type TicketReplyAnalyzer,
+  ticketBasicAnalysisOutputSchema,
+  ticketReplyAnalysisOutputSchema,
 } from './analyzer.js';
 import {
   redisConnectionOptions,
@@ -16,7 +24,12 @@ import {
   ticketAnalysisQueueName,
 } from './queue.js';
 
-export type TicketAnalyzer = (input: TicketAnalysisInput) => Promise<TicketAnalysisOutput>;
+export type TicketAnalysisRuntime = {
+  analyzeBasic: TicketBasicAnalyzer;
+  analyzeReply: TicketReplyAnalyzer;
+  embedTicketInput: (input: { subject: string; description: string }) => Promise<number[]>;
+  retrievePublicChunks: (embedding: number[]) => Promise<RetrievedPublicKnowledgeChunk[]>;
+};
 
 function failureReason(error: unknown): TicketAnalysisFailure {
   if (error instanceof TicketAnalysisError) return error.failureReason;
@@ -25,6 +38,21 @@ function failureReason(error: unknown): TicketAnalysisFailure {
   }
   if (error instanceof Error && error.name === 'ZodError') return 'invalid_response';
   return 'provider_unavailable';
+}
+
+function basicIsSaved(row: {
+  basicCompletedAt: Date | null;
+  category: string | null;
+  priority: string | null;
+  summary: string | null;
+}): boolean {
+  return (
+    row.basicCompletedAt !== null &&
+    row.category !== null &&
+    row.priority !== null &&
+    typeof row.summary === 'string' &&
+    row.summary.trim().length > 0
+  );
 }
 
 async function latestSubmissionId(
@@ -40,88 +68,82 @@ async function latestSubmissionId(
   return latest?.id;
 }
 
-async function processTicketAnalysis(
+async function markBasicFailed(
   database: DatabaseClient['db'],
-  job: Job<TicketAnalysisJobData, void, typeof ticketAnalysisJobName>,
-  businessWritesAllowed: boolean,
-  analyze: TicketAnalyzer,
+  ticketId: string,
+  submissionId: string,
+  reason: TicketAnalysisFailure,
 ) {
-  if (!businessWritesAllowed || job.name !== ticketAnalysisJobName) return;
-
-  const { ticketId, submissionId } = job.data;
-  const input = await database.transaction(async (transaction) => {
-    const [ticketRecord] = await transaction
-      .select({ id: ticket.id, subject: ticket.subject })
+  await database.transaction(async (transaction) => {
+    await transaction
+      .select({ id: ticket.id })
       .from(ticket)
       .where(eq(ticket.id, ticketId))
-      .for('update')
-      .limit(1);
-    if (!ticketRecord) return null;
-
+      .for('update');
     const [analysis] = await transaction
       .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
       .from(ticketAnalysis)
       .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
       .for('update')
       .limit(1);
-    if (
-      !analysis ||
-      analysis.status === 'completed' ||
-      analysis.status === 'failed' ||
-      (await latestSubmissionId(transaction, ticketId)) !== submissionId
-    ) {
-      return null;
-    }
-
-    if (analysis.status === 'pending') {
-      await transaction
-        .update(ticketAnalysis)
-        .set({ status: 'processing', startedAt: new Date() })
-        .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'pending')));
-    }
-
-    const [initialDescription] = await transaction
-      .select({ body: ticketMessage.body })
-      .from(ticketMessage)
-      .where(and(eq(ticketMessage.ticketId, ticketId), eq(ticketMessage.visibility, 'public')))
-      .orderBy(asc(ticketMessage.createdAt), asc(ticketMessage.id))
-      .limit(1);
-    if (!initialDescription) return null;
-
-    return { subject: ticketRecord.subject, description: initialDescription.body };
+    if (analysis?.status !== 'processing') return;
+    if ((await latestSubmissionId(transaction, ticketId)) !== submissionId) return;
+    await transaction
+      .update(ticketAnalysis)
+      .set({
+        status: 'failed',
+        failureReason: reason,
+        replyStatus: 'not_started',
+        finishedAt: new Date(),
+      })
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
   });
-  if (!input) return;
+}
 
-  let output: TicketAnalysisOutput;
-  try {
-    output = ticketAnalysisOutputSchema.parse(await analyze(input));
-  } catch (error) {
-    const reason = failureReason(error);
-    const attempts = job.opts.attempts ?? 1;
-    if (job.attemptsMade + 1 >= attempts) {
-      await database.transaction(async (transaction) => {
-        await transaction
-          .select({ id: ticket.id })
-          .from(ticket)
-          .where(eq(ticket.id, ticketId))
-          .for('update');
-        const [analysis] = await transaction
-          .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
-          .from(ticketAnalysis)
-          .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
-          .for('update')
-          .limit(1);
-        if (analysis?.status !== 'processing') return;
-        if ((await latestSubmissionId(transaction, ticketId)) !== submissionId) return;
-        await transaction
-          .update(ticketAnalysis)
-          .set({ status: 'failed', failureReason: reason, finishedAt: new Date() })
-          .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
-      });
-    }
-    throw new Error('Ticket analysis attempt failed');
-  }
+async function markReplyFailed(
+  database: DatabaseClient['db'],
+  ticketId: string,
+  submissionId: string,
+  reason: TicketAnalysisFailure,
+) {
+  await database.transaction(async (transaction) => {
+    await transaction
+      .select({ id: ticket.id })
+      .from(ticket)
+      .where(eq(ticket.id, ticketId))
+      .for('update');
+    const [analysis] = await transaction
+      .select({
+        id: ticketAnalysis.id,
+        status: ticketAnalysis.status,
+        basicCompletedAt: ticketAnalysis.basicCompletedAt,
+      })
+      .from(ticketAnalysis)
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
+      .for('update')
+      .limit(1);
+    if (analysis?.status !== 'processing' || analysis.basicCompletedAt === null) return;
+    if ((await latestSubmissionId(transaction, ticketId)) !== submissionId) return;
+    await transaction
+      .update(ticketAnalysis)
+      .set({
+        status: 'failed',
+        failureReason: null,
+        replyFailureReason: reason,
+        replyStatus: 'failed',
+        finishedAt: new Date(),
+      })
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
+  });
+}
 
+async function persistBasicOutput(
+  database: DatabaseClient['db'],
+  ticketId: string,
+  submissionId: string,
+  output: TicketBasicAnalysisOutput,
+) {
+  const basicCompletedAt = new Date();
   await database.transaction(async (transaction) => {
     const [ticketRecord] = await transaction
       .select({
@@ -149,20 +171,16 @@ async function processTicketAnalysis(
       return;
     }
 
-    const finishedAt = new Date();
     await transaction
       .update(ticketAnalysis)
       .set({
         category: output.category,
         priority: output.priority,
         summary: output.summary,
-        suggestedReply: output.suggestedReply,
-        status: 'completed',
-        failureReason: null,
+        basicCompletedAt,
+        replyStatus: 'processing',
+        suggestedReply: null,
         replyFailureReason: null,
-        replyStatus: 'ready',
-        basicCompletedAt: finishedAt,
-        finishedAt,
       })
       .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
 
@@ -178,20 +196,220 @@ async function processTicketAnalysis(
   });
 }
 
+async function completeInsufficientKnowledge(
+  database: DatabaseClient['db'],
+  ticketId: string,
+  submissionId: string,
+) {
+  const finishedAt = new Date();
+  await database.transaction(async (transaction) => {
+    const [analysis] = await transaction
+      .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
+      .from(ticketAnalysis)
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
+      .for('update')
+      .limit(1);
+    if (
+      analysis?.status !== 'processing' ||
+      (await latestSubmissionId(transaction, ticketId)) !== submissionId
+    ) {
+      return;
+    }
+    await transaction
+      .update(ticketAnalysis)
+      .set({
+        status: 'completed',
+        suggestedReply: null,
+        replyStatus: 'insufficient_knowledge',
+        replyFailureReason: null,
+        finishedAt,
+      })
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
+  });
+}
+
+async function completeReadyReply(
+  database: DatabaseClient['db'],
+  ticketId: string,
+  submissionId: string,
+  suggestedReply: string,
+) {
+  const finishedAt = new Date();
+  await database.transaction(async (transaction) => {
+    const [analysis] = await transaction
+      .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
+      .from(ticketAnalysis)
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
+      .for('update')
+      .limit(1);
+    if (
+      analysis?.status !== 'processing' ||
+      (await latestSubmissionId(transaction, ticketId)) !== submissionId
+    ) {
+      return;
+    }
+    await transaction
+      .update(ticketAnalysis)
+      .set({
+        status: 'completed',
+        suggestedReply,
+        replyStatus: 'ready',
+        replyFailureReason: null,
+        finishedAt,
+      })
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'processing')));
+  });
+}
+
+export function createDefaultTicketAnalysisRuntime(options: {
+  database: DatabaseClient;
+  analyzeBasic: TicketBasicAnalyzer;
+  analyzeReply: TicketReplyAnalyzer;
+  embed: KnowledgeEmbedder;
+}): TicketAnalysisRuntime {
+  return {
+    analyzeBasic: options.analyzeBasic,
+    analyzeReply: options.analyzeReply,
+    embedTicketInput: async (input) => {
+      const [embedding] = await options.embed([buildTicketRetrievalQueryText(input)]);
+      if (!embedding) throw new TicketAnalysisError('invalid_response');
+      return embedding;
+    },
+    retrievePublicChunks: (embedding) =>
+      retrieveEligiblePublicKnowledgeChunks(options.database, embedding),
+  };
+}
+
+async function processTicketAnalysis(
+  database: DatabaseClient['db'],
+  job: Job<TicketAnalysisJobData, void, typeof ticketAnalysisJobName>,
+  businessWritesAllowed: boolean,
+  runtime: TicketAnalysisRuntime,
+) {
+  if (!businessWritesAllowed || job.name !== ticketAnalysisJobName) return;
+
+  const { ticketId, submissionId } = job.data;
+  const prepared = await database.transaction(async (transaction) => {
+    const [ticketRecord] = await transaction
+      .select({ id: ticket.id, subject: ticket.subject })
+      .from(ticket)
+      .where(eq(ticket.id, ticketId))
+      .for('update')
+      .limit(1);
+    if (!ticketRecord) return null;
+
+    const [analysis] = await transaction
+      .select({
+        id: ticketAnalysis.id,
+        status: ticketAnalysis.status,
+        category: ticketAnalysis.category,
+        priority: ticketAnalysis.priority,
+        summary: ticketAnalysis.summary,
+        basicCompletedAt: ticketAnalysis.basicCompletedAt,
+      })
+      .from(ticketAnalysis)
+      .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.ticketId, ticketId)))
+      .for('update')
+      .limit(1);
+    if (
+      !analysis ||
+      analysis.status === 'completed' ||
+      analysis.status === 'failed' ||
+      (await latestSubmissionId(transaction, ticketId)) !== submissionId
+    ) {
+      return null;
+    }
+
+    if (analysis.status === 'pending') {
+      await transaction
+        .update(ticketAnalysis)
+        .set({ status: 'processing', startedAt: new Date(), replyStatus: 'not_started' })
+        .where(and(eq(ticketAnalysis.id, submissionId), eq(ticketAnalysis.status, 'pending')));
+    }
+
+    const [initialDescription] = await transaction
+      .select({ body: ticketMessage.body })
+      .from(ticketMessage)
+      .where(and(eq(ticketMessage.ticketId, ticketId), eq(ticketMessage.visibility, 'public')))
+      .orderBy(asc(ticketMessage.createdAt), asc(ticketMessage.id))
+      .limit(1);
+    if (!initialDescription) return null;
+
+    return {
+      input: { subject: ticketRecord.subject, description: initialDescription.body },
+      savedBasic: basicIsSaved(analysis)
+        ? {
+            category: analysis.category as NonNullable<typeof analysis.category>,
+            priority: analysis.priority as NonNullable<typeof analysis.priority>,
+            summary: analysis.summary as string,
+          }
+        : null,
+    };
+  });
+  if (!prepared) return;
+
+  const { input, savedBasic } = prepared;
+  const attempts = job.opts.attempts ?? 1;
+  const isFinalAttempt = job.attemptsMade + 1 >= attempts;
+
+  if (!savedBasic) {
+    let basicOutput: TicketBasicAnalysisOutput;
+    try {
+      basicOutput = ticketBasicAnalysisOutputSchema.parse(await runtime.analyzeBasic(input));
+    } catch (error) {
+      const reason = failureReason(error);
+      if (isFinalAttempt) await markBasicFailed(database, ticketId, submissionId, reason);
+      throw new Error('Ticket basic analysis attempt failed');
+    }
+    await persistBasicOutput(database, ticketId, submissionId, basicOutput);
+  }
+
+  let queryEmbedding: number[];
+  let chunks: RetrievedPublicKnowledgeChunk[];
+  try {
+    queryEmbedding = await runtime.embedTicketInput(input);
+    chunks = await runtime.retrievePublicChunks(queryEmbedding);
+  } catch (error) {
+    const reason = failureReason(error);
+    if (isFinalAttempt) await markReplyFailed(database, ticketId, submissionId, reason);
+    throw new Error('Ticket reply retrieval attempt failed');
+  }
+
+  if (chunks.length === 0) {
+    await completeInsufficientKnowledge(database, ticketId, submissionId);
+    return;
+  }
+
+  try {
+    const replyOutput = ticketReplyAnalysisOutputSchema.parse(
+      await runtime.analyzeReply({ ticket: input, chunks }),
+    );
+    if (replyOutput.outcome === 'insufficient_knowledge') {
+      await completeInsufficientKnowledge(database, ticketId, submissionId);
+      return;
+    }
+    await completeReadyReply(database, ticketId, submissionId, replyOutput.suggestedReply);
+  } catch (error) {
+    const reason = failureReason(error);
+    if (isFinalAttempt) await markReplyFailed(database, ticketId, submissionId, reason);
+    throw new Error('Ticket reply generation attempt failed');
+  }
+}
+
 export function createTicketAnalysisProcessor(options: {
   database: DatabaseClient['db'];
   businessWritesAllowed: boolean;
-  analyze: TicketAnalyzer;
+  runtime: TicketAnalysisRuntime;
 }) {
   return (job: Job<TicketAnalysisJobData, void, typeof ticketAnalysisJobName>) =>
-    processTicketAnalysis(options.database, job, options.businessWritesAllowed, options.analyze);
+    processTicketAnalysis(options.database, job, options.businessWritesAllowed, options.runtime);
 }
 
 export function createTicketAnalysisWorker(options: {
   database: DatabaseClient['db'];
   redisUrl: string;
   businessWritesAllowed: boolean;
-  analyze: TicketAnalyzer;
+  runtime: TicketAnalysisRuntime;
   workerOptions?: Pick<WorkerOptions, 'lockDuration' | 'stalledInterval' | 'maxStalledCount'>;
 }) {
   if (!options.businessWritesAllowed) return null;

@@ -14,17 +14,18 @@ import {
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { createTicketAnalysisQueue } from './queue.js';
 import { resubmitTicketAnalysis } from './resubmit-ticket-analysis.js';
+import { createTicketAnalysisTestRuntime } from './ticket-analysis-test-runtime.js';
 import { createTicketAnalysisWorker } from './worker.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
 
-const result = {
+const basicResult = {
   category: 'technical' as const,
   priority: 'high' as const,
   summary: 'The export fails when a date filter is applied.',
-  suggestedReply: 'We are investigating the filtered export failure.',
 };
+const suggestedReply = 'We are investigating the filtered export failure.';
 
 if (!testDatabaseUrl) {
   describe.skip('manual AI analysis resubmission integration', () => {});
@@ -241,11 +242,14 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          if (calls === 1) throw new Error('temporary provider failure');
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            if (calls === 1) throw new Error('temporary provider failure');
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -303,20 +307,23 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          if (calls === 1) {
-            announceFirstCall();
-            await firstCallReleased;
-            return {
-              ...result,
-              category: 'billing',
-              priority: 'low',
-              summary: 'Stale callback result.',
-            };
-          }
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            if (calls === 1) {
+              announceFirstCall();
+              await firstCallReleased;
+              return {
+                ...basicResult,
+                category: 'billing',
+                priority: 'low',
+                summary: 'Stale callback result.',
+              };
+            }
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -376,7 +383,7 @@ if (!testDatabaseUrl) {
         status: 'completed',
         category: 'technical',
         priority: 'high',
-        summary: result.summary,
+        summary: basicResult.summary,
       });
       const [ticketRecord] = await database.db
         .select({ category: ticket.category, priority: ticket.priority })
@@ -393,10 +400,12 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          throw new Error('private provider detail');
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            throw new Error('private provider detail');
+          },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -437,7 +446,10 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => ({ ...result, category: 'billing' }),
+        runtime: createTicketAnalysisTestRuntime({
+          basic: { ...basicResult, category: 'billing' },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!manualWorker) throw new Error('Worker failed to start');
@@ -483,11 +495,14 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          announceAnalysis();
-          await analysisReleased;
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            announceAnalysis();
+            await analysisReleased;
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!closingWorker) throw new Error('Worker failed to start');
