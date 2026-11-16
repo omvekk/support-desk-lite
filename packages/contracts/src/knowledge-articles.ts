@@ -15,7 +15,26 @@ export const knowledgeVisibilitySchema = z.enum(['public', 'internal']);
 
 export const knowledgePublicationStateSchema = z.enum(['draft', 'published', 'archived']);
 
-export const knowledgeArticleIndexingSchema = z.enum(['not_applicable']);
+export const knowledgeArticleIndexFailureSchema = z.enum([
+  'provider_unavailable',
+  'invalid_response',
+  'timed_out',
+]);
+
+export type KnowledgeArticleIndexFailure = z.infer<typeof knowledgeArticleIndexFailureSchema>;
+
+export const knowledgeArticleIndexingSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('not_applicable') }),
+  z.object({ status: z.literal('pending') }),
+  z.object({ status: z.literal('processing') }),
+  z.object({ status: z.literal('available') }),
+  z
+    .object({
+      status: z.literal('failed'),
+      failureReason: knowledgeArticleIndexFailureSchema,
+    })
+    .strict(),
+]);
 
 export const knowledgeArticleIdParamsSchema = z.object({
   articleId: z.uuid(),
@@ -144,6 +163,10 @@ export const knowledgeArticlePublishRequestSchema = z.object({
   expectedEditVersion: z.number().int().positive(),
 });
 
+export const knowledgeArticleIndexRetryRequestSchema = z.object({
+  expectedEditVersion: z.number().int().positive(),
+});
+
 export const knowledgeArticleManagementSuccessResponseSchema = apiSuccessResponseSchema(
   knowledgeArticleManagementSchema,
 );
@@ -175,5 +198,8 @@ export type KnowledgeArticleDraftUpdateRequest = z.infer<
   typeof knowledgeArticleDraftUpdateRequestSchema
 >;
 export type KnowledgeArticlePublishRequest = z.infer<typeof knowledgeArticlePublishRequestSchema>;
+export type KnowledgeArticleIndexRetryRequest = z.infer<
+  typeof knowledgeArticleIndexRetryRequestSchema
+>;
 export type KnowledgeArticleListQuery = z.infer<typeof knowledgeArticleListQuerySchema>;
 export type KnowledgeArticleIdParams = z.infer<typeof knowledgeArticleIdParamsSchema>;

@@ -25,6 +25,7 @@ import {
 import {
   createKnowledgeArticle,
   publishKnowledgeArticle,
+  retryKnowledgeArticleIndex,
   updateKnowledgeArticleDraft,
 } from "@/features/knowledge/requests";
 import {
@@ -133,6 +134,21 @@ export function KnowledgeArticleEditorWorkspace({
       ? article.data
       : null;
 
+  const indexing = managementArticle?.indexing;
+
+  useEffect(() => {
+    if (!articleId) return;
+    if (indexing?.status !== "pending" && indexing?.status !== "processing") {
+      return;
+    }
+    const interval = window.setInterval(() => {
+      void queryClient.invalidateQueries({
+        queryKey: knowledgeArticleDetailQueryKey(articleId),
+      });
+    }, 3000);
+    return () => window.clearInterval(interval);
+  }, [articleId, indexing?.status, queryClient]);
+
   const publishMutation = useMutation({
     mutationFn: async () => {
       if (!articleId) throw new Error(t("publishErrors.needsArticle"));
@@ -157,12 +173,33 @@ export function KnowledgeArticleEditorWorkspace({
       setPublishPhase("error");
       if (error instanceof ApiHttpError && error.status === 409) {
         setPublishError(t("publishErrors.conflict"));
-      } else if (error instanceof ApiHttpError && error.status === 422) {
-        setPublishError(t("publishErrors.publicUnavailable"));
       } else if (error instanceof Error) {
         setPublishError(error.message);
       } else {
         setPublishError(t("publishErrors.failed"));
+      }
+    },
+  });
+
+  const retryIndexMutation = useMutation({
+    mutationFn: async () => {
+      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
+      return retryKnowledgeArticleIndex(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        articleId,
+        { expectedEditVersion: baselineVersion },
+      );
+    },
+    onSuccess: async (retried) => {
+      await queryClient.invalidateQueries({
+        queryKey: knowledgeArticleDetailQueryKey(retried.id),
+      });
+    },
+    onError: (error) => {
+      if (error instanceof ApiHttpError && error.status === 409) {
+        setPublishError(t("publishErrors.retryConflict"));
+      } else if (error instanceof ApiHttpError && error.status === 422) {
+        setPublishError(t("publishErrors.retryUnavailable"));
       }
     },
   });
@@ -407,7 +444,6 @@ export function KnowledgeArticleEditorWorkspace({
               disabled={
                 !user.businessWritesAllowed ||
                 isDirty ||
-                values.visibility !== "internal" ||
                 publishMutation.isPending
               }
               onClick={() => publishMutation.mutate()}
@@ -422,19 +458,43 @@ export function KnowledgeArticleEditorWorkspace({
                 {t("publish.unsavedHint")}
               </p>
             ) : null}
-            {values.visibility === "public" ? (
-              <p className="knowledge-editor-disabled-reason" role="status">
-                {t("publish.publicUnavailableHint")}
-              </p>
-            ) : null}
             <p className="knowledge-articles-row__meta">
               {t("publish.summary")}
             </p>
             <section aria-labelledby="kb-index-title">
               <h2 id="kb-index-title">{t("indexing.title")}</h2>
-              <p className="knowledge-articles-row__meta">
-                {t("indexing.notApplicable")}
-              </p>
+              {indexing ? (
+                <>
+                  <p className="knowledge-articles-row__meta">
+                    {indexing.status === "not_applicable"
+                      ? t("indexing.notApplicable")
+                      : indexing.status === "failed"
+                        ? t("indexing.failed")
+                        : t(`indexing.${indexing.status}`)}
+                  </p>
+                  {indexing.status === "failed" ? (
+                    <>
+                      <p className="knowledge-articles-row__meta">
+                        {t("indexing.failureReason", {
+                          reason: indexing.failureReason,
+                        })}
+                      </p>
+                      <Button
+                        disabled={
+                          !user.businessWritesAllowed ||
+                          retryIndexMutation.isPending
+                        }
+                        onClick={() => retryIndexMutation.mutate()}
+                        type="button"
+                      >
+                        {retryIndexMutation.isPending
+                          ? t("indexing.retrying")
+                          : t("indexing.retry")}
+                      </Button>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
             </section>
             {publishPhase === "published" ? (
               <p className="knowledge-editor-alert" role="status">

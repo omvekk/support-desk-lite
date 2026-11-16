@@ -18,6 +18,7 @@ import {
   requestIdMiddleware,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
+import type { KnowledgeIndexQueue } from './knowledge/enqueue-knowledge-index.js';
 import { createKnowledgeRouter } from './knowledge/knowledge-router.js';
 import { createSupportOverviewRouter } from './overview/overview-router.js';
 import { createTicketsRouter } from './tickets/ticket-router.js';
@@ -26,6 +27,7 @@ type CreateAppOptions = {
   database?: DatabaseClient['db'];
   businessWritesAllowed?: boolean;
   analysisQueue?: TicketAnalysisQueue;
+  knowledgeIndexQueue?: KnowledgeIndexQueue;
 };
 
 const apiMountPath = '/api/v1';
@@ -48,6 +50,7 @@ export function createApp(
     ...(options.database ? { database: options.database } : {}),
     businessWritesAllowed,
     analysisQueue: options.analysisQueue,
+    ...(options.knowledgeIndexQueue ? { knowledgeIndexQueue: options.knowledgeIndexQueue } : {}),
     resolveCurrentUser,
   };
 

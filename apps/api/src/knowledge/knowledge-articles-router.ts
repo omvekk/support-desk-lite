@@ -6,6 +6,7 @@ import {
   knowledgeArticleDetailSuccessResponseSchema,
   knowledgeArticleDraftUpdateRequestSchema,
   knowledgeArticleIdParamsSchema,
+  knowledgeArticleIndexRetryRequestSchema,
   knowledgeArticleListQuerySchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
@@ -20,16 +21,19 @@ import { readOnlyBusinessWriteResponse } from '../http/business-write.js';
 import { type ApiEnv, createdResponse, errorResponse, successResponse } from '../http/responses.js';
 import { apiValidationHook } from '../http/validation.js';
 import { createKnowledgeArticle } from './create-knowledge-article.js';
+import type { KnowledgeIndexQueue } from './enqueue-knowledge-index.js';
 import { getKnowledgeArticle } from './get-knowledge-article.js';
 import { listKnowledgeArticlesForAdmin } from './list-knowledge-articles-admin.js';
 import { listKnowledgeArticlesForStaff } from './list-knowledge-articles-staff.js';
 import { publishKnowledgeArticle } from './publish-knowledge-article.js';
+import { retryKnowledgeIndex } from './retry-knowledge-index.js';
 import { updateKnowledgeArticleDraft } from './update-knowledge-article-draft.js';
 
 type KnowledgeArticlesRouterOptions = {
   database?: DatabaseClient['db'];
   businessWritesAllowed: boolean;
   resolveCurrentUser: CurrentUserResolver;
+  knowledgeIndexQueue?: KnowledgeIndexQueue;
 };
 
 export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOptions) {
@@ -234,9 +238,9 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     path: '/articles/{articleId}/publish',
     operationId: 'publishKnowledgeArticle',
     tags: ['Knowledge'],
-    summary: 'Publish the saved internal working draft',
+    summary: 'Publish the saved working draft',
     description:
-      'Copies the saved draft into published columns with a version check. Public publication and indexing are not available in this slice.',
+      'Copies the saved draft into published columns with a version check. Public releases enqueue asynchronous indexing after commit.',
     middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
     request: {
       params: knowledgeArticleIdParamsSchema,
@@ -250,7 +254,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
         content: {
           'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
         },
-        description: 'The internal article was published.',
+        description: 'The article was published.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -268,10 +272,6 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'The saved draft changed elsewhere. Reload and try again.',
       },
-      422: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Publication is not available for this visibility yet.',
-      },
       500: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'The API could not handle the request.',
@@ -288,7 +288,12 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
 
     const { articleId } = context.req.valid('param');
     const body = context.req.valid('json');
-    const result = await publishKnowledgeArticle(options.database, articleId, body);
+    const result = await publishKnowledgeArticle(
+      options.database,
+      articleId,
+      body,
+      options.knowledgeIndexQueue ? { knowledgeIndexQueue: options.knowledgeIndexQueue } : {},
+    );
     if (result.status === 'not_found') {
       return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
     }
@@ -300,13 +305,91 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
         'The article draft changed elsewhere. Reload and try again.',
       );
     }
-    if (result.status === 'public_publication_not_available') {
+    return successResponse(
+      context,
+      result.article,
+      knowledgeArticleManagementSuccessResponseSchema,
+    );
+  });
+
+  const indexRetryRoute = createRoute({
+    method: 'post',
+    path: '/articles/{articleId}/index-submissions',
+    operationId: 'retryKnowledgeArticleIndex',
+    tags: ['Knowledge'],
+    summary: 'Retry the current failed Public index submission',
+    description:
+      'Starts a fresh index submission for the current published Public release when the last index finally failed.',
+    middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
+    request: {
+      params: knowledgeArticleIdParamsSchema,
+      body: {
+        content: { 'application/json': { schema: knowledgeArticleIndexRetryRequestSchema } },
+        required: true,
+      },
+    },
+    responses: {
+      200: {
+        content: {
+          'application/json': { schema: knowledgeArticleManagementSuccessResponseSchema },
+        },
+        description: 'The index retry was accepted.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins can retry indexing, or business writes are disabled.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article was not found.',
+      },
+      409: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The article changed elsewhere. Reload and try again.',
+      },
+      422: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Retry is not available for the current index state.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+
+  const indexRetryApp = publishApp.openapi(indexRetryRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.database) throw new Error('Knowledge articles require a database connection');
+
+    const { articleId } = context.req.valid('param');
+    const body = context.req.valid('json');
+    const result = await retryKnowledgeIndex(
+      options.database,
+      articleId,
+      body,
+      options.knowledgeIndexQueue ? { knowledgeIndexQueue: options.knowledgeIndexQueue } : {},
+    );
+    if (result.status === 'not_found') {
+      return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
+    }
+    if (result.status === 'version_conflict') {
       return errorResponse(
         context,
-        422,
-        'UNPROCESSABLE_ENTITY',
-        'Publishing Public knowledge is not available in this release.',
+        409,
+        'CONFLICT',
+        'The article changed elsewhere. Reload and try again.',
       );
+    }
+    if (result.status === 'not_retryable') {
+      return errorResponse(context, 422, 'UNPROCESSABLE_ENTITY', 'Index retry is not available.');
     }
     return successResponse(
       context,
@@ -364,7 +447,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     },
   });
 
-  return publishApp.openapi(updateDraftRoute, async (context) => {
+  return indexRetryApp.openapi(updateDraftRoute, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('update', 'KnowledgeArticle')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');

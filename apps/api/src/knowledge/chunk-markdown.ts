@@ -1,0 +1,195 @@
+export const knowledgeChunkTargetTokens = 500;
+export const knowledgeChunkMaximumTokens = 800;
+export const knowledgeChunkOverlapTokens = 80;
+
+export type KnowledgeMarkdownChunk = {
+  ordinal: number;
+  sectionContext: string;
+  content: string;
+};
+
+type Section = {
+  headingPath: string[];
+  paragraphs: string[];
+};
+
+export function estimateTokenCount(text: string): number {
+  return Math.max(1, Math.ceil(text.length / 4));
+}
+
+function splitParagraph(text: string, maxTokens: number): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+
+  const parts: string[] = [];
+  let current: string[] = [];
+
+  for (const word of words) {
+    const candidate = current.length > 0 ? `${current.join(' ')} ${word}` : word;
+    if (estimateTokenCount(candidate) > maxTokens && current.length > 0) {
+      parts.push(current.join(' '));
+      current = [word];
+      continue;
+    }
+    current.push(word);
+  }
+
+  if (current.length > 0) parts.push(current.join(' '));
+  return parts;
+}
+
+function parseSections(body: string): Section[] {
+  const sections: Section[] = [{ headingPath: [], paragraphs: [] }];
+  const lines = body.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    if (headingMatch) {
+      const level = headingMatch[1]?.length ?? 1;
+      const title = headingMatch[2]?.trim() ?? '';
+      const previous = sections.at(-1);
+      if (previous && previous.paragraphs.length === 0 && previous.headingPath.length === 0) {
+        sections.pop();
+      }
+      const parentPath = sections.at(-1)?.headingPath ?? [];
+      const nextPath = [...parentPath.slice(0, Math.max(0, level - 1)), title];
+      sections.push({ headingPath: nextPath, paragraphs: [] });
+      continue;
+    }
+
+    const active = sections.at(-1);
+    if (!active) continue;
+    if (line.trim() === '') {
+      active.paragraphs.push('');
+      continue;
+    }
+
+    if (line.startsWith('- ') || line.startsWith('* ') || /^\d+\.\s/.test(line)) {
+      active.paragraphs.push(line.trim());
+      continue;
+    }
+
+    const lastIndex = active.paragraphs.length - 1;
+    if (lastIndex >= 0 && active.paragraphs[lastIndex] !== '') {
+      active.paragraphs[lastIndex] = `${active.paragraphs[lastIndex]} ${line.trim()}`;
+    } else {
+      active.paragraphs.push(line.trim());
+    }
+  }
+
+  return sections.filter((section) =>
+    section.paragraphs.some((paragraph) => paragraph.trim().length > 0),
+  );
+}
+
+function buildSectionContext(title: string, headingPath: string[]): string {
+  if (headingPath.length === 0) return title;
+  return `${title} > ${headingPath.join(' > ')}`;
+}
+
+function appendChunk(chunks: KnowledgeMarkdownChunk[], sectionContext: string, body: string): void {
+  const trimmed = body.trim();
+  if (!trimmed) return;
+
+  const prefix = `${sectionContext}\n\n`;
+  const prefixTokens = estimateTokenCount(prefix);
+  const bodyBudget = Math.max(64, knowledgeChunkMaximumTokens - prefixTokens);
+  const bodyParts =
+    estimateTokenCount(trimmed) > bodyBudget ? splitParagraph(trimmed, bodyBudget) : [trimmed];
+
+  for (const part of bodyParts) {
+    chunks.push({
+      ordinal: chunks.length,
+      sectionContext,
+      content: `${prefix}${part}`,
+    });
+  }
+}
+
+function packParagraphs(
+  chunks: KnowledgeMarkdownChunk[],
+  sectionContext: string,
+  paragraphs: string[],
+): void {
+  let buffer: string[] = [];
+  let bufferTokens = 0;
+
+  const flush = () => {
+    if (buffer.length === 0) return;
+    appendChunk(chunks, sectionContext, buffer.join('\n\n'));
+    const overlapParagraphs: string[] = [];
+    let overlapTokens = 0;
+    for (let index = buffer.length - 1; index >= 0; index -= 1) {
+      const paragraph = buffer[index];
+      if (!paragraph) continue;
+      const paragraphTokens = estimateTokenCount(paragraph);
+      if (paragraphTokens > knowledgeChunkOverlapTokens) {
+        const tailChars = knowledgeChunkOverlapTokens * 4;
+        overlapParagraphs.unshift(paragraph.slice(Math.max(0, paragraph.length - tailChars)));
+        overlapTokens += knowledgeChunkOverlapTokens;
+        break;
+      }
+      if (
+        overlapTokens + paragraphTokens > knowledgeChunkOverlapTokens &&
+        overlapParagraphs.length > 0
+      ) {
+        break;
+      }
+      overlapParagraphs.unshift(paragraph);
+      overlapTokens += paragraphTokens;
+    }
+    buffer = overlapParagraphs;
+    bufferTokens = overlapTokens;
+  };
+
+  for (const paragraph of paragraphs) {
+    const trimmed = paragraph.trim();
+    if (!trimmed) continue;
+
+    const contentBudget = Math.max(
+      64,
+      knowledgeChunkMaximumTokens - estimateTokenCount(`${sectionContext}\n\n`),
+    );
+    const parts =
+      estimateTokenCount(trimmed) > contentBudget
+        ? splitParagraph(trimmed, contentBudget)
+        : [trimmed];
+
+    for (const part of parts) {
+      const partTokens = estimateTokenCount(part);
+      if (bufferTokens + partTokens > knowledgeChunkTargetTokens && buffer.length > 0) {
+        flush();
+      }
+      buffer.push(part);
+      bufferTokens += partTokens;
+      if (bufferTokens >= knowledgeChunkTargetTokens) flush();
+    }
+  }
+
+  flush();
+}
+
+export function chunkPublicKnowledgeMarkdown(input: {
+  title: string;
+  body: string;
+}): KnowledgeMarkdownChunk[] {
+  const sections = parseSections(input.body);
+  const chunks: KnowledgeMarkdownChunk[] = [];
+
+  if (sections.length === 0) {
+    appendChunk(chunks, input.title, input.title);
+    return chunks.map((chunk, index) => ({ ...chunk, ordinal: index }));
+  }
+
+  for (const section of sections) {
+    const sectionContext = buildSectionContext(input.title, section.headingPath);
+    packParagraphs(chunks, sectionContext, section.paragraphs);
+  }
+
+  if (chunks.length === 0) {
+    appendChunk(chunks, input.title, input.body.trim() || input.title);
+  }
+
+  return chunks.map((chunk, index) => ({ ...chunk, ordinal: index }));
+}

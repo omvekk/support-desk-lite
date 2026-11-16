@@ -539,20 +539,27 @@
       "title": "发布",
       "action": "发布已保存的草稿",
       "publishing": "正在发布…",
-      "success": "已发布当前保存的内部草稿。",
+      "success": "已发布当前保存的草稿。",
       "unsavedHint": "有未保存的修改，请先保存草稿再发布。",
-      "publicUnavailableHint": "当前版本尚不支持发布公开知识。",
       "summary": "发布会同时生效已保存的标题、正文、分类与可见性，不等待索引完成。",
       "currentRelease": "当前已发布版本：{at}"
     },
     "indexing": {
       "title": "AI 检索索引",
-      "notApplicable": "内部知识不适用索引。公开索引将在后续交付。"
+      "notApplicable": "内部或草稿内容不适用索引。",
+      "pending": "当前公开版本已排队等待索引。",
+      "processing": "正在索引当前公开版本。",
+      "available": "当前公开版本已完成索引，可用于 AI 检索。",
+      "failed": "当前公开版本索引失败。",
+      "failureReason": "技术原因：{reason}",
+      "retry": "重试索引",
+      "retrying": "正在重试…"
     },
     "publishErrors": {
       "needsArticle": "请先保存文章后再发布。",
       "conflict": "草稿已在别处更新，请刷新后重试发布。",
-      "publicUnavailable": "当前版本尚不支持发布公开知识。",
+      "retryConflict": "文章已在别处更新，请刷新后重试索引。",
+      "retryUnavailable": "仅在索引最终失败后可重试。",
       "failed": "发布失败，已保存草稿仍在，请重试。"
     }
   }

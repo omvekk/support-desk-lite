@@ -5,6 +5,8 @@ export {
   authSchema,
   knowledgeArticle,
   knowledgeCategory,
+  knowledgeChunk,
+  knowledgeIndexStateEnum,
   knowledgePublicationStateEnum,
   knowledgeVisibilityEnum,
   roundRobinState,

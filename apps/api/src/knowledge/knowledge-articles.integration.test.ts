@@ -375,7 +375,7 @@ if (!testDatabaseUrl) {
       expect(agentAfterEditBody.data.published?.title).toBe('Refund timeline');
     });
 
-    it('rejects public publication and stale publish conflicts', async () => {
+    it('marks public publication enqueue failures without undoing publish, and rejects stale publish conflicts', async () => {
       const categoryId = await createCategory();
       const created = await app.request('/api/v1/knowledge/articles', {
         method: 'POST',
@@ -407,7 +407,15 @@ if (!testDatabaseUrl) {
           body: JSON.stringify({ expectedEditVersion: 1 }),
         },
       );
-      expect(rejected.status).toBe(422);
+      const rejectedBody = await parseSuccess(
+        rejected,
+        knowledgeArticleManagementSuccessResponseSchema,
+      );
+      expect(rejectedBody.data.publicationState).toBe('published');
+      expect(rejectedBody.data.indexing).toEqual({
+        status: 'failed',
+        failureReason: 'provider_unavailable',
+      });
 
       await app.request(`/api/v1/knowledge/articles/${createdBody.data.id}/draft`, {
         method: 'PATCH',
