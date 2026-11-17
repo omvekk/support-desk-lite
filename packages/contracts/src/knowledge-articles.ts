@@ -40,6 +40,10 @@ export const knowledgeArticleIdParamsSchema = z.object({
   articleId: z.uuid(),
 });
 
+export const knowledgeArticleDetailQuerySchema = z.object({
+  presentation: z.enum(['management', 'reading']).optional(),
+});
+
 const knowledgeArticleListPageQuerySchema = z
   .string()
   .regex(/^\d+$/)

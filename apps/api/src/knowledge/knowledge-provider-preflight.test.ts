@@ -8,7 +8,7 @@ import {
 const embeddingKey = 'embedding-secret-must-not-leak';
 const generationKey = 'generation-secret-must-not-leak';
 const baseURL = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
-const model = 'text-embedding-v3';
+const model = 'qwen3.7-text-embedding';
 
 const validEnv = {
   QWEN_EMBEDDING_API_KEY: embeddingKey,

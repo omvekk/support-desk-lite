@@ -41,6 +41,6 @@ export async function updateKnowledgeCategory(
     });
   if (!updated) return { status: 'not_found' };
 
-  const referenceCount = await countKnowledgeCategoryReferences(database, updated.id);
+  const referenceCount = await countKnowledgeCategoryReferences(database, updated.id, 'admin');
   return { status: 'updated', category: mapKnowledgeCategoryRow(updated, referenceCount) };
 }

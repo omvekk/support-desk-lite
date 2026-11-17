@@ -334,6 +334,23 @@ if (!testDatabaseUrl) {
       expect(publishedBody.data.publicationState).toBe('published');
       expect(publishedBody.data.published?.title).toBe('Refund timeline');
       expect(publishedBody.data.indexing).toEqual({ status: 'not_applicable' });
+      expect(publishedBody.data.editVersion).toBe(2);
+
+      const adminReading = await app.request(
+        `/api/v1/knowledge/articles/${createdBody.data.id}?presentation=reading`,
+        {
+          headers: { 'x-kb-04-user': adminId },
+        },
+      );
+      const adminReadingBody = await parseSuccess(
+        adminReading,
+        knowledgeArticleDetailSuccessResponseSchema,
+      );
+      expect(adminReadingBody.data).toMatchObject({
+        publicationState: 'published',
+        published: { title: 'Refund timeline' },
+      });
+      expect('draft' in adminReadingBody.data).toBe(false);
 
       const agentList = await app.request('/api/v1/knowledge/articles', {
         headers: { 'x-kb-04-user': agentId },
@@ -371,7 +388,7 @@ if (!testDatabaseUrl) {
             body: '# Policy\nTen business days',
             categoryId,
             visibility: 'internal',
-            expectedEditVersion: 1,
+            expectedEditVersion: publishedBody.data.editVersion,
           }),
         },
       );

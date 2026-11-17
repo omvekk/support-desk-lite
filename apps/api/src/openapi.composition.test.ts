@@ -184,7 +184,7 @@ const expectedOperations = [
     path: '/api/v1/knowledge/articles/{articleId}',
     operationId: 'getKnowledgeArticle',
     statuses: ['200', '401', '403', '404', '500'],
-    parameters: ['path:articleId:true'],
+    parameters: ['path:articleId:true', 'query:presentation:false'],
   },
   {
     method: 'post',

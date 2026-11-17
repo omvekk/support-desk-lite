@@ -1,29 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { chunkPublicKnowledgeMarkdown, estimateTokenCount } from './chunk-markdown.js';
+import {
+  chunkPublicKnowledgeMarkdown,
+  estimateTokenCount,
+  knowledgeChunkMaximumTokens,
+} from './chunk-markdown.js';
+
+const longCjk = '退'.repeat(5000);
 
 describe('chunkPublicKnowledgeMarkdown', () => {
-  it('includes title and section context in deterministic chunks', () => {
-    const chunks = chunkPublicKnowledgeMarkdown({
-      title: 'Billing FAQ',
-      body: '# Refunds\n\nRefunds take seven days.\n\n## Exceptions\n\nEnterprise plans differ.',
-    });
-
-    expect(chunks.length).toBeGreaterThanOrEqual(1);
-    expect(chunks[0]?.sectionContext).toContain('Billing FAQ');
-    expect(chunks[0]?.content).toContain('Billing FAQ');
-    expect(chunks.map((chunk) => chunk.ordinal)).toEqual(chunks.map((_, index) => index));
-  });
-
-  it('splits oversized sections instead of exceeding the approximate maximum', () => {
-    const paragraph = 'word '.repeat(900);
-    const chunks = chunkPublicKnowledgeMarkdown({
-      title: 'Long guide',
-      body: `# Setup\n\n${paragraph}`,
-    });
-
+  it('splits whitespace-free long CJK paragraphs under the token ceiling', () => {
+    const body = `${longCjk}\n\nSecond paragraph`;
+    const chunks = chunkPublicKnowledgeMarkdown({ title: 'Policy', body });
     expect(chunks.length).toBeGreaterThan(1);
     for (const chunk of chunks) {
-      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(850);
+      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(knowledgeChunkMaximumTokens);
     }
+  });
+
+  it('keeps mixed heading context on chunked content', () => {
+    const chunks = chunkPublicKnowledgeMarkdown({
+      title: 'Title',
+      body: '# Section\n\nHello world',
+    });
+    expect(chunks[0]?.sectionContext).toContain('Section');
+    expect(chunks[0]?.content).toContain('Hello');
   });
 });

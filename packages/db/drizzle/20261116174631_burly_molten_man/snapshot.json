@@ -3,34 +3,22 @@
   "version": "9",
   "dialect": "postgres",
   "id": "23af0dd9-9942-43fa-9af6-9de935cffad9",
-  "prevIds": [
-    "5b572dbd-29aa-4dab-b4b9-df3822997325"
-  ],
+  "prevIds": ["5b572dbd-29aa-4dab-b4b9-df3822997325"],
   "footprints": [
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "knowledge_index_state"
-      ],
+      "statementTarget": ["enum", "public", "knowledge_index_state"],
       "writes": [
         "s|enum|public.knowledge_index_state",
         "n|enum|public.knowledge_index_state",
         "e|enum|public.knowledge_index_state",
         "n|type|public.knowledge_index_state"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "knowledge_chunk"
-      ],
+      "statementTarget": ["table", "public", "knowledge_chunk"],
       "writes": [
         "s|tbl|public.knowledge_chunk",
         "n|tbl|public.knowledge_chunk",
@@ -39,36 +27,21 @@
         "n|type|public.knowledge_chunk",
         "n|rel|public.knowledge_chunk_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "knowledge_article",
-        "index_submission_id"
-      ],
+      "statementTarget": ["column", "public", "knowledge_article", "index_submission_id"],
       "writes": [
         "s|col|public.knowledge_article.index_submission_id",
         "n|col|public.knowledge_article.index_submission_id",
         "e|col|public.knowledge_article.index_submission_id"
       ],
-      "reads": [
-        "n|tbl|public.knowledge_article",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.knowledge_article", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "knowledge_article",
-        "index_state"
-      ],
+      "statementTarget": ["column", "public", "knowledge_article", "index_state"],
       "writes": [
         "s|col|public.knowledge_article.index_state",
         "n|col|public.knowledge_article.index_state",
@@ -82,12 +55,7 @@
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "knowledge_article",
-        "index_failure_reason"
-      ],
+      "statementTarget": ["column", "public", "knowledge_article", "index_failure_reason"],
       "writes": [
         "s|col|public.knowledge_article.index_failure_reason",
         "n|col|public.knowledge_article.index_failure_reason",
@@ -164,11 +132,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "knowledge_chunk"
-      ],
+      "statementTarget": ["table", "public", "knowledge_chunk"],
       "writes": [
         "s|fk|public.knowledge_chunk.knowledge_chunk_article_id_knowledge_article_id_fkey",
         "n|fk|public.knowledge_chunk.knowledge_chunk_article_id_knowledge_article_id_fkey",
@@ -201,12 +165,7 @@
       "row": {
         "schema": "public",
         "name": "knowledge_index_state",
-        "values": [
-          "pending",
-          "processing",
-          "available",
-          "failed"
-        ],
+        "values": ["pending", "processing", "available", "failed"],
         "entityType": "enums"
       }
     },
@@ -502,14 +461,10 @@
         "table": "knowledge_chunk",
         "name": "knowledge_chunk_article_id_knowledge_article_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "article_id"
-        ],
+        "columns": ["article_id"],
         "schemaTo": "public",
         "tableTo": "knowledge_article",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -521,9 +476,7 @@
         "schema": "public",
         "table": "knowledge_chunk",
         "name": "knowledge_chunk_pkey",
-        "columns": [
-          "id"
-        ],
+        "columns": ["id"],
         "nameExplicit": false,
         "entityType": "pks"
       }

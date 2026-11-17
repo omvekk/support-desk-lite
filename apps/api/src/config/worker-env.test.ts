@@ -10,7 +10,7 @@ const valid = {
   OPENDESIGN_MODEL: 'deepseek-v4.1-flash',
   QWEN_EMBEDDING_API_KEY: 'server-only-embedding-key',
   QWEN_EMBEDDING_BASE_URL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-  QWEN_EMBEDDING_MODEL: 'text-embedding-v3',
+  QWEN_EMBEDDING_MODEL: 'qwen3.7-text-embedding',
 };
 
 describe('Worker environment contract', () => {

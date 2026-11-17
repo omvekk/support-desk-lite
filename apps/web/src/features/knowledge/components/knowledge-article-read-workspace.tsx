@@ -26,7 +26,9 @@ export function KnowledgeArticleReadWorkspace({
     ...knowledgeCategoryListQueryOptions(accountId),
     enabled: Boolean(accountId),
   });
-  const article = useQuery(knowledgeArticleDetailQueryOptions(articleId));
+  const article = useQuery(
+    knowledgeArticleDetailQueryOptions(articleId, "reading"),
+  );
 
   if (currentUser.isPending || categories.isPending || article.isPending) {
     return (

@@ -60,10 +60,18 @@ export function knowledgeArticleStaffListQueryOptions(
   };
 }
 
-export function knowledgeArticleDetailQueryOptions(articleId: string) {
+export function knowledgeArticleDetailQueryOptions(
+  articleId: string,
+  presentation: "management" | "reading" = "management",
+) {
   return {
-    queryKey: knowledgeArticleDetailQueryKey(articleId),
+    queryKey: knowledgeArticleDetailQueryKey(articleId, presentation),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
-      fetchKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, signal),
+      fetchKnowledgeArticle(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        articleId,
+        signal,
+        presentation === "management" ? undefined : presentation,
+      ),
   };
 }

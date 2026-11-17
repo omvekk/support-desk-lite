@@ -35,6 +35,7 @@ export async function restoreKnowledgeArticle(
       indexSubmissionId: null,
       indexState: null,
       indexFailureReason: null,
+      editVersion: body.expectedEditVersion + 1,
       updatedAt: now,
     })
     .where(

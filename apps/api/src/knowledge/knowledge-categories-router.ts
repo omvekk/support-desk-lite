@@ -71,7 +71,7 @@ export function createKnowledgeCategoriesRouter(options: KnowledgeCategoriesRout
     }
     if (!options.database) throw new Error('Knowledge categories require a database connection');
 
-    const list = await listKnowledgeCategories(options.database);
+    const list = await listKnowledgeCategories(options.database, currentUser);
     return successResponse(context, list, knowledgeCategoryListSuccessResponseSchema);
   });
 

@@ -1,4 +1,4 @@
-import type { KnowledgeCategoryList } from '@repo/contracts';
+import type { CurrentUser, KnowledgeCategoryList } from '@repo/contracts';
 import { type DatabaseClient, knowledgeCategory } from '@repo/db';
 import { asc } from 'drizzle-orm';
 import { countKnowledgeCategoryReferences } from './count-knowledge-category-references.js';
@@ -6,6 +6,7 @@ import { mapKnowledgeCategoryRow } from './knowledge-category-mapper.js';
 
 export async function listKnowledgeCategories(
   database: DatabaseClient['db'],
+  currentUser: CurrentUser,
 ): Promise<KnowledgeCategoryList> {
   const rows = await database
     .select({
@@ -19,7 +20,11 @@ export async function listKnowledgeCategories(
 
   const items = await Promise.all(
     rows.map(async (row) => {
-      const referenceCount = await countKnowledgeCategoryReferences(database, row.id);
+      const referenceCount = await countKnowledgeCategoryReferences(
+        database,
+        row.id,
+        currentUser.role,
+      );
       return mapKnowledgeCategoryRow(row, referenceCount);
     }),
   );

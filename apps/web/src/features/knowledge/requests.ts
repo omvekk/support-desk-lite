@@ -1,6 +1,6 @@
 import type {
-  KnowledgeArticleCreateRequest,
   KnowledgeArticleArchiveRequest,
+  KnowledgeArticleCreateRequest,
   KnowledgeArticleDraftUpdateRequest,
   KnowledgeArticleIndexRetryRequest,
   KnowledgeArticleManagement,
@@ -146,12 +146,16 @@ export function fetchKnowledgeArticle(
   baseUrl: string,
   articleId: string,
   signal?: AbortSignal,
+  presentation?: "management" | "reading",
 ) {
   return requestWithApiClient(
     baseUrl,
     (client) =>
       client.api.v1.knowledge.articles[":articleId"].$get(
-        { param: { articleId } },
+        {
+          param: { articleId },
+          query: presentation ? { presentation } : {},
+        },
         {
           init: {
             cache: "no-store",

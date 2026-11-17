@@ -1,4 +1,9 @@
-import { z } from 'zod';
+import type { z } from 'zod';
+import { ticketAnalysisSdkMaxRetries, ticketAnalysisTimeoutMs } from '../analysis/analyzer.js';
+import {
+  opendesignEndpointEnvSchema,
+  qwenEmbeddingEndpointEnvSchema,
+} from '../config/worker-env.js';
 import {
   knowledgeEmbeddingBatchSize,
   knowledgeEmbeddingDimensions,
@@ -7,18 +12,13 @@ import {
   knowledgeEmbeddingTimeoutMs,
 } from './embedding.js';
 import {
-  opendesignEndpointEnvSchema,
-  qwenEmbeddingEndpointEnvSchema,
-} from '../config/worker-env.js';
+  knowledgeValidationDocuments,
+  knowledgeValidationScenarios,
+} from './knowledge-validation-corpus.js';
 import {
   publicKnowledgeRetrievalMaxCosineDistance,
   publicKnowledgeRetrievalMaxResults,
 } from './retrieve-public-knowledge-chunks.js';
-import {
-  knowledgeValidationDocuments,
-  knowledgeValidationScenarios,
-} from './knowledge-validation-corpus.js';
-import { ticketAnalysisSdkMaxRetries, ticketAnalysisTimeoutMs } from '../analysis/analyzer.js';
 
 export const knowledgeLiveValidationEnvFlag = 'KNOWLEDGE_LIVE_VALIDATION';
 
@@ -90,8 +90,7 @@ export function buildKnowledgeProviderPreflight(
     return {
       ok: false,
       missingOrInvalid,
-      message:
-        `Set or correct ${missingOrInvalid.join(', ')} in apps/api/.env.local or the server process environment. No provider request was sent.`,
+      message: `Set or correct ${missingOrInvalid.join(', ')} in apps/api/.env.local or the server process environment. No provider request was sent.`,
     };
   }
   if (!embeddingEndpoint.success || !generationEndpoint.success) {

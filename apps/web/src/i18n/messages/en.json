@@ -505,6 +505,9 @@
     "forbiddenTitle": "Only Admins can edit knowledge articles",
     "forbiddenBody": "Draft content is visible to Admins only.",
     "backToList": "Back to articles",
+    "navigation": {
+      "unsavedConfirm": "You have unsaved changes. Leave without saving?"
+    },
     "fields": {
       "title": "Title",
       "body": "Body (Markdown)",

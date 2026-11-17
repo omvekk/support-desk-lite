@@ -17,6 +17,7 @@ export async function getKnowledgeArticle(
   database: DatabaseClient['db'],
   articleId: string,
   currentUser: CurrentUser,
+  options: { presentation?: 'management' | 'reading' } = {},
 ): Promise<GetKnowledgeArticleResult> {
   if (currentUser.role === 'admin') {
     const [row] = await database
@@ -25,6 +26,14 @@ export async function getKnowledgeArticle(
       .where(eq(knowledgeArticle.id, articleId))
       .limit(1);
     if (!row) return { status: 'not_found' };
+    if (options.presentation === 'reading') {
+      if (row.publicationState !== 'published') {
+        return { status: 'forbidden' };
+      }
+      const reading = mapKnowledgeArticleReading(row);
+      if (!reading) return { status: 'forbidden' };
+      return { status: 'found_reading', article: reading };
+    }
     return { status: 'found', article: mapKnowledgeArticleManagement(row) };
   }
 

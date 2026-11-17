@@ -2,7 +2,9 @@ import { subject } from '@casl/ability';
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   apiErrorResponseSchema,
+  knowledgeArticleArchiveRequestSchema,
   knowledgeArticleCreateRequestSchema,
+  knowledgeArticleDetailQuerySchema,
   knowledgeArticleDetailSuccessResponseSchema,
   knowledgeArticleDraftUpdateRequestSchema,
   knowledgeArticleIdParamsSchema,
@@ -10,7 +12,6 @@ import {
   knowledgeArticleListQuerySchema,
   knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
-  knowledgeArticleArchiveRequestSchema,
   knowledgeArticlePublishRequestSchema,
   knowledgeArticleRestoreRequestSchema,
   knowledgeArticleStaffListSuccessResponseSchema,
@@ -22,12 +23,12 @@ import { defineBusinessAbility } from '../authorization/ability.js';
 import { readOnlyBusinessWriteResponse } from '../http/business-write.js';
 import { type ApiEnv, createdResponse, errorResponse, successResponse } from '../http/responses.js';
 import { apiValidationHook } from '../http/validation.js';
+import { archiveKnowledgeArticle } from './archive-knowledge-article.js';
 import { createKnowledgeArticle } from './create-knowledge-article.js';
 import type { KnowledgeIndexQueue } from './enqueue-knowledge-index.js';
 import { getKnowledgeArticle } from './get-knowledge-article.js';
 import { listKnowledgeArticlesForAdmin } from './list-knowledge-articles-admin.js';
 import { listKnowledgeArticlesForStaff } from './list-knowledge-articles-staff.js';
-import { archiveKnowledgeArticle } from './archive-knowledge-article.js';
 import { publishKnowledgeArticle } from './publish-knowledge-article.js';
 import { restoreKnowledgeArticle } from './restore-knowledge-article.js';
 import { retryKnowledgeIndex } from './retry-knowledge-index.js';
@@ -175,7 +176,10 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     description:
       'Admins read working drafts with published snapshots when present. Agents read published content only.',
     middleware: requireActiveUser(resolveCurrentUser),
-    request: { params: knowledgeArticleIdParamsSchema },
+    request: {
+      params: knowledgeArticleIdParamsSchema,
+      query: knowledgeArticleDetailQuerySchema,
+    },
     responses: {
       200: {
         content: {
@@ -209,7 +213,13 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     if (!options.database) throw new Error('Knowledge articles require a database connection');
 
     const { articleId } = context.req.valid('param');
-    const result = await getKnowledgeArticle(options.database, articleId, currentUser);
+    const query = context.req.valid('query');
+    const result = await getKnowledgeArticle(
+      options.database,
+      articleId,
+      currentUser,
+      query.presentation ? { presentation: query.presentation } : {},
+    );
     if (result.status === 'not_found') {
       return errorResponse(context, 404, 'NOT_FOUND', 'Knowledge article was not found');
     }

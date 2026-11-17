@@ -28,7 +28,7 @@ export async function createKnowledgeCategory(
       });
     if (!created) throw new Error('Knowledge category insert did not return a row');
 
-    const referenceCount = await countKnowledgeCategoryReferences(database, created.id);
+    const referenceCount = await countKnowledgeCategoryReferences(database, created.id, 'admin');
     return { status: 'created', category: mapKnowledgeCategoryRow(created, referenceCount) };
   } catch (error) {
     if (isUniqueNameViolation(error)) return { status: 'name_conflict' };

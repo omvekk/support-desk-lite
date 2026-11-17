@@ -20,12 +20,10 @@ export function publishedKeywordCondition(search: string): SQL {
   ) as SQL;
 }
 
-export function publishedBrowseConditions(
-  options: {
-    search?: string | undefined;
-    categoryId?: string | undefined;
-  },
-): SQL[] {
+export function publishedBrowseConditions(options: {
+  search?: string | undefined;
+  categoryId?: string | undefined;
+}): SQL[] {
   const clauses: SQL[] = [publishedReadableCondition()];
   if (options.categoryId) {
     clauses.push(eq(knowledgeArticle.publishedCategoryId, options.categoryId));

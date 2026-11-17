@@ -1,5 +1,8 @@
 import { cosineDistance } from './cosine-distance.js';
-import type { KnowledgeValidationDocument, KnowledgeValidationScenario } from './knowledge-validation-corpus.js';
+import type {
+  KnowledgeValidationDocument,
+  KnowledgeValidationScenario,
+} from './knowledge-validation-corpus.js';
 import type { RetrievedPublicKnowledgeChunk } from './retrieve-public-knowledge-chunks.js';
 import { publicKnowledgeRetrievalMaxCosineDistance } from './retrieve-public-knowledge-chunks.js';
 

@@ -145,13 +145,48 @@ async function processKnowledgeIndex(
   }
 
   await database.transaction(async (transaction) => {
-    const eligible = await articleStillEligible(
-      transaction,
-      articleId,
-      publishedRevision,
-      indexSubmissionId,
-    );
-    if (!eligible) return;
+    const [locked] = await transaction
+      .select({
+        publicationState: knowledgeArticle.publicationState,
+        publishedVisibility: knowledgeArticle.publishedVisibility,
+        publishedRevision: knowledgeArticle.publishedRevision,
+        indexSubmissionId: knowledgeArticle.indexSubmissionId,
+        indexState: knowledgeArticle.indexState,
+      })
+      .from(knowledgeArticle)
+      .where(eq(knowledgeArticle.id, articleId))
+      .for('update')
+      .limit(1);
+
+    if (!locked) return;
+    if (
+      locked.publicationState !== 'published' ||
+      locked.publishedVisibility !== 'public' ||
+      locked.publishedRevision !== publishedRevision ||
+      locked.indexSubmissionId !== indexSubmissionId ||
+      locked.indexState !== 'processing'
+    ) {
+      return;
+    }
+
+    const [updated] = await transaction
+      .update(knowledgeArticle)
+      .set({
+        indexState: 'available',
+        indexFailureReason: null,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(knowledgeArticle.id, articleId),
+          eq(knowledgeArticle.indexSubmissionId, indexSubmissionId),
+          eq(knowledgeArticle.indexState, 'processing'),
+          eq(knowledgeArticle.publishedRevision, publishedRevision),
+        ),
+      )
+      .returning({ id: knowledgeArticle.id });
+
+    if (!updated) return;
 
     await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
     if (chunks.length > 0) {
@@ -168,20 +203,6 @@ async function processKnowledgeIndex(
         })),
       );
     }
-    await transaction
-      .update(knowledgeArticle)
-      .set({
-        indexState: 'available',
-        indexFailureReason: null,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(knowledgeArticle.id, articleId),
-          eq(knowledgeArticle.indexSubmissionId, indexSubmissionId),
-          eq(knowledgeArticle.indexState, 'processing'),
-        ),
-      );
   });
 }
 

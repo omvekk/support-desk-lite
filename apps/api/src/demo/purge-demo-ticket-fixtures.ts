@@ -1,10 +1,5 @@
 import type { DatabaseClient } from '@repo/db';
-import {
-  ticket,
-  ticketAnalysis,
-  ticketEvent,
-  ticketMessage,
-} from '@repo/db';
+import { ticket, ticketAnalysis, ticketEvent, ticketMessage } from '@repo/db';
 import { inArray } from 'drizzle-orm';
 import { allDemoTicketIds } from './demo-fixture-ids.js';
 

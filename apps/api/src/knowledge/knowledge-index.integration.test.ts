@@ -13,11 +13,11 @@ import {
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
-import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { createDeterministicKnowledgeEmbedder, KnowledgeEmbeddingError } from './embedding.js';
 import { createKnowledgeIndexQueue } from './index-queue.js';
 import { createKnowledgeIndexWorker } from './index-worker.js';

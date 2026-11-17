@@ -67,7 +67,7 @@ const qwenEmbeddingBaseUrlSchema = z
   .url()
   .default('https://dashscope.aliyuncs.com/compatible-mode/v1');
 
-const qwenEmbeddingModelSchema = z.string().trim().min(1).default('text-embedding-v3');
+const qwenEmbeddingModelSchema = z.string().trim().min(1).default('qwen3.7-text-embedding');
 
 export const qwenEmbeddingEndpointEnvSchema = z.object({
   QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createDeterministicKnowledgeEmbedder } from './embedding.js';
-import { knowledgeValidationDocuments, knowledgeValidationScenarios } from './knowledge-validation-corpus.js';
-import { observeRetrievalCalibration, rankDocumentsByDistance } from './knowledge-retrieval-calibration.js';
+import {
+  observeRetrievalCalibration,
+  rankDocumentsByDistance,
+} from './knowledge-retrieval-calibration.js';
+import {
+  knowledgeValidationDocuments,
+  knowledgeValidationScenarios,
+} from './knowledge-validation-corpus.js';
 
 const threshold = 0.45;
 
@@ -68,11 +74,11 @@ describe('knowledge retrieval calibration observations', () => {
       threshold,
     });
 
-    expect(observations.find((entry) => entry.scenarioId === 'exact-document')?.qualifiesAtThreshold).toBe(
-      true,
-    );
-    expect(observations.find((entry) => entry.scenarioId === unrelated!.id)?.qualifiesAtThreshold).toBe(
-      false,
-    );
+    expect(
+      observations.find((entry) => entry.scenarioId === 'exact-document')?.qualifiesAtThreshold,
+    ).toBe(true);
+    expect(
+      observations.find((entry) => entry.scenarioId === unrelated!.id)?.qualifiesAtThreshold,
+    ).toBe(false);
   });
 });

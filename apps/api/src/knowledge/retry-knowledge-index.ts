@@ -49,14 +49,13 @@ export async function retryKnowledgeIndex(
   const now = new Date();
 
   const [row] = await database.transaction(async (transaction) => {
-    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
-
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
         indexSubmissionId,
         indexState: 'pending',
         indexFailureReason: null,
+        editVersion: body.expectedEditVersion + 1,
         updatedAt: now,
       })
       .where(
@@ -68,7 +67,9 @@ export async function retryKnowledgeIndex(
         ),
       )
       .returning();
-    return updated ? [updated] : [];
+    if (!updated) return [];
+    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
+    return [updated];
   });
 
   if (!row) return { status: 'not_retryable' };

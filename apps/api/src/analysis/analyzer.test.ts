@@ -4,9 +4,9 @@ import {
   createTicketBasicAnalyzer,
   createTicketReplyAnalyzer,
   ticketAnalysisOutputSchema,
+  ticketAnalysisTimeoutMs,
   ticketBasicAnalysisOutputSchema,
   ticketReplyAnalysisOutputSchema,
-  ticketAnalysisTimeoutMs,
 } from './analyzer.js';
 
 const expected = {

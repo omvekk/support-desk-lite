@@ -6,7 +6,14 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,10 +25,7 @@ import {
   knowledgeArticleDetailQueryOptions,
   knowledgeCategoryListQueryOptions,
 } from "@/features/knowledge/queries";
-import {
-  knowledgeArticleDetailQueryKey,
-  knowledgeArticleListQueryKey,
-} from "@/features/knowledge/query-keys";
+import { knowledgeArticleListQueryKey } from "@/features/knowledge/query-keys";
 import {
   archiveKnowledgeArticle,
   createKnowledgeArticle,
@@ -97,6 +101,7 @@ export function KnowledgeArticleEditorWorkspace({
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const hydratedRef = useRef(false);
   const lastSavedKeyRef = useRef<string>("");
+  const saveRequestKeyRef = useRef<string>("");
 
   useEffect(() => {
     const first = categories.data?.items[0]?.id;
@@ -122,6 +127,17 @@ export function KnowledgeArticleEditorWorkspace({
 
   const currentKey = valuesKey(values);
   const isDirty = currentKey !== lastSavedKeyRef.current;
+
+  const confirmLeave = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!isDirty) return;
+      event.preventDefault();
+      if (window.confirm(t("navigation.unsavedConfirm"))) {
+        router.push(href);
+      }
+    },
+    [isDirty, router, t],
+  );
 
   const unsavedWarning = useCallback(
     (event: BeforeUnloadEvent) => {
@@ -163,7 +179,7 @@ export function KnowledgeArticleEditorWorkspace({
         queryKey: knowledgeArticleListQueryKey,
       });
       await queryClient.invalidateQueries({
-        queryKey: knowledgeArticleDetailQueryKey(archived.id),
+        queryKey: ["knowledge-article", archived.id],
       });
     },
     onError: (error) => {
@@ -202,7 +218,7 @@ export function KnowledgeArticleEditorWorkspace({
         queryKey: knowledgeArticleListQueryKey,
       });
       await queryClient.invalidateQueries({
-        queryKey: knowledgeArticleDetailQueryKey(restored.id),
+        queryKey: ["knowledge-article", restored.id],
       });
     },
     onError: (error) => {
@@ -226,7 +242,7 @@ export function KnowledgeArticleEditorWorkspace({
     }
     const interval = window.setInterval(() => {
       void queryClient.invalidateQueries({
-        queryKey: knowledgeArticleDetailQueryKey(articleId),
+        queryKey: ["knowledge-article", articleId],
       });
     }, 3000);
     return () => window.clearInterval(interval);
@@ -249,7 +265,7 @@ export function KnowledgeArticleEditorWorkspace({
         queryKey: knowledgeArticleListQueryKey,
       });
       await queryClient.invalidateQueries({
-        queryKey: knowledgeArticleDetailQueryKey(published.id),
+        queryKey: ["knowledge-article", published.id],
       });
     },
     onError: (error) => {
@@ -275,7 +291,7 @@ export function KnowledgeArticleEditorWorkspace({
     },
     onSuccess: async (retried) => {
       await queryClient.invalidateQueries({
-        queryKey: knowledgeArticleDetailQueryKey(retried.id),
+        queryKey: ["knowledge-article", retried.id],
       });
     },
     onError: (error) => {
@@ -309,19 +325,22 @@ export function KnowledgeArticleEditorWorkspace({
     onMutate: () => {
       setSavePhase("saving");
       setSaveError(null);
+      saveRequestKeyRef.current = valuesKey(values);
     },
     onSuccess: async (saved) => {
       const nextValues = valuesFromArticle(saved);
-      setValues(nextValues);
       setBaselineVersion(saved.editVersion);
       lastSavedKeyRef.current = valuesKey(nextValues);
+      if (valuesKey(values) === saveRequestKeyRef.current) {
+        setValues(nextValues);
+      }
       setSavePhase("saved");
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
       if (articleId) {
         await queryClient.invalidateQueries({
-          queryKey: knowledgeArticleDetailQueryKey(articleId),
+          queryKey: ["knowledge-article", articleId],
         });
       } else {
         router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
@@ -674,6 +693,7 @@ export function KnowledgeArticleEditorWorkspace({
           <Link
             className="workspace-primary-link"
             href="/desk/knowledge/articles"
+            onClick={(event) => confirmLeave(event, "/desk/knowledge/articles")}
           >
             {t("backToList")}
           </Link>

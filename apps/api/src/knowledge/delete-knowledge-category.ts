@@ -1,6 +1,6 @@
 import { type DatabaseClient, knowledgeCategory } from '@repo/db';
 import { eq } from 'drizzle-orm';
-import { countKnowledgeCategoryReferences } from './count-knowledge-category-references.js';
+import { countKnowledgeCategoryReferencesForDeletion } from './count-knowledge-category-references.js';
 
 export type DeleteKnowledgeCategoryResult =
   | { status: 'deleted'; id: string }
@@ -18,7 +18,7 @@ export async function deleteKnowledgeCategory(
     .limit(1);
   if (!existing) return { status: 'not_found' };
 
-  const referenceCount = await countKnowledgeCategoryReferences(database, categoryId);
+  const referenceCount = await countKnowledgeCategoryReferencesForDeletion(database, categoryId);
   if (referenceCount > 0) return { status: 'referenced' };
 
   await database.delete(knowledgeCategory).where(eq(knowledgeCategory.id, categoryId));

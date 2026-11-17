@@ -505,6 +505,9 @@
     "forbiddenTitle": "只有 Admin 可以编辑知识文章",
     "forbiddenBody": "草稿内容仅 Admin 可见。",
     "backToList": "返回文章列表",
+    "navigation": {
+      "unsavedConfirm": "有未保存的更改，确定离开吗？"
+    },
     "fields": {
       "title": "标题",
       "body": "正文（Markdown）",

@@ -1,6 +1,5 @@
 import {
   type CurrentUser,
-  presentStaffTicketAnalysis,
   type TicketDetail,
   ticketDetailSchema,
   ticketStatusSchema,
@@ -9,6 +8,7 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketEvent, user } from '@repo/db';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { presentStaffTicketAnalysis } from './present-staff-ticket-analysis.js';
 import type { TicketResource } from './read-ticket-resource.js';
 
 const assigneeUser = alias(user, 'ticket_assignee');

@@ -17,9 +17,32 @@ export function estimateTokenCount(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
+function splitByMaxTokens(text: string, maxTokens: number): string[] {
+  if (estimateTokenCount(text) <= maxTokens) return [text];
+  const parts: string[] = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(text.length, start + maxTokens * 4);
+    while (end > start + 1 && estimateTokenCount(text.slice(start, end)) > maxTokens) {
+      end -= 1;
+    }
+    if (end === start) {
+      end = Math.min(text.length, start + 1);
+    }
+    parts.push(text.slice(start, end));
+    start = end;
+  }
+  return parts;
+}
+
 function splitParagraph(text: string, maxTokens: number): string[] {
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length <= 1) {
+    return splitByMaxTokens(trimmed, maxTokens);
+  }
 
   const parts: string[] = [];
   let current: string[] = [];
@@ -29,6 +52,11 @@ function splitParagraph(text: string, maxTokens: number): string[] {
     if (estimateTokenCount(candidate) > maxTokens && current.length > 0) {
       parts.push(current.join(' '));
       current = [word];
+      continue;
+    }
+    if (estimateTokenCount(candidate) > maxTokens) {
+      parts.push(...splitByMaxTokens(word, maxTokens));
+      current = [];
       continue;
     }
     current.push(word);

@@ -23,8 +23,11 @@ export function nearestCosineDistance(
   documentEmbeddings: number[][],
 ): number | null {
   if (documentEmbeddings.length === 0) return null;
-  return documentEmbeddings.reduce((nearest, candidate) => {
-    const distance = cosineDistance(queryEmbedding, candidate);
-    return nearest === null || distance < nearest ? distance : nearest;
-  }, null as number | null);
+  return documentEmbeddings.reduce(
+    (nearest, candidate) => {
+      const distance = cosineDistance(queryEmbedding, candidate);
+      return nearest === null || distance < nearest ? distance : nearest;
+    },
+    null as number | null,
+  );
 }

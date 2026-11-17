@@ -4,8 +4,10 @@ import {
   ticketBasicAnalysisOutputSchema,
   ticketReplyAnalysisOutputSchema,
 } from '../analysis/analyzer.js';
-import { qwenEmbeddingProviderEnvSchema } from '../config/worker-env.js';
-import { opendesignProviderEnvSchema } from '../config/worker-env.js';
+import {
+  opendesignProviderEnvSchema,
+  qwenEmbeddingProviderEnvSchema,
+} from '../config/worker-env.js';
 import {
   createKnowledgeEmbedder,
   knowledgeEmbeddingBatchSize,
@@ -82,7 +84,9 @@ async function main(): Promise<void> {
       );
     }
     if (!preflight.generationApiKeyConfigured) {
-      console.log('OPENDESIGN_API_KEY is not configured. Set it in apps/api/.env.local before --live.');
+      console.log(
+        'OPENDESIGN_API_KEY is not configured. Set it in apps/api/.env.local before --live.',
+      );
     }
     console.log('No provider request was sent.');
     return;
@@ -179,7 +183,10 @@ async function main(): Promise<void> {
   const queryEmbeddingsList = await embed(queryTexts);
   const queryDurationMs = Math.round(performance.now() - queryStarted);
   const queryEmbeddings = new Map(
-    knowledgeValidationScenarios.map((scenario, index) => [scenario.id, queryEmbeddingsList[index]!]),
+    knowledgeValidationScenarios.map((scenario, index) => [
+      scenario.id,
+      queryEmbeddingsList[index]!,
+    ]),
   );
 
   console.log(
@@ -202,7 +209,9 @@ async function main(): Promise<void> {
     threshold: publicKnowledgeRetrievalMaxCosineDistance,
   });
 
-  console.log(JSON.stringify({ event: 'retrieval-calibration', observations: calibration }, null, 2));
+  console.log(
+    JSON.stringify({ event: 'retrieval-calibration', observations: calibration }, null, 2),
+  );
 
   const supportedScenario = knowledgeValidationScenarios.find(
     (scenario) => scenario.id === 'supported-chinese-export',

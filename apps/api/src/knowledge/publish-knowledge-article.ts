@@ -43,8 +43,6 @@ export async function publishKnowledgeArticle(
   const indexSubmissionId = publishingPublic ? crypto.randomUUID() : null;
 
   const [row] = await database.transaction(async (transaction) => {
-    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
-
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
@@ -58,6 +56,7 @@ export async function publishKnowledgeArticle(
         indexSubmissionId: publishingPublic ? indexSubmissionId : null,
         indexState: publishingPublic ? 'pending' : null,
         indexFailureReason: null,
+        editVersion: body.expectedEditVersion + 1,
         updatedAt: now,
       })
       .where(
@@ -67,7 +66,9 @@ export async function publishKnowledgeArticle(
         ),
       )
       .returning();
-    return updated ? [updated] : [];
+    if (!updated) return [];
+    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
+    return [updated];
   });
 
   if (!row) {

@@ -29,8 +29,6 @@ export async function archiveKnowledgeArticle(
   const now = new Date();
 
   const [row] = await database.transaction(async (transaction) => {
-    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
-
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
@@ -38,6 +36,7 @@ export async function archiveKnowledgeArticle(
         indexSubmissionId: null,
         indexState: null,
         indexFailureReason: null,
+        editVersion: body.expectedEditVersion + 1,
         updatedAt: now,
       })
       .where(
@@ -48,7 +47,9 @@ export async function archiveKnowledgeArticle(
         ),
       )
       .returning();
-    return updated ? [updated] : [];
+    if (!updated) return [];
+    await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
+    return [updated];
   });
 
   if (!row) {

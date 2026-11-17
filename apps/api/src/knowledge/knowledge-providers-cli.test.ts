@@ -26,7 +26,7 @@ const configuredEnvironment = (overrides: NodeJS.ProcessEnv = {}): NodeJS.Proces
   BUSINESS_READ_ONLY: 'false',
   QWEN_EMBEDDING_API_KEY: embeddingKey,
   QWEN_EMBEDDING_BASE_URL: embeddingBase,
-  QWEN_EMBEDDING_MODEL: 'text-embedding-v3',
+  QWEN_EMBEDDING_MODEL: 'qwen3.7-text-embedding',
   OPENDESIGN_API_KEY: generationKey,
   OPENDESIGN_API_BASE_URL: generationBase,
   OPENDESIGN_MODEL: 'deepseek-v4.1-flash',

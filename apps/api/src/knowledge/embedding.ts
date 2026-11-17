@@ -8,7 +8,7 @@ export const knowledgeEmbeddingSdkMaxRetries = 0;
 export const knowledgeEmbeddingTimeoutMs = 30_000;
 
 export const defaultQwenEmbeddingBaseUrl = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
-export const defaultQwenEmbeddingModel = 'text-embedding-v3';
+export const defaultQwenEmbeddingModel = 'qwen3.7-text-embedding';
 
 export type KnowledgeArticleIndexFailure =
   | 'provider_unavailable'
