@@ -14,7 +14,6 @@ import { LocalDate } from "@/components/local-date";
 import { Button } from "@/components/ui/button";
 import {
   ticketButtonInkClass,
-  ticketButtonInkSmallClass,
   ticketButtonSecondarySmallClass,
 } from "../ticket-button-classes";
 import { statusClass } from "./ticket-detail-format";
@@ -23,6 +22,14 @@ type CopyLinkStatus = "copied" | "failed" | null;
 
 const backLinkClass =
   "ticket-back-link mb-1.5 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-1 [&_a]:text-[12.5px] [&_a]:text-muted-foreground [&_a]:no-underline hover:[&_a]:text-foreground";
+
+/**
+ * 30px ink action used only by the "reply to customer" jump link. Inlined here
+ * because this is its single consumer; the shared small-button shape and ink
+ * tone stay in `ticket-button-classes.ts` for the other variants.
+ */
+const inkSmallActionClass =
+  "ticket-button inline-flex h-[30px] min-h-[30px] items-center justify-center gap-1.5 rounded-[7px] border bg-clip-border px-[9px] text-[13px]! font-semibold! leading-none! whitespace-nowrap no-underline transition-[background-color,border-color,color] duration-[140ms] ease-[var(--ease)] outline-none select-none disabled:pointer-events-none disabled:cursor-not-allowed motion-reduce:transition-none [&_svg]:size-3.5! border-foreground bg-foreground text-white hover:border-secondary-foreground hover:bg-secondary-foreground";
 
 const priorityTone: Record<TicketPriority, string> = {
   high: "text-danger",
@@ -141,10 +148,7 @@ export function TicketDetailHeader({
           {statusLabel}
         </span>
         {staffData && writesAllowed && ticket.status !== "closed" ? (
-          <Link
-            className={ticketButtonInkSmallClass}
-            href="#ticket-public-reply"
-          >
+          <Link className={inkSmallActionClass} href="#ticket-public-reply">
             <MessageSquare aria-hidden="true" size={14} />
             {t("replyToCustomer")}
           </Link>

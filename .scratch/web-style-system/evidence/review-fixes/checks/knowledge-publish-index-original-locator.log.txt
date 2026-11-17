@@ -1,0 +1,53 @@
+[WebServer] $ node dist/server.js
+[WebServer] $ node .next/standalone/apps/web/scripts/start-server.mjs
+[e2e global-setup] fixture up → purge → seed:demo → reset demo knowledge → write demo-fixtures.json
+$ tsx scripts/test-auth-fixture.ts up
+$ node dist/demo/seed-cli.js
+Fictional demo accounts and ticket fixtures seeded.
+[e2e] reset demo knowledge article index states from fixtures
+[e2e] reset demo ticket analysis presentation fields
+[e2e] obliterated bullmq queues on redis://127.0.0.1:56379/0
+[e2e global-setup] e2e-worker pid=1948384
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/knowledge-publish-index.spec.ts:21:3 › knowledge publication and indexing › admin publishes public knowledge and staff can read it after indexing (17.7s)
+$ tsx scripts/test-auth-fixture.ts down
+
+
+  1) e2e/knowledge-publish-index.spec.ts:21:3 › knowledge publication and indexing › admin publishes public knowledge and staff can read it after indexing 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: locator('main article').getByText('KB-E2E-1794934593623')
+    Expected: visible
+    Error: strict mode violation: locator('main article').getByText('KB-E2E-1794934593623') resolved to 2 elements:
+        1) <h1 class="m-0 text-2xl font-bold leading-[1.35] break-words">Playwright public knowledge KB-E2E-1794934593623</h1> aka getByRole('heading', { name: 'Playwright public knowledge' })
+        2) <p class="mb-3">This article documents KB-E2E-1794934593623 for b…</p> aka getByText('This article documents KB-E2E')
+
+    Call log:
+      - Expect "toBeVisible" locator('main article').getByText('KB-E2E-1794934593623') with timeout 5000ms
+      - waiting for locator('main article').getByText('KB-E2E-1794934593623')
+
+
+      72 |     await expect(
+      73 |       agentPage.locator("main article").getByText(token),
+    > 74 |     ).toBeVisible();
+         |       ^
+      75 |     await agentContext.close();
+      76 |
+      77 |     await page.goto("/desk/knowledge/articles");
+        at /home/fsx/.local/share/opencode/worktree/5178d1/style-08-review-fixes/apps/web/e2e/knowledge-publish-index.spec.ts:74:7
+
+    Error Context: test-results/knowledge-publish-index-kn-e5649--can-read-it-after-indexing/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/knowledge-publish-index-kn-e5649--can-read-it-after-indexing/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/knowledge-publish-index-kn-e5649--can-read-it-after-indexing/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/knowledge-publish-index.spec.ts:21:3 › knowledge publication and indexing › admin publishes public knowledge and staff can read it after indexing 

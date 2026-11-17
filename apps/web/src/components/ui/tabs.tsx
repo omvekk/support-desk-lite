@@ -27,17 +27,19 @@ import { cn } from "cn";
  *   third one:
  *   - `pill`: composer Public Reply / Internal Note (28px high, 12px/550 text,
  *     6px radius, selected state = `--line-strong` border).
- *   - `segmented`: knowledge Edit / Preview (32px high, 16px/400 text as
- *     currently rendered, 7px radius, inverted selected state) which keeps the
- *     global `button:focus-visible` outline.
+ *   - `segmented`: knowledge Edit / Preview (32px high, 7px radius, inverted
+ *     selected state) which keeps the global `button:focus-visible` outline.
+ *     Its text renders at 16px/400 because that is what the parent passes
+ *     down; the variant sets no font utilities at all.
  *
  * Typography note: `globals.css` still contains an unlayered
  * `button, input { font: inherit }` reset (kept by Ticket 02 because removing
  * it would change every existing button). Unlayered rules beat layered
  * utilities, so font utilities on a `<button>` are inert unless marked
  * important. The `pill` variant therefore uses `text-xs!`/`font-[550]!` to
- * reproduce the 12px composer tabs, while `segmented` pins the values the
- * knowledge tabs already render (16px/400 inherited from the page).
+ * reproduce the 12px composer tabs. `segmented` deliberately omits them: its
+ * 16px/400 rendering comes from `font: inherit` alone, so `text-base` or
+ * `font-normal` there would be dead classes.
  */
 
 const tabsListClass = "flex flex-wrap items-center gap-1.5";
@@ -45,7 +47,7 @@ const tabsListClass = "flex flex-wrap items-center gap-1.5";
 const tabsTabVariants = {
   pill: "inline-flex h-7 w-max shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs! font-[550]! whitespace-nowrap text-foreground transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-selected:border-input [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   segmented:
-    "inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-base font-normal text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary disabled:pointer-events-none disabled:opacity-50 aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground",
+    "inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary disabled:pointer-events-none disabled:opacity-50 aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground",
 };
 
 const Tabs = TabsPrimitive.Root;

@@ -6,13 +6,19 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import {
   ticketCardClass,
-  ticketCardFootClass,
   ticketCardHeadClass,
   ticketSoftTagClass,
 } from "../ticket-card-classes";
 
 const propertiesBaseClass =
   "ticket-properties m-0 grid gap-3 px-4 py-[15px] [&_dd]:m-0 [&_dd]:min-w-0 [&_dd]:text-secondary-foreground [&_dd]:[overflow-wrap:anywhere] [&_dt]:text-muted-foreground [&>div]:grid";
+
+/**
+ * Footer strip for the properties card. Inlined here because this panel is its
+ * only consumer.
+ */
+const ticketCardFootClass =
+  "ticket-card__foot flex items-start gap-[5px] border-t border-line-soft px-4 py-[10px] text-[12px] leading-[1.5] text-muted-foreground [&>svg]:mt-0.5 [&>svg]:flex-none";
 
 /**
  * Support rows are label/value pairs on one line (88px label column).

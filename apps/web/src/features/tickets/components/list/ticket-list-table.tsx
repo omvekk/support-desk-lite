@@ -21,7 +21,7 @@ import {
  * production baseline, not prototype values.
  */
 const tableCardClass =
-  "ticket-list-table-wrap flex flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-[14px] border border-border bg-card p-0 ring-0 shadow-[0_1px_3px_rgba(19,24,27,0.05)] aria-busy:pointer-events-none aria-busy:opacity-[0.72]";
+  "ticket-list-table-wrap flex flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-[14px] border border-border bg-card p-0 ring-0 shadow-3 aria-busy:pointer-events-none aria-busy:opacity-[0.72]";
 
 const tableClass =
   "ticket-list-table w-full min-w-[946px] table-fixed border-collapse text-sm [:lang(en)_&]:min-w-[1093px] [&>tbody>tr:last-child>td]:border-b-0";

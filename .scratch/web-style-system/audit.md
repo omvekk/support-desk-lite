@@ -209,7 +209,7 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 7. 多个 `!` 强制覆盖 primitive 尺寸，说明 primitive 与页面需求不匹配。
 8. 原始/新增原型差异：原型用 `?lang=`/localStorage，生产用 cookie；原型登录无真实会话检查；知识列表状态按钮/Reset 是生产增量；知识面包屑/分类行为生产增量；AI 面板生产把基础结果与知识回复并列而非原型互斥；详情表格 en/zh 列宽与断点为生产基线。
 9. **（Ticket 02 新发现）原生确认对话框固定在视口左上角**：`.ticket-confirm-dialog` 没有定位规则，依赖 UA 的 `dialog { margin: auto }` 居中；Tailwind preflight 的 `* { margin: 0 }` 把它清零，所以两个确认框都在左上角（`evidence/before/portal-ticket-detail-close-dialog__*.png`、`desk-ticket-detail-ai-replace-dialog__*.png` 可证）。新的 Dialog 原语按基线保留左上角定位；居中属于独立产品决策，未在本迁移中修改。
-10. **（Ticket 02 新发现）未分层的 `button, input { font: inherit }` 使按钮/输入框上的排版 utility 全部失效**：Button 的 `text-sm font-medium` 实测为 16px/400/24px；知识 editor 的两个 tab 声明 `text-[13.5px] font-medium`，实测为 16px/400。新原语按当前渲染值复现（Tabs `segmented` 显式钉住 16px/400），需要 12px/15px 处用 `!`。修复该 reset 会改变全站按钮排版，需独立决策。
+10. **（Ticket 02 新发现）未分层的 `button, input { font: inherit }` 使按钮/输入框上的排版 utility 全部失效**：Button 的 `text-sm font-medium` 实测为 16px/400/24px；知识 editor 的两个 tab 声明 `text-[13.5px] font-medium`，实测为 16px/400。新原语按当前渲染值复现（Tabs `segmented` 不声明字号，沿用 `font: inherit` 得到的 16px/400；最终评审修复见 §17.1 B1），需要 12px/15px 处用 `!`。修复该 reset 会改变全站按钮排版，需独立决策（§17.2 L1）。
 11. **（Ticket 02 新发现）`--radius-*` 命名空间实际生效方式**：`:root` 的 `--radius-lg: 14px` 覆盖 Tailwind theme 默认值，`rounded-lg` 真实渲染 14px（Button 实测），`rounded-xl` 12px、`rounded-md` 6px 不受影响。新原语不依赖 `rounded-lg` 表达 7/12px。
 
 ## 10. Owner 汇总与关闭条件
@@ -414,7 +414,7 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 
 | 控件 | 位置 | 决策 | 理由与验证 |
 | --- | --- | --- | --- |
-| 编辑器 Edit / Preview | `knowledge-article-editor-workspace.tsx` | **采纳 Tabs primitive**（`Tabs` + `TabsList` + 2×`TabsTab variant="segmented"` + 2×`TabsPanel keepMounted`） | 原按钮的实际渲染是 16px/400、32px 高、7px 圆角、选中反色；`segmented` 在 Ticket 02 已按该真实渲染钉住。Base UI 提供 `aria-controls`/`aria-labelledby`、roving tabIndex、方向键/Home/End，激活仍为 Enter/Space，不改变 `tab` 语义。`keepMounted` 使未激活面板 `hidden` + `inert`，草稿始终保留且不进入可访问树；字符计数不再位于 tablist 内。48 张同名前缀证据全部像素一致。 |
+| 编辑器 Edit / Preview | `knowledge-article-editor-workspace.tsx` | **采纳 Tabs primitive**（`Tabs` + `TabsList` + 2×`TabsTab variant="segmented"` + 2×`TabsPanel keepMounted`） | 原按钮的实际渲染是 16px/400、32px 高、7px 圆角、选中反色；`segmented` 在 Ticket 02 已按该真实渲染复现。Base UI 提供 `aria-controls`/`aria-labelledby`、roving tabIndex、方向键/Home/End，激活仍为 Enter/Space，不改变 `tab` 语义。`keepMounted` 使未激活面板 `hidden` + `inert`，草稿始终保留且不进入可访问树；字符计数不再位于 tablist 内。48 张同名前缀证据全部像素一致。**最终评审修复：仅 Edit 面板保持挂载，Preview 改为按需挂载（未保存正文由父级 state 保证），见 §17.1 E。** |
 | 出版物状态筛选（Published/Draft/Archived） | `knowledge-articles-list-workspace.tsx` | **保留原生 `<button aria-pressed>` + Tailwind**（文档化例外） | 它是工具栏下方的动作筛选，不是导航 tab；改成 `TabsList` 会错误宣告 tablist/tabpanel 语义。改用 `Button` 会引入原生按钮当前没有的 `active:translate-y-px` 按压位移、`outline-none` + ring 焦点替换全局 2px 焦点环、`variant="outline"` 的 hover 底色，以及 `rounded-lg`(14px)/`h-8`/字体 utility 等需逐项 `!` 覆盖的差异；为保持冻结外观反而增加脆弱覆盖。保留原生按钮后 `aria-pressed`、3 个状态顺序、Reset 的 disabled 语义与 Agent 完全不渲染状态控件均不变；证据覆盖 Published 默认（Reset disabled）、Draft、Archived（Reset enabled）。 |
 | 可见性 Public / Internal | `knowledge-article-editor-workspace.tsx` | **保留原生 radio + `<label>` 卡片** | 仓库没有 RadioGroup primitive（Ticket 02 明确因无需求未新增）；`@base-ui/react/radio-group` 未封装。当前整卡 `<label>` 点击、`name="visibility"` 组内方向键、`has-checked:` 卡片边框/底色均已符合语义和外观。新建原语会引入新的共享文件/API，且必须复制说明文字排版，超出本票“不改变基线外观”的范围。 |
 | 分类/可见性 Select | 列表与编辑器 | **保留现有 shadcn `Select` + 页面类串**（不采用 `variant="field"`） | 两个 Select 已经是共享 primitive。`field` 复现的是 `ticket-select.css` 的过渡/focus/disabled 契约：`transition border-color+box-shadow`、`focus` 11% ring、disabled `wait` + 65% 不透明度；Ticket 13 已确认的知识列表触发器使用 `--surface`、`focus-visible` 10% ring 且无过渡，编辑器归档态使用 `bg-input/50`、`cursor-not-allowed`、50% 不透明度。强行对齐会改变这些已验收状态，故保留现类串并在 §5 行标注 retained。 |
@@ -425,7 +425,7 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 
 ### 13.3 行为保持
 
-- 未保存正文跨 Edit/Preview 切换保留（`values` 在父级 state，`keepMounted` 双保险）；预览仍只在本地渲染，不保存、不发布、不调用模型。
+- 未保存正文跨 Edit/Preview 切换保留（`values` 在父级 state；Edit 面板保持挂载，Preview 按需挂载后仍从同一 `values.body` 渲染，见 §17.1 E）；预览仍只在本地渲染，不保存、不发布、不调用模型。
 - 保存仍为显式动作；成功反馈（`已保存`/`All changes saved`）、409 冲突反馈与编辑内容保留、归档/恢复反馈、索引状态轮询均未改。
 - 离开未保存页面仍触发 `beforeunload` 与站内链接 `window.confirm`；键盘切换 tab 不会触发保存/发布。
 - 发布仅对已保存草稿可用；未保存时按钮保持禁用并显示原因；Read-only（`businessWritesAllowed=false`）与归档态保持禁用/只读。
@@ -703,7 +703,31 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 
 ### 16.4 迁移期一次性值（非重复语义色）
 
-`globals.css` 只放 token；页面上的 `bg-[rgb(255_255_255/7%)]`、`ring-[rgb(13_107_92/0.11)]`、`border-l-[rgb(255_255_255/28%)]` 等是旧 CSS 中带 alpha 的一次性叠加色，没有对应语义 token；写成任意值是为了复现迁移前计算值，不构成“重复硬编码语义色”。所有纯色语义/状态色均走 token。`--error`/`--danger` 的历史 fallback 问题已由 02/03/05 收口（`--error` 随消费者删除，`--danger` 由 `text-danger` 取代）。
+最终源码（`apps/web/src`，排除 `app/e2e-fixtures/**`）中**任意 hex 为 0**（`rg '\[#[0-9a-fA-F]{3,8}\]'` 无匹配）。其余任意值只有两类，逐个列出消费者；它们都是复现迁移前计算值的一次性 alpha 色/阴影，不是重复硬编码的语义色：
+
+**A. 带 alpha 的叠加色 / 遮罩（无对应语义 token）**
+
+| 消费者 | 任意值 | 用途 |
+| --- | --- | --- |
+| `components/authenticated-workspace.tsx:50` | `rgb(255_255_255/7%)` | 深色侧栏图标按钮 hover 背景 |
+| `components/authenticated-workspace.tsx:53,56` | `rgb(255_255_255/8%)` | 深色侧栏导航项 `aria-current=page` 背景 |
+| `components/authenticated-workspace.tsx:344` | `rgb(255_255_255/10%)` | 知识二级导航左边线 |
+| `app/login/page.tsx:39` | `rgb(255_255_255/3.5%)` | 品牌面板网格纹理线 |
+| `app/login/page.tsx:80,96,112` | `rgb(255_255_255/8%)`（border）、`rgb(255_255_255/6%)`（bg） | 登录品牌面板 demo 账号卡片 |
+| `features/tickets/components/conversation/support-composer-parts.tsx:78` | `rgb(255_255_255/28%)` | 主按钮与发送菜单之间的白色分隔线 |
+| `components/ui/dialog.tsx:88` | `rgb(14_22_33/48%)` | Dialog backdrop |
+
+**B. 一次性阴影色（`shadow-[…]` 内的 alpha 阴影，同样无 token）**
+
+| 消费者 | 任意值 |
+| --- | --- |
+| `components/ui/dialog.tsx:93` | `0 22px 70px rgb(20_32_46/22%)` |
+| `features/tickets/components/ticket-card-classes.ts:9` | `0 1px 2px rgb(16_22_25/3%)` |
+| `features/tickets/components/conversation/composer-classes.ts:11` | `0 0 0 3px rgb(13_107_92/9%)`、`0 0 0 3px rgb(166_42_31/8%)` |
+
+所有纯色语义/状态色均走 token。`--error`/`--danger` 的历史 fallback 问题已由 02/03/05 收口（`--error` 随消费者删除，`--danger` 由 `text-danger` 取代）。
+
+**最终评审修复进一步移除了三处重复字面量（§17.1）：** 列表卡片阴影 `shadow-[0_1px_3px_rgba(19,24,27,0.05)]` 改用现成 `shadow-3`（`--elevation-3` 即 `0 1px 3px rgb(19 24 27 / 5%)`，计算值相同）；创建/列表/登录的 3px 焦点环改用 `ring-ring/[0.11]`（登录为 `[0.12]`）；登录网格纹理的 mask stop 从 `#000` 改为 `black`（mask 中两者计算值相同）。
 
 ### 16.5 集成证据与逐像素对比
 
@@ -790,3 +814,44 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 6. AI `insufficient_knowledge`/`failed`、field/status/assignment 等瞬态只在 1440 宽屏采集（沿用 G2/G5）；本次在 `ticket-05/` 复采并保留。
 7. `api-reference.spec.ts` 的 Scalar CDN 漂移与全量套件的登录限流/抽屉过渡竞态属既有测试/环境问题，未在本迁移中修改；已记录真实失败与单独复跑结果。
 8. 独立最终评审尚未进行；本文件与 `review.md` 只提供交接证据，不代表评审通过。
+9. **移动抽屉缺少焦点管理（既有可访问性缺陷，未修复）**：`components/authenticated-workspace.tsx` 的 `<1024px` 抽屉只有 `aria-expanded` 状态，没有焦点进入（打开后把焦点移入侧栏）、焦点陷阱（Tab 会进入被遮挡的主内容）或关闭后的焦点返回；Escape 也不关闭抽屉。该行为与迁移前完全一致（原 `authenticated-workspace.css` + 手写按钮同样没有 focus management），不是本迁移引入的回归。本次修复明确不改变抽屉行为（像素与交互契约冻结），仅在此登记；修复需同时决定 `aria-modal`/`role` 语义、scrim 点击与 Escape 策略，应作为独立可访问性任务。证据：`evidence/review-fixes/desk-drawer-open__*` 与基线逐像素一致。
+
+## 17. 最终评审修复记录（review fixes，2026-11-18）
+
+独立最终评审在集成交付（`e7ff80a`）之后提出一组修复项。本节记录逐项处置、验证与保留决策。生产实现以 `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父提交 `69f9166`）为准；**`evidence/before/` 未改动**，冻结基线仍是 `d554e88` 的 152 张图。复采证据在 `evidence/review-fixes/`（52 张受影响面 + 全部 144 张的 `diff-summary.tsv` + 原始日志）。
+
+### 17.1 已修复项
+
+| # | 发现 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| A1 | 列表卡片重复 `shadow-[0_1px_3px_rgba(19,24,27,0.05)]`（`ticket-list-table.tsx`、`ticket-list-portal-list.tsx`） | 改用已有语义 `shadow-3` | `--elevation-3` 就是 `0 1px 3px rgb(19 24 27 / 5%)`；浏览器 computed `box-shadow` 的可见层与旧字面量完全一致（新 utility 只是多了几个透明的 ring/shadow 层）；复采 desk/portal 列表 0 |
+| A2 | 11 %（登录 12 %）强调色焦点环字面量（`ticket-create-workspace.tsx`、`ticket-list-controls.tsx`、`login-form.tsx`） | 创建/列表用 `ring-ring/[0.11]`，登录用 `ring-ring/[0.12]` | 在真实 Input/Textarea 上 focus 后 computed ring 为 3px、颜色为 `color-mix(in oklab, #0d6b5c 11%/12%, transparent)`；隔离元素在浅/深背景下截图与旧 `rgba(13,107,92,0.11/0.12)` 的**环像素相同**（12 % 夹具仅有一行 1px 截屏裁剪伪差）。搜索框原有 `focus-visible:ring-0` 会抵消新的 ring，已改为显式 `focus-visible:ring-[3px] focus-visible:ring-ring/[0.11]`，keyboard/mouse focus 均保留 3px 环。唯一可测差异见 §17.3 的 2 像素 AA |
+| A3 | 登录网格纹理的 `#000` mask stop | 改为 `black` | mask 渐变中 `black` 与 `#000` 计算值相同；`rg '\[#[0-9a-fA-F]{3,8}\]' apps/web/src` 为 **0**；login 复采 0 |
+| B1 | `Tabs` `segmented` 的 `text-base font-normal` 在未分层 `button { font: inherit }` 下失效 | 移除两个死类，并改写文件头注释说明真实来源 | 13px 父级下带/不带这两个类的按钮都是 computed 13px/400；真实知识 tab 为 16px/400（父级 16px）；编辑/预览证据 0 |
+| B2 | 登录页注释宣称 Tailwind 没有能穿过 `isolate` 的负 z 伪元素钩子（不实） | 改写为描述实际使用的 `aria-hidden` absolute `-z-10` 层 | 仅注释 |
+| B3 | Dialog 注释用已删除的原生 `<dialog>` 解释 `top-0 left-0`，表述混乱 | 改写：preflight 去掉 UA `dialog { margin: auto }`，冻结基线实际把确认框画在左上角；新 popup **刻意复现**该位置，居中属于独立产品决策 | 仅注释；computed `top/left = 0` |
+| C | 无消费者的 `DialogTrigger`、`DialogClose` | 删除两个导出/函数及随之无用的引用 | `rg` 0 引用；lint/typecheck 通过 |
+| D | `DialogContent` 自创 `max-h-[calc(100dvh_-_2rem)] overflow-y-auto` | **保留滚动盒，但按 UA 值修正**：`max-h-[calc(100dvh_-_38px)] overflow-y-auto`（见下方说明） | computed `max-height: calc(100dvh - 38px)`、`overflow-y: auto`；close dialog 与 AI dialog 复采 0（除既有 AA） |
+| E | 知识 Preview 面板 `keepMounted` 无收益，Markdown 每次按键重渲染 | 只移除 Preview 的 `keepMounted`；Edit 保持挂载 | 未保存正文跨 Edit↔Preview 仍保留（`values.body` 在父级 state）；复采 `knowledge-article-edit-unsaved`、`-preview` 0；保存/预览语义未改 |
+| F | composer `setMode(value as MessageMode)` 用 cast 绕过类型 | 改为 `isMessageMode(value): value is MessageMode` 运行时收窄 | 行为不变（Tabs 只有 `reply`/`note` 两个值）；typecheck 通过 |
+| G | `AuthenticatedWorkspace` 为 `menuOpen` 复制整串 15 个变体 sidebar className | 抽出 base 一次，`cn(base, menuOpen && "is-open …translate-x-0!")` | 保留 `is-open` hook（E2E 依赖 `.desk-sidebar.is-open`）与 `translate-x-0!`；桌面上/抽屉打开复采 0 |
+| H | 4 个只有单个消费者的 class 常量 | 内联到唯一消费者：`ticketButtonInkSmallClass`→`ticket-detail-header.tsx`、`ticketCardFootClass`→`ticket-information-panel.tsx`、`noteBoxClass`/`replyStatusHintClass`→`support-message-composer.tsx`；多消费者常量全部保留 | 内联前逐个确认仅 1 处 `.tsx` 消费；`noteBoxClass` 继续用 `cn` 合并（保证 `border-warning-line` 胜过 `border-input`，不依赖样式表顺序）；详情/composer 复采 0（除既有 AA） |
+| J | `app/error.tsx` 原生 `<button>` 例外未在票据里写明 | 在 Ticket 03 Completion comment 补一句：边界页以冻结视觉基线优先于 primitive 替换，属已记录例外 | 仅文档 |
+| K | `knowledge-publish-index.spec.ts` 把 `main article` 收窄为 `main article p` | **保留收窄并记录为既有测试缺陷** | 原文 `main article` 实测失败：token 同时出现在 `article > h1` 标题与正文 `<p>`，Playwright strict mode 解析到 2 个元素。文章阅读页源码在 `d554e88..HEAD` **零改动**，所以是迁移前就存在的测试歧义，不是样式迁移引入；`main article p` 复跑通过 |
+
+**关于 D 的更正：** 评审认为 `max-h/overflow-y-auto` “不在冻结的 `.ticket-confirm-dialog` 基线里”。实际上迁移前的确认框是模态原生 `<dialog>`，UA 样式表给了 `overflow: auto` 与 `max-height: calc(100% - 38px)`。实测删除 `overflow-y-auto` 会让 close dialog 底部按钮字形产生 56 像素、最大通道差 2 的 AA 变化（强制加回 `overflow-y: auto` 后与 before 逐像素相同，两个 locale 都是 0）。因此本次**只把自创的 `2rem` 改为 UA 的 `38px`**，保留滚动容器，避免改变冻结外观与溢出行为。
+
+### 17.2 保留决策（ACCEPT，不实施）
+
+**L1. `!` important utility 与未分层 reset。** `globals.css` 仍保留未分层的 `button, input { font: inherit }`（缺陷 10），它优先于所有 `@layer utilities`。若现在把它移入 `@layer base`，原本“休眠”的排版 utility 会在**每个** Button/Input/Textarea/Select 消费者上突然生效：Button 基类 `text-sm font-medium`、Input/Textarea `text-base md:text-sm`、Select `text-sm`，以及各页面显式传入的 `text-*`/`font-*`。结果是全站按钮与输入框字号/字重整体改变（当前 16px/400 → 14px/500 等），必须逐路由重新钉住排版、重采全部 324 对证据，并可能改变换行与控件尺寸。冻结期只允许“外观不变”，所以本迁移保留 reset 与必要的 `!`（实例见 §4.3、§16.1）。这是**已知约束**：新组件若声明排版 utility，必须显式 `!` 或继承父级字号。残余重构风险：`!` 分散在迁移后的多个文件中，未来若移除 reset 必须一次性清理，否则会出现 important 与普通 utility 混用；应作为独立的 “typography reset” 任务，附全站证据。
+
+**L2. Token 数量。** `globals.css` 当前 `:root` 有 **119** 条声明、`@theme inline` 有 **117** 条映射。按 `var(--…)` 引用统计：**96 个 token 只被引用一次**（多数是 `@theme inline` 的一次映射，供一个语义 utility）、11 个两处、4 个三处、2 个四处、1 个五处、2 个十三处、1 个十五处。单引用 token（如 `--brand-panel-*`、`--sidebar-*`、`--status-*`、`--avatar-*`、`--analysis-*`）每个都对应迁移前一个不同的计算值；保留为 token 而不是内联，是因为同一值在对应面内被复用、或需要由 `@theme` 生成语义 utility（`bg-*`/`text-*`/`border-*`），内联会把语义色重新写死在 JSX。没有引入 token 平台、主题编辑器、第二套主题或运行时主题切换；`@theme inline` 只是 Tailwind v4 的映射语法。`--paper-deep` 是迁移前就存在的无引用 token（未新增、未删除）；`--radius-lg` 通过 Tailwind 半径命名空间生效，不算普通 `var()` 消费者。
+
+**L3. 证据采集 spec 的脚手架重复。** `capture.spec.ts` 与 `capture-ticket-04/05/06.spec.ts` 各自复制约 180 行同类脚手架（`outputDir`/`readRevision`/`stateDir`、`pageFor`、`signInOnce`、`settle`、`capture`、`writeManifests`、`waitFor*`），差异是各票默认 `stateDir`、`waitFor` 集合与少量 route mock。抽 `e2e/evidence/capture-helpers.ts` 类型上可行，但会同时改动 4 条已验证的采集流水线，并要求重采全部证据才能证明无回归；本次目标是冻结基线，采集脚本回归会直接污染证据。因此**接受这处工具重复**：仅 test-only、opt-in（`CAPTURE_EVIDENCE=1`）、不进入产品行为面。后续若新增第 5 条采集线，应先抽 helper、再用同一 PNG 对比验证旧线不变。本次未扩大重复面。
+
+### 17.3 复采证据、检查与残差
+
+- 复采：`CAPTURE_EVIDENCE=1 EVIDENCE_OUT=/tmp/…/recapture` 在 `60aa694` 的生产构建上运行 `capture.spec.ts`（`flock` 串行，3.1 分钟，144 张）。未启用 `CAPTURE_ERROR_ROUTE`/`CAPTURE_LOADING_ROUTE`，因此 8 张 `error__*`/`loading__*` 未重采；这些边界页本次零改动，`final/main` 证据继续有效。
+- 对比：`node .scratch/web-style-system/scripts/png-diff.mjs`（tolerance 0）逐张对比 `evidence/before/`。**144 张中 137 张逐像素相同**；**7 张为 AA-only 残差**：Ticket 07 已记录的 6 张（ai-replace 24 px/Δ1、note-draft 79 px/Δ7、reply-draft 91 px/Δ7，各 zh-CN/en，数值与 §16.5 完全一致），加上 **1 张新的 2 像素残差** `desk-tickets-empty__zh-CN__1440x1000__admin.png`（搜索框清除图标字形，`(1134,153)` 两像素，Δ1/Δ5；3 次独立复跑彼此逐字节相同，出现在 11 % 强调环由单层 shadow 改为 ring 图层栈的同一聚焦输入框状态，属确定性 AA 而非随机漂移，无几何/颜色/文本变化）。未使用容忍阈值，未改动 before。
+- 完整结果：`evidence/review-fixes/diff-summary.tsv`（144 行）与 `residual-deltas.txt`（7 张的通道直方图）；受影响面的 52 张 PNG 同目录保存，说明见 `README.md`。
+- 检查：`lint` 0 error/15 既有 warning；`typecheck` 7/7；`test` 全绿；`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` 4/4；聚焦 Playwright 9 个 spec 全绿（日志在 `evidence/review-fixes/checks/`）。

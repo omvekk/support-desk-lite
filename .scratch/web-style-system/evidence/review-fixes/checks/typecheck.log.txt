@@ -1,0 +1,26 @@
+$ turbo run typecheck
+
+   • turbo 2.11.10
+   • Packages in scope: @repo/api, @repo/contracts, @repo/db, @repo/web
+   • Running typecheck in 4 packages
+   • Remote caching disabled, using shared worktree cache
+
+@repo/db:typecheck: cache hit, replaying logs a086af5962e8fcca
+@repo/db:typecheck: $ tsc -p tsconfig.json --noEmit
+@repo/contracts:typecheck: cache hit, replaying logs d7b9e94bc83d8360
+@repo/contracts:typecheck: $ tsc -p tsconfig.json --noEmit
+@repo/db:build: cache hit, replaying logs 332c5420c6a728be
+@repo/db:build: $ tsc -p tsconfig.build.json
+@repo/contracts:build: cache hit, replaying logs f3812f1c27089c84
+@repo/contracts:build: $ tsc -p tsconfig.build.json
+@repo/api:typecheck: cache hit, replaying logs 1e34fa47078d1e83
+@repo/api:typecheck: $ tsc -p tsconfig.json --noEmit
+@repo/api:build: cache hit, replaying logs bbee016036c14eb5
+@repo/api:build: $ tsc -p tsconfig.build.json
+@repo/web:typecheck: cache miss, executing 762f71a0e56ec17e
+@repo/web:typecheck: $ tsc -p tsconfig.json --noEmit
+
+ Tasks:    7 successful, 7 total
+Cached:    6 cached, 7 total
+  Time:    12.648s 
+

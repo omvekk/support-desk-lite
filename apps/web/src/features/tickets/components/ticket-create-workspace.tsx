@@ -69,7 +69,7 @@ const fieldCountClass =
   "ticket-field__count font-mono text-[11px] tabular-nums text-[var(--muted-2)]";
 
 const fieldControlClass =
-  "min-h-[39px] w-full rounded-[7px] border-input bg-card px-[11px] py-[9px] text-[13px]! leading-[1.5]! shadow-none transition-[border-color,box-shadow] duration-[140ms] placeholder:text-[color:var(--placeholder-ink)] focus:border-primary! focus:ring-[3px] focus:ring-[rgb(13_107_92/0.11)] focus:outline-none! focus-visible:border-primary! focus-visible:ring-[3px] focus-visible:ring-[rgb(13_107_92/0.11)] focus-visible:outline-none! aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:bg-card";
+  "min-h-[39px] w-full rounded-[7px] border-input bg-card px-[11px] py-[9px] text-[13px]! leading-[1.5]! shadow-none transition-[border-color,box-shadow] duration-[140ms] placeholder:text-[color:var(--placeholder-ink)] focus:border-primary! focus:ring-[3px] focus:ring-ring/[0.11] focus:outline-none! focus-visible:border-primary! focus-visible:ring-[3px] focus-visible:ring-ring/[0.11] focus-visible:outline-none! aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:bg-card";
 
 const fieldTextareaClass = `${fieldControlClass} min-h-[190px] resize-y`;
 
