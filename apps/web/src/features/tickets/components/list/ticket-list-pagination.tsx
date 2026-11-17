@@ -5,6 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { formattedCount } from "./ticket-list-format";
 
+const pageButtonClass =
+  "size-[30px] cursor-pointer bg-clip-border rounded-[6px] border-border bg-card p-0 text-secondary-foreground hover:bg-card hover:text-secondary-foreground disabled:cursor-default disabled:text-ink-disabled";
+
 export function TicketListPagination({
   page,
   totalPages,
@@ -21,11 +24,12 @@ export function TicketListPagination({
   return (
     <nav
       aria-label={t("list.paginationLabel")}
-      className="ticket-list-pagination"
+      className="ticket-list-pagination mt-2.5 flex items-center justify-end gap-[9px] text-[12px] text-muted-foreground"
     >
       <Button
         variant="outline"
         aria-label={t("list.previousPage")}
+        className={pageButtonClass}
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
         type="button"
@@ -41,6 +45,7 @@ export function TicketListPagination({
       <Button
         variant="outline"
         aria-label={t("list.nextPage")}
+        className={pageButtonClass}
         disabled={page >= totalPages}
         onClick={() => onPage(page + 1)}
         type="button"
