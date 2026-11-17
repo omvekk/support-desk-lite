@@ -106,8 +106,9 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   await expect
     .poll(async () => (await priority.textContent())?.replace("▼", "") ?? "")
     .toMatch(/^Medium$|^High$/);
-  const priorityBeforeConfirm =
-    ((await priority.textContent())?.replace("▼", "") ?? "").trim();
+  const priorityBeforeConfirm = (
+    (await priority.textContent())?.replace("▼", "") ?? ""
+  ).trim();
 
   const publicDraft = "Unsent public reply while confirming fields.";
   const internalDraft = "Unsent internal note while confirming fields.";
