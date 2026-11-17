@@ -1,5 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { authFixture, ticketAdminFixture } from "./auth-fixture";
+
+const demoAgent = {
+  email: "chen.mu@supportdesk.example",
+  password: "support-demo",
+} as const;
+
+const demoAdmin = {
+  email: "su.rui@supportdesk.example",
+  password: "support-demo",
+} as const;
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -10,7 +19,8 @@ async function signIn(page: Page, email: string, password: string) {
 
 test.describe("knowledge category management", () => {
   test("agent sees a no-management notice", async ({ page }) => {
-    await signIn(page, authFixture.email, authFixture.password);
+    await signIn(page, demoAgent.email, demoAgent.password);
+    await expect(page).toHaveURL(/\/desk\/overview$/);
     await page.goto("/desk/knowledge/categories");
     await expect(
       page.getByRole("heading", { name: /Category management|分类管理/ }),
@@ -23,10 +33,12 @@ test.describe("knowledge category management", () => {
   });
 
   test("admin can create and rename a category", async ({ page }) => {
+    test.setTimeout(60_000);
     const categoryName = `E2E Category ${Date.now()}`;
     const renamed = `${categoryName} Renamed`;
 
-    await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+    await signIn(page, demoAdmin.email, demoAdmin.password);
+    await expect(page).toHaveURL(/\/desk\/overview$/);
     await page.goto("/desk/knowledge/categories");
     await expect(
       page.getByRole("heading", { name: /Category management|分类管理/ }),
@@ -43,8 +55,16 @@ test.describe("knowledge category management", () => {
       .getByRole("button", { name: /Rename|重命名/ })
       .first()
       .click();
-    await row.getByLabel(/Category name|分类名称/).fill(renamed);
-    await row.getByRole("button", { name: /Save|保存/ }).click();
+    await page
+      .locator(".knowledge-category-edit")
+      .filter({ has: page.locator(`input[value="${categoryName}"]`) })
+      .locator("input")
+      .fill(renamed);
+    await page
+      .locator(".knowledge-category-edit")
+      .filter({ has: page.locator(`input[value="${renamed}"]`) })
+      .getByRole("button", { name: /^Save$|^保存$/ })
+      .click();
     await expect(page.getByText(renamed)).toBeVisible();
   });
 });

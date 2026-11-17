@@ -409,7 +409,8 @@ export async function seedDemoData(
       analysis: {
         id: demoFixtureUuid(`analysis/${fixture.key}`),
         ticketId,
-        status: 'completed' as const,
+        status:
+          fixture.analysisReplyStatus === 'failed' ? ('failed' as const) : ('completed' as const),
         category: fixture.category,
         priority: fixture.priority,
         summary: `客户反馈：${fixture.description}`,

@@ -28,5 +28,47 @@
       "key": "recovery-email",
       "id": "f31a0c22-1be1-4938-afad-8e257aa6ff47"
     }
+  ],
+  "knowledgeArticles": [
+    {
+      "key": "csv-utf8-export",
+      "id": "42504db7-397b-48ca-9b53-a639eb48c2e0",
+      "publishedTitle": "CSV 导出与 Excel 中文列名"
+    },
+    {
+      "key": "webhook-retries",
+      "id": "40886cc0-187f-4dea-8154-e6c5ec9df6c1",
+      "publishedTitle": "Webhook 重试策略"
+    },
+    {
+      "key": "billing-address",
+      "id": "200a1a6e-97bd-4ce6-ad5e-ccaf4e99c065",
+      "publishedTitle": "更新账单公司地址"
+    },
+    {
+      "key": "invitation-deliverability",
+      "id": "8f5730a1-eaf4-4ccb-b2e9-feea21792bf2",
+      "publishedTitle": "成员邀请邮件送达"
+    },
+    {
+      "key": "internal-escalation-handoff",
+      "id": "84a8c041-595e-4872-bca3-e0786c318b8f",
+      "publishedTitle": "内部升级交接要点"
+    },
+    {
+      "key": "workspace-export-wip",
+      "id": "26e361e2-e1b1-493c-bbfa-00f89fbb0864",
+      "publishedTitle": "活动导出列缺失（草稿）"
+    },
+    {
+      "key": "legacy-report-migration",
+      "id": "c9fd188a-0544-489c-9693-4b1a011cfdfb",
+      "publishedTitle": "复制旧项目报表设置"
+    },
+    {
+      "key": "public-reindex-pending",
+      "id": "81f203ad-471a-4268-9386-c3efca11cd18",
+      "publishedTitle": "恢复邮箱与验证码"
+    }
   ]
 }

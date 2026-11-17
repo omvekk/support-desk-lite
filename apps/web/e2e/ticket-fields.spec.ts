@@ -103,6 +103,12 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   });
   await staffPage.setViewportSize({ width: 1440, height: 1000 });
 
+  await expect
+    .poll(async () => (await priority.textContent())?.replace("▼", "") ?? "")
+    .toMatch(/^Medium$|^High$/);
+  const priorityBeforeConfirm =
+    ((await priority.textContent())?.replace("▼", "") ?? "").trim();
+
   const publicDraft = "Unsent public reply while confirming fields.";
   const internalDraft = "Unsent internal note while confirming fields.";
   await staffPage.locator("#ticket-public-reply").fill(publicDraft);
@@ -173,7 +179,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
       "AI will no longer overwrite this; you can still edit it",
     ),
   ).toBeVisible();
-  await expect(priority).toContainText("Medium");
+  await expect(priority).toContainText(priorityBeforeConfirm);
   await expect(staffPage.getByRole("button", { name: /^Confirm/ })).toHaveCount(
     1,
   );

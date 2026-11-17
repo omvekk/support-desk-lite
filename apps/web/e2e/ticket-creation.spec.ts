@@ -112,9 +112,16 @@ test("customer creates a ticket and both roles open its localized responsive det
   const customerDetails = page.getByRole("complementary", {
     name: "Ticket details",
   });
-  await expect(
-    customerDetails.getByText("Other", { exact: true }),
-  ).toBeVisible();
+  await expect
+    .poll(async () =>
+      (
+        await customerDetails
+          .locator("dt", { hasText: "Category" })
+          .locator("+ dd")
+          .textContent()
+      )?.trim(),
+    )
+    .toMatch(/^Other$|^其他$/);
   const assignee = customerDetails.locator("dl > div").filter({
     hasText: "Assignee",
   });

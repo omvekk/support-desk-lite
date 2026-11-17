@@ -4,6 +4,11 @@ import { fileURLToPath } from "node:url";
 
 type DemoFixturesFile = {
   tickets: Array<{ key: string; id: string }>;
+  knowledgeArticles?: Array<{
+    key: string;
+    id: string;
+    publishedTitle?: string;
+  }>;
 };
 
 const fixtureRoot = fileURLToPath(new URL(".", import.meta.url));
@@ -32,3 +37,15 @@ export function allDemoTicketIds(): string[] {
 export const demoTicketFixtureKeys = loadDemoFixtures().tickets.map(
   (ticket) => ticket.key,
 );
+
+export function demoKnowledgeArticleId(fixtureKey: string): string {
+  const entry = loadDemoFixtures().knowledgeArticles?.find(
+    (article) => article.key === fixtureKey,
+  );
+  if (!entry) {
+    throw new Error(
+      `Unknown demo knowledge article "${fixtureKey}". Regenerate demo-fixtures.json via Playwright global setup.`,
+    );
+  }
+  return entry.id;
+}

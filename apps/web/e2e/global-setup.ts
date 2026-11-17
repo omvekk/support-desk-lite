@@ -1,5 +1,33 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { e2eAuthSecret, getTestDatabaseUrl } from "./auth-fixture";
+
+const e2eRoot = fileURLToPath(new URL(".", import.meta.url));
+const repoRoot = resolve(e2eRoot, "../../..");
+const e2eWorkerPidFile = resolve(e2eRoot, "generated/e2e-worker.pid");
+
+function startE2eWorker() {
+  const worker = spawn(
+    "corepack",
+    ["pnpm", "--filter", "@repo/api", "exec", "tsx", "scripts/e2e-worker.ts"],
+    {
+      cwd: repoRoot,
+      env: {
+        ...process.env,
+        DATABASE_URL: testDatabaseUrl,
+        REDIS_URL: "redis://127.0.0.1:56379/0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: true,
+    },
+  );
+  worker.unref();
+  mkdirSync(resolve(e2eRoot, "generated"), { recursive: true });
+  writeFileSync(e2eWorkerPidFile, String(worker.pid));
+  console.log(`[e2e global-setup] e2e-worker pid=${worker.pid}`);
+}
 
 const testDatabaseUrl = getTestDatabaseUrl();
 const isolatedDatabaseEnv = {
@@ -9,7 +37,7 @@ const isolatedDatabaseEnv = {
 
 export default async function globalSetup() {
   console.log(
-    "[e2e global-setup] fixture up → purge → seed:demo → write demo-fixtures.json",
+    "[e2e global-setup] fixture up → purge → seed:demo → reset demo knowledge → write demo-fixtures.json",
   );
   execFileSync(
     "corepack",
@@ -49,8 +77,55 @@ export default async function globalSetup() {
       "@repo/api",
       "exec",
       "tsx",
+      "scripts/e2e-reset-demo-knowledge.ts",
+    ],
+    { env: isolatedDatabaseEnv, stdio: "inherit" },
+  );
+
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "--filter",
+      "@repo/api",
+      "exec",
+      "tsx",
+      "scripts/e2e-reset-demo-ticket-analysis.ts",
+    ],
+    { env: isolatedDatabaseEnv, stdio: "inherit" },
+  );
+
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "--filter",
+      "@repo/api",
+      "exec",
+      "tsx",
       "scripts/write-e2e-demo-fixtures.ts",
     ],
     { env: process.env, stdio: "inherit" },
   );
+
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "--filter",
+      "@repo/api",
+      "exec",
+      "tsx",
+      "scripts/e2e-flush-test-redis.ts",
+    ],
+    {
+      env: {
+        ...isolatedDatabaseEnv,
+        REDIS_URL: "redis://127.0.0.1:56379/0",
+      },
+      stdio: "inherit",
+    },
+  );
+
+  startE2eWorker();
 }
