@@ -50,7 +50,7 @@ const publicationStates = [
   "archived",
 ] as const satisfies readonly KnowledgePublicationState[];
 
-const filterSelectTriggerClass = `h-[38px]! w-[200px]! justify-between rounded-[7px] border border-input bg-card px-2.5 text-[13px]! [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${knowledgeFieldFocusClass}`;
+const filterSelectTriggerClass = `h-[38px]! w-[200px]! justify-between rounded-[7px] border border-input bg-[var(--surface)]! px-2.5 py-2 text-[15px]! hover:border-[var(--input-hover)]! [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${knowledgeFieldFocusClass}`;
 
 function publicationBadgeClass(
   state: "draft" | "published" | "archived",
