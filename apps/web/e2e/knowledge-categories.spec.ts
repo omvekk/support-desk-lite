@@ -48,23 +48,13 @@ test.describe("knowledge category management", () => {
     await page.getByRole("button", { name: /Add category|新增分类/ }).click();
     await expect(page.getByText(categoryName)).toBeVisible();
 
-    const row = page
-      .locator(".knowledge-category-row")
-      .filter({ hasText: categoryName });
+    const row = page.locator("li").filter({ hasText: categoryName });
     await row
       .getByRole("button", { name: /Rename|重命名/ })
       .first()
       .click();
-    await page
-      .locator(".knowledge-category-edit")
-      .filter({ has: page.locator(`input[value="${categoryName}"]`) })
-      .locator("input")
-      .fill(renamed);
-    await page
-      .locator(".knowledge-category-edit")
-      .filter({ has: page.locator(`input[value="${renamed}"]`) })
-      .getByRole("button", { name: /^Save$|^保存$/ })
-      .click();
+    await page.getByLabel(/Category name|分类名称/).fill(renamed);
+    await page.getByRole("button", { name: /^Save$|^保存$/ }).click();
     await expect(page.getByText(renamed)).toBeVisible();
   });
 });

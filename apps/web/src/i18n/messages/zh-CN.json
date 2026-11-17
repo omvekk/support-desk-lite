@@ -98,6 +98,7 @@
   },
   "knowledgeCategories": {
     "title": "分类管理",
+    "panelTitle": "全部分类",
     "intro": "分类用于组织知识文章。仍被引用的分类不能删除。",
     "loading": "正在加载分类…",
     "loadError": "无法加载分类，请重试。",
@@ -105,6 +106,7 @@
     "forbiddenTitle": "只有 Admin 可以管理分类",
     "forbiddenBody": "你可以在知识库中阅读已发布的文章。",
     "backToDesk": "返回工单",
+    "backToKnowledge": "返回知识库",
     "newCategoryLabel": "新分类名称",
     "newCategoryPlaceholder": "例如：支付方式",
     "addCategory": "新增分类",
@@ -455,11 +457,23 @@
     "internalLabel": "内部备注草稿"
   },
   "knowledgeArticles": {
-    "title": "知识文章",
+    "title": "知识库",
+    "listIntro": "已发布的文章按分类浏览与搜索 · 仅显示你有权查看的范围",
     "introAdmin": "创建并保存工作草稿。内部内容请单独发布。",
     "introStaff": "浏览你有权阅读的已发布文章。",
+    "roleNoteAdmin": "篇 · Admin 可见草稿与归档；员工只能阅读已发布内容。",
+    "roleNoteStaff": "篇 · 仅显示已发布且你有权阅读的文章。",
+    "roleNoteCountPrefix": "共",
     "loading": "正在加载文章…",
+    "loadErrorTitle": "知识库暂时无法加载",
+    "loadErrorBody": "无法读取文章列表，请稍后重试。你输入的搜索词已保留。",
     "loadError": "无法加载文章，请重试。",
+    "emptyAdminTitle": "还没有已发布的知识文章",
+    "emptyAdminBody": "发布文章后，员工可以在这里阅读，并在 Public 文章索引完成后用于 AI 回复建议。",
+    "emptyStaffTitle": "还没有已发布的知识文章",
+    "emptyStaffBody": "发布文章后，员工可以在这里阅读已发布内容。",
+    "emptySearchTitle": "没有匹配的文章",
+    "emptySearchBody": "换个关键词，或清除分类筛选。搜索只匹配标题与正文中的文字。",
     "emptyAdmin": "还没有文章。",
     "emptyStaff": "暂无可阅读的已发布文章。",
     "emptySearch": "没有匹配的文章，请调整搜索或分类筛选。",
@@ -490,16 +504,39 @@
     "forbiddenBody": "请使用 Agent 或 Admin 账号阅读本文。",
     "notReadableTitle": "无法阅读该文章",
     "notReadableBody": "可能仍为草稿，或你无权限访问。",
-    "backToList": "返回文章列表",
+    "backToList": "返回知识库",
+    "editArticle": "编辑文章",
+    "updatedAt": "更新于 {at}",
     "emptyBody": "暂无正文。",
     "visibility": {
       "public": "公开",
       "internal": "内部"
-    }
+    },
+    "visibilityList": {
+      "public": "Public · 可引用",
+      "internal": "Internal · 仅客服"
+    },
+    "indexingLineTitle": "AI 检索索引：",
+    "indexingLineHint": "索引状态不影响你阅读已发布内容"
   },
   "knowledgeEditor": {
     "newTitle": "新建文章",
     "editTitle": "编辑文章",
+    "newSubtitle": "草稿与已发布内容分开保存 · 发布前必须先保存",
+    "editSubtitle": "{id} · 草稿与已发布内容分开保存 · 发布前必须先保存",
+    "panelContent": "文章内容",
+    "panelMeta": "分类与可见性",
+    "panelPublish": "发布",
+    "panelIndex": "AI 检索索引",
+    "panelArchive": "归档",
+    "saveHint": "保存只更新草稿，不改变员工正在阅读的已发布内容。",
+    "bodyHint": "支持标题、列表、代码块与加粗。不支持原始 HTML。",
+    "categoryHint": "每篇文章只能属于一个分类。",
+    "visibilityPublicHint": "员工可阅读；发布后可用于 AI 回复建议检索。",
+    "visibilityInternalHint": "仅客服可见；不进入 Embedding 或 Public 回复检索。",
+    "notPublished": "尚未发布任何版本。",
+    "publishHint": "发布会让标题、正文、分类与可见性同时生效。发布不等待索引完成。",
+    "indexHint": "仅已发布的 Public 文章会建立索引。草稿、归档和 Internal 内容不参与 AI 检索。",
     "intro": "工作草稿与发布分开保存。离开前请显式保存。",
     "loading": "正在加载编辑器…",
     "forbiddenTitle": "只有 Admin 可以编辑知识文章",
@@ -556,7 +593,14 @@
       "failed": "当前公开版本索引失败。",
       "failureReason": "技术原因：{reason}",
       "retry": "重试索引",
-      "retrying": "正在重试…"
+      "retrying": "正在重试…",
+      "badge": {
+        "not_applicable": "不适用（Internal）",
+        "pending": "已发布 · 等待索引",
+        "processing": "已发布 · 索引中",
+        "available": "已发布 · 可用于检索",
+        "failed": "已发布 · 索引失败"
+      }
     },
     "publishErrors": {
       "needsArticle": "请先保存文章后再发布。",

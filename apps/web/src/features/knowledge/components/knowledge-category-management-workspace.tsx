@@ -2,15 +2,18 @@
 
 import type { KnowledgeCategory } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { LoaderCircle, Lock, Plus, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
+import {
+  knowledgeFieldFocusClass,
+  knowledgePageMainClass as pageMainClass,
+} from "@/features/knowledge/knowledge-page-classes";
 import { knowledgeCategoryListQueryOptions } from "@/features/knowledge/queries";
 import { knowledgeCategoryListQueryKey } from "@/features/knowledge/query-keys";
 import {
@@ -23,7 +26,6 @@ import {
   knowledgeCategoryFormSchema,
 } from "@/features/knowledge/schemas";
 import { ApiHttpError } from "@/lib/api/http-client";
-import "./knowledge-categories.css";
 
 type Feedback =
   | { tone: "success"; message: string }
@@ -86,10 +88,11 @@ function CategoryRow({
 
   if (editing) {
     return (
-      <li className="knowledge-category-row">
-        <div className="knowledge-category-edit">
+      <li className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line-soft)] px-4 py-3 last:border-b-0 max-[640px]:grid-cols-1">
+        <div className="col-span-full flex flex-wrap items-center gap-2">
           <Input
             aria-label={t("renameLabel")}
+            className={`h-[34px] max-w-[320px] flex-[1_1_200px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
             disabled={pending}
             maxLength={40}
             onChange={(event) => setName(event.target.value)}
@@ -105,10 +108,12 @@ function CategoryRow({
               }
               renameMutation.mutate(parsed.data.name);
             }}
+            className="text-[13px]! font-semibold!"
+            size="sm"
             type="button"
           >
             {renameMutation.isPending ? (
-              <LoaderCircle aria-hidden className="request-spinner" size={16} />
+              <LoaderCircle aria-hidden className="animate-spin" size={16} />
             ) : (
               t("saveRename")
             )}
@@ -119,6 +124,8 @@ function CategoryRow({
               setName(category.name);
               setEditing(false);
             }}
+            className="text-[13px]! font-semibold!"
+            size="sm"
             type="button"
             variant="secondary"
           >
@@ -130,39 +137,46 @@ function CategoryRow({
   }
 
   return (
-    <li className="knowledge-category-row">
-      <div>
-        <div className="knowledge-category-row__name">{category.name}</div>
-        <div className="knowledge-category-row__count">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--line-soft)] px-4 py-3 last:border-b-0 max-[640px]:grid-cols-1">
+      <div className="grid min-w-0 gap-0.5">
+        <div className="font-semibold break-words text-foreground">
+          {category.name}
+        </div>
+        <div className="text-[13px] text-muted-foreground">
           {t("referenceCount", { count: category.referenceCount })}
         </div>
       </div>
       {canManage && writesAllowed ? (
-        <div className="knowledge-category-row__actions">
+        <div className="flex flex-wrap items-center justify-end gap-1.5 max-[640px]:justify-start">
           <Button
             aria-label={t("renameAction", { name: category.name })}
             disabled={pending}
             onClick={() => setEditing(true)}
+            size="sm"
             type="button"
-            variant="secondary"
+            variant="outline"
           >
-            <Pencil aria-hidden size={16} />
+            <Tag aria-hidden size={14} />
             {t("rename")}
           </Button>
           <Button
             aria-label={t("deleteAction", { name: category.name })}
+            className="border-destructive/30 text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
             disabled={pending || !canDelete}
             onClick={() => deleteMutation.mutate()}
+            size="sm"
             type="button"
-            variant="secondary"
+            variant="outline"
           >
-            <Trash2 aria-hidden size={16} />
+            <X aria-hidden size={14} />
             {deleteMutation.isPending ? t("deleting") : t("delete")}
           </Button>
         </div>
       ) : null}
       {canManage && writesAllowed && !canDelete ? (
-        <p className="knowledge-category-row__note">{t("deleteBlocked")}</p>
+        <p className="col-span-full m-0 max-w-[34ch] text-[12.5px] leading-normal text-muted-foreground max-[640px]:max-w-none">
+          {t("deleteBlocked")}
+        </p>
       ) : null}
     </li>
   );
@@ -217,8 +231,11 @@ export function KnowledgeCategoryManagementWorkspace() {
 
   if (currentUser.isPending || categories.isPending) {
     return (
-      <main className="knowledge-categories-loading" role="status">
-        <LoaderCircle aria-hidden className="request-spinner" size={20} />
+      <main
+        className={`${pageMainClass} inline-flex min-h-[120px] items-center gap-2 text-muted-foreground`}
+        role="status"
+      >
+        <LoaderCircle aria-hidden className="animate-spin" size={20} />
         {t("loading")}
       </main>
     );
@@ -226,32 +243,45 @@ export function KnowledgeCategoryManagementWorkspace() {
 
   if (currentUser.isError || categories.isError || !currentUser.data) {
     return (
-      <main className="knowledge-categories-page">
-        <Card className="knowledge-categories-forbidden">
-          <p role="alert">{t("loadError")}</p>
+      <main className={pageMainClass}>
+        <div className="grid justify-items-start gap-3 rounded-[14px] border border-border bg-card px-5 py-7">
+          <p className="m-0 text-[13.5px] text-muted-foreground" role="alert">
+            {t("loadError")}
+          </p>
           <Button onClick={() => void categories.refetch()} type="button">
             {t("retry")}
           </Button>
-        </Card>
+        </div>
       </main>
     );
   }
 
   if (!isAdmin) {
     return (
-      <main className="knowledge-categories-page">
-        <header className="knowledge-categories-page__head">
-          <h1>{t("title")}</h1>
-          <p>{t("intro")}</p>
+      <main className={pageMainClass}>
+        <header className="mb-[18px]">
+          <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+            {t("title")}
+          </h1>
+          <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+            {t("intro")}
+          </p>
         </header>
-        <Card className="knowledge-categories-forbidden">
+        <div className="grid justify-items-start gap-3 rounded-[14px] border border-border bg-card px-5 py-7 text-left">
           <Lock aria-hidden size={24} />
-          <h2>{t("forbiddenTitle")}</h2>
-          <p>{t("forbiddenBody")}</p>
-          <Link className="workspace-primary-link" href="/desk/tickets">
-            {t("backToDesk")}
+          <h2 className="m-0 text-[15px] font-semibold">
+            {t("forbiddenTitle")}
+          </h2>
+          <p className="m-0 text-[13.5px] text-muted-foreground">
+            {t("forbiddenBody")}
+          </p>
+          <Link
+            className="inline-flex min-h-9 items-center justify-center rounded-[7px] bg-foreground px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-foreground/85"
+            href="/desk/knowledge/articles"
+          >
+            {t("backToKnowledge")}
           </Link>
-        </Card>
+        </div>
       </main>
     );
   }
@@ -259,86 +289,110 @@ export function KnowledgeCategoryManagementWorkspace() {
   const addDisabled = createMutation.isPending || !writesAllowed;
 
   return (
-    <main className="knowledge-categories-page">
-      <header className="knowledge-categories-page__head">
-        <h1>{t("title")}</h1>
-        <p>{t("intro")}</p>
+    <main className={pageMainClass}>
+      <header className="mb-[18px]">
+        <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+          {t("title")}
+        </h1>
+        <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+          {t("intro")}
+        </p>
       </header>
 
-      <Card className="knowledge-categories-panel">
-        {feedback ? (
-          <div
-            className={
-              feedback.tone === "success"
-                ? "knowledge-categories-alert knowledge-categories-alert--success"
-                : "knowledge-categories-alert knowledge-categories-alert--error"
-            }
-            role="status"
-          >
-            {feedback.message}
-          </div>
-        ) : null}
-
-        {!writesAllowed ? (
-          <div
-            className="knowledge-categories-alert knowledge-categories-alert--error"
-            role="status"
-          >
-            {t("readOnlyNotice")}
-          </div>
-        ) : null}
-
-        <div className="knowledge-categories-add">
-          <Input
-            aria-label={t("newCategoryLabel")}
-            disabled={addDisabled}
-            maxLength={40}
-            onChange={(event) => setNewName(event.target.value)}
-            placeholder={t("newCategoryPlaceholder")}
-            value={newName}
-          />
-          <Button
-            aria-busy={createMutation.isPending}
-            disabled={addDisabled}
-            onClick={() => {
-              const parsed = knowledgeCategoryFormSchema.safeParse({
-                name: newName,
-              });
-              if (!parsed.success) {
-                setFeedback({ tone: "error", message: t("validation.name") });
-                return;
+      <section
+        aria-label={t("panelTitle")}
+        className="overflow-hidden rounded-[14px] border border-border bg-card shadow-1"
+      >
+        <div className="grid gap-3.5 px-4 pt-3.5 pb-4">
+          {feedback ? (
+            <div
+              className={
+                feedback.tone === "success"
+                  ? "rounded-[7px] border border-success-line bg-success-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-success"
+                  : "rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
               }
-              createMutation.mutate(parsed.data);
-            }}
-            type="button"
-          >
-            {createMutation.isPending ? (
-              <LoaderCircle aria-hidden className="request-spinner" size={16} />
-            ) : (
-              <Plus aria-hidden size={16} />
-            )}
-            {createMutation.isPending ? t("creating") : t("addCategory")}
-          </Button>
-        </div>
+              role="status"
+            >
+              {feedback.message}
+            </div>
+          ) : null}
 
-        <ul className="knowledge-categories-list">
-          {sortedItems.length === 0 ? <p>{t("empty")}</p> : null}
-          {sortedItems.map((category) => (
-            <CategoryRow
-              canManage={isAdmin}
-              category={category}
-              key={category.id}
-              onDeleted={refreshCategories}
-              onError={(message) => setFeedback({ tone: "error", message })}
-              onRenamed={refreshCategories}
-              onSuccess={(message) => setFeedback({ tone: "success", message })}
-              writesAllowed={writesAllowed}
+          {!writesAllowed ? (
+            <div
+              className="rounded-[7px] border border-warning-line bg-warning-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-warning"
+              role="status"
+            >
+              {t("readOnlyNotice")}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-start gap-2">
+            <Input
+              aria-label={t("newCategoryLabel")}
+              className={`h-[38px] max-w-[420px] flex-[1_1_260px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
+              disabled={addDisabled}
+              maxLength={40}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder={t("newCategoryPlaceholder")}
+              value={newName}
             />
-          ))}
-        </ul>
+            <Button
+              aria-busy={createMutation.isPending}
+              className="h-9 bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
+              disabled={addDisabled}
+              onClick={() => {
+                const parsed = knowledgeCategoryFormSchema.safeParse({
+                  name: newName,
+                });
+                if (!parsed.success) {
+                  setFeedback({
+                    tone: "error",
+                    message: t("validation.name"),
+                  });
+                  return;
+                }
+                createMutation.mutate(parsed.data);
+              }}
+              type="button"
+            >
+              {createMutation.isPending ? (
+                <LoaderCircle aria-hidden className="animate-spin" size={16} />
+              ) : (
+                <Plus aria-hidden size={16} />
+              )}
+              {createMutation.isPending ? t("creating") : t("addCategory")}
+            </Button>
+          </div>
 
-        <p className="knowledge-categories-hint">{t("renameHint")}</p>
-      </Card>
+          <ul className="grid">
+            {sortedItems.length === 0 ? (
+              <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
+                <p className="text-[13px] text-muted-foreground">
+                  {t("empty")}
+                </p>
+              </li>
+            ) : null}
+            {sortedItems.map((category) => (
+              <CategoryRow
+                canManage={isAdmin}
+                category={category}
+                key={category.id}
+                onDeleted={refreshCategories}
+                onError={(message) => setFeedback({ tone: "error", message })}
+                onRenamed={refreshCategories}
+                onSuccess={(message) =>
+                  setFeedback({ tone: "success", message })
+                }
+                writesAllowed={writesAllowed}
+              />
+            ))}
+          </ul>
+
+          <p className="m-0 text-[12.5px] leading-normal text-muted-foreground">
+            {t("renameHint")}
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
   Building2,
+  ChevronDown,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
@@ -41,6 +42,9 @@ export function AuthenticatedWorkspace({
   const router = useRouter();
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(() =>
+    pathname.startsWith("/desk/knowledge"),
+  );
   const signOutLock = useRef(false);
   const [signOutState, setSignOutState] = useState<
     "idle" | "pending" | "error"
@@ -76,6 +80,12 @@ export function AuthenticatedWorkspace({
       router.replace(workspaceDestinationForRole(currentUser.data.role));
     }
   }, [currentUser.data, kind, router]);
+
+  useEffect(() => {
+    if (pathname.startsWith("/desk/knowledge")) {
+      setKnowledgeOpen(true);
+    }
+  }, [pathname]);
 
   async function signOut() {
     if (signOutLock.current) return;
@@ -250,24 +260,46 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
-      <Link
-        aria-current={isKnowledgeArticles ? "page" : undefined}
-        className="desk-nav__item"
-        href="/desk/knowledge/articles"
-        onClick={() => setMenuOpen(false)}
+      <button
+        aria-controls="desk-knowledge-subnav"
+        aria-expanded={knowledgeOpen}
+        className="desk-nav__item w-full cursor-pointer justify-between border-0 bg-transparent text-left"
+        onClick={() => setKnowledgeOpen((open) => !open)}
+        type="button"
       >
-        <BookOpen aria-hidden="true" size={16} />
-        <span>{t("knowledge")}</span>
-      </Link>
-      {user.role === "admin" ? (
-        <Link
-          aria-current={isKnowledgeCategories ? "page" : undefined}
-          className="desk-nav__item desk-nav__item--sub"
-          href="/desk/knowledge/categories"
-          onClick={() => setMenuOpen(false)}
+        <span className="flex min-w-0 items-center gap-[9px]">
+          <BookOpen aria-hidden="true" size={16} />
+          <span>{t("knowledge")}</span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`size-3.5 transition-transform ${knowledgeOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {knowledgeOpen ? (
+        <div
+          className="my-0.5 mb-1 ml-[25px] grid gap-0.5 border-l border-white/10 pl-2.5"
+          id="desk-knowledge-subnav"
         >
-          <span>{t("knowledgeCategories")}</span>
-        </Link>
+          <Link
+            aria-current={isKnowledgeArticles ? "page" : undefined}
+            className="desk-nav__item desk-nav__item--sub !ml-0 !h-[30px] !pl-2.5 !text-[13px]"
+            href="/desk/knowledge/articles"
+            onClick={() => setMenuOpen(false)}
+          >
+            <span>{t("knowledgeArticles")}</span>
+          </Link>
+          {user.role === "admin" ? (
+            <Link
+              aria-current={isKnowledgeCategories ? "page" : undefined}
+              className="desk-nav__item desk-nav__item--sub !ml-0 !h-[30px] !pl-2.5 !text-[13px]"
+              href="/desk/knowledge/categories"
+              onClick={() => setMenuOpen(false)}
+            >
+              <span>{t("knowledgeCategories")}</span>
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </nav>
   );
@@ -367,7 +399,11 @@ export function AuthenticatedWorkspace({
           </Button>
           {breadcrumb ?? (
             <span className="desk-topbar__current">
-              {isOverview ? t("overview") : t("tickets")}
+              {isOverview
+                ? t("overview")
+                : isKnowledgeArticles || isKnowledgeCategories
+                  ? t("knowledge")
+                  : t("tickets")}
             </span>
           )}
           <span className="desk-topbar__spacer" />

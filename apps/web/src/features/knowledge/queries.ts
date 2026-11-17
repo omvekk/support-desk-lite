@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
 import type { KnowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
 import {
@@ -37,6 +38,7 @@ export function knowledgeArticleAdminListQueryOptions(
         request,
         signal,
       ),
+    placeholderData: keepPreviousData,
   };
 }
 
@@ -57,6 +59,7 @@ export function knowledgeArticleStaffListQueryOptions(
         request,
         signal,
       ),
+    placeholderData: keepPreviousData,
   };
 }
 

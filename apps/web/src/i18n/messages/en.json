@@ -98,6 +98,7 @@
   },
   "knowledgeCategories": {
     "title": "Category management",
+    "panelTitle": "All categories",
     "intro": "Categories organize knowledge articles. Categories still referenced by articles cannot be deleted.",
     "loading": "Loading categories…",
     "loadError": "Could not load categories. Try again.",
@@ -105,6 +106,7 @@
     "forbiddenTitle": "Only Admins can manage categories",
     "forbiddenBody": "You can read published articles in the knowledge base.",
     "backToDesk": "Back to tickets",
+    "backToKnowledge": "Back to knowledge",
     "newCategoryLabel": "New category name",
     "newCategoryPlaceholder": "For example, Payments",
     "addCategory": "Add category",
@@ -455,11 +457,23 @@
     "internalLabel": "Internal Note draft"
   },
   "knowledgeArticles": {
-    "title": "Knowledge articles",
+    "title": "Knowledge base",
+    "listIntro": "Browse and search published articles by category · only what you are allowed to see",
     "introAdmin": "Create and save working drafts. Publish saved internal content separately.",
     "introStaff": "Browse published articles you are allowed to read.",
+    "roleNoteAdmin": "articles · Admins see drafts and archives; agents only see published content.",
+    "roleNoteStaff": "articles · Published content you are allowed to read.",
+    "roleNoteCountPrefix": "Total",
     "loading": "Loading articles…",
+    "loadErrorTitle": "Knowledge base is temporarily unavailable",
+    "loadErrorBody": "We could not load the article list. Your search text is still here—try again in a moment.",
     "loadError": "Could not load articles. Please try again.",
+    "emptyAdminTitle": "No published knowledge articles yet",
+    "emptyAdminBody": "After you publish, agents can read articles here and public articles can feed AI reply suggestions once indexed.",
+    "emptyStaffTitle": "No published knowledge articles yet",
+    "emptyStaffBody": "Published articles will appear here when they are available to you.",
+    "emptySearchTitle": "No matching articles",
+    "emptySearchBody": "Try another keyword or clear the category filter. Search matches title and body text only.",
     "emptyAdmin": "No articles yet.",
     "emptyStaff": "No published articles yet.",
     "emptySearch": "No articles match your search or category filter.",
@@ -490,16 +504,39 @@
     "forbiddenBody": "Sign in as Agent or Admin to read this article.",
     "notReadableTitle": "This article is not available",
     "notReadableBody": "It may be a draft or you do not have access.",
-    "backToList": "Back to articles",
+    "backToList": "Back to knowledge",
+    "editArticle": "Edit article",
+    "updatedAt": "Updated {at}",
     "emptyBody": "No published body.",
     "visibility": {
       "public": "Public",
       "internal": "Internal"
-    }
+    },
+    "visibilityList": {
+      "public": "Public · retrievable",
+      "internal": "Internal · agents only"
+    },
+    "indexingLineTitle": "AI search index:",
+    "indexingLineHint": "Index status does not affect reading published content"
   },
   "knowledgeEditor": {
     "newTitle": "New article",
     "editTitle": "Edit article",
+    "newSubtitle": "Drafts and published content save separately · save before publishing",
+    "editSubtitle": "{id} · Drafts and published content save separately · save before publishing",
+    "panelContent": "Article content",
+    "panelMeta": "Category and visibility",
+    "panelPublish": "Publication",
+    "panelIndex": "AI search indexing",
+    "panelArchive": "Archive",
+    "saveHint": "Saving only updates the draft; it does not change what agents currently read.",
+    "bodyHint": "Supports headings, lists, code blocks, and bold. Raw HTML is not supported.",
+    "categoryHint": "Each article belongs to exactly one category.",
+    "visibilityPublicHint": "Agents can read it; once published it can feed AI reply retrieval.",
+    "visibilityInternalHint": "Visible to support staff only; excluded from embeddings and Public reply retrieval.",
+    "notPublished": "No published release yet.",
+    "publishHint": "Publishing makes the saved title, body, category, and visibility effective together. It does not wait for indexing.",
+    "indexHint": "Only published Public articles are indexed. Drafts, archived articles, and Internal content are excluded from AI retrieval.",
     "intro": "Working drafts save separately from publication. Save explicitly before leaving.",
     "loading": "Loading editor…",
     "forbiddenTitle": "Only Admins can edit knowledge articles",
@@ -556,7 +593,14 @@
       "failed": "Indexing failed for the current Public release.",
       "failureReason": "Technical reason: {reason}",
       "retry": "Retry indexing",
-      "retrying": "Retrying…"
+      "retrying": "Retrying…",
+      "badge": {
+        "not_applicable": "Not applicable (Internal)",
+        "pending": "Published · awaiting index",
+        "processing": "Published · indexing",
+        "available": "Published · indexed",
+        "failed": "Published · indexing failed"
+      }
     },
     "publishErrors": {
       "needsArticle": "Save the article before publishing.",

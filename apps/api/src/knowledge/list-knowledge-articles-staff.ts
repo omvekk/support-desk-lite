@@ -1,6 +1,7 @@
 import type { KnowledgeArticleListQuery, KnowledgeArticleStaffList } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle } from '@repo/db';
 import { and, asc, count, desc } from 'drizzle-orm';
+import { excerptFromMarkdownBody } from './knowledge-article-list-excerpt.js';
 import { publishedBrowseConditions } from './knowledge-article-published-filters.js';
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
@@ -33,6 +34,7 @@ export async function listKnowledgeArticlesForStaff(
       publishedTitle: knowledgeArticle.publishedTitle,
       publishedCategoryId: knowledgeArticle.publishedCategoryId,
       publishedVisibility: knowledgeArticle.publishedVisibility,
+      publishedBody: knowledgeArticle.publishedBody,
       publishedAt: knowledgeArticle.publishedAt,
       updatedAt: knowledgeArticle.updatedAt,
     })
@@ -50,6 +52,7 @@ export async function listKnowledgeArticlesForStaff(
       visibility: row.publishedVisibility ?? 'internal',
       publishedAt: row.publishedAt?.toISOString() ?? row.updatedAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
+      excerpt: excerptFromMarkdownBody(row.publishedBody ?? ''),
     })),
     pagination: buildPagination(query.page, query.pageSize, totalItems),
   };

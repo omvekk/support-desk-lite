@@ -34,7 +34,8 @@ test.describe("knowledge publication and indexing", () => {
     await page.goto("/desk/knowledge/articles/new");
 
     await page.getByLabel(/Title|标题/).fill(title);
-    await page.locator("#kb-category").selectOption({ index: 0 });
+    await page.locator("#kb-category").click();
+    await page.getByRole("option").first().click();
     await page.getByLabel(/Body \(Markdown\)|正文/).fill(body);
     await page.getByRole("button", { name: /Save draft|保存草稿/ }).click();
     await expect(page).toHaveURL(
@@ -69,7 +70,7 @@ test.describe("knowledge publication and indexing", () => {
     await agentPage.getByRole("link", { name: title }).click();
     await expect(agentPage.getByRole("heading", { name: title })).toBeVisible();
     await expect(
-      agentPage.locator("main .knowledge-editor-panel").getByText(token),
+      agentPage.locator("main article").getByText(token),
     ).toBeVisible();
     await agentContext.close();
 

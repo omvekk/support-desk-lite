@@ -2,18 +2,37 @@
 
 import type { KnowledgeArticleManagement } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  LoaderCircle,
+  RefreshCw,
+  Send,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
 import { isKnowledgeArticleManagement } from "@/features/knowledge/knowledge-article-guards";
+import { formatKnowledgeDateTime } from "@/features/knowledge/knowledge-format";
+import {
+  knowledgeFieldFocusClass,
+  knowledgePageMainClass as pageMainClass,
+} from "@/features/knowledge/knowledge-page-classes";
 import {
   knowledgeArticleDetailQueryOptions,
   knowledgeCategoryListQueryOptions,
@@ -32,7 +51,6 @@ import {
   knowledgeArticleEditorSchema,
 } from "@/features/knowledge/schemas";
 import { ApiHttpError } from "@/lib/api/http-client";
-import "./knowledge-articles.css";
 
 type EditorTab = "edit" | "preview";
 
@@ -100,10 +118,17 @@ export function KnowledgeArticleEditorWorkspace({
 
   useEffect(() => {
     const first = categories.data?.items[0]?.id;
-    if (first && !values.categoryId) {
-      setValues((current) => ({ ...current, categoryId: first }));
+    if (!first || values.categoryId) {
+      return;
     }
-  }, [categories.data?.items, values.categoryId]);
+    setValues((current) => ({ ...current, categoryId: first }));
+    if (!articleId && lastSavedKeyRef.current === valuesKey(emptyValues)) {
+      lastSavedKeyRef.current = valuesKey({
+        ...emptyValues,
+        categoryId: first,
+      });
+    }
+  }, [articleId, categories.data?.items, values.categoryId]);
 
   useEffect(() => {
     if (!articleId && !createdArticleIdRef.current) {
@@ -188,6 +213,8 @@ export function KnowledgeArticleEditorWorkspace({
     onMutate: () => {
       setArchivePhase("archiving");
       setArchiveError(null);
+      setRestorePhase("idle");
+      setRestoreError(null);
     },
     onSuccess: async (archived) => {
       setArchivePhase("archived");
@@ -227,6 +254,8 @@ export function KnowledgeArticleEditorWorkspace({
     onMutate: () => {
       setRestorePhase("restoring");
       setRestoreError(null);
+      setArchivePhase("idle");
+      setArchiveError(null);
     },
     onSuccess: async (restored) => {
       setRestorePhase("restored");
@@ -287,6 +316,8 @@ export function KnowledgeArticleEditorWorkspace({
     onSuccess: async (published) => {
       setPublishPhase("published");
       setBaselineVersion(published.editVersion);
+      setArchivePhase("idle");
+      setRestorePhase("idle");
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
@@ -357,6 +388,8 @@ export function KnowledgeArticleEditorWorkspace({
     onSuccess: async (saved) => {
       const nextValues = valuesFromArticle(saved);
       setBaselineVersion(saved.editVersion);
+      setArchivePhase("idle");
+      setRestorePhase("idle");
       lastSavedKeyRef.current = valuesKey(nextValues);
       if (valuesKey(values) === saveRequestKeyRef.current) {
         setValues(nextValues);
@@ -402,8 +435,11 @@ export function KnowledgeArticleEditorWorkspace({
 
   if (loading) {
     return (
-      <main className="knowledge-articles-loading" role="status">
-        <LoaderCircle className="request-spinner" size={28} />
+      <main
+        className={`${pageMainClass} flex min-h-[200px] items-center gap-2.5 text-muted-foreground`}
+        role="status"
+      >
+        <LoaderCircle aria-hidden className="animate-spin" size={28} />
         {t("loading")}
       </main>
     );
@@ -412,17 +448,21 @@ export function KnowledgeArticleEditorWorkspace({
   const user = currentUser.data;
   if (user?.role !== "admin") {
     return (
-      <main className="knowledge-articles-page">
-        <Card className="knowledge-articles-forbidden">
-          <h1>{t("forbiddenTitle")}</h1>
-          <p>{t("forbiddenBody")}</p>
+      <main className={pageMainClass}>
+        <div className="grid justify-items-start gap-3 rounded-[14px] border border-border bg-card px-5 py-7">
+          <h1 className="m-0 text-[15px] font-semibold">
+            {t("forbiddenTitle")}
+          </h1>
+          <p className="m-0 text-[13.5px] text-muted-foreground">
+            {t("forbiddenBody")}
+          </p>
           <Link
-            className="workspace-primary-link"
+            className="inline-flex min-h-9 items-center justify-center rounded-[7px] bg-foreground px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-foreground/85"
             href="/desk/knowledge/articles"
           >
             {t("backToList")}
           </Link>
-        </Card>
+        </div>
       </main>
     );
   }
@@ -431,306 +471,500 @@ export function KnowledgeArticleEditorWorkspace({
   const defaultCategoryId = categoryItems[0]?.id ?? "";
   const effectiveCategoryId = values.categoryId || defaultCategoryId;
 
+  const saveToneClass =
+    savePhase === "error"
+      ? "text-danger"
+      : savePhase === "saving" || isDirty
+        ? "text-warning"
+        : "text-success";
+
+  const showSavedIcon =
+    savePhase !== "error" && savePhase !== "saving" && !isDirty;
+
+  const lifecycleNotice =
+    archivePhase === "archived"
+      ? t("archived.archivedSuccess")
+      : restorePhase === "restored"
+        ? t("archived.restoredSuccess")
+        : null;
+
+  const indexBadgeClass =
+    indexing?.status === "failed"
+      ? "border-danger-line bg-danger-soft text-danger"
+      : indexing?.status === "pending"
+        ? "border-warning-line bg-warning-soft text-warning"
+        : indexing?.status === "processing"
+          ? "border-accent-line bg-accent text-accent-foreground"
+          : indexing?.status === "available"
+            ? "border-success-line bg-success-soft text-success"
+            : "border-border bg-secondary text-muted-foreground";
+
+  const panelClass =
+    "overflow-hidden rounded-[14px] border border-border bg-card shadow-1";
+  const panelHeadClass =
+    "flex items-center gap-2 border-b border-[var(--line-soft)] px-4 py-[13px]";
+  const panelTitleClass =
+    "m-0 text-[13.5px] font-semibold tracking-[0.01em] text-foreground";
+  const panelBodyClass = "grid gap-[13px] px-4 py-3.5";
+  const fieldLabelClass =
+    "text-[13px] font-semibold leading-[1.4] text-[var(--ink-2)]";
+  const hintClass = "m-0 text-[12.5px] leading-normal text-muted-foreground";
+  const inputClass = `h-[38px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`;
+
   return (
-    <main className="knowledge-articles-page">
-      <header className="knowledge-articles-page__head">
-        <div>
-          <h1>{effectiveArticleId ? t("editTitle") : t("newTitle")}</h1>
-          <p>{t("intro")}</p>
-        </div>
-        <span className="knowledge-editor-save-state" role="status">
-          {saveStateLabel}
-        </span>
+    <main className={pageMainClass}>
+      <header className="mb-[18px]">
+        <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+          {effectiveArticleId ? t("editTitle") : t("newTitle")}
+        </h1>
+        <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+          {effectiveArticleId
+            ? t("editSubtitle", { id: effectiveArticleId })
+            : t("newSubtitle")}
+        </p>
       </header>
-      <Card className="knowledge-editor-panel">
-        {isArchived ? (
-          <p className="knowledge-editor-alert" role="status">
-            {t("archived.banner")}
-          </p>
-        ) : null}
-        {archiveError ? (
-          <p
-            className="knowledge-editor-alert knowledge-editor-alert--error"
-            role="alert"
-          >
-            {archiveError}
-          </p>
-        ) : null}
-        {restoreError ? (
-          <p
-            className="knowledge-editor-alert knowledge-editor-alert--error"
-            role="alert"
-          >
-            {restoreError}
-          </p>
-        ) : null}
-        {saveError ? (
-          <p
-            className="knowledge-editor-alert knowledge-editor-alert--error"
-            role="alert"
-          >
-            {saveError}
-          </p>
-        ) : null}
-        <div className="field">
-          <label htmlFor="kb-title">{t("fields.title")}</label>
-          <Input
-            disabled={isArchived}
-            id="kb-title"
-            maxLength={120}
-            onChange={(event) =>
-              setValues((current) => ({
-                ...current,
-                title: event.target.value,
-              }))
-            }
-            value={values.title}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="kb-category">{t("fields.category")}</label>
-          <select
-            disabled={isArchived}
-            id="kb-category"
-            onChange={(event) =>
-              setValues((current) => ({
-                ...current,
-                categoryId: event.target.value,
-              }))
-            }
-            value={effectiveCategoryId}
-          >
-            {categoryItems.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <span id="kb-visibility-label">{t("fields.visibility")}</span>
-          <div role="radiogroup" aria-labelledby="kb-visibility-label">
-            <label>
-              <input
-                checked={values.visibility === "public"}
-                disabled={isArchived}
-                name="visibility"
-                onChange={() =>
-                  setValues((c) => ({ ...c, visibility: "public" }))
-                }
-                type="radio"
-                value="public"
-              />
-              {t("visibility.public")}
-            </label>
-            <label>
-              <input
-                checked={values.visibility === "internal"}
-                disabled={isArchived}
-                onChange={() =>
-                  setValues((c) => ({ ...c, visibility: "internal" }))
-                }
-                name="visibility"
-                type="radio"
-                value="internal"
-              />
-              {t("visibility.internal")}
-            </label>
-          </div>
-        </div>
-        <div
-          className="knowledge-editor-tabs"
-          role="tablist"
-          aria-label={t("tabsLabel")}
-        >
-          <button
-            aria-selected={tab === "edit"}
-            className="knowledge-editor-tab"
-            onClick={() => setTab("edit")}
-            role="tab"
-            type="button"
-          >
-            {t("tabEdit")}
-          </button>
-          <button
-            aria-selected={tab === "preview"}
-            className="knowledge-editor-tab"
-            onClick={() => setTab("preview")}
-            role="tab"
-            type="button"
-          >
-            {t("tabPreview")}
-          </button>
-          <span className="knowledge-articles-row__meta">
-            {values.body.length} / 20000
-          </span>
-        </div>
-        {tab === "edit" ? (
-          <textarea
-            aria-label={t("fields.body")}
-            className="knowledge-editor-body textarea"
-            disabled={isArchived}
-            maxLength={20000}
-            onChange={(event) =>
-              setValues((current) => ({ ...current, body: event.target.value }))
-            }
-            value={values.body}
-          />
-        ) : (
-          <MarkdownPreview body={values.body} emptyLabel={t("previewEmpty")} />
-        )}
-        <p className="knowledge-articles-row__meta">{t("previewHint")}</p>
-        {effectiveArticleId && isArchived ? (
-          <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
-            <Button
-              disabled={
-                !user.businessWritesAllowed || restoreMutation.isPending
-              }
-              onClick={() => restoreMutation.mutate()}
-              type="button"
-            >
-              {restoreMutation.isPending
-                ? t("archived.restoring")
-                : t("archived.restoreAction")}
-            </Button>
-            {restorePhase === "restored" ? (
-              <p className="knowledge-editor-alert" role="status">
-                {t("archived.restoredSuccess")}
-              </p>
-            ) : null}
-          </Card>
-        ) : null}
-        {effectiveArticleId && !isArchived ? (
-          <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
-            <h2>{t("publish.title")}</h2>
-            {managementArticle?.published ? (
-              <p className="knowledge-articles-row__meta">
-                {t("publish.currentRelease", {
-                  at: managementArticle.published.publishedAt,
-                })}
-              </p>
-            ) : null}
-            {publishError ? (
-              <p
-                className="knowledge-editor-alert knowledge-editor-alert--error"
-                role="alert"
+
+      <div className="grid grid-cols-1 items-start gap-4 min-[921px]:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid min-w-0 gap-3.5">
+          <section className={panelClass}>
+            <div className={panelHeadClass}>
+              <h2 className={panelTitleClass}>{t("panelContent")}</h2>
+              <span aria-hidden className="flex-1" />
+              <span
+                aria-live="polite"
+                className={`inline-flex items-center gap-1.5 text-[13px] ${saveToneClass}`}
+                role="status"
               >
-                {publishError}
-              </p>
-            ) : null}
-            <Button
-              disabled={
-                !user.businessWritesAllowed ||
-                isDirty ||
-                publishMutation.isPending
-              }
-              onClick={() => publishMutation.mutate()}
-              type="button"
-            >
-              {publishMutation.isPending
-                ? t("publish.publishing")
-                : t("publish.action")}
-            </Button>
-            {isDirty ? (
-              <p className="knowledge-editor-disabled-reason" role="status">
-                {t("publish.unsavedHint")}
-              </p>
-            ) : null}
-            <p className="knowledge-articles-row__meta">
-              {t("publish.summary")}
-            </p>
-            <section aria-labelledby="kb-index-title">
-              <h2 id="kb-index-title">{t("indexing.title")}</h2>
-              {indexing ? (
-                <>
-                  <p className="knowledge-articles-row__meta">
-                    {indexing.status === "not_applicable"
-                      ? t("indexing.notApplicable")
-                      : indexing.status === "failed"
-                        ? t("indexing.failed")
-                        : t(`indexing.${indexing.status}`)}
+                {showSavedIcon ? <CheckCircle2 aria-hidden size={14} /> : null}
+                {saveStateLabel}
+              </span>
+            </div>
+            <div className={panelBodyClass}>
+              {isArchived ? (
+                <p
+                  className="m-0 rounded-[7px] border border-warning-line bg-warning-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-warning"
+                  role="status"
+                >
+                  {t("archived.banner")}
+                </p>
+              ) : null}
+              {lifecycleNotice ? (
+                <p
+                  className="m-0 rounded-[7px] border border-success-line bg-success-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-success"
+                  role="status"
+                >
+                  {lifecycleNotice}
+                </p>
+              ) : null}
+              <div className="grid gap-1.5">
+                <label className={fieldLabelClass} htmlFor="kb-title">
+                  {t("fields.title")}
+                  <span className="ml-0.5 text-destructive">*</span>
+                </label>
+                <Input
+                  className={inputClass}
+                  disabled={isArchived}
+                  id="kb-title"
+                  maxLength={120}
+                  onChange={(event) =>
+                    setValues((current) => ({
+                      ...current,
+                      title: event.target.value,
+                    }))
+                  }
+                  value={values.title}
+                />
+              </div>
+
+              <div
+                aria-label={t("tabsLabel")}
+                className="flex flex-wrap items-center gap-1.5"
+                role="tablist"
+              >
+                <button
+                  aria-selected={tab === "edit"}
+                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground"
+                  onClick={() => setTab("edit")}
+                  role="tab"
+                  type="button"
+                >
+                  {t("tabEdit")}
+                </button>
+                <button
+                  aria-selected={tab === "preview"}
+                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground"
+                  onClick={() => setTab("preview")}
+                  role="tab"
+                  type="button"
+                >
+                  {t("tabPreview")}
+                </button>
+                <span className="ml-auto font-mono text-[12.5px] text-muted-foreground">
+                  {values.body.length} / 20000
+                </span>
+              </div>
+
+              {tab === "edit" ? (
+                <div className="grid gap-1.5">
+                  <label className={fieldLabelClass} htmlFor="kb-body">
+                    {t("fields.body")}
+                  </label>
+                  <Textarea
+                    aria-label={t("fields.body")}
+                    className={`field-sizing-fixed min-h-[280px] resize-y rounded-[7px] border-input px-2.5 py-2 font-mono text-[13.5px]! leading-[1.65]! ${knowledgeFieldFocusClass}`}
+                    disabled={isArchived}
+                    id="kb-body"
+                    maxLength={20000}
+                    onChange={(event) =>
+                      setValues((current) => ({
+                        ...current,
+                        body: event.target.value,
+                      }))
+                    }
+                    value={values.body}
+                  />
+                  <span className={hintClass}>{t("bodyHint")}</span>
+                </div>
+              ) : (
+                <div className="grid gap-1.5">
+                  <MarkdownPreview
+                    body={values.body}
+                    emptyLabel={t("previewEmpty")}
+                  />
+                  <span className={hintClass}>{t("previewHint")}</span>
+                </div>
+              )}
+
+              {saveError ? (
+                <p
+                  className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+                  role="alert"
+                >
+                  {saveError}
+                </p>
+              ) : null}
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Button
+                  disabled={
+                    isArchived ||
+                    !user.businessWritesAllowed ||
+                    saveMutation.isPending
+                  }
+                  className="text-[13px]! font-semibold!"
+                  onClick={() => saveMutation.mutate()}
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
+                  {saveMutation.isPending ? t("saving") : t("saveDraft")}
+                </Button>
+                <span className={hintClass}>{t("saveHint")}</span>
+              </div>
+
+              {!user.businessWritesAllowed ? (
+                <p className={hintClass}>{t("readOnlyNotice")}</p>
+              ) : null}
+            </div>
+          </section>
+        </div>
+
+        <aside className="grid gap-3.5">
+          <section className={panelClass}>
+            <div className={panelHeadClass}>
+              <h2 className={panelTitleClass}>{t("panelMeta")}</h2>
+            </div>
+            <div className={panelBodyClass}>
+              <div className="grid gap-1.5">
+                <label className={fieldLabelClass} htmlFor="kb-category">
+                  {t("fields.category")}
+                </label>
+                <Select
+                  disabled={isArchived}
+                  items={categoryItems.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                  }))}
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setValues((current) => ({
+                      ...current,
+                      categoryId: value,
+                    }));
+                  }}
+                  value={effectiveCategoryId}
+                >
+                  <SelectTrigger
+                    aria-label={t("fields.category")}
+                    className="h-[38px]! w-full justify-between rounded-[7px] border border-input bg-card px-2.5 py-2 text-[15px]! leading-[normal]! hover:border-input-hover focus-visible:border-ring! focus-visible:outline-none! focus-visible:ring-3 focus-visible:ring-ring/10 disabled:cursor-not-allowed disabled:bg-input/50 [&_svg]:size-3.5 [&_svg]:text-muted-foreground"
+                    id="kb-category"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="start" alignItemWithTrigger={false}>
+                    {categoryItems.map((item) => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className={hintClass}>{t("categoryHint")}</span>
+              </div>
+
+              <fieldset className="m-0 grid gap-2 border-0 p-0">
+                <legend className={`mb-1.5 ${fieldLabelClass}`}>
+                  {t("fields.visibility")}
+                </legend>
+                <label className="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[7px] border border-input px-3 py-2.5 text-foreground has-checked:border-primary has-checked:bg-accent">
+                  <input
+                    checked={values.visibility === "public"}
+                    className="mt-1 accent-[var(--accent)]"
+                    disabled={isArchived}
+                    name="visibility"
+                    onChange={() =>
+                      setValues((current) => ({
+                        ...current,
+                        visibility: "public",
+                      }))
+                    }
+                    type="radio"
+                    value="public"
+                  />
+                  <strong className="text-sm font-semibold">
+                    {t("visibility.public")}
+                  </strong>
+                  <span className="col-start-2 text-[12.5px] text-muted-foreground">
+                    {t("visibilityPublicHint")}
+                  </span>
+                </label>
+                <label className="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[7px] border border-input px-3 py-2.5 text-foreground has-checked:border-primary has-checked:bg-accent">
+                  <input
+                    checked={values.visibility === "internal"}
+                    className="mt-1 accent-[var(--accent)]"
+                    disabled={isArchived}
+                    name="visibility"
+                    onChange={() =>
+                      setValues((current) => ({
+                        ...current,
+                        visibility: "internal",
+                      }))
+                    }
+                    type="radio"
+                    value="internal"
+                  />
+                  <strong className="text-sm font-semibold">
+                    {t("visibility.internal")}
+                  </strong>
+                  <span className="col-start-2 text-[12.5px] text-muted-foreground">
+                    {t("visibilityInternalHint")}
+                  </span>
+                </label>
+              </fieldset>
+            </div>
+          </section>
+
+          {!isArchived ? (
+            <section className={panelClass}>
+              <div className={panelHeadClass}>
+                <h2 className={panelTitleClass}>{t("panelPublish")}</h2>
+              </div>
+              <div className={panelBodyClass}>
+                {managementArticle?.published ? (
+                  <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-success">
+                    <span
+                      aria-hidden
+                      className="size-[7px] rounded-full bg-current"
+                    />
+                    <span>
+                      {t("publish.currentRelease", {
+                        at: formatKnowledgeDateTime(
+                          managementArticle.published.publishedAt,
+                        ),
+                      })}
+                    </span>
+                  </div>
+                ) : (
+                  <p className={hintClass}>{t("notPublished")}</p>
+                )}
+                <Button
+                  className="w-full bg-foreground text-[14px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
+                  disabled={
+                    !effectiveArticleId ||
+                    !user.businessWritesAllowed ||
+                    isDirty ||
+                    publishMutation.isPending
+                  }
+                  onClick={() => publishMutation.mutate()}
+                  type="button"
+                >
+                  <Send aria-hidden size={15} />
+                  {publishMutation.isPending
+                    ? t("publish.publishing")
+                    : t("publish.action")}
+                </Button>
+                {isDirty ? (
+                  <p
+                    className="m-0 flex items-start gap-1.5 text-[12.5px] leading-normal text-warning"
+                    role="status"
+                  >
+                    <AlertTriangle aria-hidden size={14} />
+                    {t("publish.unsavedHint")}
                   </p>
-                  {indexing.status === "failed" ? (
-                    <>
-                      <p className="knowledge-articles-row__meta">
-                        {t("indexing.failureReason", {
-                          reason: indexing.failureReason,
-                        })}
-                      </p>
-                      <Button
-                        disabled={
-                          !user.businessWritesAllowed ||
-                          retryIndexMutation.isPending
-                        }
-                        onClick={() => retryIndexMutation.mutate()}
-                        type="button"
-                      >
-                        {retryIndexMutation.isPending
-                          ? t("indexing.retrying")
-                          : t("indexing.retry")}
-                      </Button>
-                    </>
-                  ) : null}
-                </>
-              ) : null}
+                ) : null}
+                {!effectiveArticleId && !isDirty ? (
+                  <p className="m-0 flex items-start gap-1.5 text-[12.5px] leading-normal text-warning">
+                    <AlertTriangle aria-hidden size={14} />
+                    {t("publishErrors.needsArticle")}
+                  </p>
+                ) : null}
+                {publishError ? (
+                  <p
+                    className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+                    role="alert"
+                  >
+                    {publishError}
+                  </p>
+                ) : null}
+                {publishPhase === "published" ? (
+                  <p
+                    className="m-0 rounded-[7px] border border-success-line bg-success-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-success"
+                    role="status"
+                  >
+                    {t("publish.success")}
+                  </p>
+                ) : null}
+                <p className={hintClass}>{t("publishHint")}</p>
+              </div>
             </section>
-            {publishPhase === "published" ? (
-              <p className="knowledge-editor-alert" role="status">
-                {t("publish.success")}
-              </p>
-            ) : null}
-            <section aria-labelledby="kb-archive-title">
-              <h2 id="kb-archive-title">{t("archived.archiveAction")}</h2>
-              <Button
-                disabled={
-                  !user.businessWritesAllowed ||
-                  isDirty ||
-                  archiveMutation.isPending
-                }
-                onClick={() => archiveMutation.mutate()}
-                type="button"
-                variant="secondary"
-              >
-                {archiveMutation.isPending
-                  ? t("archived.archiving")
-                  : t("archived.archiveAction")}
-              </Button>
-              {isDirty ? (
-                <p className="knowledge-editor-disabled-reason" role="status">
-                  {t("publish.unsavedHint")}
-                </p>
-              ) : null}
-              {archivePhase === "archived" ? (
-                <p className="knowledge-editor-alert" role="status">
-                  {t("archived.archivedSuccess")}
-                </p>
-              ) : null}
+          ) : null}
+
+          {!isArchived ? (
+            <section className={panelClass}>
+              <div className={panelHeadClass}>
+                <h2 className={panelTitleClass}>{t("panelIndex")}</h2>
+              </div>
+              <div className={panelBodyClass}>
+                {indexing ? (
+                  <>
+                    <span
+                      className={`inline-flex h-6 w-fit items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${indexBadgeClass}`}
+                    >
+                      {indexing.status === "available" ? (
+                        <CheckCircle2 aria-hidden size={12} />
+                      ) : indexing.status === "failed" ? (
+                        <AlertTriangle aria-hidden size={12} />
+                      ) : indexing.status === "processing" ? (
+                        <LoaderCircle
+                          aria-hidden
+                          className="animate-spin"
+                          size={12}
+                        />
+                      ) : (
+                        <Clock aria-hidden size={12} />
+                      )}
+                      {t(`indexing.badge.${indexing.status}`)}
+                    </span>
+                    <p className={hintClass}>
+                      {indexing.status === "not_applicable"
+                        ? t("indexing.notApplicable")
+                        : indexing.status === "failed"
+                          ? t("indexing.failed")
+                          : t(`indexing.${indexing.status}`)}
+                    </p>
+                    {indexing.status === "failed" ? (
+                      <>
+                        <p className={hintClass}>
+                          {t("indexing.failureReason", {
+                            reason: indexing.failureReason,
+                          })}
+                        </p>
+                        <Button
+                          className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
+                          disabled={
+                            !user.businessWritesAllowed ||
+                            retryIndexMutation.isPending
+                          }
+                          onClick={() => retryIndexMutation.mutate()}
+                          size="sm"
+                          type="button"
+                          variant="secondary"
+                        >
+                          <RefreshCw aria-hidden size={14} />
+                          {retryIndexMutation.isPending
+                            ? t("indexing.retrying")
+                            : t("indexing.retry")}
+                        </Button>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+                <p className={hintClass}>{t("indexHint")}</p>
+              </div>
             </section>
-          </Card>
-        ) : null}
-        <div className="knowledge-editor-save-row">
-          <Button
-            disabled={
-              isArchived ||
-              !user.businessWritesAllowed ||
-              saveMutation.isPending
-            }
-            onClick={() => saveMutation.mutate()}
-            type="button"
-          >
-            {saveMutation.isPending ? t("saving") : t("saveDraft")}
-          </Button>
-          <Link
-            className="workspace-primary-link"
-            href="/desk/knowledge/articles"
-          >
-            {t("backToList")}
-          </Link>
-        </div>
-        {!user.businessWritesAllowed ? (
-          <p className="knowledge-articles-row__meta">{t("readOnlyNotice")}</p>
-        ) : null}
-      </Card>
+          ) : null}
+
+          {effectiveArticleId && isArchived ? (
+            <section aria-label={t("panelArchive")} className={panelClass}>
+              <div className={panelBodyClass}>
+                <Button
+                  className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
+                  disabled={
+                    !user.businessWritesAllowed || restoreMutation.isPending
+                  }
+                  onClick={() => restoreMutation.mutate()}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {restoreMutation.isPending
+                    ? t("archived.restoring")
+                    : t("archived.restoreAction")}
+                </Button>
+                {restoreError ? (
+                  <p
+                    className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+                    role="alert"
+                  >
+                    {restoreError}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {effectiveArticleId && !isArchived ? (
+            <section aria-label={t("panelArchive")} className={panelClass}>
+              <div className={panelBodyClass}>
+                <Button
+                  className="w-fit justify-self-start border-destructive/30 bg-card text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  disabled={
+                    !user.businessWritesAllowed ||
+                    isDirty ||
+                    archiveMutation.isPending
+                  }
+                  onClick={() => archiveMutation.mutate()}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {archiveMutation.isPending
+                    ? t("archived.archiving")
+                    : t("archived.archiveAction")}
+                </Button>
+                {archiveError ? (
+                  <p
+                    className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+                    role="alert"
+                  >
+                    {archiveError}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+        </aside>
+      </div>
     </main>
   );
 }

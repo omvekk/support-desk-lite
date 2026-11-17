@@ -1,6 +1,7 @@
 import type { KnowledgeArticleListQuery, KnowledgeArticleManagementList } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle } from '@repo/db';
 import { and, asc, count, desc, eq, type SQL } from 'drizzle-orm';
+import { excerptFromMarkdownBody } from './knowledge-article-list-excerpt.js';
 import { publishedBrowseConditions } from './knowledge-article-published-filters.js';
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
@@ -50,7 +51,9 @@ export async function listKnowledgeArticlesForAdmin(
       publishedTitle: knowledgeArticle.publishedTitle,
       publishedCategoryId: knowledgeArticle.publishedCategoryId,
       draftCategoryId: knowledgeArticle.draftCategoryId,
+      draftBody: knowledgeArticle.draftBody,
       draftVisibility: knowledgeArticle.draftVisibility,
+      publishedBody: knowledgeArticle.publishedBody,
       publishedVisibility: knowledgeArticle.publishedVisibility,
       editVersion: knowledgeArticle.editVersion,
       updatedAt: knowledgeArticle.updatedAt,
@@ -76,6 +79,7 @@ export async function listKnowledgeArticlesForAdmin(
         ? (row.publishedVisibility ?? row.draftVisibility)
         : row.draftVisibility;
       const title = browsingPublished && row.publishedTitle ? row.publishedTitle : row.draftTitle;
+      const body = browsingPublished ? (row.publishedBody ?? row.draftBody) : row.draftBody;
 
       return {
         id: row.id,
@@ -86,6 +90,7 @@ export async function listKnowledgeArticlesForAdmin(
         visibility,
         editVersion: row.editVersion,
         updatedAt: row.updatedAt.toISOString(),
+        excerpt: excerptFromMarkdownBody(body ?? ''),
       };
     }),
     pagination: buildPagination(query.page, query.pageSize, totalItems),

@@ -1,27 +1,56 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FilePlus, LoaderCircle, Search, X } from "lucide-react";
+import { cn } from "cn";
+import {
+  AlertTriangle,
+  BookOpen,
+  Eye,
+  FilePlus,
+  LoaderCircle,
+  RefreshCw,
+  Search,
+  Shield,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { currentUserQueryOptions } from "@/features/auth/queries";
+import { knowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
+import { formatKnowledgeDateTime } from "@/features/knowledge/knowledge-format";
 import {
-  knowledgeArticleBrowseActive,
-  knowledgeArticleListRequest,
-} from "@/features/knowledge/knowledge-article-list-request";
+  knowledgeFieldFocusClass,
+  knowledgePageMainClass as pageMainClass,
+} from "@/features/knowledge/knowledge-page-classes";
 import {
   knowledgeArticleAdminListQueryOptions,
   knowledgeArticleStaffListQueryOptions,
   knowledgeCategoryListQueryOptions,
 } from "@/features/knowledge/queries";
 import { useKnowledgeArticleListFilters } from "@/features/knowledge/use-knowledge-article-list-filters";
-import "./knowledge-articles.css";
+
+const stateCardClass =
+  "mt-3.5 grid justify-items-center gap-2 rounded-[14px] border border-border bg-card px-5 py-7 text-center shadow-1";
+
+const tagClass =
+  "inline-flex h-5 items-center gap-1 rounded-[5px] bg-[var(--surface-3)] px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-muted-foreground";
+
+function publicationBadgeClass(
+  state: "draft" | "published" | "archived",
+): string {
+  if (state === "draft") {
+    return "border-info-line bg-info-soft text-info";
+  }
+  if (state === "archived") {
+    return "border-closed-line bg-closed-soft text-closed";
+  }
+  return "border-success-line bg-success-soft text-success";
+}
 
 export function KnowledgeArticlesListWorkspace() {
   const t = useTranslations("knowledgeArticles");
+  const tArticle = useTranslations("knowledgeArticle");
   const currentUser = useQuery(currentUserQueryOptions());
   const accountId = currentUser.data?.id ?? "";
   const identityKey =
@@ -44,8 +73,6 @@ export function KnowledgeArticlesListWorkspace() {
   } = useKnowledgeArticleListFilters(identityKey);
 
   const listRequest = knowledgeArticleListRequest(page, appliedFilters);
-  const browsePublished =
-    !isAdmin || knowledgeArticleBrowseActive(appliedFilters);
 
   const categories = useQuery({
     ...knowledgeCategoryListQueryOptions(accountId),
@@ -53,15 +80,13 @@ export function KnowledgeArticlesListWorkspace() {
   });
   const adminArticles = useQuery({
     ...knowledgeArticleAdminListQueryOptions(accountId, listRequest),
-    enabled: Boolean(accountId) && isAdmin && !browsePublished,
+    enabled: Boolean(accountId) && isAdmin,
   });
   const staffArticles = useQuery({
     ...knowledgeArticleStaffListQueryOptions(accountId, listRequest),
-    enabled:
-      Boolean(accountId) &&
-      (currentUser.data?.role === "agent" || browsePublished),
+    enabled: Boolean(accountId) && currentUser.data?.role === "agent",
   });
-  const articles = isAdmin && !browsePublished ? adminArticles : staffArticles;
+  const articles = isAdmin ? adminArticles : staffArticles;
 
   const categoryNameById = new Map(
     (categories.data?.items ?? []).map((item) => [item.id, item.name]),
@@ -69,8 +94,11 @@ export function KnowledgeArticlesListWorkspace() {
 
   if (currentUser.isPending || (isStaff && articles.isPending)) {
     return (
-      <main className="knowledge-articles-loading" role="status">
-        <LoaderCircle className="request-spinner" size={28} />
+      <main
+        className={`${pageMainClass} flex min-h-[200px] items-center gap-2.5 text-muted-foreground`}
+        role="status"
+      >
+        <LoaderCircle aria-hidden className="animate-spin" size={28} />
         {t("loading")}
       </main>
     );
@@ -79,31 +107,43 @@ export function KnowledgeArticlesListWorkspace() {
   const user = currentUser.data;
   if (!user || (user.role !== "admin" && user.role !== "agent")) {
     return (
-      <main className="knowledge-articles-page">
-        <Card className="knowledge-articles-forbidden">
-          <h1>{t("forbiddenTitle")}</h1>
-          <p>{t("forbiddenBody")}</p>
-        </Card>
+      <main className={pageMainClass}>
+        <div className={stateCardClass}>
+          <h1 className="m-0 text-[15px] font-semibold">
+            {t("forbiddenTitle")}
+          </h1>
+          <p className="m-0 max-w-[48ch] text-[13.5px] leading-[1.55] text-muted-foreground">
+            {t("forbiddenBody")}
+          </p>
+        </div>
       </main>
     );
   }
 
-  const intro = isAdmin ? t("introAdmin") : t("introStaff");
+  const intro = t("listIntro");
   const items = articles.data?.items ?? [];
   const pagination = articles.data?.pagination;
   const totalItems = pagination?.totalItems ?? 0;
   const totalPages = pagination?.totalPages ?? 0;
+  const allCategoryCount = (categories.data?.items ?? []).reduce(
+    (total, category) => total + category.referenceCount,
+    0,
+  );
 
   return (
-    <main className="knowledge-articles-page">
-      <header className="knowledge-articles-page__head">
-        <div>
-          <h1>{t("title")}</h1>
-          <p>{intro}</p>
+    <main className={pageMainClass}>
+      <header className="mb-[18px] flex flex-wrap items-end justify-between gap-3.5">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+            {t("title")}
+          </h1>
+          <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+            {intro}
+          </p>
         </div>
         {isAdmin && user.businessWritesAllowed ? (
           <Link
-            className="workspace-primary-link"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-[7px] border border-foreground bg-foreground px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-foreground/85"
             href="/desk/knowledge/articles/new"
           >
             <FilePlus aria-hidden size={16} />
@@ -112,18 +152,18 @@ export function KnowledgeArticlesListWorkspace() {
         ) : null}
       </header>
 
-      <div className="knowledge-articles-toolbar">
-        <div className="knowledge-articles-search">
+      <div className="mb-3 flex flex-wrap items-center gap-2.5">
+        <div className="relative min-w-0 flex-[1_1_320px] max-w-[520px]">
           <Search
             aria-hidden
-            className="knowledge-articles-search__icon"
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
             size={16}
           />
           <label className="sr-only" htmlFor="knowledge-articles-search">
             {t("searchLabel")}
           </label>
           <Input
-            className="knowledge-articles-search__input"
+            className={`h-[38px] rounded-[7px] border-input pl-8 text-[13px]! ${knowledgeFieldFocusClass}`}
             id="knowledge-articles-search"
             onChange={(event) => updateFilters({ search: event.target.value })}
             placeholder={t("searchPlaceholder")}
@@ -131,141 +171,225 @@ export function KnowledgeArticlesListWorkspace() {
             value={filters.search}
           />
         </div>
-        <p className="knowledge-articles-toolbar__note">{t("searchNote")}</p>
+        <span className={tagClass}>
+          <Shield aria-hidden size={11} />
+          {t("searchNote")}
+        </span>
       </div>
 
-      <fieldset className="knowledge-articles-chips">
+      <fieldset className="mt-3 mb-1 flex min-w-0 flex-wrap gap-2 border-0 p-0">
         <legend className="sr-only">{t("categoryFilterLabel")}</legend>
         <button
-          className="knowledge-articles-chip"
+          className={cn(
+            "inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border px-2.5 text-[12.5px]! transition-colors",
+            filters.categoryId === null
+              ? "border-foreground bg-foreground text-primary-foreground"
+              : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
+          )}
           type="button"
           aria-pressed={filters.categoryId === null}
           onClick={() => updateFilters({ categoryId: null })}
         >
           {t("allCategories")}
+          <span className="font-mono text-[10.5px] opacity-70">
+            {allCategoryCount}
+          </span>
         </button>
         {(categories.data?.items ?? []).map((category) => (
           <button
             key={category.id}
-            className="knowledge-articles-chip"
+            className={cn(
+              "inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border px-2.5 text-[12.5px]! transition-colors",
+              filters.categoryId === category.id
+                ? "border-foreground bg-foreground text-primary-foreground"
+                : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
+            )}
             type="button"
             aria-pressed={filters.categoryId === category.id}
             onClick={() => updateFilters({ categoryId: category.id })}
           >
             {category.name}
+            <span className="font-mono text-[10.5px] opacity-70">
+              {category.referenceCount}
+            </span>
           </button>
         ))}
       </fieldset>
 
-      <p className="knowledge-articles-count">
-        {t("resultCount", { count: totalItems })}
-        {canReset ? (
-          <Button
-            className="knowledge-articles-reset"
-            onClick={clearFilters}
-            type="button"
-            variant="ghost"
-          >
-            <X aria-hidden size={14} />
-            {t("resetFilters")}
-          </Button>
-        ) : null}
+      <p className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+        <Eye aria-hidden className="mt-0.5 shrink-0" size={14} />
+        <span>
+          {t("roleNoteCountPrefix")}{" "}
+          <span className="font-mono tabular-nums">{totalItems}</span>{" "}
+          {isAdmin ? t("roleNoteAdmin") : t("roleNoteStaff")}
+        </span>
       </p>
 
-      <Card className="knowledge-articles-panel">
-        {articles.isError ? (
-          <p
-            className="knowledge-articles-alert knowledge-articles-alert--error"
-            role="alert"
+      {articles.isError ? (
+        <div className={stateCardClass} role="alert">
+          <span
+            aria-hidden
+            className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--surface-3)] text-[var(--ink-2)]"
           >
-            {t("loadError")}
-            <Button
-              className="knowledge-articles-retry"
-              onClick={() => void articles.refetch()}
-              type="button"
-              variant="ghost"
-            >
-              {t("retry")}
-            </Button>
+            <AlertTriangle size={22} />
+          </span>
+          <h3 className="m-0 text-[15px] font-semibold">
+            {t("loadErrorTitle")}
+          </h3>
+          <p className="m-0 max-w-[48ch] text-[13.5px] leading-[1.55] text-muted-foreground">
+            {t("loadErrorBody")}
           </p>
-        ) : null}
-        {!articles.isError && items.length === 0 ? (
-          <p>
+          <Button
+            className="text-[13px]! font-semibold!"
+            onClick={() => void articles.refetch()}
+            size="sm"
+            type="button"
+            variant="secondary"
+          >
+            <RefreshCw aria-hidden size={14} />
+            {t("retry")}
+          </Button>
+        </div>
+      ) : null}
+      {!articles.isError && items.length === 0 ? (
+        <div className={stateCardClass} role="status">
+          <span
+            aria-hidden
+            className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--surface-3)] text-[var(--ink-2)]"
+          >
+            {hasActiveFilters ? <Search size={20} /> : <BookOpen size={20} />}
+          </span>
+          <h3 className="m-0 text-[15px] font-semibold">
             {hasActiveFilters
-              ? t("emptySearch")
+              ? t("emptySearchTitle")
               : isAdmin
-                ? t("emptyAdmin")
-                : t("emptyStaff")}
+                ? t("emptyAdminTitle")
+                : t("emptyStaffTitle")}
+          </h3>
+          <p className="m-0 max-w-[48ch] text-[13.5px] leading-[1.55] text-muted-foreground">
+            {hasActiveFilters
+              ? t("emptySearchBody")
+              : isAdmin
+                ? t("emptyAdminBody")
+                : t("emptyStaffBody")}
           </p>
-        ) : null}
-        {items.length > 0 ? (
-          <>
-            <ul className="knowledge-articles-list">
-              {items.map((item) => {
-                const href = isAdmin
-                  ? `/desk/knowledge/articles/${item.id}/edit`
-                  : `/desk/knowledge/articles/${item.id}`;
-                const title = item.title;
-                const categoryLabel =
-                  categoryNameById.get(item.categoryId) ?? item.categoryId;
-                return (
-                  <li key={item.id} className="knowledge-articles-row">
-                    <Link className="knowledge-articles-row__title" href={href}>
-                      {title}
-                    </Link>
-                    <span className="knowledge-articles-row__meta">
-                      {categoryLabel}
-                      {isAdmin &&
-                      !browsePublished &&
-                      "publicationState" in item ? (
-                        <> · {t(`state.${item.publicationState}`)}</>
-                      ) : null}
-                      {"publishedAt" in item && item.publishedAt ? (
-                        <>
-                          {" "}
-                          ·{" "}
-                          {t("publishedAt", {
-                            at: new Date(item.publishedAt).toLocaleString(),
-                          })}
-                        </>
-                      ) : null}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {pagination && totalPages > 1 ? (
-              <div className="knowledge-articles-pager">
-                <p className="knowledge-articles-row__meta">
-                  {t("pagination", {
-                    page: pagination.page,
-                    totalPages: pagination.totalPages,
-                    totalItems: pagination.totalItems,
-                  })}
-                </p>
-                <div className="knowledge-articles-pager__actions">
-                  <Button
-                    disabled={page <= 1}
-                    onClick={() => setPage(page - 1)}
-                    type="button"
-                    variant="secondary"
+          {canReset ? (
+            <Button
+              className="text-[13px]! font-semibold!"
+              onClick={clearFilters}
+              size="sm"
+              type="button"
+              variant="secondary"
+            >
+              {t("resetFilters")}
+            </Button>
+          ) : null}
+          {!hasActiveFilters && isAdmin && user.businessWritesAllowed ? (
+            <Link
+              className="inline-flex h-7 items-center justify-center rounded-[7px] border border-border bg-card px-2.5 text-[0.8rem] font-medium text-foreground transition-colors hover:bg-secondary"
+              href="/desk/knowledge/articles/new"
+            >
+              {t("newArticle")}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+      {items.length > 0 ? (
+        <>
+          <ul className="mt-3.5 grid list-none gap-2.5 p-0">
+            {items.map((item) => {
+              const categoryLabel =
+                categoryNameById.get(item.categoryId) ?? item.categoryId;
+              const updatedAt =
+                "updatedAt" in item
+                  ? formatKnowledgeDateTime(item.updatedAt)
+                  : "";
+              const visibilityLabel = tArticle(
+                `visibilityList.${item.visibility}`,
+              );
+              const excerpt =
+                "excerpt" in item && item.excerpt ? item.excerpt : "";
+              return (
+                <li key={item.id}>
+                  <Link
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-inherit no-underline shadow-1 transition-colors hover:border-input max-[640px]:grid-cols-1"
+                    href={`/desk/knowledge/articles/${item.id}`}
                   >
-                    {t("previousPage")}
-                  </Button>
-                  <Button
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                    type="button"
-                    variant="secondary"
-                  >
-                    {t("nextPage")}
-                  </Button>
-                </div>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold break-words text-foreground">
+                        {item.title}
+                      </div>
+                      {excerpt ? (
+                        <div className="mt-0.5 text-[13.5px] break-words text-muted-foreground">
+                          {excerpt}
+                        </div>
+                      ) : null}
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`${tagClass} bg-accent text-accent-foreground`}
+                        >
+                          {categoryLabel}
+                        </span>
+                        <span className="text-[13px] text-muted-foreground">
+                          {visibilityLabel}
+                        </span>
+                        {isAdmin && "publicationState" in item ? (
+                          <span
+                            className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${publicationBadgeClass(item.publicationState)}`}
+                          >
+                            <span
+                              aria-hidden
+                              className="size-1.5 rounded-full bg-current"
+                            />
+                            {t(`state.${item.publicationState}`)}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-1.5 text-right text-xs text-muted-foreground max-[640px]:flex-row max-[640px]:flex-wrap max-[640px]:items-center max-[640px]:justify-start max-[640px]:text-left">
+                      <span className="font-mono tabular-nums">{item.id}</span>
+                      {updatedAt ? <span>{updatedAt}</span> : null}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {pagination && totalPages > 1 ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+              <p className="text-[13px] text-muted-foreground">
+                {t("pagination", {
+                  page: pagination.page,
+                  totalPages: pagination.totalPages,
+                  totalItems: pagination.totalItems,
+                })}
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  className="text-[13px]! font-semibold!"
+                  disabled={page <= 1}
+                  onClick={() => setPage(page - 1)}
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
+                  {t("previousPage")}
+                </Button>
+                <Button
+                  className="text-[13px]! font-semibold!"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage(page + 1)}
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                >
+                  {t("nextPage")}
+                </Button>
               </div>
-            ) : null}
-          </>
-        ) : null}
-      </Card>
+            </div>
+          ) : null}
+        </>
+      ) : null}
     </main>
   );
 }
