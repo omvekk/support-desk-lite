@@ -317,3 +317,13 @@ Ticket 07 自身改动：移除 Overview 三处无消费者的动态修饰类（
 ### 13.6 剩余缺口
 
 修复后仍存在的缺口即 §11 所列（hover/focus 未逐控件截图、根边界探针、全量套件既有 flaky、API 集成套件未真跑、字体/AA 环境依赖），外加 §13.3 的 1 张 2 像素 AA 残差与移动抽屉焦点缺陷（既有、未修）。这些均不影响“外观与冻结基线一致”的结论。
+
+### 13.7 用户验收后的交互态修复（2026-11-18）
+
+Ticket 07 交接后，用户按页面验收指出下拉框 focus 边框、状态标签 hover/点击、语言切换选中项 hover 的外观问题。详见 `audit.md` §18 与 `evidence/interaction-fix/`。
+
+- **真实回归 2 类**：① 共享 `Select` 的 `field` variant 缺少 `focus:outline-none!`，未分层 `button:focus-visible` 在键盘 focus 时多画一圈 2px outline；② `aria-pressed:` 选中样式被后生成的 `hover:` 覆盖，导致已选中状态标签与语言按钮 hover 时变浅、白字不可见。
+- **已修复**：`select.tsx`（field variant）、`ticket-status-filters.tsx`、`language-switch.tsx`；修复后 7 组交互态裁剪图与 `d554e88` 基线逐像素一致（`differingPixels = 0`）。
+- **新增守卫**：`apps/web/e2e/ticket-select-focus-state.spec.ts`（计算样式断言，生产构建 + 隔离测试库），防止同一优先级陷阱复发。
+- **非代码问题**：用户本轮同时看到的“品牌面板消失 / hover 大面积失效”来自旧 `.next` dev 缓存；清缓存即恢复，不影响生产构建与证据。
+- 该修复补充了 §11 G1“hover/focus 未逐控件截图”中本次涉及的控件；其余控件的 hover/focus 仍未逐一截图，缺口保持可见。

@@ -48,7 +48,7 @@ export function LanguageSwitch() {
       <Button
         aria-label={t("switchToChinese")}
         aria-pressed={locale === "zh-CN"}
-        className="language-switch__button h-[22px] bg-clip-border min-w-[30px] rounded-[5px] border-0 bg-transparent px-[7px] text-[11.5px]! font-semibold! leading-none! tracking-[0.02em] text-muted-foreground transition-[background,color] duration-150 ease-[var(--ease)] hover:bg-muted hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-white focus-visible:outline-offset-1! motion-reduce:transition-none"
+        className="language-switch__button h-[22px] bg-clip-border min-w-[30px] rounded-[5px] border-0 bg-transparent px-[7px] text-[11.5px]! font-semibold! leading-none! tracking-[0.02em] text-muted-foreground transition-[background,color] duration-150 ease-[var(--ease)] hover:bg-muted hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-white aria-pressed:hover:bg-foreground aria-pressed:hover:text-white focus-visible:outline-offset-1! motion-reduce:transition-none"
         onClick={() => switchLocale("zh-CN")}
         type="button"
         variant="ghost"
@@ -58,7 +58,7 @@ export function LanguageSwitch() {
       <Button
         aria-label={t("switchToEnglish")}
         aria-pressed={locale === "en"}
-        className="language-switch__button h-[22px] bg-clip-border min-w-[30px] rounded-[5px] border-0 bg-transparent px-[7px] text-[11.5px]! font-semibold! leading-none! tracking-[0.02em] text-muted-foreground transition-[background,color] duration-150 ease-[var(--ease)] hover:bg-muted hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-white focus-visible:outline-offset-1! motion-reduce:transition-none"
+        className="language-switch__button h-[22px] bg-clip-border min-w-[30px] rounded-[5px] border-0 bg-transparent px-[7px] text-[11.5px]! font-semibold! leading-none! tracking-[0.02em] text-muted-foreground transition-[background,color] duration-150 ease-[var(--ease)] hover:bg-muted hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-white aria-pressed:hover:bg-foreground aria-pressed:hover:text-white focus-visible:outline-offset-1! motion-reduce:transition-none"
         onClick={() => switchLocale("en")}
         type="button"
         variant="ghost"

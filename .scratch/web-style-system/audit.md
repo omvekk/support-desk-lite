@@ -855,3 +855,25 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 - 对比：`node .scratch/web-style-system/scripts/png-diff.mjs`（tolerance 0）逐张对比 `evidence/before/`。**144 张中 137 张逐像素相同**；**7 张为 AA-only 残差**：Ticket 07 已记录的 6 张（ai-replace 24 px/Δ1、note-draft 79 px/Δ7、reply-draft 91 px/Δ7，各 zh-CN/en，数值与 §16.5 完全一致），加上 **1 张新的 2 像素残差** `desk-tickets-empty__zh-CN__1440x1000__admin.png`（搜索框清除图标字形，`(1134,153)` 两像素，Δ1/Δ5；3 次独立复跑彼此逐字节相同，出现在 11 % 强调环由单层 shadow 改为 ring 图层栈的同一聚焦输入框状态，属确定性 AA 而非随机漂移，无几何/颜色/文本变化）。未使用容忍阈值，未改动 before。
 - 完整结果：`evidence/review-fixes/diff-summary.tsv`（144 行）与 `residual-deltas.txt`（7 张的通道直方图）；受影响面的 52 张 PNG 同目录保存，说明见 `README.md`。
 - 检查：`lint` 0 error/15 既有 warning；`typecheck` 7/7；`test` 全绿；`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` 4/4；聚焦 Playwright 9 个 spec 全绿（日志在 `evidence/review-fixes/checks/`）。
+
+## 18. 交互态回归修复（2026-11-18，用户验收反馈）
+
+Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hover / press / 键盘 focus** 只做了源码核对，没有逐控件截图（§16.9、review §11 G1）。用户在验收时指出四处交互外观问题，本次逐一复现、定位并修复。证据：`evidence/interaction-fix/`。
+
+| # | 用户现象 | 实测根因 | 处置 |
+| --- | --- | --- | --- |
+| 1 | 工单列表筛选下拉框获取焦点后边框不对 | 迁移用 utility `outline-none` 抵消旧 `.ticket-status-select:focus { outline: none }`，但 `globals.css` 的**未分层** `button:focus-visible { outline: 2px solid … }` 优先于 `@layer utilities`，键盘 focus 时在 3px 强调环外再多一圈 2px outline | `components/ui/select.tsx` 的 `field` variant 补 `focus:outline-none!`；列表与详情共用该 variant |
+| 2 | 状态标签点击后/hover 时样式不对 | Tailwind 声明顺序中 `hover:` 晚于 `aria-pressed:`，已选中的 chip 在 hover 时被 `hover:bg-card hover:text-foreground` 覆盖成浅底深字；旧 `.ticket-list-filter[aria-pressed="true"]` 位于 `:hover` 之后，因此旧实现是“选中态优先” | `ticket-status-filters.tsx` 增加 `aria-pressed:hover:border-foreground aria-pressed:hover:bg-foreground aria-pressed:hover:text-white` |
+| 3 | 工单详情右侧下拉框 focus 边框不对 | 同 #1（同一 `field` variant） | 同 #1 |
+| 4 | 左侧菜单「知识库」hover 效果不对 | ghost `Button` 自带 `hover:bg-muted`；迁移时已用 `hover:bg-transparent` 抵消，实测与基线一致。用户所见来自旧的 `.next` dev 缓存（提供迁移前 CSS、JSX 已是新代码） | 不改代码；补回归断言锁定“hover 背景保持透明” |
+| 5 | 中英文切换 hover 到已选中项变白、文字不可见 | 同 #2：`aria-pressed:bg-foreground aria-pressed:text-white` 被后生成的 `hover:bg-muted hover:text-foreground` 覆盖 | `language-switch.tsx` 两个按钮补 `aria-pressed:hover:bg-foreground aria-pressed:hover:text-white` |
+
+**证据与验证**：在冻结基线 `d554e88` worktree 与修复后的工作树上，用同一浏览器、视口、真实 API 与同一操作序列采集 7 组裁剪图（语言切换选中/未选中 hover、状态标签选中 hover/点击后、列表与详情下拉框键盘 focus、知识库 hover）。`png-diff.mjs` tolerance 0：**7 组全部 `differingPixels = 0`**。说明见 `evidence/interaction-fix/README.md`。
+
+**新增回归测试**：`apps/web/e2e/ticket-select-focus-state.spec.ts`（生产构建、隔离测试库）断言：
+- 已选中语言按钮 hover 后仍为 ink 底/白字，未选中项 hover 为 surface-2 底/ink 字；
+- 已选中状态标签 hover 后保持 ink 底/白字，点击另一标签后新选中项在 hover 下同样保持 ink；
+- 列表与详情下拉框键盘 focus 时 `outline-style === "none"`、边框为 accent 色；
+- 知识库 hover 背景保持 `rgba(0, 0, 0, 0)`。
+
+**诊断记录（非代码缺陷）**：本地 `next dev` 复用旧 `.next` 缓存时会提供迁移前 CSS，表现为品牌面板消失、多数 hover/focus 失效。`rm -rf apps/web/.next` 后恢复正常，生产构建与全部证据不受影响。该约束应写入本地排障说明；不是 `globals.css` 或组件的回归。

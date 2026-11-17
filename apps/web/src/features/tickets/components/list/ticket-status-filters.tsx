@@ -20,7 +20,7 @@ const statuses = [
  * `button { font: inherit }` reset outranks font utilities on buttons.
  */
 const filterButtonClass =
-  "ticket-list-filter cursor-pointer bg-clip-border gap-[7px] rounded-[7px] border-border bg-card px-2.5 text-[12.5px]! text-muted-foreground hover:border-input hover:bg-card hover:text-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-white";
+  "ticket-list-filter cursor-pointer bg-clip-border gap-[7px] rounded-[7px] border-border bg-card px-2.5 text-[12.5px]! text-muted-foreground hover:border-input hover:bg-card hover:text-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-white aria-pressed:hover:border-foreground aria-pressed:hover:bg-foreground aria-pressed:hover:text-white";
 
 const filterCountClass = "font-mono text-[10.5px] opacity-[0.72]";
 
