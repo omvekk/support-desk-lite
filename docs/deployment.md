@@ -47,7 +47,7 @@ VPS 必须能够访问镜像仓库。私有仓库在 1Panel 中配置拉取凭�
 
 在 1Panel 中部署 PostgreSQL、Redis，准备专用数据库和用户，并将两个容器接入现有外部 Docker 网络，例如 `1panel-network`。该公共网络在 Compose 中叫 `system`，由 `SYSTEM_NETWORK` 指定实际名称。PostgreSQL、Redis 保留原有共享网络，无需加入每个项目的网络。
 
-Knowledge Base / RAG 需要带预装 pgvector 文件的 PostgreSQL 18 镜像（推荐与开发一致的 `pgvector/pgvector:0.8.7-pg18-trixie`；部署前在目标平台核对 `RepoDigests` 与服务器版本）。1Panel 中运行的 Postgres **与本仓库 `compose.dev.yaml` / `compose.test.yaml` 相互独立**：换镜像或新建实例时只影响该应用的 `DATABASE_URL` 指向的库，不要清空其他应用共用的 Redis 或数据库。启 knowledge 功能时，对**选定的新库或经备份后清空回放迁移的库**运行 `MAINTENANCE_IMAGE`（`drizzle-kit migrate`），使 `CREATE EXTENSION vector` 随迁移启用；不要 attach 旧的非 pgvector 数据目录指望就地升级。演示数据仍通过 API runner 的 `seed:demo` 显式、幂等写入，不作为每次部署的强制步骤。
+Knowledge Base / RAG 需要带预装 pgvector 文件的 PostgreSQL 18 镜像（推荐与开发一致的 `pgvector/pgvector:0.8.7-pg18-trixie`；部署前在目标平台核对 `RepoDigests` 与服务器版本）。1Panel 中运行的 Postgres **与本仓库 `compose.dev.yaml` / `compose.test.yaml` 相互独立**：换镜像或新建实例时只影响该应用的 `DATABASE_URL` 指向的库，不要清空其他应用共用的 Redis 或数据库。启 knowledge 功能时，对**选定的新库或经备份后清空回放迁移的库**运行 `MAINTENANCE_IMAGE`（`drizzle-kit migrate`），使 `CREATE EXTENSION vector` 随迁移启用；不要 attach 旧的非 pgvector 数据目录指望就地升级。演示数据仍通过 API runner 的 `seed:demo` 显式、幂等写入，不作为每次部署的强制步骤。可写 Worker 还必须获得 `QWEN_EMBEDDING_API_KEY`、`QWEN_EMBEDDING_BASE_URL` 和 `QWEN_EMBEDDING_MODEL`，否则会在启动时拒绝运行；上线前可在本机用 `corepack pnpm --filter @repo/api verify:knowledge --preflight` 校验配置，只有显式设置 `KNOWLEDGE_LIVE_VALIDATION=1` 和 `--live` 才会实际调用 Provider。
 
 - `DATABASE_URL` 使用 PostgreSQL 的容器名称或网络别名和容器端口，例如 `postgresql:5432`。
 - `REDIS_URL` 使用 Redis 的容器名称或网络别名和容器端口，例如 `redis:6379/0`。API 和 Worker 必须使用相同的数据库与 Redis 地址；为本应用分配独立 Redis 实例或逻辑库。
@@ -69,7 +69,7 @@ Web 通过 `app` 访问 `http://api:4000`；API 通过 `system` 访问数据库�
 
 ## 3. 在 VPS 的 1Panel 创建编排并拉取镜像
 
-从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`；同机其他部署使用不同项目名和宿主机发布端口。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 第 1–4 组填写编排环境；第 5 组仅用于本机 Web 镜像构建，不需要填入编排。手动迁移镜像的构建标签 `MAINTENANCE_IMAGE` 在第 1 节单独设置，不放入环境变量模板。原来使用 `DOCKER_NETWORK` 的部署需将该参数改名为 `SYSTEM_NETWORK`，值仍可使用 `1panel-network`；`app` 不需要额外环境变量。下面是完整业务模式的全部 16 项编排参数，值与模板一致：
+从本地仓库将 [compose.yaml](../compose.yaml) 的内容复制到 VPS 的 1Panel 编排项目，固定项目名称，例如 `support-desk-lite-prod`；同机其他部署使用不同项目名和宿主机发布端口。1Panel 使用其中的镜像地址拉取本地已构建并推送的版本。按 [.env.production.example](../.env.production.example) 第 1–4 组填写编排环境；第 5 组仅用于本机 Web 镜像构建，不需要填入编排。手动迁移镜像的构建标签 `MAINTENANCE_IMAGE` 在第 1 节单独设置，不放入环境变量模板。原来使用 `DOCKER_NETWORK` 的部署需将该参数改名为 `SYSTEM_NETWORK`，值仍可使用 `1panel-network`；`app` 不需要额外环境变量。下面是完整业务模式的全部 19 项编排参数，值与模板一致：
 
 ```dotenv
 # 编排控制参数，不注入应用进程
@@ -95,9 +95,12 @@ BUSINESS_READ_ONLY=false
 OPENDESIGN_API_KEY=replace-with-opendesign-api-key
 OPENDESIGN_API_BASE_URL=https://amr-link.open-design.ai/v1
 OPENDESIGN_MODEL=deepseek-v4.1-flash
+QWEN_EMBEDDING_API_KEY=replace-with-qwen-embedding-api-key
+QWEN_EMBEDDING_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+QWEN_EMBEDDING_MODEL=qwen3.7-text-embedding
 ```
 
-下表覆盖模板全部 18 项参数及其在当前 Compose 中的对应关系：
+下表覆盖当前部署与构建使用的全部 21 项参数及其在当前 Compose 中的对应关系：
 
 | 参数 | 消费位置 | 填写规则 |
 | --- | --- | --- |
@@ -117,10 +120,13 @@ OPENDESIGN_MODEL=deepseek-v4.1-flash
 | `OPENDESIGN_API_KEY` | Worker 环境 | 可写 Worker 启动时必填；只读部署移除密钥。 |
 | `OPENDESIGN_API_BASE_URL` | Worker 环境 | 可写 Worker 启动时必填，使用模板中的固定账户端点。 |
 | `OPENDESIGN_MODEL` | Worker 环境 | 可写 Worker 启动时必填，使用 `deepseek-v4.1-flash`。 |
+| `QWEN_EMBEDDING_API_KEY` | Worker 环境 | 可写 Worker 启动时必填；北京 qwen Embedding 密钥，只读部署移除。 |
+| `QWEN_EMBEDDING_BASE_URL` | Worker 环境 | 可写 Worker 使用，默认 `https://dashscope.aliyuncs.com/compatible-mode/v1`。 |
+| `QWEN_EMBEDDING_MODEL` | Worker 环境 | 可写 Worker 使用，默认 `qwen3.7-text-embedding`；固定 1024 维。 |
 | `NEXT_PUBLIC_API_URL` | 本机 Web Docker build arg | Compose 不读取；按第 1 节显式传入，改变后须重建 Web 镜像。 |
 | `MAINTENANCE_IMAGE` | 本机构建标签、1Panel 手动迁移镜像选择 | Compose 不读取；与 API/Web 使用同一 release 源码构建。 |
 
-Compose 对 `OPENDESIGN_*` 以外的应用必填参数使用 `${VAR:?...}` 拒绝缺失或空值；`OPENDESIGN_*` 使用空值回退，方便只读部署省略。**编排解析成功不代表可写 Worker 配置有效**，Worker 启动时仍会校验三项 AI 参数。
+Compose 对 `OPENDESIGN_*`、`QWEN_EMBEDDING_*` 以外的应用必填参数使用 `${VAR:?...}` 拒绝缺失或空值；两组 Provider 参数使用空值回退，方便只读部署省略。**编排解析成功不代表可写 Worker 配置有效**，Worker 启动时仍会校验两组 Provider 参数。
 
 API 的监听地址和容器端口由 Compose 固定为 `HOST=0.0.0.0`、`PORT=4000`；Web 镜像固定监听 `0.0.0.0:3000`。宿主机发布端口只影响反向代理目标；如果修改它们，第 5 节代理目标也要同步修改。模板使用回环地址，要求代理能访问宿主机回环网络；裸端口会绑定所有接口。
 
@@ -213,11 +219,11 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 
 替换实际项目名称和文件路径。1Panel 网页配置不会自动导出到 SSH Shell；若使用自己的环境文件，将它放在仓库之外、限制读取权限，并填入与 1Panel 一致的值。`config --quiet` 仅检查解析，不输出完整密钥配置。
 
-检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式再用测试工单验证创建、Worker 分析、客服回复和 Customer 关闭；真实 AI 分析会消耗账户额度。
+检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式再用测试工单验证创建、Worker 分析、客服回复和 Customer 关闭，并发布一篇公开知识文章确认索引从 pending/processing 进入 available；真实 AI 分析与 Embedding 会消耗账户额度。
 
 ## 7. 公开只读部署
 
-公开演示使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，移除三项 `OPENDESIGN_*`（或留空）。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
+公开演示使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，移除三项 `OPENDESIGN_*` 和三项 `QWEN_EMBEDDING_*`（或留空）。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
 
 ```dotenv
 COMPOSE_PROFILES=
@@ -237,7 +243,7 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 
 ## 8. 后续发布和备份
 
-后续发布先在本地电脑构建并推送三个新标签。然后在 VPS 上按顺序操作：备份数据库 → 停止 Web/API/Worker → 拉取新 maintenance 镜像并迁移 → 更新 `API_IMAGE`、`WEB_IMAGE` → 拉取并重新创建常驻服务 → 验证登录、工单和 Worker。迁移失败时不要启动新版本。保留上一版本标签；数据库迁移可能不向后兼容，不能仅回退镜像就认定完成回滚。
+后续发布先在本地电脑构建并推送三个新标签。然后在 VPS 上按顺序操作：备份数据库 → 停止 Web/API/Worker → 拉取新 maintenance 镜像并迁移 → 更新 `API_IMAGE`、`WEB_IMAGE` → 拉取并重新创建常驻服务 → 验证登录、工单、知识库索引和 Worker。迁移失败时不要启动新版本。保留上一版本标签；数据库迁移可能不向后兼容，不能仅回退镜像就认定完成回滚。
 
 由 1Panel 管理 PostgreSQL 一致性备份和 Redis 持久化数据备份，并单独保存受访问控制的部署配置、`BETTER_AUTH_SECRET` 与必要凭据。应用容器不保存附件或业务文件，替换它们不会替代或清空外部数据库。不要删除 PostgreSQL/Redis 的持久卷。
 

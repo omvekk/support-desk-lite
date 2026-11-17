@@ -63,6 +63,9 @@ services:
       OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:-}
       OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:-}
       OPENDESIGN_MODEL: ${OPENDESIGN_MODEL:-}
+      QWEN_EMBEDDING_API_KEY: ${QWEN_EMBEDDING_API_KEY:-}
+      QWEN_EMBEDDING_BASE_URL: ${QWEN_EMBEDDING_BASE_URL:-}
+      QWEN_EMBEDDING_MODEL: ${QWEN_EMBEDDING_MODEL:-}
     # Worker talks to PostgreSQL, Redis and the AI provider, not Web/API.
     networks:
       - system

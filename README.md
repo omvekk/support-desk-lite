@@ -33,11 +33,11 @@ cp apps/api/.env.example apps/api/.env.local
 cp apps/web/.env.example apps/web/.env.local
 corepack pnpm --filter @repo/db db:migrate
 corepack pnpm dev
-# In a second terminal, start the independent AI Worker after setting OPENDESIGN_API_KEY.
+# In a second terminal, start the independent AI Worker after setting OPENDESIGN_API_KEY and QWEN_EMBEDDING_API_KEY.
 corepack pnpm --filter @repo/api dev:worker
 ```
 
-启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成），并填写服务端密钥 `OPENDESIGN_API_KEY`。`OPENDESIGN_API_BASE_URL` 与 `OPENDESIGN_MODEL` 使用模板中的 OpenDesign Cloud 账户配置；不要把密钥放进 Web 环境或聊天中。完成工作区构建后，运行 `corepack pnpm --filter @repo/api seed:demo` 创建虚构演示账号与工单。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>；本地 API 模板启用业务写入，可分别运行 `corepack pnpm --filter @repo/api dev`、`corepack pnpm --filter @repo/api dev:worker` 和 `corepack pnpm --filter @repo/web dev`。API 基础健康检查不依赖数据库连接。
+启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成），并填写服务端密钥 `OPENDESIGN_API_KEY` 与 `QWEN_EMBEDDING_API_KEY`。`OPENDESIGN_API_BASE_URL`、`OPENDESIGN_MODEL` 和 `QWEN_EMBEDDING_*` 使用模板中的账户配置；不要把密钥放进 Web 环境或聊天中。完成工作区构建后，运行 `corepack pnpm --filter @repo/api seed:demo` 创建虚构演示账号与工单。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>；本地 API 模板启用业务写入，可分别运行 `corepack pnpm --filter @repo/api dev`、`corepack pnpm --filter @repo/api dev:worker` 和 `corepack pnpm --filter @repo/web dev`。API 基础健康检查不依赖数据库连接。
 
 Customer Portal 使用 `/portal/tickets`，Support Desk 使用 `/desk/tickets`；登录位于 `/login`。API 不可用时页面会显示对应错误反馈。
 
@@ -86,7 +86,7 @@ docker buildx build --platform linux/amd64 --file apps/api/Dockerfile --target m
 docker buildx build --platform linux/amd64 --file apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" --tag "$WEB_IMAGE" --push .
 ```
 
-API runner、API maintenance 和 Web runner 使用相同的 release 版本构建；Worker 通过 API 镜像和不同启动命令运行。Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时写入浏览器代码；更改该地址要重新构建并推送 Web 镜像。根目录 `compose.yaml` 用于通过 1Panel 编排运行预构建的 Web、API 和独立 Worker，不创建 PostgreSQL 或 Redis。请先在 1Panel 部署这两个服务，将它们保留在 `SYSTEM_NETWORK` 指定的公共网络（模板为 `1panel-network`）。API 加入公共 `system` 和项目私有 `app` 网络，Web 仅加入 `app`，Worker 仅加入 `system`；`app` 由 Compose 按项目名自动创建。然后配置 Gitea Registry 拉取凭据，并在编排环境变量中填写 [.env.production.example](.env.production.example) 的 `API_IMAGE`、`WEB_IMAGE` 与运行参数。`MAINTENANCE_IMAGE` 用于手动运行迁移；模板里的 `NEXT_PUBLIC_API_URL` 只供本机 Web 镜像构建，不需填入 1Panel Compose 环境。数据库连接地址使用该网络中的 PostgreSQL 容器别名和容器端口，不使用 `localhost`。`COMPOSE_PROFILES=analysis` 启用 Worker；`BUSINESS_READ_ONLY=false` 启用工单业务写入。
+API runner、API maintenance 和 Web runner 使用相同的 release 版本构建；Worker 通过 API 镜像和不同启动命令运行。Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时写入浏览器代码；更改该地址要重新构建并推送 Web 镜像。根目录 `compose.yaml` 用于通过 1Panel 编排运行预构建的 Web、API 和独立 Worker，不创建 PostgreSQL 或 Redis。请先在 1Panel 部署这两个服务，将它们保留在 `SYSTEM_NETWORK` 指定的公共网络（模板为 `1panel-network`）。API 加入公共 `system` 和项目私有 `app` 网络，Web 仅加入 `app`，Worker 仅加入 `system`；`app` 由 Compose 按项目名自动创建。然后配置 Gitea Registry 拉取凭据，并在编排环境变量中填写 [.env.production.example](.env.production.example) 的 `API_IMAGE`、`WEB_IMAGE` 与运行参数。`MAINTENANCE_IMAGE` 用于手动运行迁移；模板里的 `NEXT_PUBLIC_API_URL` 只供本机 Web 镜像构建，不需填入 1Panel Compose 环境。数据库连接地址使用该网络中的 PostgreSQL 容器别名和容器端口，不使用 `localhost`。`COMPOSE_PROFILES=analysis` 启用 Worker；可写 Worker 需要 `OPENDESIGN_*`（工单分析）和 `QWEN_EMBEDDING_*`（知识索引）；`BUSINESS_READ_ONLY=false` 启用工单业务写入。
 
 ### 部署前运行数据库迁移
 
