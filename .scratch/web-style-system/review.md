@@ -115,6 +115,7 @@ EVIDENCE_OUT=final/ticket-06 ... 'playwright test e2e/evidence/capture-ticket-06
 | `evidence/final/checks/` | 全量 Playwright 与单 spec 复跑日志 | 6 logs | 直接阅读 |
 | `evidence/final/diff-summary.tsv` | 每个 final 文件 vs before 的像素差结果 | 423 行（含 99 行 `NO_BEFORE`） | 见下 |
 | `evidence/final/residual-deltas.txt` | 6 对残差的通道差直方图 | 文本 | 见下 |
+| `evidence/final/changed-paths.tsv` | `d554e88..e7ff80a` 全部 946 个变更路径及分类 | TSV | §9 |
 
 **查看**：任意 PNG 可直接打开。`manifest.md` 是人工表（文件、路由、locale、viewport、role、state、note、字节数、SHA-256）；`manifest.json` 是机器可读版本。
 
@@ -220,6 +221,8 @@ node .scratch/web-style-system/scripts/png-diff.mjs \
 | 测试/fixture | `apps/web/e2e/evidence/capture*.spec.ts`（最终采集中性化 locator + `EVIDENCE_OUT`）、`primitives.spec.ts`、`knowledge-publish-index.spec.ts` 的断言收窄、`app/e2e-fixtures/ui-primitives/**` | test-only，不含产品行为 |
 | 文档/证据 | `.scratch/web-style-system/**` | 文档/证据 |
 | API/contracts/DB/依赖 | **无**（`git diff -- apps/api packages pnpm-lock.yaml` 为空） | — |
+
+**逐路径分类清单**：`evidence/final/changed-paths.tsv`（946 行，列为 `status / category / path`，由 `scripts/classify-changed-paths.sh` 从 `d554e88..e7ff80a` 生成）。分类计数：component-markup 41、shared-primitive 3、style-retained 1、style-removed 8、test-evidence-spec 6、test-fixture 2、evidence-script 1、docs 8、evidence 876。`other` 为 0。
 
 业务漂移核查：diff 中没有任何 `useQuery`/`useMutation`/query key/cache invalidation/`authClient`/`fetch` 调用变化；`ticket-detail-permissions.ts`、请求/查询/Schema 文件未修改；Ticket 05 的 `ticket-detail-format.ts` 只改状态色映射，事件文案函数未变。唯一有意的交互变化是 Spec 明确允许的 Dialog/Tabs 标准焦点/键盘行为：焦点进入/陷阱/返回、方向键/roving tabIndex；Escape/backdrop/pending 锁、取消语义、草稿独立保留、AI 只替换 Public Reply 等契约均由测试与证据验证。
 
