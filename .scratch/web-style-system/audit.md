@@ -633,3 +633,160 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 3. 1024px 既有 shell 布局缺陷保持原样（1025/1024/1023 证据）。
 4. 本票未恢复 demo 数据以外的任何运行环境变更；测试库 ticket number sequence 曾被重置以复现基线编号 SD-0160–SD-0166（见 §15.7）。
 5. `DialogContent` 保留既有的左上角定位（Ticket 02 记录的缺陷 9），未在迁移中顺带居中。
+
+## 16. Ticket 07 实施记录（integrated closure / final-review handoff）
+
+实施于 `style/07-integration`（worktree `style-07-integration`），base `9edae79`（Tickets 01–06 合并后的 `style/web-style-system-integration` 尖端），2026-11-17。本票只做集成复核、迁移遗留修复、最终证据与交接文档；没有新增依赖，没有改动 API/contracts/DB/worker，也没有重设计页面。
+
+### 16.1 最终源码复审计（命令与结果）
+
+审计范围：`apps/web/src` 全部生产源码（`app/e2e-fixtures/**` 按 Spec 排除）。
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| CSS 文件总数 | `find apps/web/src -name '*.css' -type f` | **1**：仅 `app/globals.css` |
+| 业务 CSS 导入 | `rg -n --glob '*.{ts,tsx}' '\.css"' apps/web/src` | **1**：仅 `app/layout.tsx:7 import "./globals.css"` |
+| 7 个旧业务/外壳样式表 + starter | `git ls-files` 过滤 `globals.css`；`git show d554e88:<path> \| wc -l` | 全部**已删除**；基线行数 635 + 508 + 44 + 495 + 755 + 35 + 1,593 + 65 = **4,130**（业务/外壳 4,065 + starter 65） |
+| 内联 `style=` | `rg 'style=\{'`、`rg 'style="'` | **0 / 0** |
+| `dangerouslySetInnerHTML` | `rg dangerouslySetInnerHTML` | **0** |
+| `<style>` / 嵌入式样式 | `rg '<style'` | **0** |
+| CSS Modules | `rg '\.module\.css'` | **0** |
+| CSS-in-JS | `rg 'styled\.\|@emotion\|makeStyles\|createStyles'` | **0**（仅注释提及历史样式表） |
+| `@apply` | `rg '@apply'` | **0** |
+| 运行时 Tailwind 拼接 | `rg '(bg\|text\|border\|from\|to\|ring)-\$\{'` | **0** |
+| 任意 hex 颜色 | `rg '\[#[0-9a-fA-F]{3,8}\]'` | **0**（alpha/一次性色用 `rgb()` 任意值，见 §16.4） |
+| 未加作用域的业务选择器 | 除 `globals.css` 外无 CSS 文件 | **0**；`globals.css` 无业务 class 选择器，`[&_…]`（183 处）均为有界 Tailwind 变体，不是替代选择器层 |
+| 无消费者的 `starter.css` | 文件已删除 | **0 引用** |
+| relocated/renamed stylesheet | 全树仅 `globals.css` | **无** |
+
+生产原生控件（排除 `app/e2e-fixtures/**`）：
+
+| 位置 | 控件 | 最终处置 | 理由 |
+| --- | --- | --- | --- |
+| `app/error.tsx:12` | 原生 `<button>` | retained（例外） | 根错误边界保持逐字节输出；替换 `Button` 会改变冻结基线的尺寸/颜色/字体，且无业务语义需求（§12.7、§16.3） |
+| `knowledge-articles-list-workspace.tsx:255` | 原生 `<button aria-pressed>` | retained（例外） | Admin 发布状态是动作筛选而非导航 tab；`aria-pressed` 语义与现有外观必须保留（§13.2） |
+| `knowledge-article-editor-workspace.tsx:712,734` | 原生 `<input type=radio>` | retained（例外） | 带说明文字的整卡选择，不是普通单选行；仓库无 RadioGroup 原语且不为本迁移新增（§13.2） |
+| `app/not-found.tsx` | `<Link>` | retained | 链接仍是导航，不是“手写按钮” |
+| `app/loading.tsx` | 无控件 | retained | 纯文本边界 |
+
+其他原生标签（`table/ul/li/article/h1…`）为内容/语义标记，非普通控件。生产代码中**没有**手写 tablist、原生 `<dialog>`、原生 `<select>` 或未封装的普通按钮残留；`role="tablist"` 仅存在于共享 `components/ui/tabs.tsx`。
+
+### 16.2 最终处置总表（route / component family）
+
+所有行的 owner 为 Ticket 02–06；Ticket 07 只复核。证据目录均为 `.scratch/web-style-system/evidence/final/` 下的同名子目录。
+
+| 面 | 最终处置 | 消费实现 | Owner | 证据 |
+| --- | --- | --- | --- | --- |
+| 登录 / `/` `/app` 重定向 / 会话检查 | migrated | Tailwind utility + 既有 `Input/Button`；`login.css` 删除 | 03 | `main/login*`、`main/root*`、`main/app*`、`main/login-session-check*`、`ticket-03/login*`；18 对逐像素 0 |
+| Portal/Desk 共享外壳、语言开关、抽屉、面包屑 | migrated | Tailwind utility；`authenticated-workspace.css`、`language-switch.css` 删除；抽屉保留既有 32px scrim 渲染 | 03 | `main/desk-drawer-open*`、`main/app*`、各 Desk/Knowledge 路由复用；2 对 0 |
+| 根边界 loading/error/not-found | retained output | 未改；原生 `button`/`Link` 与英文文案保留 | 03 | `main/loading*`、`main/error*`、`main/not-found*`；12 对 0（含临时探针） |
+| Customer 列表 | migrated | Tailwind + `Button/Input/Select(field)`；`ticket-list.css` 删除 | 04 | `main/portal-tickets*`、`ticket-04/portal-tickets*`；6 对 0 |
+| Desk 列表 | migrated | 同上；Admin assignee 筛选、分页、列宽保留 | 04 | `main/desk-tickets*`（含 loading/empty/error/retried/620 探针）；14 对 0 |
+| Overview | migrated | Tailwind + `Button`；状态/优先级静态映射 | 04 | `main/desk-overview*`（含 states/1025-1023 探针）；14 对 0 |
+| Customer 创建 | migrated | Tailwind + 既有 primitives；只读/pending/failure 保留 | 05 | `main/portal-ticket-new*`、`ticket-05/*`；6 对 0 + 8 张 after-only |
+| Customer 详情 / 关闭工单 | migrated + approved Dialog | Tailwind；原生 `<dialog>` → `Dialog`；pending/Escape/backdrop 契约保留 | 05 | `main/portal-ticket-detail-*`、`main/...close-dialog*`、`ticket-05/*`；10 对 0 + 8 张 after-only |
+| Desk 详情 / 属性 / 时间线 / composer / AI | migrated + approved Dialog/Tabs | Tailwind；`ticket-workflows.css`、`ticket-select.css` 删除；`Select(field)`；Tabs `keepMounted`；AI 面板状态静态映射 | 05 | `main/desk-ticket-detail-*`、`ticket-05/*`；24 对（18 个 0，6 个已记录 AA 残差）+ 65 张 after-only |
+| Knowledge 列表 / 阅读 | retained compliant Tailwind | 无需重写；状态筛选/Reset、面包屑、Markdown 保留 | 06 | `main/knowledge-articles*`、`main/knowledge-article*`、`ticket-06/*`；24 对 0 |
+| Knowledge 编辑 / 预览 / 分类 | migrated tabs + retained controls | Edit/Preview → `Tabs(segmented)`；radio/Select 保留 | 06 | `main/knowledge-article-new*`、`main/knowledge-article-edit*`、`main/knowledge-editor-breakpoint*`、`main/knowledge-categories*`、`ticket-06/*`；24 对 0 + 8 张 after-only |
+| 共享原语 | retained/added | `components/ui` Button/Input/Textarea/Select/Badge/Card/Table 保留；新增 Dialog/Tabs；Select 增 `field` variant | 02 | `ticket-02/` 原语证据 + `primitives.spec.ts`（默认 skip） |
+
+`globals.css` 最终保留内容：`:root` 产品 token（含 03/04/05 逐项追溯的迁移前计算值）、`@theme inline` 语义映射、`html/body` 基础规则、未分层的 `button, input { font: inherit }`（缺陷 10，保留以冻结按钮排版）、全局 `button/input:focus-visible` 焦点环（保留的原生控件依赖）、`.request-spinner` + `request-spin` + reduced-motion、`analysis-shimmer` keyframes（AI 骨架的 `background-position` 动效无法用 utility 表达，消费者 `motion-reduce:animate-none`）。没有业务选择器、`@apply`、后代选择器层或新增样式表。逐条理由见 §11.2，Ticket 03/04/05 的新增 token 见 §12.2/§14.3/§15.3。
+
+### 16.3 明确保留的例外
+
+1. **Admin 发布状态筛选**：原生 `<button aria-pressed>`（`knowledge-articles-list-workspace.tsx`）。保留动作切换语义、顺序、Reset disabled 与 Agent 不可见；转换 Button/Tabs 的拒绝理由与视觉差异见 §13.2。
+2. **知识可见性 radio**：原生 `<input type=radio>` + `<label>` 卡片。保留整卡点击、组内方向键与 `has-checked:` 外观；不为本迁移新增 RadioGroup（§13.2）。
+3. **根边界原生 button/link**：`error.tsx` 的 `<button>` 与 `not-found.tsx` 的 `<Link>` 保持逐字节输出。英文文案、无样式边界属既有缺陷（§9.1）。
+4. **Markdown 渲染器**：`react-markdown` + Tailwind 组件映射，无原始 HTML 注入；内容标签不是普通控件（§13.2）。
+5. **`.ticket-*` / `desk-*` / `support-overview-*` hook class names**：保留为 E2E/语义钩子（例如 `.ticket-status`、`.ticket-list-table`、`.ticket-public-reply`、`.desk-menu-button`、`.support-overview-main`），不携带样式；不作为运行时 Tailwind 拼接。本次额外移除了 `support-overview-count--${status}`、`status--${status}`、`priority--${priority}` 三处无消费者的动态修饰类。
+6. **链接式按钮**：`<Link className={ticket-button-*}>` 仍是导航（创建页取消、详情回复客户），没有改成 `Button`（§15.2）。
+
+### 16.4 迁移期一次性值（非重复语义色）
+
+`globals.css` 只放 token；页面上的 `bg-[rgb(255_255_255/7%)]`、`ring-[rgb(13_107_92/0.11)]`、`border-l-[rgb(255_255_255/28%)]` 等是旧 CSS 中带 alpha 的一次性叠加色，没有对应语义 token；写成任意值是为了复现迁移前计算值，不构成“重复硬编码语义色”。所有纯色语义/状态色均走 token。`--error`/`--danger` 的历史 fallback 问题已由 02/03/05 收口（`--error` 随消费者删除，`--danger` 由 `text-danger` 取代）。
+
+### 16.5 集成证据与逐像素对比
+
+- 采集构建：`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410` 的生产构建；采集时临时恢复 Ticket 01 的 `capture-probe-baseline/{error,slow}` 探针以覆盖根边界，采集后删除（不进入提交）。每次运行均以 `flock /tmp/opencode/web-style-system/e2e.lock` 串行。
+- 最终证据：`evidence/final/` 共 **423 张 PNG**（42 MiB）+ 5 份 manifest（`main/`、`ticket-03..06/`）+ `diff-summary.tsv` + `residual-deltas.txt` + `checks/`。`main/` 152 张与 before 文件名一一对应；其余目录为各票 after 集在新头版本的复采（新增状态无 before）。
+- 对比命令：`node .scratch/web-style-system/scripts/png-diff.mjs <before.png> <after.png>`，tolerance **0**；从未调整 before 或放宽阈值。
+- 结果：**324 个同名可对比对**（main 152 + 03 53 + 04 31 + 05 40 + 06 48），其中 **312 对逐像素完全相同**（`differingPixels = 0`、`bbox = null`）；**12 行非零**对应 **6 个唯一文件**（在 `main` 与 `ticket-05` 两次采集中各出现一次，数值一致，见下）。另有 99 张 after-only 证据。
+- 首次 `main/` 采集出现 2 对新的 1 单位差异（登录 390 输入框右缘 14 px、知识编辑 unsaved 状态 6×6 区域 13 px）。复采后两对均归零，且同一图在 ticket-03/06 采集中本就为 0，判定为截图光栅化非确定性而非视觉漂移；未采用容忍阈值，未修改 before。
+- 6 对残差（tolerance 0）：
+
+| 文件（main 与 ticket-05 各一份，数值相同） | 差异像素 | 最大通道差 | 位置/判读 |
+| --- | ---: | ---: | --- |
+| `desk-ticket-detail-ai-replace-dialog__{zh-CN,en}__1440x1000__admin.png` | 24 / 24 | 1 | 弹层文字/圆角 AA；几何与颜色不变 |
+| `desk-ticket-detail-note-draft__{zh-CN,en}__1440x1000__admin.png` | 79 / 79 | 7（仅 2 个通道采样） | composer hint 首字、计数数字与圆角的字形 AA；其余通道 ≤4 |
+| `desk-ticket-detail-reply-draft__{zh-CN,en}__1440x1000__admin.png` | 91 / 91 | 7（仅 2 个通道采样） | 同上；直接与 Ticket 05 原始 after 证据的直方图完全一致 |
+
+（Ticket 05 记录写作“每通道 1–4”；本次精确统计为绝大多数 ≤4、极少数 7。已按实测更正，不改变“字形 AA、无几何/颜色/数据变化”的结论。）
+
+按路线族的 `main` 对比汇总（152 对）：
+
+| 路线族 | 对数 | 完全一致 | 残差 |
+| --- | ---: | ---: | ---: |
+| Login & redirects | 18 | 18 | 0 |
+| Framework boundaries | 12 | 12 | 0 |
+| Customer list | 6 | 6 | 0 |
+| Customer creation | 6 | 6 | 0 |
+| Customer detail | 10 | 10 | 0 |
+| Desk list | 14 | 14 | 0 |
+| Desk overview | 14 | 14 | 0 |
+| Desk detail | 24 | 18 | 6 |
+| Knowledge list | 14 | 14 | 0 |
+| Knowledge read | 10 | 10 | 0 |
+| Knowledge editor | 14 | 14 | 0 |
+| Knowledge categories | 8 | 8 | 0 |
+| Shared shell (drawer) | 2 | 2 | 0 |
+| **合计** | **152** | **146** | **6** |
+
+断点：1081/1080、1025/1024/1023、921/920、821/820/819、621/620/619、1241/1240/1239、1121/1120/1119 全部有最终图；其中与 before 同名者 0 像素（1024 既有错位缺陷按原样保留）。可见文本、数据、尺寸与 before 一致。
+
+### 16.6 变更路径分类（`d554e88..` 最终提交）
+
+| 类别 | 路径 | 说明 |
+| --- | --- | --- |
+| 样式 | `app/globals.css`；删除 `login.css`、`authenticated-workspace.css`、`language-switch.css`、`support-overview.css`、`ticket-list.css`、`ticket-select.css`、`ticket-workflows.css`、`starter.css` | token/base/shared animation 收缩；7 个业务/外壳表 + starter 删除 |
+| 共享原语 | `components/ui/dialog.tsx`（新）、`tabs.tsx`（新）、`select.tsx`（field variant） | 按 `base-nova`/Base UI 手写；默认外观未改 |
+| 标记/组件 | 55 个 `apps/web/src` 文件（登录、外壳、breadcrumb、列表、概览、创建、详情、时间线、composer、AI、知识编辑器） | className/markup/静态映射；新增 4 个 class 常量文件 |
+| 测试/fixture | `apps/web/e2e/evidence/capture*.spec.ts`、`primitives.spec.ts`、`knowledge-publish-index.spec.ts`、`src/app/e2e-fixtures/ui-primitives/**` | 证据采集门禁；本次为最终采集中性化 dialog/tab 定位并支持 `EVIDENCE_OUT`；test-only |
+| 文档/证据 | `.scratch/web-style-system/**` | audit/baseline/spec/tickets/review/evidence |
+
+`git diff --name-only d554e88..<final> -- apps/api packages pnpm-lock.yaml` 为**空**：没有 API/contracts/DB/worker/依赖改动。diff 中不存在 query/mutation/cache/authClient/fetch 调用变更；`ticket-detail-permissions.ts`、请求/查询/Schema 文件均未修改。
+
+**唯一行为面变化**（Spec 明确允许）：两个原生 `<dialog>` → 共享 `Dialog`（焦点进入/陷阱/返回、Escape/backdrop/pending 契约保留），两组手写 tablist → 共享 `Tabs`（roving tabIndex/方向键，草稿 `keepMounted`）；无其他 hooks/请求/权限/Schema 行为变化。
+
+### 16.7 检查与全量浏览器套件（最终修订）
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| lint | `corepack pnpm lint` | **0 error / 15 既有 warning**；无 `noImportantStyles` 新增 |
+| typecheck | `corepack pnpm typecheck` | **7/7 tasks**（web 在最终构建后通过） |
+| test | `corepack pnpm test`（另以 `turbo run test --force` 复核） | contracts 7 files/33、web 15 files/55、api 22 files/142 passed；19 个集成文件因未设 `TEST_DATABASE_URL` 按设计 skip |
+| build | `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` | **4/4 tasks** |
+| 全量 Playwright（一次） | `TEST_DATABASE_URL=… flock … playwright test --config playwright.config.ts` | **44 passed / 5 failed / 9 skipped / 2 did not run**（14.3m）；日志 `final/checks/full-playwright-suite.log.txt` |
+| 失败项单独复跑 | 4 个 spec（`knowledge-navigation`、`knowledge-publication-state`、`request-action-feedback`、`support-overview --grep`） | **全部通过**（见 `final/checks/repro-*.log.txt`）；全量运行中的登录限流（3 次/10s/IP）与抽屉 200ms 过渡竞态导致假失败 |
+| `api-reference` 单独复跑 | 同上 | **确定性失败**：`/reference` 的 Scalar UI 从**未固定版本的 CDN** 动态加载，当前 CDN 版本的落地页不再直接渲染 operation 标题；`apps/api` 与 lockfile 均未改动，属外部漂移/既有测试问题，不是本迁移引入（详见 review.md） |
+
+9 个 skip 均为 opt-in 证据/primitives spec（`CAPTURE_EVIDENCE !== "1"`）；2 个 did not run 是 `request-action-feedback` 在超时终止 worker 后的同文件后续测试。
+
+跨切片旅程由全量套件覆盖并通过：登录/角色导航/退出（`login`）、Customer 创建/列表/详情/关闭（`ticket-creation`、`ticket-list`、`ticket-detail-lifecycle`）、staff 筛选/详情/回复+备注草稿（`ticket-detail-messages`、`ticket-detail-refresh-drafts`、`ticket-fields`、`locale-acceptance`）、AI 插入（`ticket-ai-analysis`、`ticket-detail-ai-insertion`）、Admin 知识编写/预览与 Agent 阅读（`knowledge-*`）、请求反馈/重复点击锁（`request-action-feedback`）。
+
+### 16.8 Ticket 07 修复项
+
+1. 移除 Overview 三处无消费者的动态修饰类（`support-overview-count--${status}` 等），消除仅存的运行时 class 拼接；像素对比 0 变化。
+2. `capture.spec.ts` 的两处 dialog 定位从已删除的 `dialog.ticket-confirm-dialog` 改为 `[data-slot="dialog-content"]`，并把 Preview 断言收窄到可见 `tabpanel`（`keepMounted` 后隐藏面板中的 textarea 文本会被 `getByText().first()` 命中）；仅测试 fixture，不改产品行为。
+3. `capture-ticket-04/05/06.spec.ts` 支持 `EVIDENCE_OUT`（默认路径不变），以便最终证据写入 `evidence/final/*`。
+4. 无生产逻辑修复需求；未发现迁移引入的布局/交互回归。
+
+### 16.9 既有缺陷与剩余缺口（均不阻断本次迁移结论）
+
+1. 根 `loading/error/not-found` 仍为英文、无样式；`error.tsx` 原生 button 保留（§9.1/§12.7）。
+2. 1024px 既有 shell 断点错位（侧栏 fixed、主内容落 236px 列）按验证要求原样保留；1025/1024/1023 证据锁定。
+3. 原生确认框固定在视口左上角（缺陷 9）；迁移未居中。
+4. 未分层 `button, input { font: inherit }` 使按钮/输入排版 utility 失效，需要 `!` 或显式钉值（缺陷 10）——本迁移保留该基线，属独立决策。
+5. hover/focus-visible 没有逐控件截图（沿用 baseline G1）；焦点/键盘契约由 `primitives.spec.ts`（默认 skip）与交互测试覆盖。
+6. AI `insufficient_knowledge`/`failed`、field/status/assignment 等瞬态只在 1440 宽屏采集（沿用 G2/G5）；本次在 `ticket-05/` 复采并保留。
+7. `api-reference.spec.ts` 的 Scalar CDN 漂移与全量套件的登录限流/抽屉过渡竞态属既有测试/环境问题，未在本迁移中修改；已记录真实失败与单独复跑结果。
+8. 独立最终评审尚未进行；本文件与 `review.md` 只提供交接证据，不代表评审通过。

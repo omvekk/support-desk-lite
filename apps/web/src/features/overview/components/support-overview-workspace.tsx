@@ -130,7 +130,7 @@ function StatusCount({
 
   return (
     <div
-      className={`support-overview-count support-overview-count--${status} ${countCardClass} ${countStatusClass[status]}`}
+      className={`support-overview-count ${countCardClass} ${countStatusClass[status]}`}
     >
       <span
         aria-hidden="true"
@@ -151,7 +151,7 @@ function StatusBadge({ status }: { status: TicketStatus }) {
 
   return (
     <span
-      className={`support-overview-status support-overview-status--${status} inline-flex min-h-[22px] items-center gap-[5px] rounded-[5px] border px-[7px] text-[11px] font-[550] whitespace-nowrap ${statusToneClass[status]}`}
+      className={`support-overview-status inline-flex min-h-[22px] items-center gap-[5px] rounded-[5px] border px-[7px] text-[11px] font-[550] whitespace-nowrap ${statusToneClass[status]}`}
     >
       <span
         aria-hidden="true"
@@ -167,7 +167,7 @@ function PriorityBadge({ priority }: { priority: TicketPriority }) {
 
   return (
     <span
-      className={`support-overview-priority support-overview-priority--${priority} inline-flex items-center gap-[5px] text-[11px] whitespace-nowrap ${priorityToneClass[priority]}`}
+      className={`support-overview-priority inline-flex items-center gap-[5px] text-[11px] whitespace-nowrap ${priorityToneClass[priority]}`}
     >
       <span
         aria-hidden="true"

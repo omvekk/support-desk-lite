@@ -1,0 +1,20 @@
+[WebServer] $ node dist/server.js
+[WebServer] $ node .next/standalone/apps/web/scripts/start-server.mjs
+[e2e global-setup] fixture up → purge → seed:demo → reset demo knowledge → write demo-fixtures.json
+$ tsx scripts/test-auth-fixture.ts up
+$ node dist/demo/seed-cli.js
+Fictional demo accounts and ticket fixtures seeded.
+[e2e] reset demo knowledge article index states from fixtures
+[e2e] reset demo ticket analysis presentation fields
+[e2e] obliterated bullmq queues on redis://127.0.0.1:56379/0
+[e2e global-setup] e2e-worker pid=1787756
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e/request-action-feedback.spec.ts:38:1 › closure stays open and locked until failure, then allows recovery (12.9s)
+  ✓  2 e2e/request-action-feedback.spec.ts:159:1 › Customer retries and sign-out show localized progress without duplicate requests (14.8s)
+  ✓  3 e2e/request-action-feedback.spec.ts:224:1 › Support Desk and Overview retries retain progress until requests settle (14.0s)
+  ✓  4 e2e/request-action-feedback.spec.ts:335:1 › submission and field-save feedback preserves independent drafts after failure and success (28.2s)
+$ tsx scripts/test-auth-fixture.ts down
+
+  4 passed (1.3m)

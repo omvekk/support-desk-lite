@@ -511,13 +511,13 @@ test("capture pre-migration baseline evidence", async ({ browser }) => {
     await page
       .getByRole("button", { name: /Confirm resolved|确认已解决/ })
       .click();
-    await expect(page.locator("dialog.ticket-confirm-dialog")).toBeVisible();
+    await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
     await capture(page, {
       slug: "portal-ticket-detail-close-dialog",
       locale,
       role: "customer",
       state: "dialog",
-      note: "Native <dialog> confirmation on a resolved ticket; backdrop and two-button action pair.",
+      note: "Close-ticket confirmation dialog (shared Dialog primitive after Ticket 05); backdrop and two-button action pair.",
     });
     await context.close();
   }
@@ -843,13 +843,13 @@ test("capture pre-migration baseline evidence", async ({ browser }) => {
     });
     await expect(insert).toBeVisible({ timeout: 30_000 });
     await insert.click();
-    await expect(page.locator("dialog.ticket-confirm-dialog")).toBeVisible();
+    await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible();
     await capture(page, {
       slug: "desk-ticket-detail-ai-replace-dialog",
       locale,
       role: "admin",
       state: "dialog",
-      note: "AI suggestion insert with an existing Public Reply draft opens the native replace-confirmation dialog.",
+      note: "AI suggestion insert with an existing Public Reply draft opens the replace-confirmation dialog (shared Dialog primitive after Ticket 05).",
     });
     await context.close();
   }
@@ -1325,7 +1325,9 @@ test("capture pre-migration baseline evidence", async ({ browser }) => {
     });
     await page.getByRole("tab", { name: /Preview|预览/ }).click();
     await expect(
-      page.getByText(/Unsaved baseline preview paragraph/).first(),
+      page
+        .getByRole("tabpanel", { name: /Preview|预览/ })
+        .getByText(/Unsaved baseline preview paragraph/),
     ).toBeVisible();
     await capture(page, {
       slug: "knowledge-article-edit-preview",
