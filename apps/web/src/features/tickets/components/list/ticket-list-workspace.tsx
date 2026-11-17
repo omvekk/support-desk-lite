@@ -9,8 +9,13 @@ import { TicketListControls } from "./ticket-list-controls";
 import { TicketStatusFilters } from "./ticket-status-filters";
 import { useTicketListFilters } from "./use-ticket-list-filters";
 import { useTicketListResult } from "./use-ticket-list-result";
-import "../ticket-list.css";
-import "../ticket-select.css";
+
+const pageHeadingClass =
+  "text-[clamp(22px,2.4vw,28px)] font-semibold tracking-[-0.02em] leading-[1.25]";
+const readonlyBannerClass =
+  "ticket-list-readonly mb-5 rounded-[8px] border border-warning-line bg-warning-soft px-3 py-[10px] text-[12.5px] leading-[1.55] text-amber-deep";
+const customerPrimaryLinkClass =
+  "workspace-primary-link ml-auto inline-flex min-h-9 items-center justify-center rounded-[7px] bg-clip-border bg-foreground px-3 text-[13px] font-[550] text-white no-underline hover:bg-[var(--ink-2)] motion-reduce:transition-none";
 
 /**
  * Role page shell for the Customer Portal and Support Desk ticket lists.
@@ -69,24 +74,21 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
   return customer ? (
     <main className="mx-auto w-full min-w-0 max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
       {!currentUser.data?.businessWritesAllowed ? (
-        <div className="ticket-list-readonly" role="status">
+        <div className={readonlyBannerClass} role="status">
           <strong>{t("readOnlyTitle")}</strong> {t("list.readOnlyMessage")}
         </div>
       ) : null}
       <div className="portal-head ticket-list-heading mb-5 flex flex-wrap items-end gap-3.5">
         <div>
-          <h1>{tw("portalHeading")}</h1>
+          <h1 className={pageHeadingClass}>{tw("portalHeading")}</h1>
         </div>
         {currentUser.data?.businessWritesAllowed ? (
-          <Link
-            className="workspace-primary-link ml-auto inline-flex bg-clip-border min-h-9 items-center justify-center rounded-[7px] bg-primary px-3 text-[13px] font-[550] text-white no-underline hover:bg-primary-hover"
-            href="/portal/tickets/new"
-          >
+          <Link className={customerPrimaryLinkClass} href="/portal/tickets/new">
             {t("createTicket")}
           </Link>
         ) : null}
       </div>
-      <div className="ticket-list-customer-toolbar">
+      <div className="ticket-list-customer-toolbar mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2 [&_.ticket-list-status-filters]:mb-0 [@media(max-width:620px)]:grid [@media(max-width:620px)]:grid-cols-1">
         <TicketStatusFilters
           counts={filterCounts}
           onSelect={(status) => updateFilters({ status })}
@@ -106,9 +108,9 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     </main>
   ) : (
     <main className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pt-[26px] pb-14 max-[820px]:px-4 max-[820px]:pt-5 max-[820px]:pb-[44px]">
-      <header className="ticket-list-page-head">
+      <header className="ticket-list-page-head mb-[18px] flex flex-wrap items-end justify-between gap-3.5">
         <div>
-          <h1>{tw("deskHeading")}</h1>
+          <h1 className={pageHeadingClass}>{tw("deskHeading")}</h1>
         </div>
       </header>
       <TicketListControls

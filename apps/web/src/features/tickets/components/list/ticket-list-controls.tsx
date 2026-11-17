@@ -29,6 +29,38 @@ const priorities = [
   "high",
 ] as const satisfies readonly TicketPriority[];
 
+/**
+ * Layout hooks stay on the markup for the existing browser journeys; the
+ * visual treatment now lives in these explicit strings, replacing the deleted
+ * `ticket-list.css`. The 620px rules are inclusive `max-width` media queries to
+ * match the previous stylesheet exactly (Tailwind `max-[620px]` is exclusive).
+ */
+const controlsClass = (customer: boolean) =>
+  customer
+    ? "ticket-list-controls ticket-list-controls--customer flex min-w-0 max-w-[420px] flex-[1_1_300px] flex-wrap items-end justify-end gap-2 [@media(max-width:620px)]:grid [@media(max-width:620px)]:w-full [@media(max-width:620px)]:max-w-none [@media(max-width:620px)]:grid-cols-2"
+    : "ticket-list-controls mb-2.5 flex min-w-0 flex-wrap items-end gap-2 [@media(max-width:620px)]:grid [@media(max-width:620px)]:grid-cols-2";
+
+const controlClass =
+  "ticket-list-control grid min-w-[145px] flex-[0_1_170px] gap-1 [@media(max-width:620px)]:min-w-0";
+
+const controlLabelClass =
+  "ticket-list-control__label text-[11.5px] leading-[1.3] text-muted-foreground";
+
+const searchControlClass = (customer: boolean) =>
+  customer
+    ? "ticket-list-control ticket-list-control--search grid min-w-[260px] max-w-[420px] flex-[1_1_340px] gap-1 [@media(max-width:620px)]:col-span-full [@media(max-width:620px)]:min-w-0 [@media(max-width:620px)]:max-w-none"
+    : "ticket-list-control ticket-list-control--search grid min-w-[260px] max-w-[400px] flex-[1_1_340px] gap-1 [@media(max-width:620px)]:col-span-full [@media(max-width:620px)]:min-w-0 [@media(max-width:620px)]:max-w-none";
+
+const searchInputClass = (customer: boolean) =>
+  `ticket-list-search__input w-full rounded-[7px] border border-input bg-card py-0 pr-2.5 pl-8 text-[13px]! text-secondary-foreground focus:border-primary focus:shadow-[0_0_0_3px_rgba(13,107,92,0.11)] focus:outline-none! focus-visible:ring-0 ${
+    customer ? "h-8 min-h-8" : "min-h-[38px]"
+  }`;
+
+const resetClass = (customer: boolean) =>
+  `ticket-list-reset cursor-pointer bg-clip-border rounded-[7px] border-input bg-card text-secondary-foreground ${
+    customer ? "min-h-8" : "min-h-[38px]"
+  }`;
+
 export function TicketListControls({
   customer,
   isAdmin,
@@ -77,15 +109,10 @@ export function TicketListControls({
     })),
   ];
   return (
-    <div
-      className={`ticket-list-controls${customer ? " ticket-list-controls--customer" : ""}`}
-    >
+    <div className={controlsClass(customer)}>
       {!customer && isAdmin ? (
-        <div className="ticket-list-control">
-          <label
-            className="ticket-list-control__label"
-            htmlFor="ticket-list-assignee"
-          >
+        <div className={controlClass}>
+          <label className={controlLabelClass} htmlFor="ticket-list-assignee">
             {t("list.assigneeFilter")}
           </label>
           <Select
@@ -97,8 +124,9 @@ export function TicketListControls({
           >
             <SelectTrigger
               aria-label={t("list.assigneeFilter")}
-              className="ticket-status-select w-full"
+              className="w-full"
               id="ticket-list-assignee"
+              variant="field"
             >
               <SelectValue />
             </SelectTrigger>
@@ -113,11 +141,8 @@ export function TicketListControls({
         </div>
       ) : null}
       {!customer ? (
-        <div className="ticket-list-control">
-          <label
-            className="ticket-list-control__label"
-            htmlFor="ticket-list-category"
-          >
+        <div className={controlClass}>
+          <label className={controlLabelClass} htmlFor="ticket-list-category">
             {t("list.categoryFilter")}
           </label>
           <Select
@@ -131,8 +156,9 @@ export function TicketListControls({
           >
             <SelectTrigger
               aria-label={t("list.categoryFilter")}
-              className="ticket-status-select w-full"
+              className="w-full"
               id="ticket-list-category"
+              variant="field"
             >
               <SelectValue />
             </SelectTrigger>
@@ -148,11 +174,8 @@ export function TicketListControls({
         </div>
       ) : null}
       {!customer ? (
-        <div className="ticket-list-control">
-          <label
-            className="ticket-list-control__label"
-            htmlFor="ticket-list-priority"
-          >
+        <div className={controlClass}>
+          <label className={controlLabelClass} htmlFor="ticket-list-priority">
             {t("list.priorityFilter")}
           </label>
           <Select
@@ -166,8 +189,9 @@ export function TicketListControls({
           >
             <SelectTrigger
               aria-label={t("list.priorityFilter")}
-              className="ticket-status-select w-full"
+              className="w-full"
               id="ticket-list-priority"
+              variant="field"
             >
               <SelectValue />
             </SelectTrigger>
@@ -182,21 +206,23 @@ export function TicketListControls({
           </Select>
         </div>
       ) : null}
-      <div className="ticket-list-control ticket-list-control--search">
+      <div className={searchControlClass(customer)}>
         <label
-          className={
-            customer ? "ticket-list-sr-only" : "ticket-list-control__label"
-          }
+          className={customer ? "sr-only" : controlLabelClass}
           htmlFor="ticket-list-search"
         >
           {t("list.searchLabel")}
         </label>
-        <div className="ticket-list-search-actions">
-          <div className="ticket-list-search">
-            <Search aria-hidden="true" size={15} />
+        <div className="ticket-list-search-actions flex min-w-0 items-center gap-2">
+          <div className="ticket-list-search relative flex min-w-0 flex-1 items-center">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[10px] text-muted-foreground"
+              size={15}
+            />
             <Input
               autoComplete="off"
-              className="ticket-list-search__input"
+              className={searchInputClass(customer)}
               id="ticket-list-search"
               maxLength={200}
               onChange={(event) =>
@@ -208,7 +234,7 @@ export function TicketListControls({
             />
           </div>
           <Button
-            className="ticket-list-reset"
+            className={resetClass(customer)}
             disabled={!canReset}
             onClick={onReset}
             type="button"
