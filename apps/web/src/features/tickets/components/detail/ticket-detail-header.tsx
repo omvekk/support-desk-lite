@@ -1,6 +1,6 @@
 "use client";
 
-import type { TicketDetail } from "@repo/contracts";
+import type { TicketDetail, TicketPriority } from "@repo/contracts";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -12,9 +12,38 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LocalDate } from "@/components/local-date";
 import { Button } from "@/components/ui/button";
+import {
+  ticketButtonInkClass,
+  ticketButtonInkSmallClass,
+  ticketButtonSecondarySmallClass,
+} from "../ticket-button-classes";
 import { statusClass } from "./ticket-detail-format";
 
 type CopyLinkStatus = "copied" | "failed" | null;
+
+const backLinkClass =
+  "ticket-back-link mb-1.5 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-1 [&_a]:text-[12.5px] [&_a]:text-muted-foreground [&_a]:no-underline hover:[&_a]:text-foreground";
+
+const priorityTone: Record<TicketPriority, string> = {
+  high: "text-danger",
+  medium: "text-warning",
+  low: "text-priority-low",
+};
+
+const priorityBarsTone: Record<TicketPriority, string> = {
+  high: "",
+  medium: "[&>i:nth-child(3)]:opacity-25",
+  low: "[&>i:nth-child(n+2)]:opacity-25",
+};
+
+const priorityBarsClass =
+  "ticket-priority__bars inline-flex h-2.5 flex-none items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5";
+
+const customerSummaryClass =
+  "ticket-customer-summary inline-flex items-center gap-1.5 text-secondary-foreground";
+
+const customerAvatarClass =
+  "ticket-customer-avatar inline-flex size-5 flex-none items-center justify-center rounded-full bg-avatar-summary text-[9.5px] font-semibold text-avatar-summary-ink";
 
 /**
  * Shared Customer/Support detail header. Staff-only affordances are gated by
@@ -44,26 +73,31 @@ export function TicketDetailHeader({
   const backHref = customerView ? "/portal/tickets" : "/desk/tickets";
 
   return (
-    <header className="ticket-detail-head">
+    <header className="ticket-detail-head px-0.5 pt-0.5 pb-[17px]">
       {customerView ? (
-        <p className="ticket-back-link">
+        <p className={backLinkClass}>
           <Link href={backHref}>
             <ArrowLeft aria-hidden="true" size={14} />
             {t("backToTickets")}
           </Link>
         </p>
       ) : null}
-      <div className="ticket-detail-eyebrow">
-        <span className="ticket-mono">{ticket.number}</span>
+      <div className="ticket-detail-eyebrow flex flex-wrap items-center gap-[7px] text-[12px] text-muted-foreground [&_.ticket-mono]:font-[550]">
+        <span className="ticket-mono font-mono text-[12px] tabular-nums text-secondary-foreground">
+          {ticket.number}
+        </span>
         <span aria-hidden="true">·</span>
         <span>{categoryLabel}</span>
         {staffData ? (
           <>
             <span aria-hidden="true">·</span>
             <span
-              className={`ticket-priority ticket-priority--${staffData.priority}`}
+              className={`ticket-priority inline-flex items-center gap-[5px] ${priorityTone[staffData.priority]}`}
             >
-              <span aria-hidden="true" className="ticket-priority__bars">
+              <span
+                aria-hidden="true"
+                className={`${priorityBarsClass} ${priorityBarsTone[staffData.priority]}`}
+              >
                 <i />
                 <i />
                 <i />
@@ -75,11 +109,13 @@ export function TicketDetailHeader({
           </>
         ) : null}
       </div>
-      <h1>{ticket.subject}</h1>
-      <div className="ticket-detail-submeta">
+      <h1 className="mt-[7px] text-[clamp(22px,2.2vw,27px)] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">
+        {ticket.subject}
+      </h1>
+      <div className="ticket-detail-submeta mt-2 flex flex-wrap gap-[5px_12px] text-[12px] text-muted-foreground">
         {staffData ? (
-          <span className="ticket-customer-summary">
-            <span aria-hidden="true" className="ticket-customer-avatar">
+          <span className={customerSummaryClass}>
+            <span aria-hidden="true" className={customerAvatarClass}>
               {[...staffData.customerName][0] ?? "?"}
             </span>
             {staffData.customerName} · {t("roles.customer")}
@@ -99,14 +135,14 @@ export function TicketDetailHeader({
           </span>
         ) : null}
       </div>
-      <div className="ticket-detail-actions">
+      <div className="ticket-detail-actions mt-4 flex flex-wrap items-center gap-2">
         <span className={statusClass(ticket.status)}>
           <CircleDot aria-hidden="true" size={11} />
           {statusLabel}
         </span>
         {staffData && writesAllowed && ticket.status !== "closed" ? (
           <Link
-            className="ticket-button ticket-button--ink ticket-button--small"
+            className={ticketButtonInkSmallClass}
             href="#ticket-public-reply"
           >
             <MessageSquare aria-hidden="true" size={14} />
@@ -116,7 +152,7 @@ export function TicketDetailHeader({
         {staffData ? (
           <Button
             aria-live="polite"
-            className="ticket-button ticket-button--secondary ticket-button--small"
+            className={ticketButtonSecondarySmallClass}
             onClick={onCopyLink}
             type="button"
           >
@@ -130,7 +166,7 @@ export function TicketDetailHeader({
         ) : null}
         {customerView && ticket.status === "resolved" && writesAllowed ? (
           <Button
-            className="ticket-button ticket-button--ink"
+            className={ticketButtonInkClass}
             onClick={onOpenCloseDialog}
             type="button"
           >

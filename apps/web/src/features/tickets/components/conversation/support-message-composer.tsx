@@ -14,11 +14,25 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsPanel } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { invalidateTicketData } from "../../query-keys";
 import { sendInternalNote, sendPublicReply } from "../../requests";
+import { ticketButtonPrimaryFootClass } from "../ticket-button-classes";
+import {
+  composerSectionClass,
+  replyFootClass as footClass,
+  composerAlertClass as formAlertClass,
+  noteBoxClass,
+  replyBoxClass,
+  replyCountClass,
+  replyHintClass,
+  replyStatusHintClass,
+  composerSuccessClass as replySuccessClass,
+  replyTextareaClass as textareaClass,
+} from "./composer-classes";
 import { ReplaceSuggestionDialog } from "./support-composer-dialog";
 import { noteErrorMessage, replyErrorMessage } from "./support-composer-errors";
 import {
@@ -29,10 +43,16 @@ import {
   SupportComposerTabs,
 } from "./support-composer-parts";
 
+const panelClass = "ticket-reply-panel grid gap-2";
+
+const sendActionsClass =
+  "ticket-send-actions relative inline-flex flex-none items-stretch [&>.ticket-button:first-child]:rounded-r-none";
+
 /**
  * Support Desk conversation composer. Public Reply and Internal Note keep
- * independent page-local forms; both stay mounted across polling, refresh,
- * and locale changes because React keeps this component identity stable.
+ * independent page-local forms; both panels stay mounted across tab switches,
+ * polling, refresh and locale changes because React keeps this component
+ * identity stable and the Tabs panels use `keepMounted`.
  */
 export function SupportMessageComposer({
   ticketId,
@@ -69,7 +89,6 @@ export function SupportMessageComposer({
   const [focusReplyAfterSuggestion, setFocusReplyAfterSuggestion] =
     useState(false);
   const handledSuggestionId = useRef<number | null>(null);
-  const replaceSuggestionDialogRef = useRef<HTMLDialogElement>(null);
   const replyForm = useForm<CreatePublicReplyRequest>({
     defaultValues: { body: "" },
     resolver: zodResolver(createPublicReplyRequestSchema),
@@ -114,18 +133,12 @@ export function SupportMessageComposer({
 
   useEffect(() => {
     if (!focusReplyAfterSuggestion || mode !== "reply") return;
+    // While the replacement confirmation is open, focus belongs to the
+    // dialog; the flag survives so confirming still focuses the draft.
+    if (pendingSuggestedReply !== null) return;
     replyForm.setFocus("body");
     setFocusReplyAfterSuggestion(false);
-  }, [focusReplyAfterSuggestion, mode, replyForm]);
-
-  useEffect(() => {
-    const dialog = replaceSuggestionDialogRef.current;
-    if (pendingSuggestedReply && dialog && !dialog.open) {
-      dialog.showModal();
-    } else if (!pendingSuggestedReply && dialog?.open) {
-      dialog.close();
-    }
-  }, [pendingSuggestedReply]);
+  }, [focusReplyAfterSuggestion, mode, pendingSuggestedReply, replyForm]);
 
   useEffect(() => {
     if (!replyRequiredStatus) return;
@@ -219,24 +232,31 @@ export function SupportMessageComposer({
   return (
     <section
       aria-label={t("messageComposerLabel")}
-      className="ticket-reply-composer"
+      className={composerSectionClass}
     >
-      <SupportComposerTabs mode={mode} onChange={setMode} />
-      {mode === "reply" ? (
-        <form
-          aria-labelledby="ticket-reply-tab"
-          className="ticket-reply-panel"
-          key="public-reply-panel"
-          onSubmit={replyForm.handleSubmit((values) => submitReply(values))}
-          role="tabpanel"
+      <Tabs
+        className="grid gap-2"
+        onValueChange={(value) => setMode(value as MessageMode)}
+        value={mode}
+      >
+        <SupportComposerTabs />
+        <TabsPanel
+          className={panelClass}
+          keepMounted
+          render={
+            <form
+              onSubmit={replyForm.handleSubmit((values) => submitReply(values))}
+            />
+          }
+          value="reply"
         >
           {replySuggestionApplied ? (
-            <p className="ticket-reply-success" role="status">
+            <p className={replySuccessClass} role="status">
               {tAnalysis("inserted")}
             </p>
           ) : null}
-          <div className="ticket-reply-box">
-            <label className="ticket-sr-only" htmlFor="ticket-public-reply">
+          <div className={replyBoxClass}>
+            <label className="sr-only" htmlFor="ticket-public-reply">
               {t("replyLabel")}
             </label>
             <Textarea
@@ -244,6 +264,7 @@ export function SupportMessageComposer({
               aria-invalid={Boolean(
                 replyForm.formState.errors.body || replyError,
               )}
+              className={textareaClass}
               disabled={disabled}
               id="ticket-public-reply"
               maxLength={4000}
@@ -254,23 +275,23 @@ export function SupportMessageComposer({
               })}
             />
             {replyRequiredStatus ? (
-              <p className="ticket-reply-status-hint" role="status">
+              <p className={replyStatusHintClass} role="status">
                 {t("statusReplyRequired", {
                   status: t(`status.${replyRequiredStatus}`),
                 })}
               </p>
             ) : null}
-            <div className="ticket-reply-foot">
-              <span className="ticket-reply-hint" id="ticket-public-reply-hint">
+            <div className={footClass(false)}>
+              <span className={replyHintClass} id="ticket-public-reply-hint">
                 <ShieldCheck aria-hidden="true" size={13} />
                 {t("replyHint")}
               </span>
-              <span aria-live="polite" className="ticket-reply-count">
+              <span aria-live="polite" className={replyCountClass}>
                 {replyBody.length} / 4000
               </span>
-              <div className="ticket-send-actions">
+              <div className={sendActionsClass}>
                 <Button
-                  className="ticket-button ticket-button--primary"
+                  className={ticketButtonPrimaryFootClass}
                   disabled={disabled}
                   aria-busy={replyMutation.isPending}
                   aria-live="polite"
@@ -298,7 +319,7 @@ export function SupportMessageComposer({
           </div>
           {replyForm.formState.errors.body ? (
             <p
-              className="ticket-form-alert"
+              className={formAlertClass}
               id="ticket-public-reply-validation"
               role="alert"
             >
@@ -307,7 +328,7 @@ export function SupportMessageComposer({
           ) : null}
           {replyError ? (
             <p
-              className="ticket-form-alert"
+              className={formAlertClass}
               id="ticket-public-reply-error"
               role="alert"
             >
@@ -315,21 +336,19 @@ export function SupportMessageComposer({
             </p>
           ) : null}
           {replySent ? (
-            <p className="ticket-reply-success" role="status">
+            <p className={replySuccessClass} role="status">
               {t("replySent")}
             </p>
           ) : null}
-        </form>
-      ) : (
-        <form
-          aria-labelledby="ticket-note-tab"
-          className="ticket-reply-panel ticket-reply-panel--note"
-          key="internal-note-panel"
-          onSubmit={noteForm.handleSubmit(submitNote)}
-          role="tabpanel"
+        </TabsPanel>
+        <TabsPanel
+          className={panelClass}
+          keepMounted
+          render={<form onSubmit={noteForm.handleSubmit(submitNote)} />}
+          value="note"
         >
-          <div className="ticket-reply-box ticket-reply-box--note">
-            <label className="ticket-sr-only" htmlFor="ticket-internal-note">
+          <div className={noteBoxClass}>
+            <label className="sr-only" htmlFor="ticket-internal-note">
               {t("internalNote")}
             </label>
             <Textarea
@@ -337,6 +356,7 @@ export function SupportMessageComposer({
               aria-invalid={Boolean(
                 noteForm.formState.errors.body || noteError,
               )}
+              className={textareaClass}
               disabled={noteDisabled}
               id="ticket-internal-note"
               maxLength={4000}
@@ -344,19 +364,16 @@ export function SupportMessageComposer({
               rows={4}
               {...noteForm.register("body")}
             />
-            <div className="ticket-reply-foot">
-              <span
-                className="ticket-reply-hint"
-                id="ticket-internal-note-hint"
-              >
+            <div className={footClass(true)}>
+              <span className={replyHintClass} id="ticket-internal-note-hint">
                 <LockKeyhole aria-hidden="true" size={13} />
                 {t("internalNoteHint")}
               </span>
-              <span aria-live="polite" className="ticket-reply-count">
+              <span aria-live="polite" className={replyCountClass}>
                 {noteBody.length} / 4000
               </span>
               <Button
-                className="ticket-button ticket-button--primary"
+                className={ticketButtonPrimaryFootClass}
                 disabled={noteDisabled}
                 aria-busy={noteMutation.isPending}
                 aria-live="polite"
@@ -379,7 +396,7 @@ export function SupportMessageComposer({
           </div>
           {noteForm.formState.errors.body ? (
             <p
-              className="ticket-form-alert"
+              className={formAlertClass}
               id="ticket-internal-note-validation"
               role="alert"
             >
@@ -388,7 +405,7 @@ export function SupportMessageComposer({
           ) : null}
           {noteError ? (
             <p
-              className="ticket-form-alert"
+              className={formAlertClass}
               id="ticket-internal-note-error"
               role="alert"
             >
@@ -396,15 +413,18 @@ export function SupportMessageComposer({
             </p>
           ) : null}
           {noteSent ? (
-            <p className="ticket-reply-success" role="status">
+            <p className={replySuccessClass} role="status">
               {t("internalNoteSent")}
             </p>
           ) : null}
-        </form>
-      )}
+        </TabsPanel>
+      </Tabs>
       <ReplaceSuggestionDialog
-        dialogRef={replaceSuggestionDialogRef}
-        onCancel={() => setPendingSuggestedReply(null)}
+        open={pendingSuggestedReply !== null}
+        onCancel={() => {
+          setPendingSuggestedReply(null);
+          setFocusReplyAfterSuggestion(false);
+        }}
         onReplace={() => {
           if (pendingSuggestedReply === null) return;
           replyForm.setValue("body", pendingSuggestedReply, {
