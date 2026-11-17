@@ -70,7 +70,7 @@ test.describe("knowledge publication and indexing", () => {
     await agentPage.getByRole("link", { name: title }).click();
     await expect(agentPage.getByRole("heading", { name: title })).toBeVisible();
     await expect(
-      agentPage.locator("main article").getByText(token),
+      agentPage.locator("main article p").getByText(token),
     ).toBeVisible();
     await agentContext.close();
 
