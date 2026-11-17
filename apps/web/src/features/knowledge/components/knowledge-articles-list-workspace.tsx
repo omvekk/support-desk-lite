@@ -10,7 +10,6 @@ import {
   FilePlus,
   LoaderCircle,
   RefreshCw,
-  RotateCcw,
   Search,
   Shield,
 } from "lucide-react";
@@ -234,15 +233,13 @@ export function KnowledgeArticlesListWorkspace() {
           />
         </div>
         <Button
-          className="h-[38px]! shrink-0 text-[13px]! font-semibold!"
+          className="h-[38px]! cursor-pointer rounded-[7px]! border-[var(--line-strong)]! bg-[var(--surface)]! text-[var(--ink-2)]!"
           disabled={!canReset}
           id="knowledge-articles-reset"
           onClick={clearFilters}
-          size="sm"
           type="button"
-          variant="secondary"
+          variant="outline"
         >
-          <RotateCcw aria-hidden size={14} />
           {t("resetFilters")}
         </Button>
         <span className={tagClass}>

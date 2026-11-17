@@ -120,7 +120,7 @@
 
 - 知识库沿用 Support Desk 外壳、字体、配色 Token、图标及控件体系；侧栏在「知识库」下呈现「文章 / 分类管理」二级导航，具体角色可见性遵守 Spec。分类管理指知识文章分类，不扩展工单分类管理。
 - 知识页面主容器与工单列表保持一致，最大宽度 1480px，常规内边距为 `26px 28px 56px`；文章阅读卡最大宽度 780px，内边距 `28px 32px`。列表采用内容与元信息分列的卡片行，分类、可见性、发布和索引状态保持文字与语义样式共同表达。
-- 2026-11-17 用户追加并随后调整的知识列表筛选（[Ticket 12](.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md)、[Ticket 13](.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md)）：分类改为搜索框前的下拉框，包含「全部分类」和现有分类及数量，Agent/Admin 均可见；Admin 的发布状态改为工具栏下方「已发布 / 草稿 / 已归档」（Published / Draft / Archived）三个按钮组，默认已发布、无 All 选项；工具栏提供常驻「重置筛选」按钮，无筛选可重置时禁用。Agent 不显示状态控件。沿用现有 shadcn/ui、Tailwind Token、控件高度和焦点样式；窄屏换行后分类下拉仍在搜索框之前，状态按钮组保持在工具栏下方并保持可操作。筛选组合与重置语义以 Spec 为准；既有 HTML 只有分类标签按钮且无状态/重置控件，实施时按此明确增量对照验收。
+- 2026-11-17 用户追加并随后调整的知识列表筛选（[Ticket 12](.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md)、[Ticket 13](.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md)）：分类改为搜索框前的下拉框，包含「全部分类」和现有分类及数量，Agent/Admin 均可见；Admin 的发布状态改为工具栏下方「已发布 / 草稿 / 已归档」（Published / Draft / Archived）三个按钮组，默认已发布、无 All 选项；工具栏提供常驻「重置筛选」按钮，沿用工单列表页重置按钮的 outline 样式，无筛选可重置时禁用。Agent 不显示状态控件。沿用现有 shadcn/ui、Tailwind Token、控件高度和焦点样式；窄屏换行后分类下拉仍在搜索框之前，状态按钮组保持在工具栏下方并保持可操作。筛选组合与重置语义以 Spec 为准；既有 HTML 只有分类标签按钮且无状态/重置控件，实施时按此明确增量对照验收。
 - 编辑页为主编辑区与 300px 辅助列，列间距 16px；920px 以下转为单列。820px 以下主容器内边距为 `20px 16px 44px`，640px 以下阅读卡为 `20px 18px`，列表与分类管理行转为纵向排列；工作台侧栏继续遵守已有窄屏抽屉规则。
 - Markdown 阅读正文参考 15px / 1.75，使用清晰的标题、列表、行内代码和代码块层级。编辑采用普通文本区及「编辑 / 预览」标签，保存状态、持续错误、冲突和不可发布原因均需可见，不能仅依靠短暂提示或悬停。
 - 「保存草稿」与「发布已保存的草稿」是独立动作；未保存时发布禁用并解释原因。发布反馈与索引状态分别呈现，Internal 的索引不适用状态有明确文字。具体保存、发布、归档及权限行为以 Spec 为准。
