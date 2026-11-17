@@ -813,12 +813,12 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 5. hover/focus-visible 没有逐控件截图（沿用 baseline G1）；焦点/键盘契约由 `primitives.spec.ts`（默认 skip）与交互测试覆盖。
 6. AI `insufficient_knowledge`/`failed`、field/status/assignment 等瞬态只在 1440 宽屏采集（沿用 G2/G5）；本次在 `ticket-05/` 复采并保留。
 7. `api-reference.spec.ts` 的 Scalar CDN 漂移与全量套件的登录限流/抽屉过渡竞态属既有测试/环境问题，未在本迁移中修改；已记录真实失败与单独复跑结果。
-8. 独立最终评审尚未进行；本文件与 `review.md` 只提供交接证据，不代表评审通过。
+8. 用户要求的独立最终评审尚未进行；本文件与 `review.md` 只提供交接证据，不代表评审通过（实施阶段的双轴代码评审与修复见 §17，不等同于该独立评审）。
 9. **移动抽屉缺少焦点管理（既有可访问性缺陷，未修复）**：`components/authenticated-workspace.tsx` 的 `<1024px` 抽屉只有 `aria-expanded` 状态，没有焦点进入（打开后把焦点移入侧栏）、焦点陷阱（Tab 会进入被遮挡的主内容）或关闭后的焦点返回；Escape 也不关闭抽屉。该行为与迁移前完全一致（原 `authenticated-workspace.css` + 手写按钮同样没有 focus management），不是本迁移引入的回归。本次修复明确不改变抽屉行为（像素与交互契约冻结），仅在此登记；修复需同时决定 `aria-modal`/`role` 语义、scrim 点击与 Escape 策略，应作为独立可访问性任务。证据：`evidence/review-fixes/desk-drawer-open__*` 与基线逐像素一致。
 
 ## 17. 最终评审修复记录（review fixes，2026-11-18）
 
-独立最终评审在集成交付（`e7ff80a`）之后提出一组修复项。本节记录逐项处置、验证与保留决策。生产实现以 `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父提交 `69f9166`）为准；**`evidence/before/` 未改动**，冻结基线仍是 `d554e88` 的 152 张图。复采证据在 `evidence/review-fixes/`（52 张受影响面 + 全部 144 张的 `diff-summary.tsv` + 原始日志）。
+实施阶段的双轴代码评审（Standards / Spec，按 `code-review` 技能运行）在集成交付（`e7ff80a`）之后提出一组修复项。本节记录逐项处置、验证与保留决策；用户要求的独立最终评审仍未进行。生产实现以 `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父提交 `69f9166`）为准；**`evidence/before/` 未改动**，冻结基线仍是 `d554e88` 的 152 张图。复采证据在 `evidence/review-fixes/`（52 张受影响面 + 全部 144 张的 `diff-summary.tsv` + 原始日志）。
 
 ### 17.1 已修复项
 
