@@ -26,6 +26,20 @@ describe('chunkPublicKnowledgeMarkdown', () => {
     }
   });
 
+  it('keeps chunks under the ceiling when headings and titles are very long', () => {
+    const longHeading = 'H'.repeat(4000);
+    const chunks = chunkPublicKnowledgeMarkdown({
+      title: 'T'.repeat(4000),
+      body: `# ${longHeading}\n\nShort body`,
+    });
+    expect(chunks.length).toBeGreaterThan(0);
+    for (const chunk of chunks) {
+      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(
+        knowledgeChunkMaximumTokens,
+      );
+    }
+  });
+
   it('keeps mixed heading context on chunked content', () => {
     const chunks = chunkPublicKnowledgeMarkdown({
       title: 'Title',

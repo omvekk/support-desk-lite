@@ -1,6 +1,7 @@
 export const knowledgeChunkTargetTokens = 500;
 export const knowledgeChunkMaximumTokens = 800;
 export const knowledgeChunkOverlapTokens = 80;
+export const knowledgeChunkMaximumContextTokens = 150;
 
 export type KnowledgeMarkdownChunk = {
   ordinal: number;
@@ -123,26 +124,60 @@ function parseSections(body: string): Section[] {
   );
 }
 
+function fitTextToTokenBudget(text: string, maxTokens: number): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (estimateTokenCount(trimmed) <= maxTokens) return trimmed;
+  return splitByMaxTokens(trimmed, maxTokens)[0] ?? trimmed.slice(0, maxTokens * 4);
+}
+
+function clampSectionContextForChunking(sectionContext: string): string {
+  return fitTextToTokenBudget(sectionContext, knowledgeChunkMaximumContextTokens);
+}
+
 function buildSectionContext(title: string, headingPath: string[]): string {
-  if (headingPath.length === 0) return title;
-  return `${title} > ${headingPath.join(' > ')}`;
+  const safeTitle = fitTextToTokenBudget(title, knowledgeChunkMaximumContextTokens);
+  if (headingPath.length === 0) return safeTitle;
+  const pathBudget = Math.max(
+    32,
+    knowledgeChunkMaximumContextTokens - estimateTokenCount(`${safeTitle} > `),
+  );
+  const safePath = headingPath.map((segment) => fitTextToTokenBudget(segment, pathBudget));
+  const joined = `${safeTitle} > ${safePath.join(' > ')}`;
+  return clampSectionContextForChunking(joined);
 }
 
 function appendChunk(chunks: KnowledgeMarkdownChunk[], sectionContext: string, body: string): void {
   const trimmed = body.trim();
   if (!trimmed) return;
 
-  const prefix = `${sectionContext}\n\n`;
+  const contextForChunk = clampSectionContextForChunking(sectionContext);
+  const prefix = `${contextForChunk}\n\n`;
   const prefixTokens = estimateTokenCount(prefix);
   const bodyBudget = Math.max(64, knowledgeChunkMaximumTokens - prefixTokens);
   const bodyParts =
     estimateTokenCount(trimmed) > bodyBudget ? splitParagraph(trimmed, bodyBudget) : [trimmed];
 
   for (const part of bodyParts) {
+    let content = `${prefix}${part}`;
+    if (estimateTokenCount(content) > knowledgeChunkMaximumTokens) {
+      const slices = splitByMaxTokens(part, bodyBudget);
+      for (const slice of slices) {
+        content = `${prefix}${slice}`;
+        if (estimateTokenCount(content) <= knowledgeChunkMaximumTokens) {
+          chunks.push({
+            ordinal: chunks.length,
+            sectionContext: contextForChunk,
+            content,
+          });
+        }
+      }
+      continue;
+    }
     chunks.push({
       ordinal: chunks.length,
-      sectionContext,
-      content: `${prefix}${part}`,
+      sectionContext: contextForChunk,
+      content,
     });
   }
 }
@@ -152,12 +187,13 @@ function packParagraphs(
   sectionContext: string,
   paragraphs: string[],
 ): void {
+  const contextForChunking = clampSectionContextForChunking(sectionContext);
   let buffer: string[] = [];
   let bufferTokens = 0;
 
   const flush = () => {
     if (buffer.length === 0) return;
-    appendChunk(chunks, sectionContext, buffer.join('\n\n'));
+    appendChunk(chunks, contextForChunking, buffer.join('\n\n'));
     const overlapParagraphs: string[] = [];
     let overlapTokens = 0;
     for (let index = buffer.length - 1; index >= 0; index -= 1) {
@@ -189,7 +225,7 @@ function packParagraphs(
 
     const contentBudget = Math.max(
       64,
-      knowledgeChunkMaximumTokens - estimateTokenCount(`${sectionContext}\n\n`),
+      knowledgeChunkMaximumTokens - estimateTokenCount(`${contextForChunking}\n\n`),
     );
     const parts =
       estimateTokenCount(trimmed) > contentBudget

@@ -365,14 +365,15 @@ export function KnowledgeArticleEditorWorkspace({
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
-      if (effectiveArticleId) {
-        await queryClient.invalidateQueries({
-          queryKey: ["knowledge-article", effectiveArticleId],
-        });
-      } else if (valuesKey(values) === saveRequestKeyRef.current) {
-        router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
-      } else {
+      if (!articleId) {
         createdArticleIdRef.current = saved.id;
+        if (valuesKey(values) === saveRequestKeyRef.current) {
+          router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
+        }
+      } else {
+        await queryClient.invalidateQueries({
+          queryKey: ["knowledge-article", articleId],
+        });
       }
     },
     onError: (error) => {
@@ -397,7 +398,7 @@ export function KnowledgeArticleEditorWorkspace({
   const loading =
     currentUser.isPending ||
     categories.isPending ||
-    (articleId ? article.isPending : false);
+    (effectiveArticleId ? article.isPending : false);
 
   if (loading) {
     return (
@@ -434,7 +435,7 @@ export function KnowledgeArticleEditorWorkspace({
     <main className="knowledge-articles-page">
       <header className="knowledge-articles-page__head">
         <div>
-          <h1>{articleId ? t("editTitle") : t("newTitle")}</h1>
+          <h1>{effectiveArticleId ? t("editTitle") : t("newTitle")}</h1>
           <p>{t("intro")}</p>
         </div>
         <span className="knowledge-editor-save-state" role="status">
@@ -579,7 +580,7 @@ export function KnowledgeArticleEditorWorkspace({
           <MarkdownPreview body={values.body} emptyLabel={t("previewEmpty")} />
         )}
         <p className="knowledge-articles-row__meta">{t("previewHint")}</p>
-        {articleId && isArchived ? (
+        {effectiveArticleId && isArchived ? (
           <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
             <Button
               disabled={
@@ -599,7 +600,7 @@ export function KnowledgeArticleEditorWorkspace({
             ) : null}
           </Card>
         ) : null}
-        {articleId && !isArchived ? (
+        {effectiveArticleId && !isArchived ? (
           <Card className="knowledge-editor-panel knowledge-editor-publish-panel">
             <h2>{t("publish.title")}</h2>
             {managementArticle?.published ? (
