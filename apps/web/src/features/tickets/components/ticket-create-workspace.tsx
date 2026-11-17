@@ -100,7 +100,9 @@ export function TicketCreateWorkspace() {
             </Link>
           </p>
           <h1>{t("createHeading")}</h1>
-          <p className="portal-sub">{t("createIntro")}</p>
+          <p className="portal-sub mt-[5px] text-[14px] text-muted">
+            {t("createIntro")}
+          </p>
         </div>
       </div>
 

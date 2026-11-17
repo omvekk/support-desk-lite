@@ -23,12 +23,26 @@ export function TicketDetailBreadcrumb() {
   });
 
   return (
-    <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
-      <Link href="/desk/tickets">{t("tickets")}</Link>
-      <span aria-hidden="true" className="desk-breadcrumb__separator">
+    <nav
+      aria-label={t("breadcrumb")}
+      className="desk-breadcrumb flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground"
+    >
+      <Link
+        className="no-underline hover:text-foreground hover:underline hover:underline-offset-[3px]"
+        href="/desk/tickets"
+      >
+        {t("tickets")}
+      </Link>
+      <span
+        aria-hidden="true"
+        className="desk-breadcrumb__separator text-breadcrumb-separator"
+      >
         /
       </span>
-      <span aria-current="page" className="desk-breadcrumb__current">
+      <span
+        aria-current="page"
+        className="desk-breadcrumb__current font-mono text-[12.5px] font-medium text-[var(--ink-2)]"
+      >
         {detailTicket.data?.ticket.number}
       </span>
     </nav>
