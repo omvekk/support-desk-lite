@@ -27,7 +27,8 @@ const webOrigin = "http://127.0.0.1:3410";
 const apiOrigin = "http://127.0.0.1:4410";
 const outputDir = resolve(
   process.cwd(),
-  "../../.scratch/web-style-system/evidence/ticket-06/after",
+  "../../.scratch/web-style-system/evidence",
+  process.env.EVIDENCE_OUT ?? "ticket-06/after",
 );
 const stateDir = "/tmp/opencode/web-style-system/state";
 const MANIFEST_JSON = "manifest.json";

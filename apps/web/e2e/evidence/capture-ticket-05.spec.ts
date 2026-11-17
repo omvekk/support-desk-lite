@@ -33,7 +33,8 @@ test.skip(
 const webOrigin = "http://127.0.0.1:3410";
 const outputDir = resolve(
   process.cwd(),
-  "../../.scratch/web-style-system/evidence/ticket-05/after",
+  "../../.scratch/web-style-system/evidence",
+  process.env.EVIDENCE_OUT ?? "ticket-05/after",
 );
 const stateDir = "/tmp/opencode/web-style-system/state-ticket-05";
 const MANIFEST_JSON = "manifest.json";
