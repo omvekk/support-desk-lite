@@ -28,16 +28,18 @@ import type * as React from "react";
  *   `DialogDescription` is optional (`aria-describedby`). Use `DialogError`
  *   for a visible `role="alert"` failure inside the content and `DialogFooter`
  *   for the action row.
- * - Visual values reproduce the current native `<dialog>` styling
- *   (`.ticket-confirm-dialog` in `ticket-workflows.css`): 440px max width,
- *   22px padding, 12px radius, 17px/600 title, 13px/1.6 description,
- *   right-aligned action row, 48% dark backdrop. The popup keeps the inherited
- *   body font size so buttons inside still render exactly like the current
- *   dialog (the unlayered `button { font: inherit }` reset makes them inherit),
- *   and it keeps the current top-left placement: Tailwind preflight removes the
- *   UA `dialog { margin: auto }`, so the production dialog opens in the viewport
- *   corner. That is the frozen visual baseline (see audit.md); centering it is
- *   a product decision, not part of this migration.
+ * - Visual values reproduce the frozen baseline (`.ticket-confirm-dialog` in
+ *   the deleted `ticket-workflows.css`): 440px max width, 22px padding, 12px
+ *   radius, 17px/600 title, 13px/1.6 description, right-aligned action row,
+ *   48% dark backdrop. The popup keeps the inherited body font size so buttons
+ *   inside render exactly as before (the unlayered `button { font: inherit }`
+ *   reset makes them inherit).
+ * - The popup is pinned at `top-0 left-0` to reproduce where the frozen
+ *   baseline actually paints it. Tailwind preflight removes the UA
+ *   `dialog { margin: auto }` that centers native `<dialog>`, so the
+ *   pre-migration confirmations opened in the viewport's top-left corner. This
+ *   component reproduces that placement deliberately; centering the dialog is a
+ *   separate product decision, not part of this migration (audit.md §16.9).
  */
 
 type DialogProps = Omit<
@@ -72,16 +74,6 @@ function Dialog({
   );
 }
 
-function DialogTrigger({ className, ...props }: DialogPrimitive.Trigger.Props) {
-  return (
-    <DialogPrimitive.Trigger
-      data-slot="dialog-trigger"
-      className={className}
-      {...props}
-    />
-  );
-}
-
 function DialogContent({
   className,
   children,
@@ -96,7 +88,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-0 left-0 z-50 max-h-[calc(100dvh_-_2rem)] w-[min(440px,calc(100vw_-_2rem))] overflow-y-auto rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-[0_22px_70px_rgb(20_32_46/22%)] outline-none",
+          "fixed top-0 left-0 z-50 w-[min(440px,calc(100vw_-_2rem))] rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-[0_22px_70px_rgb(20_32_46/22%)] outline-none",
           className,
         )}
         {...props}
@@ -151,23 +143,11 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function DialogClose({ className, ...props }: DialogPrimitive.Close.Props) {
-  return (
-    <DialogPrimitive.Close
-      data-slot="dialog-close"
-      className={className}
-      {...props}
-    />
-  );
-}
-
 export {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogError,
   DialogFooter,
   DialogTitle,
-  DialogTrigger,
 };

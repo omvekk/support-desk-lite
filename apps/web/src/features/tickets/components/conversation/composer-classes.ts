@@ -1,5 +1,3 @@
-import { cn } from "cn";
-
 /**
  * Conversation composer surfaces. These replace the `.ticket-reply-*` rules in
  * the deleted `ticket-workflows.css`; both the customer composer and the staff
@@ -11,11 +9,6 @@ export const composerSectionClass =
 
 export const replyBoxClass =
   "ticket-reply-box overflow-visible rounded-[9px] border border-input bg-card focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgb(13_107_92/9%)] has-[[aria-invalid=true]]:border-danger! has-[[aria-invalid=true]]:shadow-[0_0_0_3px_rgb(166_42_31/8%)]!";
-
-export const noteBoxClass = cn(
-  replyBoxClass,
-  "ticket-reply-box--note border-warning-line bg-surface-note",
-);
 
 export const replyTextareaClass =
   "ticket-reply-textarea block min-h-[104px] w-full resize-y rounded-none border-0 bg-transparent px-[13px] py-3 text-[13.5px]! leading-[1.65]! text-foreground shadow-none outline-0 placeholder:text-[var(--muted-2)] focus:border-0 focus:outline-none focus-visible:border-0 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-[0.68]";
@@ -34,6 +27,3 @@ export const composerAlertClass =
 
 export const composerSuccessClass =
   "ticket-reply-success m-0 text-[12px] text-accent-foreground";
-
-export const replyStatusHintClass =
-  "ticket-reply-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground";

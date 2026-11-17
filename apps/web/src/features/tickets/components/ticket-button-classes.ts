@@ -33,7 +33,6 @@ const buttonTone = {
 export const ticketButtonPrimaryClass = `${buttonShape} min-h-9 ${buttonTone.primary}`;
 export const ticketButtonInkClass = `${buttonShape} min-h-9 ${buttonTone.ink}`;
 export const ticketButtonQuietClass = `${buttonShape} min-h-9 ${buttonTone.quiet}`;
-export const ticketButtonInkSmallClass = `${buttonSmallShape} ${buttonTone.ink}`;
 export const ticketButtonSecondarySmallClass = `${buttonSmallShape} ${buttonTone.secondary}`;
 /** Reply/footer buttons use the base treatment but cap the height at 32px. */
 export const ticketButtonPrimaryFootClass = `${buttonShape} min-h-8 ${buttonTone.primary}`;

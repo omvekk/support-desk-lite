@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import {
   BookOpen,
   Building2,
@@ -290,9 +291,10 @@ export function AuthenticatedWorkspace({
     );
   }
 
-  const sidebarClasses = menuOpen
-    ? "desk-sidebar is-open sticky top-0 z-40 flex h-screen flex-col border-r border-sidebar-border bg-sidebar px-3 pt-4 pb-3.5 text-sidebar-foreground [@media(max-width:1024px)]:fixed [@media(max-width:1024px)]:left-0 [@media(max-width:1024px)]:w-[260px] [@media(max-width:1024px)]:-translate-x-[102%] [@media(max-width:1024px)]:shadow-[var(--drawer-shadow)] [@media(max-width:1024px)]:transition-transform [@media(max-width:1024px)]:duration-200 [@media(max-width:1024px)]:ease-[var(--ease)] [@media(max-width:1024px)]:translate-x-0!"
-    : "desk-sidebar sticky top-0 z-40 flex h-screen flex-col border-r border-sidebar-border bg-sidebar px-3 pt-4 pb-3.5 text-sidebar-foreground [@media(max-width:1024px)]:fixed [@media(max-width:1024px)]:left-0 [@media(max-width:1024px)]:w-[260px] [@media(max-width:1024px)]:-translate-x-[102%] [@media(max-width:1024px)]:shadow-[var(--drawer-shadow)] [@media(max-width:1024px)]:transition-transform [@media(max-width:1024px)]:duration-200 [@media(max-width:1024px)]:ease-[var(--ease)]";
+  const sidebarClasses = cn(
+    "desk-sidebar sticky top-0 z-40 flex h-screen flex-col border-r border-sidebar-border bg-sidebar px-3 pt-4 pb-3.5 text-sidebar-foreground [@media(max-width:1024px)]:fixed [@media(max-width:1024px)]:left-0 [@media(max-width:1024px)]:w-[260px] [@media(max-width:1024px)]:-translate-x-[102%] [@media(max-width:1024px)]:shadow-[var(--drawer-shadow)] [@media(max-width:1024px)]:transition-transform [@media(max-width:1024px)]:duration-200 [@media(max-width:1024px)]:ease-[var(--ease)]",
+    menuOpen && "is-open [@media(max-width:1024px)]:translate-x-0!",
+  );
   const deskNav = (
     <nav aria-label={t("deskNavLabel")} className="desk-nav">
       <p className="desk-nav__label mx-0 mt-2 mb-1.5 px-[9px] text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-label">

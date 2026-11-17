@@ -9,6 +9,7 @@ import {
   type PublicReplyOperationRequest,
 } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { LoaderCircle, LockKeyhole, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -25,11 +26,9 @@ import {
   composerSectionClass,
   replyFootClass as footClass,
   composerAlertClass as formAlertClass,
-  noteBoxClass,
   replyBoxClass,
   replyCountClass,
   replyHintClass,
-  replyStatusHintClass,
   composerSuccessClass as replySuccessClass,
   replyTextareaClass as textareaClass,
 } from "./composer-classes";
@@ -44,6 +43,29 @@ import {
 } from "./support-composer-parts";
 
 const panelClass = "ticket-reply-panel grid gap-2";
+
+/**
+ * Internal-note variant of the reply box. Inlined here because this composer is
+ * its only consumer; `cn` is still required so `border-warning-line` wins over
+ * the shared `border-input` instead of depending on stylesheet order.
+ */
+const noteBoxClass = cn(
+  replyBoxClass,
+  "ticket-reply-box--note border-warning-line bg-surface-note",
+);
+
+/** Status hint under the note composer; single consumer, so kept local. */
+const replyStatusHintClass =
+  "ticket-reply-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground";
+
+/**
+ * Narrow Base UI's `any` tab value to the composer's two modes. The composer
+ * only ever renders the `reply` and `note` tabs, so this mirrors the runtime
+ * guard the knowledge editor uses for its own tabs.
+ */
+function isMessageMode(value: unknown): value is MessageMode {
+  return value === "reply" || value === "note";
+}
 
 const sendActionsClass =
   "ticket-send-actions relative inline-flex flex-none items-stretch [&>.ticket-button:first-child]:rounded-r-none";
@@ -236,7 +258,9 @@ export function SupportMessageComposer({
     >
       <Tabs
         className="grid gap-2"
-        onValueChange={(value) => setMode(value as MessageMode)}
+        onValueChange={(value) => {
+          if (isMessageMode(value)) setMode(value);
+        }}
         value={mode}
       >
         <SupportComposerTabs />

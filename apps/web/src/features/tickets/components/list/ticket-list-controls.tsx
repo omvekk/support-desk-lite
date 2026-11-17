@@ -52,7 +52,7 @@ const searchControlClass = (customer: boolean) =>
     : "ticket-list-control ticket-list-control--search grid min-w-[260px] max-w-[400px] flex-[1_1_340px] gap-1 [@media(max-width:620px)]:col-span-full [@media(max-width:620px)]:min-w-0 [@media(max-width:620px)]:max-w-none";
 
 const searchInputClass = (customer: boolean) =>
-  `ticket-list-search__input w-full rounded-[7px] border border-input bg-card py-0 pr-2.5 pl-8 text-[13px]! text-secondary-foreground focus:border-primary focus:shadow-[0_0_0_3px_rgba(13,107,92,0.11)] focus:outline-none! focus-visible:ring-0 ${
+  `ticket-list-search__input w-full rounded-[7px] border border-input bg-card py-0 pr-2.5 pl-8 text-[13px]! text-secondary-foreground focus:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/[0.11] focus:outline-none! ${
     customer ? "h-8 min-h-8" : "min-h-[38px]"
   }`;
 

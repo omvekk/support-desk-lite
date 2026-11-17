@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { ActivityTime, TicketStatusBadge } from "./ticket-list-primitives";
 
 const portalCardClass =
-  "ticket-list-portal-card overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_1px_3px_rgba(19,24,27,0.05)] [&>a+a]:border-t [&>a+a]:border-line-soft aria-busy:pointer-events-none aria-busy:opacity-[0.72]";
+  "ticket-list-portal-card overflow-hidden rounded-[14px] border border-border bg-card shadow-3 [&>a+a]:border-t [&>a+a]:border-line-soft aria-busy:pointer-events-none aria-busy:opacity-[0.72]";
 
 const portalRowClass =
   "ticket-list-portal-row group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-[background] duration-[140ms] ease-[var(--ease)] hover:bg-surface-raised [@media(max-width:620px)]:grid-cols-1 [@media(max-width:620px)]:px-[15px] [@media(max-width:620px)]:py-3.5";

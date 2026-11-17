@@ -76,7 +76,7 @@ const demoRoleChipClass: Record<DemoRole, string> = {
  * (Ticket 02 audit, §4.2).
  */
 const loginInputClass =
-  "block h-[43px] w-full min-w-0 rounded-[8px] border border-input bg-card px-[11px] py-0 text-[13.5px]! text-foreground transition-[border-color,box-shadow] duration-150 ease-[var(--ease)] placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-primary focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-[rgb(13_107_92/12%)] aria-invalid:border-danger motion-reduce:transition-none";
+  "block h-[43px] w-full min-w-0 rounded-[8px] border border-input bg-card px-[11px] py-0 text-[13.5px]! text-foreground transition-[border-color,box-shadow] duration-150 ease-[var(--ease)] placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-primary focus-visible:outline-none! focus-visible:ring-[3px] focus-visible:ring-ring/[0.12] aria-invalid:border-danger motion-reduce:transition-none";
 
 const loginPasswordInputClass = `${loginInputClass} pr-[42px]`;
 

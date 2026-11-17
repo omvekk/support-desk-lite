@@ -618,7 +618,7 @@ export function KnowledgeArticleEditorWorkspace({
                   />
                   <span className={hintClass}>{t("bodyHint")}</span>
                 </TabsPanel>
-                <TabsPanel className="grid gap-1.5" keepMounted value="preview">
+                <TabsPanel className="grid gap-1.5" value="preview">
                   <MarkdownPreview
                     body={values.body}
                     emptyLabel={t("previewEmpty")}

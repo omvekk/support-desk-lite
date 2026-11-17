@@ -17,8 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * details are deliberate:
  *
  * - The brand panel grid texture is a decorative, `aria-hidden` absolutely
- *   positioned layer instead of a `::after` pseudo-element, because Tailwind
- *   has no negative-z pseudo hook that survives the parent's `isolate`.
+ *   positioned layer rather than a generated pseudo-element, so the texture is
+ *   an explicit DOM node with its own mask; it sits at `-z-10` beneath the
+ *   panel content inside the panel's `isolate` stacking context.
  * - Every media query below is written as an explicit `@media (max-width: …)`
  *   arbitrary variant. Tailwind's own `max-*` variants are exclusive in v4,
  *   while the frozen CSS used inclusive `max-width` queries; the 1080px and
@@ -35,7 +36,7 @@ export default async function LoginPage() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/3.5%)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/3.5%)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(to_bottom,transparent_12%,#000_70%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/3.5%)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/3.5%)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(to_bottom,transparent_12%,black_70%)]"
         />
         <Link
           aria-label={t("brandName")}
