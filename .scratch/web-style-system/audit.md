@@ -765,8 +765,8 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 | typecheck | `corepack pnpm typecheck` | **7/7 tasks**（web 在最终构建后通过） |
 | test | `corepack pnpm test`（另以 `turbo run test --force` 复核） | contracts 7 files/33、web 15 files/55、api 22 files/142 passed；19 个集成文件因未设 `TEST_DATABASE_URL` 按设计 skip |
 | build | `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` | **4/4 tasks** |
-| 全量 Playwright（一次） | `TEST_DATABASE_URL=… flock … playwright test --config playwright.config.ts` | **44 passed / 5 failed / 9 skipped / 2 did not run**（14.3m）；日志 `final/checks/full-playwright-suite.log` |
-| 失败项单独复跑 | 4 个 spec（`knowledge-navigation`、`knowledge-publication-state`、`request-action-feedback`、`support-overview --grep`） | **全部通过**（见 `final/checks/repro-*.log`）；全量运行中的登录限流（3 次/10s/IP）与抽屉 200ms 过渡竞态导致假失败 |
+| 全量 Playwright（一次） | `TEST_DATABASE_URL=… flock … playwright test --config playwright.config.ts` | **44 passed / 5 failed / 9 skipped / 2 did not run**（14.3m）；日志 `final/checks/full-playwright-suite.log.txt` |
+| 失败项单独复跑 | 4 个 spec（`knowledge-navigation`、`knowledge-publication-state`、`request-action-feedback`、`support-overview --grep`） | **全部通过**（见 `final/checks/repro-*.log.txt`）；全量运行中的登录限流（3 次/10s/IP）与抽屉 200ms 过渡竞态导致假失败 |
 | `api-reference` 单独复跑 | 同上 | **确定性失败**：`/reference` 的 Scalar UI 从**未固定版本的 CDN** 动态加载，当前 CDN 版本的落地页不再直接渲染 operation 标题；`apps/api` 与 lockfile 均未改动，属外部漂移/既有测试问题，不是本迁移引入（详见 review.md） |
 
 9 个 skip 均为 opt-in 证据/primitives spec（`CAPTURE_EVIDENCE !== "1"`）；2 个 did not run 是 `request-action-feedback` 在超时终止 worker 后的同文件后续测试。

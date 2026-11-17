@@ -112,7 +112,7 @@ EVIDENCE_OUT=final/ticket-06 ... 'playwright test e2e/evidence/capture-ticket-06
 | `evidence/final/ticket-04/` | 最终头版本的 04 状态集 | 51 PNG | `manifest.md/json` |
 | `evidence/final/ticket-05/` | 最终头版本的 05 状态集 | 105 PNG | `manifest.md/json` |
 | `evidence/final/ticket-06/` | 最终头版本的 06 状态集 | 56 PNG | `manifest.md/json` |
-| `evidence/final/checks/` | 全量 Playwright 与单 spec 复跑日志 | 6 logs | 直接阅读 |
+| `evidence/final/checks/` | 全量 Playwright 与单 spec 复跑日志（`.log.txt`，避免被 `*.log` 忽略） | 6 files | 直接阅读 |
 | `evidence/final/diff-summary.tsv` | 每个 final 文件 vs before 的像素差结果 | 423 行（含 99 行 `NO_BEFORE`） | 见下 |
 | `evidence/final/residual-deltas.txt` | 6 对残差的通道差直方图 | 文本 | 见下 |
 | `evidence/final/changed-paths.tsv` | `d554e88..e7ff80a` 全部 946 个变更路径及分类 | TSV | §9 |
@@ -201,7 +201,7 @@ node .scratch/web-style-system/scripts/png-diff.mjs \
 | 失败项单独复跑 | `knowledge-navigation`、`knowledge-publication-state`、`request-action-feedback`、`support-overview --grep "Admin overview localizes"` | **全部通过** |
 | `api-reference` 单独复跑 | `playwright test e2e/api-reference.spec.ts` | **确定性失败**（见下） |
 
-全量套件的 9 个 skip 全是 opt-in 证据/primitives spec（`CAPTURE_EVIDENCE !== "1"`）；2 个 did not run 是 `request-action-feedback` 超时终止 worker 后同文件的后续测试。原始日志：`evidence/final/checks/full-playwright-suite.log`、`repro-*.log`。
+全量套件的 9 个 skip 全是 opt-in 证据/primitives spec（`CAPTURE_EVIDENCE !== "1"`）；2 个 did not run 是 `request-action-feedback` 超时终止 worker 后同文件的后续测试。原始日志：`evidence/final/checks/full-playwright-suite.log.txt`、`repro-*.log.txt`。
 
 失败分析（如实记录，未修改无关测试）：
 
