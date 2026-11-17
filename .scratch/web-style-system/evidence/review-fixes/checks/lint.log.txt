@@ -1,0 +1,300 @@
+$ biome check .
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:21:32 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    19 │         knowledgeValidationDocuments.map(async (document) => {
+    20 │           const [vector] = await embed([document.content]);
+  > 21 │           return [document.id, vector!] as const;
+       │                                ^^^^^^^
+    22 │         }),
+    23 │       ),
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:36:14 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    35 │     const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+  > 36 │       embed([exportDocument!.content]),
+       │              ^^^^^^^^^^^^^^^
+    37 │       embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+    38 │     ]);
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    34 34 │   
+    35 35 │       const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+    36    │ - ······embed([exportDocument!.content]),
+       36 │ + ······embed([exportDocument?.content]),
+    37 37 │         embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+    38 38 │       ]);
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:37:17 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    35 │     const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+    36 │       embed([exportDocument!.content]),
+  > 37 │       embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+       │                 ^^^^^^^^^^
+    38 │     ]);
+    39 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    35 35 │       const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+    36 36 │         embed([exportDocument!.content]),
+    37    │ - ······embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+       37 │ + ······embed([`${unrelated?.subject}\n\n${unrelated!.description}`]),
+    38 38 │       ]);
+    39 39 │   
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:37:42 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    35 │     const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+    36 │       embed([exportDocument!.content]),
+  > 37 │       embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+       │                                          ^^^^^^^^^^
+    38 │     ]);
+    39 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    35 35 │       const [[exactQuery], [unrelatedQuery]] = await Promise.all([
+    36 36 │         embed([exportDocument!.content]),
+    37    │ - ······embed([`${unrelated!.subject}\n\n${unrelated!.description}`]),
+       37 │ + ······embed([`${unrelated!.subject}\n\n${unrelated?.description}`]),
+    38 38 │       ]);
+    39 39 │   
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:41:7 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    40 │     const exactRanking = rankDocumentsByDistance(
+  > 41 │       exactQuery!,
+       │       ^^^^^^^^^^^
+    42 │       knowledgeValidationDocuments,
+    43 │       documentEmbeddings,
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:49:7 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    48 │     const unrelatedRanking = rankDocumentsByDistance(
+  > 49 │       unrelatedQuery!,
+       │       ^^^^^^^^^^^^^^^
+    50 │       knowledgeValidationDocuments,
+    51 │       documentEmbeddings,
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:62:20 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    60 │           languageCase: 'english',
+    61 │           kind: 'supported',
+  > 62 │           subject: exportDocument!.content,
+       │                    ^^^^^^^^^^^^^^^
+    63 │           description: '',
+    64 │           expectedDocumentIds: ['csv-export-timeout'],
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    60 60 │             languageCase: 'english',
+    61 61 │             kind: 'supported',
+    62    │ - ··········subject:·exportDocument!.content,
+       62 │ + ··········subject:·exportDocument?.content,
+    63 63 │             description: '',
+    64 64 │             expectedDocumentIds: ['csv-export-timeout'],
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:66:9 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    64 │           expectedDocumentIds: ['csv-export-timeout'],
+    65 │         },
+  > 66 │         unrelated!,
+       │         ^^^^^^^^^^
+    67 │       ],
+    68 │       documents: knowledgeValidationDocuments,
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:70:28 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    68 │       documents: knowledgeValidationDocuments,
+    69 │       queryEmbeddings: new Map([
+  > 70 │         ['exact-document', exactQuery!],
+       │                            ^^^^^^^^^^^
+    71 │         [unrelated!.id, unrelatedQuery!],
+    72 │       ]),
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:71:10 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    69 │       queryEmbeddings: new Map([
+    70 │         ['exact-document', exactQuery!],
+  > 71 │         [unrelated!.id, unrelatedQuery!],
+       │          ^^^^^^^^^^
+    72 │       ]),
+    73 │       documentEmbeddings,
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    69 69 │         queryEmbeddings: new Map([
+    70 70 │           ['exact-document', exactQuery!],
+    71    │ - ········[unrelated!.id,·unrelatedQuery!],
+       71 │ + ········[unrelated?.id,·unrelatedQuery!],
+    72 72 │         ]),
+    73 73 │         documentEmbeddings,
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:71:25 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    69 │       queryEmbeddings: new Map([
+    70 │         ['exact-document', exactQuery!],
+  > 71 │         [unrelated!.id, unrelatedQuery!],
+       │                         ^^^^^^^^^^^^^^^
+    72 │       ]),
+    73 │       documentEmbeddings,
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/knowledge-retrieval-calibration.test.ts:81:57 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    79 │     ).toBe(true);
+    80 │     expect(
+  > 81 │       observations.find((entry) => entry.scenarioId === unrelated!.id)?.qualifiesAtThreshold,
+       │                                                         ^^^^^^^^^^
+    82 │     ).toBe(false);
+    83 │   });
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    79 79 │       ).toBe(true);
+    80 80 │       expect(
+    81    │ - ······observations.find((entry)·=>·entry.scenarioId·===·unrelated!.id)?.qualifiesAtThreshold,
+       81 │ + ······observations.find((entry)·=>·entry.scenarioId·===·unrelated?.id)?.qualifiesAtThreshold,
+    82 82 │       ).toBe(false);
+    83 83 │     });
+  
+
+apps/api/src/knowledge/verify-knowledge-providers.ts:176:73 lint/style/noNonNullAssertion ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    175 │   const documentEmbeddings = new Map(
+  > 176 │     knowledgeValidationDocuments.map((document, index) => [document.id, batchEmbeddings[index]!]),
+        │                                                                         ^^^^^^^^^^^^^^^^^^^^^^^
+    177 │   );
+    178 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/verify-knowledge-providers.ts:188:7 lint/style/noNonNullAssertion ━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    186 │     knowledgeValidationScenarios.map((scenario, index) => [
+    187 │       scenario.id,
+  > 188 │       queryEmbeddingsList[index]!,
+        │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    189 │     ]),
+    190 │   );
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/api/src/knowledge/verify-knowledge-providers.ts:222:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+
+  ! Change to an optional chain.
+  
+    220 │     const queryEmbedding = queryEmbeddings.get(supportedScenario.id);
+    221 │     const observation = calibration.find((entry) => entry.scenarioId === supportedScenario.id);
+  > 222 │     if (queryEmbedding && observation && observation.qualifiesAtThreshold) {
+        │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    223 │       const chunks = chunksFromMatchedDocuments(
+    224 │         knowledgeValidationDocuments,
+  
+  i An optional chain is shorter, and it avoids repeating the same expression in each check.
+  
+  i Unsafe fix: Change to an optional chain.
+  
+    220 220 │       const queryEmbedding = queryEmbeddings.get(supportedScenario.id);
+    221 221 │       const observation = calibration.find((entry) => entry.scenarioId === supportedScenario.id);
+    222     │ - ····if·(queryEmbedding·&&·observation·&&·observation.qualifiesAtThreshold)·{
+        222 │ + ····if·(queryEmbedding·&&·observation?.qualifiesAtThreshold)·{
+    223 223 │         const chunks = chunksFromMatchedDocuments(
+    224 224 │           knowledgeValidationDocuments,
+  
+
+Checked 378 files in 386ms. No fixes applied.
+Found 15 warnings.

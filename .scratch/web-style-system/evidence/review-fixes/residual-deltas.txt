@@ -1,0 +1,14 @@
+== desk-ticket-detail-ai-replace-dialog__en__1440x1000__admin.png ==
+{"differingPixels":24,"maxChannelDelta":1,"histogram":{"1":24}}
+== desk-ticket-detail-ai-replace-dialog__zh-CN__1440x1000__admin.png ==
+{"differingPixels":24,"maxChannelDelta":1,"histogram":{"1":24}}
+== desk-ticket-detail-note-draft__en__1440x1000__admin.png ==
+{"differingPixels":79,"maxChannelDelta":7,"histogram":{"1":67,"2":4,"3":2,"4":2,"5":2,"6":1,"7":1}}
+== desk-ticket-detail-note-draft__zh-CN__1440x1000__admin.png ==
+{"differingPixels":79,"maxChannelDelta":7,"histogram":{"1":67,"2":4,"3":2,"4":2,"5":2,"6":1,"7":1}}
+== desk-ticket-detail-reply-draft__en__1440x1000__admin.png ==
+{"differingPixels":91,"maxChannelDelta":7,"histogram":{"1":65,"2":9,"3":3,"4":10,"5":2,"6":1,"7":1}}
+== desk-ticket-detail-reply-draft__zh-CN__1440x1000__admin.png ==
+{"differingPixels":91,"maxChannelDelta":7,"histogram":{"1":65,"2":9,"3":3,"4":10,"5":2,"6":1,"7":1}}
+== desk-tickets-empty__zh-CN__1440x1000__admin.png ==
+{"differingPixels":2,"maxChannelDelta":5,"histogram":{"1":1,"5":1}}

@@ -1,6 +1,6 @@
 # Web Style System — 迁移交接与最终评审输入（Ticket 07）
 
-> **评审状态：独立最终评审尚未进行。** 本文是实施 agent 的交接包，只记录已执行的迁移、证据与检查结果；它不是评审结论，也不代替用户后续要求的独立最终评审。文中所有“未运行/未覆盖”项均保持可见。
+> **评审状态（2026-11-18 更新）：独立最终评审已完成并产出一组修复项；逐项处置、保留决策、复采证据与新修订见 §13。** 本文 §1–§12 保留为 Ticket 07 交接时的状态记录（其“独立最终评审尚未进行”的表述只对应交接当时），补充说明与新证据不删除任何旧内容。
 
 ## 1. 修订标识
 
@@ -8,8 +8,9 @@
 | --- | --- |
 | 视觉/源码基线 | `d554e8802254655506fa82b4b6c7a02ee4402a57`（`docs: specify web style audit and migration tickets`，即 Ticket 01 冻结的迁移前 HEAD） |
 | 集成基础 | `9edae79`（`style/web-style-system-integration` 尖端；Tickets 01–06 合并后） |
-| **最终实现 + 证据修订（head）** | **`e7ff80a4f821958e9f51e1d032ee5bf51402d7bc`**（`test(web-style): close integrated audit and capture final evidence`） |
-| 评审文档修订 | 本文与 `audit.md`/Ticket 07/Spec 状态所在的后续 docs-only 提交；生产代码与证据仍以 `e7ff80a` 为准。可用 `git log -1 --format=%H -- .scratch/web-style-system/review.md` 取得包含本文的交接提交。 |
+| **最终实现 + 证据修订（交接时 head）** | **`e7ff80a4f821958e9f51e1d032ee5bf51402d7bc`**（`test(web-style): close integrated audit and capture final evidence`） |
+| **评审修复后的生产代码 head** | **`60aa694`**（`fix(web-style): keep the UA dialog scroll box`，父 `69f9166`）；详见 §13 |
+| 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交；生产代码以 `60aa694` 为准（交接时为 `e7ff80a`）。可用 `git log -1 --format=%H -- .scratch/web-style-system/review.md` 取得包含本文的提交。 |
 | 分支 | `style/07-integration`（已包含 `style/web-style-system-integration`；`git merge style/web-style-system-integration` 为 up-to-date） |
 | 迁移 diff | `git diff d554e8802254655506fa82b4b6c7a02ee4402a57..e7ff80a4f821958e9f51e1d032ee5bf51402d7bc` |
 | 采集时 manifest `revision` | `9edae79`（采集时 git HEAD；工作树另含本票尚未提交的实现修复，该同一工作树随后提交为 `e7ff80a`）。manifest 的 `revision` 字段因此比最终提交早一步，diff 内容不受影响。 |
@@ -45,7 +46,9 @@ Ticket 级：01 审计/基线；02 共享原语/主题/Select；03 登录/外壳
 | 内联 `style=` / `<style>` / CSS Modules / CSS-in-JS | 0 / 0 / 0 / 0 |
 | `dangerouslySetInnerHTML` | 0 |
 | `@apply` / 改名样式表 / 后代选择器替代层 | 0 / 无 / 无（183 处 `[&_…]` 都是有界 Tailwind 变体） |
-| 任意 hex 颜色 | 0（一次性 alpha 叠加色使用 `rgb()` 任意值，逐项见 `audit.md` §16.4） |
+| 任意 hex 颜色 | **0**：`rg '\[#[0-9a-fA-F]{3,8}\]' apps/web/src` 无匹配（2026-11-18 复核；登录网格 mask stop 的 `#000` 已改为 `black`） |
+| 残余任意 `rgb()` | **18 个**：14 个 alpha 叠加/遮罩色（深色侧栏 hover/active、知识二级导航边线、登录品牌面板纹理/卡片边框与底色、composer 白色分隔线、Dialog backdrop）+ 4 个一次性阴影色（Dialog 阴影、工单卡阴影、composer 焦点/invalid 环）；逐个消费者见 `audit.md` §16.4。没有语义色以字面量重复 |
+| 语义 token 复用 | 列表卡阴影用 `shadow-3`，3px 强调焦点环用 `ring-ring/[0.11]`/`[0.12]`（2026-11-18 修复，见 §13） |
 | 运行时 Tailwind 拼接 | 0；所有状态/优先级/头像色均为 `Record<…, string>` 静态映射。本次移除了 Overview 三处无消费者的动态修饰类 |
 | 普通控件 | 生产代码中除明确例外外全部使用共享 primitive；无手写 tablist、原生 `<dialog>`、原生 `<select>` 残留 |
 
@@ -116,6 +119,7 @@ EVIDENCE_OUT=final/ticket-06 ... 'playwright test e2e/evidence/capture-ticket-06
 | `evidence/final/diff-summary.tsv` | 每个 final 文件 vs before 的像素差结果 | 423 行（含 99 行 `NO_BEFORE`） | 见下 |
 | `evidence/final/residual-deltas.txt` | 6 对残差的通道差直方图 | 文本 | 见下 |
 | `evidence/final/changed-paths.tsv` | `d554e88..e7ff80a` 全部 946 个变更路径及分类 | TSV | §9 |
+| `evidence/review-fixes/` | 最终评审修复后的复采：受影响面 52 张 + 144 张的 `diff-summary.tsv` + 残差直方图 + 检查日志 | 52 PNG / 5.2 MiB | `README.md`，见 §13 |
 
 **查看**：任意 PNG 可直接打开。`manifest.md` 是人工表（文件、路由、locale、viewport、role、state、note、字节数、SHA-256）；`manifest.json` 是机器可读版本。
 
@@ -234,13 +238,14 @@ Ticket 07 自身改动：移除 Overview 三处无消费者的动态修饰类（
 2. 1024px 既有断点错位（侧栏 fixed 但网格仍 236px 列）；1025/1024/1023 证据锁定，未顺手修复。
 3. 原生确认框固定在视口左上角（缺陷 9）；Dialog 原语按基线保留该定位。
 4. 未分层 `button, input { font: inherit }` 使按钮/输入排版 utility 失效，需要 `!`/显式钉值（缺陷 10）；保留以冻结基线，属独立决策。
-5. 6 对 composer AA 残差（§6）；未用容忍阈值接受，逐项列出并可直接用 `png-diff` 复核。
+5. 6 对 composer AA 残差（§6）；未用容忍阈值接受，逐项列出并可直接用 `png-diff` 复核。**（2026-11-18：修复后复采仍为同样 6 对，另加 1 对 2 像素的搜索框图标 AA，见 §13.3。）**
 6. 既有测试问题：`api-reference` 的外部 Scalar CDN 漂移、全量套件的登录限流/过渡竞态；未修改无关测试。
 7. 明确控件例外：发布状态原生长按钮、可见性 radio、根边界 button/Link、Markdown 渲染器、`.ticket-*` 等无样式 hook、链接式按钮（§3）。
+8. **（2026-11-18 补充）移动抽屉缺少焦点进入/陷阱/返回，Escape 不关闭**：与迁移前一致，不是本次引入；迁移明确不改抽屉行为，登记为既有可访问性缺陷（`audit.md` §16.9 #9）。
 
 ## 11. 风险与验证缺口
 
-1. **独立最终评审未进行**；本包只提供可复核材料。
+1. **独立最终评审未进行**；本包只提供可复核材料。**（2026-11-18：评审已完成并产出修复项，见 §13。）**
 2. 根边界截图依赖已删除的临时探针路由（baseline G6）；重建/复采需按 `baseline.md` §10 恢复探针。提交的最终构建不含探针。
 3. hover/focus-visible 未逐控件截图（baseline G1）；键盘/焦点契约由 `primitives.spec.ts`（默认 skip，需 `CAPTURE_EVIDENCE=1`）与交互测试覆盖。
 4. AI/状态瞬态主要在 1440 宽屏采集（G2/G5）；`ticket-05/` 已覆盖全部 AI/字段/分配/发送态，窄屏由正常路由矩阵与断点探针覆盖。
@@ -258,4 +263,57 @@ Ticket 07 自身改动：移除 Overview 三处无消费者的动态修饰类（
 5. 用 `evidence/final/manifest.md` 对照 `evidence/before/manifest.md` 检查每个 before 文件是否有最终对应图。
 6. 检查 §10 的例外是否可接受，以及 §11 的缺口是否影响验收。
 
-再次声明：**独立最终评审尚未发生**；Ticket 07 只负责迁移收口与证据交接。
+再次声明（交接时状态）：**独立最终评审尚未发生**；Ticket 07 只负责迁移收口与证据交接。评审与修复结果见 §13。
+
+## 13. 最终评审修复（review fixes，2026-11-18）
+
+独立最终评审在 `e7ff80a` 之后提出 A–M 共 12 组修复项与本组保留决策。逐项处置与判定记录在 `audit.md` §17；本节给出修订标识、证据、检查与结论。**`evidence/before/` 未改动，旧证据与历史全部保留。**
+
+### 13.1 新修订
+
+| 项 | 值 |
+| --- | --- |
+| 生产代码修复 | `60aa694`（`fix(web-style): keep the UA dialog scroll box`），父提交 `69f9166`（`fix(web-style): apply final review findings`） |
+| 基线 | 仍是 `d554e88` / `evidence/before/` 的 152 张（未重基线化） |
+| 迁移 diff（含修复） | `git diff d554e88..60aa694 -- apps/web` |
+| 文档修订 | 本文、`audit.md` §16.4/§16.9/§17、Ticket 03 Completion comment 的后续 docs-only 提交 |
+
+### 13.2 修复摘要（细节见 `audit.md` §17.1）
+
+- **语义字面量（A1/A2/A3）**：列表卡阴影 → `shadow-3`（`--elevation-3` 计算值相同）；创建/列表/登录的 3px 强调焦点环 → `ring-ring/[0.11]`/`[0.12]`；登录 mask stop `#000` → `black`。`apps/web/src` 任意 hex 现为 **0**；剩余 18 个任意 `rgb()` 逐个列在 §3 与 `audit.md` §16.4。
+- **注释准确性（B1/B2/B3）**：`Tabs` `segmented` 删除失效的 `text-base font-normal` 并改写排版说明；登录负 z 伪元素的错误说法改为描述实际 absolute 层；Dialog 的 `top-0 left-0` 改为准确说明“preflight 去掉 UA margin:auto，冻结基线实际在左上角，本组件刻意复现”。
+- **原语清理（C/D）**：删除无消费者的 `DialogTrigger`/`DialogClose`。Dialog 的滚动盒**没有按评审原意删除**：冻结基线是模态原生 `<dialog>`，UA 提供 `overflow: auto; max-height: calc(100% - 38px)`；删除 `overflow-y-auto` 实测造成 close dialog 56 像素 AA 漂移。最终保留滚动盒，只把自创的 `2rem` 改为 UA 的 `38px`（`audit.md` §17.1 D 有测量与更正）。
+- **知识编辑器（E）**：只移除 Preview 的 `keepMounted`，Edit 保持挂载；未保存正文仍由父级 `values.body` 保证，Edit↔Preview 复采 0。
+- **类型与重复（F/G/H）**：composer 的 `as MessageMode` 改为运行时收窄；侧栏 className 抽出 base 后用 `cn` 追加 `is-open` + `translate-x-0!`；4 个单消费者 class 常量内联，多消费者常量保留。
+- **测试与文档（I/J/K）**：移动抽屉的焦点缺陷登记为既有缺陷（不改行为）；Ticket 03 Completion comment 明确 `error.tsx` 原生 `<button>` 是边界页例外；`knowledge-publish-index.spec.ts` 的 `main article p` 收窄**保留并记录为既有测试缺陷**——`main article` 确实因 token 同时出现在 `h1` 与正文 `<p>` 触发 strict-mode 双匹配，而阅读页源码在 `d554e88..HEAD` 零改动。
+
+### 13.3 复采证据与数字
+
+`evidence/review-fixes/`（`README.md` 为完整索引）：
+
+- 在 `60aa694` 的生产构建（`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410`）上重跑 `capture.spec.ts`，`flock` 串行，3.1 分钟，**144 张**；未启用临时探针，所以 8 张 `error__*`/`loading__*` 未重采（边界页本次零改动，`final/main` 继续有效）。
+- 与 `evidence/before/` 逐张 `png-diff.mjs`（tolerance 0）：**137/144 逐像素相同**；**7 张 AA-only 残差** = 已记录的 6 张（ai-replace 24 px/Δ1、note-draft 79 px/Δ7、reply-draft 91 px/Δ7，各 zh-CN/en，数值与 §6 完全一致）+ **1 张新的 2 像素残差** `desk-tickets-empty__zh-CN__1440x1000__admin.png`（搜索框清除图标字形，Δ1/Δ5；3 次独立复跑彼此逐字节相同，出现在 11 % 强调环由单层 shadow 改为 ring 图层栈的同一聚焦输入框状态，属确定性 AA，无几何/颜色/文本变化）。未使用容忍阈值，未改 before。
+- 受影响面 52 张（login、portal/desk 列表、知识编辑 new/edit/unsaved/preview、close dialog、AI replace dialog、reply/note 草稿、drawer）保存在 `evidence/review-fixes/`；其余重采文件只在 `diff-summary.tsv` 中记录（全部为 0）。
+- 采集前若 demo 行被旧 E2E 改写过，必须先重建 demo 数据（seed 使用 `onConflictDoNothing`，不会覆盖旧行），否则工单号/更新时间会漂移；`evidence/review-fixes/README.md` 记录了重置 SQL 与本次工单号回归（SD-0160…SD-0166）。
+
+### 13.4 检查
+
+| 检查 | 命令 | 结果 |
+| --- | --- | --- |
+| lint | `corepack pnpm lint` | **通过**：0 error，15 既有 warning（与 §8 相同，无新增） |
+| typecheck | `corepack pnpm typecheck` | **通过**：7/7 tasks |
+| test | `corepack pnpm test` | **通过**：6/6 tasks（contracts/web/api，19 个集成文件按设计 skip） |
+| build | `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` | **通过**：4/4 tasks |
+| 聚焦浏览器旅程 | `flock … playwright test login locale-acceptance ticket-list ticket-detail-messages ticket-detail-refresh-drafts ticket-ai-analysis ticket-detail-ai-insertion knowledge-navigation knowledge-publish-index` | **30/30 passed（7.1 分钟）**（日志 `evidence/review-fixes/checks/focused-journeys.log.txt`） |
+| `knowledge-publish-index` 原 locator | 同上，`main article` 版本 | **确定性失败**：strict mode 双匹配（h1 + p），证明收窄是既有测试缺陷修复而非迁移退化（日志 `checks/knowledge-publish-index-original-locator.log.txt`） |
+
+### 13.5 保留决策（ACCEPT）
+
+- **L1 `!` vs 未分层 reset**：现在把 `button, input { font: inherit }` 分层会激活全站休眠的 `text-*`/`font-*` utility，改变每个 Button/Input/Textarea/Select 的排版，必须逐路由重新钉值并重采全部证据；冻结期只允许外观不变。保留现状并记录为已知约束与残余重构风险（`audit.md` §17.2）。
+- **L2 token 数量**：`:root` 119 条声明、`@theme inline` 117 条映射；96 个 token 只被引用一次，每个对应一个迁移前计算值；未引入 token 平台/第二主题。单引用 token 保留是为了避免把语义色重新写死在 JSX（`audit.md` §17.2）。
+- **L3 采集 spec 脚手架重复**：`capture.spec.ts` 与 `capture-ticket-04/05/06` 各复制约 180 行同类 helper；抽取可行但会同时改动 4 条已验证的采集线并要求全量重采。接受为 test-only 工具重复，后续新增采集线前先抽 helper（`audit.md` §17.2）。
+- **D 的部分更正**：保留 Dialog 滚动盒（UA 基线行为），只修正 max-height 数值；理由与像素测量见 `audit.md` §17.1。
+
+### 13.6 剩余缺口
+
+修复后仍存在的缺口即 §11 所列（hover/focus 未逐控件截图、根边界探针、全量套件既有 flaky、API 集成套件未真跑、字体/AA 环境依赖），外加 §13.3 的 1 张 2 像素 AA 残差与移动抽屉焦点缺陷（既有、未修）。这些均不影响“外观与冻结基线一致”的结论。
