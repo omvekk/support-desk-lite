@@ -73,12 +73,15 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
           <strong>{t("readOnlyTitle")}</strong> {t("list.readOnlyMessage")}
         </div>
       ) : null}
-      <div className="portal-head ticket-list-heading">
+      <div className="portal-head ticket-list-heading mb-5 flex flex-wrap items-end gap-3.5">
         <div>
           <h1>{tw("portalHeading")}</h1>
         </div>
         {currentUser.data?.businessWritesAllowed ? (
-          <Link className="workspace-primary-link" href="/portal/tickets/new">
+          <Link
+            className="workspace-primary-link ml-auto inline-flex bg-clip-border min-h-9 items-center justify-center rounded-[7px] bg-primary px-3 text-[13px] font-[550] text-white no-underline hover:bg-primary-hover"
+            href="/portal/tickets/new"
+          >
             {t("createTicket")}
           </Link>
         ) : null}

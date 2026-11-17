@@ -16,7 +16,7 @@
 | 零发现机制 | JSX 内联样式 0、CSS Modules 0、`<style>` 0、CSS-in-JS 0、`@apply` 0、`dangerouslySetInnerHTML` 0（§3） |
 | 需要迁移的语义化字面量 | 状态/优先级/错误色在 4 个样式表中重复出现，未复用 `--blue/--green/--slate/--amber/--red` token（§4.1） |
 | 缺失 token | `--error`、`--danger` 未在 `globals.css` 定义，调用处靠 fallback（§4.2） |
-| 无效 Tailwind 语法 | `authenticated-workspace.tsx:286,295` 仍用 v3 前缀 `!ml-0` 等，v4 不生成 utility（§4.3） |
+| v3 `!` 前缀 | `authenticated-workspace.tsx:286,295` 用 v3 前缀 `!ml-0` 等；**Ticket 03 实测 v4 仍生成这些 important utility**，基线实际按 30px 高度/0 左外边距/10px 左内边距/13px 字号渲染（§4.3 更正） |
 | 原生控件 | 2 个原生 `<dialog>`、2 组手写 tablist、知识列表状态按钮、编辑器可见性 radio、概览重试按钮（§5） |
 | 路由 | 15 个生产路由 + `/` `/app` 重定向 + 3 个根边界；`e2e-fixtures/*` 排除（§6） |
 | 证据 | 152 张截图（zh-CN/en × 1440×1000/390×844，按角色、状态与断点探针），13.14 MiB，全部可从 manifest 追到 SHA-256 |
@@ -25,15 +25,15 @@
 
 | 文件 | 行数 | 导入者 | 消费者 | 合规发现 | 决策 | 具体理由 | Owner | Final status |
 | --- | ---: | --- | --- | --- | --- | --- | --- | --- |
-| `features/auth/components/login.css` | 635 | `app/login/page.tsx:7` | `app/login/page.tsx`、`features/auth/components/login-form.tsx`、`components/language-switch.tsx`（局部定位） | 83 规则块/46 class；31 hex + 5 rgb；4 个全局 `!important`（reduced-motion）；4 个断点；3 条死规则；对 `<Input>/<Button>` 有 class 覆盖 | **Migrate** | 页面可整体用 Tailwind utility 复现；reserved token 可覆盖状态色；全局 `*` 动画重置应改为局部/`motion-reduce` 变体；死规则删除 | 03 | pending |
-| `components/authenticated-workspace.css` | 508 | `components/authenticated-workspace.tsx:27` | 外壳（Portal/Desk）、`ticket-breadcrumb.tsx`、`knowledge-breadcrumb.tsx`、`ticket-list-workspace.tsx:81` | 70 规则块/46 class；18 hex + 5 rgb；深色侧栏调色板未 token 化；`var(--error, …)` 未定义；2 个断点（1024/820）；被知识库 breadcrumb 复用 | **Migrate** | 外壳是共享视觉核心；Tailwind v4 可表达网格/抽屉/顶栏；`--error` 改为现有 `--red` 或补 token；breadcrumb 归 03，知识库只消费 | 03 | pending |
-| `components/language-switch.css` | 44 | `components/language-switch.tsx:8` | 登录、Portal/Desk 外壳、`e2e-fixtures/locale-drafts` | 5 规则块/2 class；0 hex；固定 28px/22px 高度与 11.5px 字号；`[aria-pressed="true"]` | **Migrate** | 仅两枚 `Button variant="ghost"`，可直接用 Tailwind；保留 `aria-pressed` 与键盘焦点 | 03 | pending |
+| `features/auth/components/login.css` | 635 | `app/login/page.tsx:7` | `app/login/page.tsx`、`features/auth/components/login-form.tsx`、`components/language-switch.tsx`（局部定位） | 83 规则块/46 class；31 hex + 5 rgb；4 个全局 `!important`（reduced-motion）；4 个断点；3 条死规则；对 `<Input>/<Button>` 有 class 覆盖 | **Migrate** | 页面可整体用 Tailwind utility 复现；reserved token 可覆盖状态色；全局 `*` 动画重置应改为局部/`motion-reduce` 变体；死规则删除 | 03 | removed（Ticket 03，见 §12） |
+| `components/authenticated-workspace.css` | 508 | `components/authenticated-workspace.tsx:27` | 外壳（Portal/Desk）、`ticket-breadcrumb.tsx`、`knowledge-breadcrumb.tsx`、`ticket-list-workspace.tsx:81` | 70 规则块/46 class；18 hex + 5 rgb；深色侧栏调色板未 token 化；`var(--error, …)` 未定义；2 个断点（1024/820）；被知识库 breadcrumb 复用 | **Migrate** | 外壳是共享视觉核心；Tailwind v4 可表达网格/抽屉/顶栏；`--error` 改为现有 `--red` 或补 token；breadcrumb 归 03，知识库只消费 | 03 | removed（Ticket 03，见 §12） |
+| `components/language-switch.css` | 44 | `components/language-switch.tsx:8` | 登录、Portal/Desk 外壳、`e2e-fixtures/locale-drafts` | 5 规则块/2 class；0 hex；固定 28px/22px 高度与 11.5px 字号；`[aria-pressed="true"]` | **Migrate** | 仅两枚 `Button variant="ghost"`，可直接用 Tailwind；保留 `aria-pressed` 与键盘焦点 | 03 | removed（Ticket 03，见 §12） |
 | `features/overview/components/support-overview.css` | 495 | `.../support-overview-workspace.tsx:15` | 仅 `support-overview-workspace.tsx` | 71 规则块/44 class；15 hex + 2 rgb；12 个动态状态 class；4 个断点；三份 sr-only 之一；原生重试按钮 | **Migrate** | 概览无独立原型 HTML，但现有布局/计数/面板必须逐像素保留；状态 class 改为静态映射；重试按钮改 `Button` | 04 | pending |
 | `features/tickets/components/ticket-list.css` | 755 | `.../list/ticket-list-workspace.tsx:12` | `list/` 10 个组件 | 119 规则块/65 class；24 hex + 2 rgb；状态色三件套硬编码；`:lang(en)` 改写表格宽度；覆盖 shadcn 内部 `[data-slot]`/`button`；1 个断点 | **Migrate** | 列表是主工作区；静态 variant map + Tailwind 可保留列宽；`ticket-list-sr-only` 合并；`min-width` 与 en 列宽必须保留 | 04 | pending |
 | `features/tickets/components/ticket-select.css` | 35 | `list/ticket-list-workspace.tsx:13`、`detail/ticket-detail-workspace.tsx:34` | 列表筛选 + 4 个详情属性 Select | 5 规则块/1 class；5 个 `[data-slot="select-trigger"]`；38px 高度、15px 字号、焦点环；1 个 hex | **Migrate（02 收口，04/05 消费）** | 先由 Ticket 02 定义共享 Select 尺寸/variant，再删除本文件；在 02 之前保留旧 CSS | 02（04/05 消费） | implemented：`SelectTrigger variant="field"` 已按本文件逐值复现（§11.3）；CSS 保留到 05 |
 | `features/tickets/components/ticket-workflows.css` | 1,593 | `ticket-create-workspace.tsx:31`、`detail/ticket-detail-workspace.tsx:33` | 创建页、详情、消息、AI、对话框、属性面板（24 文件） | 238 规则块/138 class；34 hex + 9 rgb；内部说明底色三连/状态色重复；`var(--danger, …)` 未定义；2 个原生 `<dialog>`；手写 tablist；深层 `:not()` 覆盖 shadcn；3 个 `@keyframes`；6 个断点 | **Migrate** | 拆分为创建/详情/消息/AI 的模块内 Tailwind + 少量有理由保留的动效；Dialog/Tabs 改 primitives；保留 pending lock、Escape/backdrop、草稿语义 | 05 | pending |
 | `app/globals.css` | 145 | `app/layout.tsx:7` | 全站 | 主题 token、`@theme inline`、base reset、`.request-spinner` 共享动画；`--radius-sm/--radius-lg` 与 Tailwind 默认命名空间同名；无 `main` 规则 | **Retain（审减）** | 保留 token/@theme/base（Tailwind preflight 重复的 `box-sizing` 可删）与 `.request-spinner`（12 文件/15 处 + reduced-motion）；不在这里放业务样式 | 02 | retained（Ticket 02 审减与补映射见 §11.2） |
-| `app/starter.css` | 65 | **无** | **无** | 未加作用域的元素选择器（`nav/main/h1/p/section/a/button/input`）与 6 个 hex；全仓无 import/require/`@import` | **Remove** | HEAD 确认纯遗留文件；与 token 体系无关，误导入会全局泄漏 | 03 | pending |
+| `app/starter.css` | 65 | **无** | **无** | 未加作用域的元素选择器（`nav/main/h1/p/section/a/button/input`）与 6 个 hex；全仓无 import/require/`@import` | **Remove** | HEAD 确认纯遗留文件；与 token 体系无关，误导入会全局泄漏 | 03 | removed（Ticket 03，见 §12） |
 
 补充核实：
 
@@ -81,8 +81,9 @@
 - 任意值：`[a-z0-9:_-]+-[…]` 共 393 处/18 个 `.tsx`，加上 `knowledge-page-classes.ts` 的 7 处共 **400 处/19 文件**（与初始清单一致）。分布最多：知识编辑器 44、知识列表 33、分类管理 30、文章阅读 18、Markdown 预览 13、外壳 9。
 - 任意 CSS 变量：24 处，全部是 `[var(--…)]`，无 `[#hex]`。
 - 任意目标变体 `[&_…]`：29 处（shadcn 4 文件 21 处；业务 8 处）。
-- `!` 强制覆盖：20 行 v4 后缀（如 `text-[13px]!`、`h-[38px]!`）+ 1 个 class 常量（5 处），共 42 处；集中在知识库三文件与 `ticket-list-table.tsx:29`。**v3 前缀 `!ml-0 !h-[30px] !pl-2.5 !text-[13px]` 仍存在于 `authenticated-workspace.tsx:286,295`，在 v4 下不生效。**
+- `!` 强制覆盖：20 行 v4 后缀（如 `text-[13px]!`、`h-[38px]!`）+ 1 个 class 常量（5 处），共 42 处；集中在知识库三文件与 `ticket-list-table.tsx:29`。**v3 前缀 `!ml-0 !h-[30px] !pl-2.5 !text-[13px]` 仍存在于 `authenticated-workspace.tsx:286,295`。**
 - 决策：后缀 `!` 的覆盖应在 Ticket 02 通过 primitive 尺寸/variant 消除；v3 前缀由 03 改为有效写法或删除。任意间距/尺寸在保持现状时可以接受，但语义色不得用任意 hex 重复。
+- **Ticket 03 更正（实测）**：Tailwind CSS v4.1 仍会生成 v3 前缀 `!` utility（基线构建产物中确有 `\!ml-0{margin-left:0!important}`、`\!h-\[30px\]{height:30px!important}`、`\!pl-2\.5{…!important}`、`\!text-\[13px\]{font-size:13px!important}`），因此原审计“v4 不生成、无效”的结论**不成立**。这四条 important utility 实际覆盖了 `.desk-nav__item--sub` 的 14px 左外边距、36px 高度、24px 左内边距与 0.88rem 字号；迁移按真实渲染复现为 `ml-0 h-[30px] pl-2.5 text-[13px]!`（§12.3），知识库页面据此与基线逐像素一致。
 
 ### 4.4 动态类名（迁移风险）
 
@@ -113,11 +114,11 @@
 | 概览重试按钮 | `support-overview-workspace.tsx:229-245` | 原生 `<button class="support-overview-retry">` | **Migrate to Button** | 普通动作按钮，无特殊语义 | 04 | pending |
 | 工单状态筛选 | `ticket-status-filters.tsx` | 已用 `Button variant="outline"` + `aria-pressed` + 计数 | **Retain** | 已符合 toggle 语义；迁移只改 class | 04 | pending |
 | Markdown 内容 | `markdown-preview.tsx`、文章阅读 | `react-markdown` + Tailwind 组件映射；无原始 HTML | **Retain** | 内容型标签不是“普通控件”；不需要自定义样式表 | 06 | pending |
-| 根边界 loading/error/not-found | `app/loading.tsx`、`error.tsx`、`not-found.tsx` | 极简、无 className、英文硬编码；`error.tsx` 用原生 button | **Retain output + style/localize separately** | Ticket 03 只迁移样式与共享外壳；英文文案作为既有缺陷记录，不在本迁移翻译 | 03 | pending |
-| 语言开关 | `components/language-switch.tsx` | `fieldset` + 2 个 `Button variant="ghost"` + `aria-pressed`；固定 28/22px | **Migrate CSS** | 保留控件语义、选中态与键盘焦点；不必新建 primitive | 03 | pending |
+| 根边界 loading/error/not-found | `app/loading.tsx`、`error.tsx`、`not-found.tsx` | 极简、无 className、英文硬编码；`error.tsx` 用原生 button | **Retain output + style/localize separately** | Ticket 03 只审计；输出逐字节未改（§12.7），英文文案与原生 button 作为既有缺陷保留 | 03 | retained（Ticket 03） |
+| 语言开关 | `components/language-switch.tsx` | `fieldset` + 2 个 `Button variant="ghost"` + `aria-pressed`；固定 28/22px | **Migrate CSS** | 保留控件语义、选中态与键盘焦点；不必新建 primitive | 03 | implemented（§12） |
 | 共享 spinner | `globals.css:128-145` | `.request-spinner` + `@keyframes` + reduced-motion | **Retain** | 12 文件/15 处复用；是 Spec 明确允许的共享动画 | 02 | retained（无改动） |
 | sr-only | 3 份自定义 + Tailwind 原生 | `ticket-list-sr-only`、`support-overview-sr-only`、`ticket-sr-only` | **Remove custom, use `sr-only`** | 功能相同；迁移后统一 | 04/05 | pending |
-| 移动抽屉 | `authenticated-workspace.tsx:237,376-395` + CSS 1024 断点 | 原生 scrim + `Button` 菜单按钮；`is-open` class | **Migrate to utilities + retain behavior** | 保留 `aria-expanded`、Escape/导航关闭、z-index 层级 | 03 | pending |
+| 移动抽屉 | `authenticated-workspace.tsx:237,376-395` + CSS 1024 断点 | 原生 scrim + `Button` 菜单按钮；`is-open` class | **Migrate to utilities + retain behavior** | 保留 `aria-expanded`、Escape/导航关闭、z-index 层级；scrim 的 32px 高度（Button `h-8` 压过 `inset:0`）作为既有渲染保留 | 03 | implemented（§12） |
 
 ## 6. 路由面
 
@@ -199,7 +200,7 @@
 
 1. 根 `loading/error/not-found` 仅英文且无样式；`error.tsx` 使用无 className 的原生 button。
 2. `--error`、`--danger` 未定义，依赖 fallback（Ticket 02 已在 `globals.css` 补齐映射，见 §4.2；`--danger` 的 fallback 与 `--red` 有微小色差）。
-3. `authenticated-workspace.tsx:286,295` 的 v3 `!` 前缀在 Tailwind v4 无效。
+3. ~~`authenticated-workspace.tsx:286,295` 的 v3 `!` 前缀在 Tailwind v4 无效。~~ **Ticket 03 更正：v4 仍生成这些 important utility，基线实际按 30px 高度/0 左外边距/10px 左内边距/13px 字号渲染。**
 4. `starter.css` 无消费者。
 5. 三份 sr-only、若干死规则/惰性类名。
 6. 原生 dialog 与手写 tabs 缺少标准焦点/方向键行为（迁移允许按 Spec 改进）。
@@ -285,3 +286,111 @@
 - `apps/web/src/app/e2e-fixtures/ui-primitives/`：`E2E_ENABLE_FIXTURES` 运行时门禁的专用 fixture（与既有 `locale-drafts` 同模式，生产环境 404）。
 - `apps/web/e2e/evidence/primitives.spec.ts`：默认 `CAPTURE_EVIDENCE!==1` 时 skip；覆盖 Dialog 的焦点进入/陷阱/返回、Escape 与 backdrop 策略、pending 连续 Escape、`role="alert"` 错误、Tabs 的 aria 关系、roving tabIndex、方向键 + 手动激活、`keepMounted` 草稿保留与隐藏面板移出可访问树、两个 tab variant 的实测视觉值、Select field 的尺寸/状态/弹层值。
 - 截图（`.scratch/web-style-system/evidence/ticket-02/`）：`dialog-default-en-1440.png`、`dialog-error-en-1440.png`、`tabs-pill-keepmounted-en-1440.png`、`tabs-segmented-selected-en-1440.png`、`select-field-open-en-1440.png`；命令与结果见票据 Completion comments。
+
+## 12. Ticket 03 实施记录（login / 共享外壳 / 语言开关 / 根边界）
+
+实施于 `style/03-shell`（worktree `style-03-shell`，基线 `b55e4ed`，2026-11-17）。本票把登录页、Portal/Desk 共享外壳、语言开关、两条 breadcrumb 和 `.workspace-primary-link` 迁到 Tailwind utility + 既有 shadcn primitive，并删除 4 个样式表；没有改动任何 auth / query / form / 权限逻辑，也没有重做根边界页面。
+
+### 12.1 文件与删除
+
+| 文件 | 处理 |
+| --- | --- |
+| `apps/web/src/app/login/page.tsx` | 品牌面板、hero、功能列表、登录卡、notice、语言开关定位改为 utility；移除 `login.css` import |
+| `apps/web/src/features/auth/components/login-form.tsx` | 表单、会话检查/错误、演示账号卡片改为 utility；演示账号角色色改为静态 `Record<DemoRole, string>` 映射；移除所有动态 class 拼接；逻辑逐行保留 |
+| `apps/web/src/components/authenticated-workspace.tsx` | Portal/Desk 外壳、侧栏、抽屉/scrim、topbar、scope tag、账号卡、知识二级导航改为 utility；移除 `authenticated-workspace.css` import |
+| `apps/web/src/components/language-switch.tsx` | 28/22px 开关、选中/悬停/焦点改为 utility；`aria-pressed`、cookie 写入与 `router.refresh()` 不变 |
+| `apps/web/src/features/tickets/components/ticket-breadcrumb.tsx`、`.../knowledge-breadcrumb.tsx` | 面包屑基础排版/链接/分隔符/当前项改为 utility；`aria-current`、可点击层级、48ch 截断不变 |
+| `apps/web/src/features/tickets/components/list/ticket-list-workspace.tsx` | 仅共享外壳类：`.workspace-primary-link`（本票范围内唯一外部消费者）改为 utility；`.portal-head` 补上原 shell 的 flex/wrap/align/gap 布局 utility |
+| `apps/web/src/features/tickets/components/ticket-create-workspace.tsx` | 仅 `.portal-sub` 补上原 shell 的 5px 上边距/14px/muted utility（删除样式表后保持创建页标题区一致） |
+| 删除 | `features/auth/components/login.css`（635）、`components/authenticated-workspace.css`（508）、`components/language-switch.css`（44）、`app/starter.css`（65）：**共 1,252 行**。`starter.css` 在 HEAD 已确认无消费者。 |
+| 保留 | `app/loading.tsx`、`error.tsx`、`not-found.tsx`、`layout.tsx` **零改动**（§12.7）；`globals.css` base 规则全部保留，仅补 token 并删除已无消费者的 `--error` 别名 |
+
+`.portal-head` / `.portal-sub` 由 `ticket-list-workspace.tsx` 与 `ticket-create-workspace.tsx` 消费，属于共享外壳样式而非列表业务样式；删除样式表时必须同时补齐，否则客户列表的“新建工单”会换行、创建页副标题会失去颜色/间距。只补了这两个布局/排版 utility，未改任何列表/详情 CSS 或业务逻辑。Ticket 04 记录已注明。
+
+### 12.2 新增 token（`globals.css` `:root` + `@theme inline`）
+
+所有值均来自迁移前的实际计算样式；成对新增 `--color-*` 映射后以静态 utility 使用（不写 arbitrary hex）。重复的语义色（red/amber/line/accent 等）继续使用既有 token。
+
+| 组 | `:root` 变量 | 值 | 迁移前来源 |
+| --- | --- | --- | --- |
+| 登录品牌面板 | `--brand-panel` | `#101619` | `.login-brand-panel` 背景 |
+| | `--brand-panel-ink` | `#e8efed` | 面板文字/品牌名 |
+| | `--brand-panel-title` | `#f5f8f7` | hero 标题 |
+| | `--brand-panel-subtle` | `#7f8f94` | 品牌副标题 |
+| | `--brand-panel-muted` | `#a7b6b9` | hero 描述 |
+| | `--brand-panel-accent` | `#7fd2bf` | hero 强调词 |
+| | `--brand-panel-icon` | `#8fd8c8` | 功能图标 |
+| | `--brand-panel-heading` | `#dde8e5` | 功能标题 |
+| | `--brand-panel-copy` | `#8fa1a5` | 功能说明 |
+| | `--brand-panel-footer` | `#84969a` | 页脚说明 |
+| | `--brand-panel-dot` | `#4c9a85` | 页脚圆点 |
+| 侧栏/顶栏 | `--sidebar-border` | `#0c1113` | 侧栏右边框 |
+| | `--sidebar-2` | `#1b2327` | 工作区 chip 背景（DESIGN.md 已列） |
+| | `--sidebar-line` | `#2b3539` | chip/demo note/user card 边框（DESIGN.md 已列） |
+| | `--sidebar-brand-ink` | `#f4f7f6` | 侧栏品牌文字 |
+| | `--sidebar-label` | `#7d8c92` | 导航分组标题 |
+| | `--sidebar-link` | `#aebbc0` | 导航项 |
+| | `--sidebar-link-strong` | `#bcc9cd` | demo note 强调 |
+| | `--sidebar-name` | `#e7eeec` | 账号姓名 |
+| | `--sidebar-icon` | `#74cbb6` | 导航图标 |
+| | `--sidebar-online` | `#54c9a9` | 工作区在线圆点 |
+| | `--sidebar-avatar` / `--sidebar-avatar-ink` | `#253035` / `#d6e2e1` | 深色头像 |
+| | `--topbar-surface` | `rgb(244 246 244 / 96%)` | 顶栏半透明背景 |
+| | `--drawer-scrim` | `rgb(16 22 25 / 42%)` | 抽屉遮罩 |
+| | `--drawer-shadow` | `0 20px 50px rgb(0 0 0 / 24%)` | 抽屉阴影 |
+| | `--breadcrumb-separator` | `#a6b1ad` | 面包屑分隔符 |
+| 登录控件 | `--login-input-hover` | `#aeb9b2` | 登录输入 hover 边框（与 `--input-hover` `#b5bfb8` **不同**，故未复用） |
+| | `--login-submit-hover` | `#263135` | 登录按钮 hover |
+| | `--amber-strong` | `#6c4a06` | 登录 notice 文字 |
+| 演示账号角色 | `--role-admin` / `-soft` / `-chip` | `#4e5d91` / `#e9ebf5` / `#eef0f7` | 管理员头像/徽标 |
+| | `--role-agent` / `-soft` / `-chip` / `-chip-ink` | `#28705e` / `#e3f0eb` / `#e6f2ed` / `#256a58` | 客服头像/徽标 |
+| | `--role-customer` / `-soft` / `-chip` / `-chip-ink` | `#865a05` / `#fbf0d8` / `#fbf2dd` / `#805704` | 客户头像/徽标（客户头像也复用于门户顶栏） |
+
+同时新增 `--color-primary-hover: var(--accent-strong)`（主链接 hover）与 `--color-sidebar-muted`、`--color-primary-hover` 等映射。`--error: var(--red)` 在删除 `authenticated-workspace.css` 后已无消费者，按 Ticket 02 注释的约定一并删除；`--danger` 仍由 `ticket-workflows.css` 使用，保留到 Ticket 05。
+
+### 12.3 断点与真实渲染值
+
+- 旧样式表的 `@media (max-width: Npx)` 是**包含**边界；Tailwind v4 的 `max-[Npx]` 是**排除**边界。本票所有由旧 CSS 承担的响应式规则改为显式 `[@media(max-width:Npx)]:` 变体（1024/820/620/1080），因此 1024/820/620/1080 整点行为与基线一致。
+- Desk 网格故意保留既有 `max-[1024px]:grid-cols-1`（排除），配合包含边界的抽屉规则，**原样保留 1024px 布局缺陷**：1024 时侧栏 fixed 且移出网格，内容落入 236px 第一列。`desk-overview-breakpoint__zh-CN__{1025,1024,1023}x1000` 三张 after 与 before **逐像素相同**，证明未顺手修复。
+- 同样验证 820（`821/820/819`）与 620（`621/620/619`）；登录 1080（`1081/1080`）与 620（`621/620/619`）。新增的 819/619 及登录三档为 after 新证据，无 before 对应图。
+- **v3 `!` 前缀更正**：基线中 `!ml-0 !h-[30px] !pl-2.5 !text-[13px]` 实际生效（§4.3 更正）。知识二级导航按真实渲染复现为 `ml-0 h-[30px] pl-2.5 text-[13px]!`；若按原审计“无效”处理，知识库页会横向/纵向偏移 14px/6px，实际上已由像素 diff 捕获并修正。
+- 抽屉 scrim 的旧实现是 `Button`（默认 `h-8`）+ `inset:0`，显式 32px 高度压过上下定位，因此**基线遮罩只有顶部 32px 高**；本票保留该真实渲染，不扩大为全屏遮罩（抽屉截图 before/after 逐像素相同）。
+
+### 12.4 静态类名
+
+- 登录演示账号的 `login-demo-account--${role}` 与角色头像/徽标改为显式 `Record<DemoRole, string>` 映射；没有 `bg-${…}` 之类运行时拼接。
+- 抽屉打开态只追加固定字符串 `is-open`（测试选择器），视觉由 `[@media(max-width:1024px)]:translate-x-0!` 表达；没有动态 Tailwind 类名。
+- 9 处审计动态类名（概览/列表/详情）不在本票范围，未改动。
+
+### 12.5 保留的行为
+
+登录会话检查/重定向、演示账号仅填充、提交与跳转锁、身份校验/失败回退、角色落地、已登录访问 `/login` `/` `/app` 的跳转、账号缓存隔离；Portal/Desk 角色守卫、Agent/Admin 导航可见性、知识二级菜单展开与 active 状态、`aria-expanded`、导航关闭、抽屉 scrim 点击关闭、1024 抽屉切换；语言开关 `aria-pressed`/cookie/URL 不变/本地草稿保留；退出登录 pending 禁用、错误保留与重试、重复点击锁；面包屑 `aria-current`、长标题 48ch 截断。以上由源码逐行保留 + 聚焦浏览器旅程验证（§12.9）。
+
+### 12.6 `globals.css` 改动
+
+保留 `:root` 既有 token、`@theme inline`、`html`/`body`/`button,input{font:inherit}`/全局焦点环/`.request-spinner` 与 reduced-motion；删除已无消费者的 `--error`；新增 §12.2 token 与映射。未添加业务选择器或 `@apply`。登录页原来的全局 `*,*::before,*::after { … !important }` reduced-motion 重置随 `login.css` 删除，改为逐元素 `motion-reduce:transition-none` / `motion-reduce:animate-none`；登录 spinner 仍为 700ms（复用 `request-spin` keyframes），静态帧与基线一致。
+
+### 12.7 根边界审计（未改）
+
+`app/layout.tsx`、`loading.tsx`、`error.tsx`、`not-found.tsx` 未修改：输出、英文文案、原生 `<button>`/`<Link>` 与无样式形态逐字节保持。`error.tsx` 的原生 `<button>` 是**有理由的例外**：换成 shadcn `Button` 会改变冻结基线的尺寸/颜色/字体（全 Spec 的验证条款不允许），且没有业务控件语义需要统一。英文文案与无样式边界是既有本地化/设计缺口，记录于 §9，不在本票翻译或重设计。before/after 的 `loading`/`error`/`not-found` 共 12 张全部逐像素相同。
+
+### 12.8 证据与像素对比
+
+- 目录：`.scratch/web-style-system/evidence/ticket-03/after/`（59 张 PNG，3.96 MiB；`manifest.md`/`manifest.json` 含 SHA-256）。采集使用生产构建 + `CAPTURE_SCOPE=ticket-03 EVIDENCE_OUT=ticket-03/after`，locale/viewport/role 命名与基线一致。
+- 53 张同名前缀的 before/after 对全部 `differingPixels = 0`、`differingRatio = 0`、`bbox = null`（`png-diff.mjs`，tolerance 0）。覆盖：登录 zh/en × 1440/390、`/` `/app` 重定向、客户门户列表、Desk Agent/Admin × zh/en × 1440/390、抽屉 zh/en、知识列表/阅读/长面包屑、1080/1024/820/620 断点、根 loading/error/not-found。
+- 6 张新证据（无 before）：`desk-logout-pending__zh-CN__1440x1000__admin.png`、`login-breakpoint__zh-CN__{621,620,619}x1000__guest.png`、`portal-tickets-breakpoint__zh-CN__819x1000__customer.png`、`desk-tickets-breakpoint__zh-CN__619x1000__admin.png`。
+- 对比过程中发现并修正的真实差异：v3 `!` 前缀实际生效（§12.3）、`text-sidebar-muted` 缺映射、语言开关按钮 line-height 被未分层 reset 压成 1.5、`bg-clip-padding` 与 oklab `white/8` 带来的 1px/1-unit 边缘差、scrim 被误做成全屏。修正后所有可比截图归零；没有采用任何“容忍阈值”。
+
+### 12.9 检查与浏览器旅程
+
+- 根检查（Node v26.13.1 / pnpm 12.15.0）：`lint` 0 error / **15** warnings（删掉 login.css 的 4 条 `!important` 警告后由 19 降至 15）；`typecheck` 7/7；`test` 6/6（Web 15 文件 / 55 测试，API 142 + 19 个集成文件按设计跳过，Contracts 33）；`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` 4/4（不带该变量仍按设计失败）。
+- 聚焦浏览器旅程（`flock`，生产构建，服务端 global setup）：`login.spec.ts`、`locale-acceptance.spec.ts`、`request-action-feedback.spec.ts`、`knowledge-navigation.spec.ts` **22/22 passed（3.8m）**。覆盖登录/会话检查/失败重试/退出、双语与本地草稿、请求反馈与重复点击锁、知识面包屑。
+- 证据采集本身：`capture.spec.ts` ticket-03 scope 1/1 passed（1.1m）。
+
+### 12.10 剩余缺口与说明
+
+1. 根边界仍为英文、无样式；原生 `error.tsx` 按钮按 §12.7 保留。
+2. 1024px 布局缺陷按验证要求原样保留，未修复。
+3. 登录 spinner 的动画周期沿用 `request-spin`（900ms keyframe、700ms duration 由 utility 指定）；静态证据无差异。
+4. Tailwind `rounded-full` 计算值为 `calc(infinity * 1px)`，与基线 `50%`/`999px` 在等宽高元素上渲染一致；报告已注明。
+5. 抽屉打开截图在 before/after 中均按同一时机采集；scrim 32px 高度属于既有渲染，未“修正”。

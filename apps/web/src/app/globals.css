@@ -26,13 +26,12 @@
   --red: #a62a1f;
   --red-soft: #fcece9;
   --red-line: #efcbc6;
-  /* Legacy consumer aliases kept for the stylesheets that still read them
-     with a fallback (Ticket 02 audit): `authenticated-workspace.css` reads
-     --error and `ticket-workflows.css` reads --danger. Both now resolve to
-     the authoritative semantic red instead of silently using their local
-     fallback. Tickets 03/05 remove the aliases together with those
-     stylesheets, whose consumers move to `text-danger`/`border-danger`. */
-  --error: var(--red);
+  /* Legacy consumer alias kept for the stylesheet that still reads it with a
+     fallback (Ticket 02 audit): `ticket-workflows.css` reads --danger. It
+     resolves to the authoritative semantic red instead of silently using its
+     local fallback. Ticket 05 removes the alias together with that
+     stylesheet, whose consumers move to `text-danger`/`border-danger`.
+     `--error` was removed in Ticket 03 with `authenticated-workspace.css`. */
   --danger: var(--red);
   --blue: #1e4fc2;
   --blue-soft: #eaf0fd;
@@ -48,6 +47,51 @@
   --sidebar: #12181b;
   --sidebar-ink: #dbe3e5;
   --sidebar-muted: #8d9ba0;
+  /* Ticket 03: the dark login brand panel and the workspace chrome (sidebar,
+     topbar, drawer, breadcrumb separator) previously hardcoded these values.
+     Each entry reproduces the exact computed color/effect that was rendered
+     before the migration; see audit.md §12 for the value-by-value mapping. */
+  --brand-panel: #101619;
+  --brand-panel-ink: #e8efed;
+  --brand-panel-title: #f5f8f7;
+  --brand-panel-subtle: #7f8f94;
+  --brand-panel-muted: #a7b6b9;
+  --brand-panel-accent: #7fd2bf;
+  --brand-panel-icon: #8fd8c8;
+  --brand-panel-heading: #dde8e5;
+  --brand-panel-copy: #8fa1a5;
+  --brand-panel-footer: #84969a;
+  --brand-panel-dot: #4c9a85;
+  --sidebar-border: #0c1113;
+  --sidebar-2: #1b2327;
+  --sidebar-line: #2b3539;
+  --sidebar-brand-ink: #f4f7f6;
+  --sidebar-label: #7d8c92;
+  --sidebar-link: #aebbc0;
+  --sidebar-link-strong: #bcc9cd;
+  --sidebar-name: #e7eeec;
+  --sidebar-icon: #74cbb6;
+  --sidebar-online: #54c9a9;
+  --sidebar-avatar: #253035;
+  --sidebar-avatar-ink: #d6e2e1;
+  --topbar-surface: rgb(244 246 244 / 96%);
+  --drawer-scrim: rgb(16 22 25 / 42%);
+  --drawer-shadow: 0 20px 50px rgb(0 0 0 / 24%);
+  --breadcrumb-separator: #a6b1ad;
+  --login-input-hover: #aeb9b2;
+  --login-submit-hover: #263135;
+  --amber-strong: #6c4a06;
+  --role-admin: #4e5d91;
+  --role-admin-soft: #e9ebf5;
+  --role-admin-chip: #eef0f7;
+  --role-agent: #28705e;
+  --role-agent-soft: #e3f0eb;
+  --role-agent-chip: #e6f2ed;
+  --role-agent-chip-ink: #256a58;
+  --role-customer: #865a05;
+  --role-customer-soft: #fbf0d8;
+  --role-customer-chip: #fbf2dd;
+  --role-customer-chip-ink: #805704;
   --background: var(--paper);
   --foreground: var(--ink);
   --radius-sm: 7px;
@@ -94,8 +138,47 @@
   --color-input: var(--line-strong);
   --color-input-hover: var(--input-hover);
   --color-ring: var(--accent);
+  --color-primary-hover: var(--accent-strong);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-ink);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-2: var(--sidebar-2);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-brand-ink: var(--sidebar-brand-ink);
+  --color-sidebar-label: var(--sidebar-label);
+  --color-sidebar-link: var(--sidebar-link);
+  --color-sidebar-link-strong: var(--sidebar-link-strong);
+  --color-sidebar-name: var(--sidebar-name);
+  --color-sidebar-icon: var(--sidebar-icon);
+  --color-sidebar-online: var(--sidebar-online);
+  --color-sidebar-avatar: var(--sidebar-avatar);
+  --color-sidebar-avatar-ink: var(--sidebar-avatar-ink);
+  --color-brand-panel: var(--brand-panel);
+  --color-brand-panel-ink: var(--brand-panel-ink);
+  --color-brand-panel-title: var(--brand-panel-title);
+  --color-brand-panel-subtle: var(--brand-panel-subtle);
+  --color-brand-panel-muted: var(--brand-panel-muted);
+  --color-brand-panel-accent: var(--brand-panel-accent);
+  --color-brand-panel-icon: var(--brand-panel-icon);
+  --color-brand-panel-heading: var(--brand-panel-heading);
+  --color-brand-panel-copy: var(--brand-panel-copy);
+  --color-brand-panel-footer: var(--brand-panel-footer);
+  --color-brand-panel-dot: var(--brand-panel-dot);
+  --color-topbar: var(--topbar-surface);
+  --color-breadcrumb-separator: var(--breadcrumb-separator);
+  --color-amber-strong: var(--amber-strong);
+  --color-role-admin: var(--role-admin);
+  --color-role-admin-soft: var(--role-admin-soft);
+  --color-role-admin-chip: var(--role-admin-chip);
+  --color-role-agent: var(--role-agent);
+  --color-role-agent-soft: var(--role-agent-soft);
+  --color-role-agent-chip: var(--role-agent-chip);
+  --color-role-agent-chip-ink: var(--role-agent-chip-ink);
+  --color-role-customer: var(--role-customer);
+  --color-role-customer-soft: var(--role-customer-soft);
+  --color-role-customer-chip: var(--role-customer-chip);
+  --color-role-customer-chip-ink: var(--role-customer-chip-ink);
   --font-sans:
     var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", "Noto Sans SC", sans-serif;

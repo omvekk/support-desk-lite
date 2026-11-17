@@ -27,10 +27,19 @@ test.skip(
 
 const webOrigin = "http://127.0.0.1:3410";
 const apiOrigin = "http://127.0.0.1:4410";
+/**
+ * The output directory is configurable so each migration ticket can capture
+ * its own after evidence without overwriting the frozen before set:
+ * `EVIDENCE_OUT=ticket-03/after` (relative to the evidence root). The default
+ * stays the Ticket 01 pre-migration directory.
+ */
 const outputDir = resolve(
   process.cwd(),
-  "../../.scratch/web-style-system/evidence/before",
+  "../../.scratch/web-style-system/evidence",
+  process.env.EVIDENCE_OUT ?? "before",
 );
+const evidenceLabel =
+  process.env.EVIDENCE_LABEL ?? "Before-migration evidence manifest";
 const stateDir = "/tmp/opencode/web-style-system/state";
 const MANIFEST_JSON = "manifest.json";
 const MANIFEST_MD = "manifest.md";
@@ -236,7 +245,7 @@ function writeManifests() {
     )
     .join("\n");
   const totalBytes = manifest.entries.reduce((sum, e) => sum + e.bytes, 0);
-  const markdown = `# Before-migration evidence manifest
+  const markdown = `# ${evidenceLabel}
 
 - Revision: ${manifest.revision}
 - Captured: ${manifest.capturedAt}
@@ -315,6 +324,10 @@ async function waitForEditor(page: Page) {
 }
 
 test("capture pre-migration baseline evidence", async ({ browser }) => {
+  test.skip(
+    process.env.CAPTURE_SCOPE === "ticket-03",
+    "The ticket-03 scope captures only its own after evidence.",
+  );
   test.setTimeout(40 * 60_000);
   ensureOutputDir();
   mkdirSync(stateDir, { recursive: true });
@@ -1520,6 +1533,419 @@ test("capture pre-migration baseline evidence", async ({ browser }) => {
           role: "guest",
           state: "route-suspended",
           note: "Root app/loading.tsx fallback while the throwaway slow route suspends (route removed after capture); current copy is English-only.",
+        });
+        await context.close();
+      }
+    }
+  }
+});
+
+/**
+ * Ticket 03 after-migration evidence.
+ *
+ * Captures the login surface, shared workspace shells, drawer, long
+ * breadcrumb, knowledge smoke routes and framework boundaries with the same
+ * file naming/viewports/locales as the before set, so `png-diff.mjs` can
+ * compare them pairwise. Run with:
+ *
+ *   CAPTURE_EVIDENCE=1 CAPTURE_SCOPE=ticket-03 \
+ *   EVIDENCE_OUT=ticket-03/after EVIDENCE_LABEL="Ticket 03 after-migration evidence" \
+ *   test:e2e e2e/evidence/capture.spec.ts
+ */
+test("capture ticket-03 login and shell evidence", async ({ browser }) => {
+  test.skip(
+    process.env.CAPTURE_SCOPE !== "ticket-03",
+    "Only run when CAPTURE_SCOPE=ticket-03.",
+  );
+  test.setTimeout(30 * 60_000);
+  ensureOutputDir();
+  mkdirSync(stateDir, { recursive: true });
+
+  // One login per role. Better Auth allows three sign-ins per IP per 10s.
+  await signInOnce(browser, "customer");
+  await new Promise((resolveSleep) => setTimeout(resolveSleep, 10_100));
+  await signInOnce(browser, "agent");
+  await new Promise((resolveSleep) => setTimeout(resolveSleep, 10_100));
+  await signInOnce(browser, "admin");
+
+  const articleId = demoKnowledgeArticleId("csv-utf8-export");
+
+  // ---------------------------------------------------------------------
+  // Login (signed out) and root redirects.
+  // ---------------------------------------------------------------------
+  for (const locale of locales) {
+    for (const viewport of viewports) {
+      const { context, page } = await pageFor(
+        browser,
+        "guest",
+        locale,
+        viewport,
+      );
+      await page.goto("/login");
+      await waitForLogin(page);
+      await capture(page, {
+        slug: "login",
+        locale,
+        role: "guest",
+        state: "signed-out",
+        note: "Login page, demo accounts filled but not submitted; language switch selected state visible.",
+      });
+      await context.close();
+    }
+  }
+
+  for (const locale of locales) {
+    for (const viewport of viewports) {
+      for (const [slug, path] of [
+        ["root", "/"],
+        ["app", "/app"],
+      ] as const) {
+        const { context, page } = await pageFor(
+          browser,
+          "guest",
+          locale,
+          viewport,
+        );
+        await page.goto(path);
+        await expect(page).toHaveURL(/\/login$/);
+        await waitForLogin(page);
+        await capture(page, {
+          slug,
+          locale,
+          role: "guest",
+          state: "redirect",
+          note: `${path} redirects a signed-out visitor to /login; rendered page is the migrated login surface.`,
+        });
+        await context.close();
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Portal shell (+ customer list smoke) and Desk shell (Agent/Admin).
+  // ---------------------------------------------------------------------
+  for (const locale of locales) {
+    for (const viewport of viewports) {
+      const { context, page } = await pageFor(
+        browser,
+        "customer",
+        locale,
+        viewport,
+      );
+      await page.goto("/portal/tickets");
+      await waitForPortalList(page);
+      await capture(page, {
+        slug: "portal-tickets",
+        locale,
+        role: "customer",
+        state: "populated",
+        note: "Customer portal shell and list smoke: top bar, language switch, account avatar, primary link.",
+      });
+      await context.close();
+    }
+  }
+
+  for (const role of ["agent", "admin"] as const) {
+    for (const locale of locales) {
+      for (const viewport of viewports) {
+        const { context, page } = await pageFor(
+          browser,
+          role,
+          locale,
+          viewport,
+        );
+        await page.goto("/desk/overview");
+        await waitForOverview(page);
+        await capture(page, {
+          slug: "desk-overview",
+          locale,
+          role,
+          state: "populated",
+          note:
+            role === "admin"
+              ? "Admin desk shell: sidebar navigation, scope tag, language switch, account card."
+              : "Agent desk shell: assigned scope labels, knowledge subnav, account card.",
+        });
+        await context.close();
+      }
+    }
+  }
+
+  // Mobile drawer open (narrow).
+  for (const locale of locales) {
+    const { context, page } = await pageFor(
+      browser,
+      "admin",
+      locale,
+      viewports[1],
+    );
+    await page.goto("/desk/overview");
+    await waitForOverview(page);
+    await page.locator(".desk-menu-button").click();
+    await expect(page.locator(".desk-sidebar.is-open")).toBeVisible();
+    await expect(page.locator(".desk-sidebar-scrim")).toBeVisible();
+    await capture(page, {
+      slug: "desk-drawer-open",
+      locale,
+      role: "admin",
+      state: "drawer-open",
+      note: "Narrow workspace: mobile sidebar drawer and backdrop open after the menu button.",
+    });
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------
+  // Knowledge smoke (shell + breadcrumbs) and long-title breadcrumb.
+  // ---------------------------------------------------------------------
+  for (const locale of locales) {
+    const { context, page } = await pageFor(
+      browser,
+      "admin",
+      locale,
+      viewports[0],
+    );
+    await page.goto("/desk/knowledge/articles");
+    await waitForKnowledgeList(page);
+    await capture(page, {
+      slug: "knowledge-articles",
+      locale,
+      role: "admin",
+      state: "published-filter",
+      note: "Knowledge list with the migrated desk shell and breadcrumb.",
+    });
+    await context.close();
+  }
+
+  for (const locale of locales) {
+    const { context, page } = await pageFor(
+      browser,
+      "admin",
+      locale,
+      viewports[0],
+    );
+    await page.goto(`/desk/knowledge/articles/${articleId}`);
+    await waitForArticle(page);
+    await capture(page, {
+      slug: "knowledge-article",
+      locale,
+      role: "admin",
+      state: "published-admin",
+      note: "Knowledge read view with the migrated desk shell and breadcrumb.",
+    });
+    await context.close();
+  }
+
+  for (const locale of locales) {
+    const { context, page } = await pageFor(
+      browser,
+      "admin",
+      locale,
+      viewports[0],
+    );
+    await page.route(
+      `**/api/v1/knowledge/articles/${articleId}`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          data?: {
+            draft?: { title?: string };
+            published?: { title?: string };
+          };
+        };
+        if (body.data?.draft) body.data.draft.title = longArticleTitle;
+        if (body.data?.published) {
+          body.data.published.title = longArticleTitle;
+        }
+        await route.fulfill({ response, json: body });
+      },
+    );
+    await page.goto(`/desk/knowledge/articles/${articleId}`);
+    await waitForArticle(page);
+    await expect(
+      page.getByRole("navigation", { name: /Breadcrumb|面包屑/ }),
+    ).toContainText(longArticleTitle.slice(0, 20));
+    await capture(page, {
+      slug: "knowledge-article-long-breadcrumb",
+      locale,
+      role: "admin",
+      state: "long-title",
+      note: "Real workspace top bar with a 120-char title supplied only in the article-detail response; validates truncation without breaking actions.",
+    });
+    await context.close();
+  }
+
+  // Logout pending feedback (previously uncaptured; no before counterpart).
+  {
+    const { context, page } = await pageFor(
+      browser,
+      "admin",
+      "zh-CN",
+      viewports[0],
+    );
+    await page.goto("/desk/overview");
+    await waitForOverview(page);
+    await page.route("**/api/auth/sign-out", async (route) => {
+      await new Promise((resolveSleep) => setTimeout(resolveSleep, 5_000));
+      await route.continue();
+    });
+    await page.getByRole("button", { name: /Sign out|退出登录/ }).click();
+    await expect(page.locator(".workspace-action-progress")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Signing out|正在退出/ }),
+    ).toBeDisabled();
+    await capture(page, {
+      slug: "desk-logout-pending",
+      locale: "zh-CN",
+      role: "admin",
+      state: "sign-out-pending",
+      note: "Delayed sign-out request: account card spinner, progress text and disabled button (Ticket 01 gap G3).",
+    });
+    await context.close();
+  }
+
+  // ---------------------------------------------------------------------
+  // Breakpoint probes: inclusive max-width boundaries.
+  // ---------------------------------------------------------------------
+  const probes: Array<{
+    role: Role;
+    path: string;
+    widths: number[];
+    slug: string;
+    ready: (page: Page) => Promise<void>;
+    state: string;
+    note: string;
+  }> = [
+    {
+      role: "guest",
+      path: "/login",
+      widths: [1081, 1080, 621, 620, 619],
+      slug: "login-breakpoint",
+      ready: waitForLogin,
+      state: "login-columns",
+      note: "Login switches from two columns to a single column at 1080px and reduces padding at 620px (inclusive max-width queries).",
+    },
+    {
+      role: "admin",
+      path: "/desk/overview",
+      widths: [1025, 1024, 1023],
+      slug: "desk-overview-breakpoint",
+      ready: waitForOverview,
+      state: "sidebar-drawer",
+      note: "Workspace sidebar switches from grid column to fixed drawer at 1024px; 1024px exposes the known preserved Tailwind/CSS breakpoint mismatch.",
+    },
+    {
+      role: "customer",
+      path: "/portal/tickets",
+      widths: [821, 820, 819],
+      slug: "portal-tickets-breakpoint",
+      ready: waitForPortalList,
+      state: "portal-nav",
+      note: "Portal navigation links and user name hide at 820px (inclusive max-width query).",
+    },
+    {
+      role: "admin",
+      path: "/desk/tickets",
+      widths: [621, 620, 619],
+      slug: "desk-tickets-breakpoint",
+      ready: waitForDeskList,
+      state: "toolbar-stack",
+      note: "Desk list controls reflow to a compact toolbar at 620px; the shell topbar keeps its 16px padding from 820px down.",
+    },
+  ];
+
+  for (const probe of probes) {
+    for (const width of probe.widths) {
+      const { context, page } = await pageFor(browser, probe.role, "zh-CN", {
+        width,
+        height: 1000,
+      });
+      await page.goto(probe.path);
+      await probe.ready(page);
+      await capture(page, {
+        slug: probe.slug,
+        locale: "zh-CN",
+        role: probe.role,
+        state: `${probe.state}-${width}px`,
+        note: probe.note,
+        viewport: { width, height: 1000 },
+      });
+      await context.close();
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Framework boundaries.
+  // ---------------------------------------------------------------------
+  for (const locale of locales) {
+    for (const viewport of viewports) {
+      const { context, page } = await pageFor(
+        browser,
+        "guest",
+        locale,
+        viewport,
+      );
+      await page.goto("/ticket-03-unmatched-route");
+      await expect(
+        page.getByRole("heading", { name: /Page not found|页面未找到/ }),
+      ).toBeVisible({ timeout: 30_000 });
+      await capture(page, {
+        slug: "not-found",
+        locale,
+        role: "guest",
+        state: "unmatched-url",
+        note: "Root not-found boundary; output and English-only copy are unchanged.",
+      });
+      await context.close();
+    }
+  }
+
+  if (process.env.CAPTURE_ERROR_ROUTE === "1") {
+    for (const locale of locales) {
+      for (const viewport of viewports) {
+        const { context, page } = await pageFor(
+          browser,
+          "guest",
+          locale,
+          viewport,
+        );
+        await page.goto("/capture-probe-baseline/error");
+        await expect(
+          page.getByRole("heading", { name: /Something went wrong/ }),
+        ).toBeVisible({ timeout: 30_000 });
+        await capture(page, {
+          slug: "error",
+          locale,
+          role: "guest",
+          state: "thrown-error",
+          note: "Root error boundary rendered by the throwaway throwing route (route removed after capture); output and English-only copy are unchanged.",
+        });
+        await context.close();
+      }
+    }
+  }
+
+  if (process.env.CAPTURE_LOADING_ROUTE === "1") {
+    for (const locale of locales) {
+      for (const viewport of viewports) {
+        const { context, page } = await pageFor(
+          browser,
+          "guest",
+          locale,
+          viewport,
+        );
+        await page.goto("/capture-probe-baseline/slow", {
+          waitUntil: "commit",
+        });
+        await expect(page.getByText("Loading…")).toBeVisible({
+          timeout: 10_000,
+        });
+        await capture(page, {
+          slug: "loading",
+          locale,
+          role: "guest",
+          state: "route-suspended",
+          note: "Root app/loading.tsx fallback while the throwaway slow route suspends (route removed after capture); output and English-only copy are unchanged.",
         });
         await context.close();
       }

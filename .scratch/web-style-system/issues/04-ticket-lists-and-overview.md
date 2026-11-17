@@ -24,3 +24,8 @@
 ## Comments
 
 - Published on 2026-11-17. This migration does not promote Overview scope or add reports/features.
+
+## Completion comments (pre-work notes from Ticket 03)
+
+- **Already migrated in Ticket 03, do not redo:** `features/tickets/components/list/ticket-list-workspace.tsx` no longer carries a legacy `.workspace-primary-link`/`.portal-head` dependency on `authenticated-workspace.css` (that file is deleted). The customer "New ticket" link is now a static Tailwind string with `ml-auto … bg-primary … hover:bg-primary-hover`, and the heading wrapper has the shell's `mb-5 flex flex-wrap items-end gap-3.5` layout utilities. `ticket-create-workspace.tsx`'s `.portal-sub` paragraph likewise already has `mt-[5px] text-[14px] text-muted`. Keep these when migrating `ticket-list.css`; the remaining `.ticket-list-heading .workspace-primary-link` rule currently re-colors the link to ink and must be reproduced (ink background, ink-2 hover) when that stylesheet is removed.
+- Customer portal before/after evidence from Ticket 03 (`.scratch/web-style-system/evidence/ticket-03/after/portal-tickets__*`) is 0-diff against the frozen baseline; it can be reused as the shell smoke reference, but Ticket 04 still owns the list table/cards/filter/pagination evidence.
