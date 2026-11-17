@@ -1,12 +1,17 @@
 "use client";
 
 import type { TicketStatus } from "@repo/contracts";
+import { cn } from "cn";
 import { CheckCircle2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 import { TicketAnalysisPanel } from "../analysis/ticket-analysis-panel";
 import { PublicReplyComposer } from "../conversation/public-reply-composer";
 import { SupportMessageComposer } from "../conversation/support-message-composer";
+import {
+  ticketAccentNoticeClass,
+  ticketNoticeClass,
+} from "../ticket-card-classes";
 import { CloseTicketDialog } from "./close-ticket-dialog";
 import { TicketDetailError } from "./ticket-detail-error";
 import {
@@ -30,8 +35,6 @@ import { useCopyTicketLink } from "./use-copy-ticket-link";
 import { useTicketDetailData } from "./use-ticket-detail-data";
 import { useTicketFieldActions } from "./use-ticket-field-actions";
 import { useTicketLifecycleActions } from "./use-ticket-lifecycle-actions";
-import "../ticket-workflows.css";
-import "../ticket-select.css";
 
 export { TicketDetailLoading } from "./ticket-detail-loading";
 
@@ -66,7 +69,7 @@ export function TicketDetailWorkspace({
     text: string;
   } | null>(null);
   const replySuggestionRequestId = useRef(0);
-  const closeDialogRef = useRef<HTMLDialogElement>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   const { copyLinkStatus, copyLink } = useCopyTicketLink();
 
   const requestReplySuggestion = useCallback((text: string) => {
@@ -83,7 +86,7 @@ export function TicketDetailWorkspace({
   const lifecycle = useTicketLifecycleActions({
     ticketId,
     userId,
-    onTicketClosed: () => closeDialogRef.current?.close(),
+    onTicketClosed: () => setCloseDialogOpen(false),
     onAnalysisRefetch: () => detailQuery.refetch(),
   });
 
@@ -172,7 +175,7 @@ export function TicketDetailWorkspace({
       detail={detail}
       locale={locale}
       onCopyLink={() => void copyLink()}
-      onOpenCloseDialog={() => closeDialogRef.current?.showModal()}
+      onOpenCloseDialog={() => setCloseDialogOpen(true)}
       writesAllowed={writesAllowed}
     />
   );
@@ -259,12 +262,18 @@ export function TicketDetailWorkspace({
   if (customerView) {
     return (
       <main className="mx-auto w-full max-w-none flex-1 px-6 pt-7 pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
-        <div className="ticket-detail-portal mx-auto w-full max-w-[940px]">
+        <div className="mx-auto w-full max-w-[940px]">
           {header}
-          <div className="ticket-detail-layout ticket-detail-layout--portal grid w-full items-start">
+          <div className="ticket-detail-layout ticket-detail-layout--portal grid w-full grid-cols-[minmax(0,1fr)_264px] items-start gap-5 [@media(max-width:1024px)]:grid-cols-1">
             <div>
               {ticket.status === "resolved" ? (
-                <div className="ticket-notice ticket-notice--accent ticket-resolved-reply-notice">
+                <div
+                  className={cn(
+                    ticketNoticeClass,
+                    ticketAccentNoticeClass,
+                    "ticket-resolved-reply-notice mb-3",
+                  )}
+                >
                   <CheckCircle2 aria-hidden="true" size={15} />
                   <p>{t("resolvedReplyNotice")}</p>
                 </div>
@@ -280,7 +289,6 @@ export function TicketDetailWorkspace({
           </div>
         </div>
         <CloseTicketDialog
-          dialogRef={closeDialogRef}
           errorMessage={
             lifecycle.closeMutation.error
               ? actionErrorMessage(t, lifecycle.closeMutation.error)
@@ -288,15 +296,16 @@ export function TicketDetailWorkspace({
           }
           isPending={lifecycle.closeMutation.isPending}
           onConfirm={lifecycle.closeTicket}
-          onDismiss={() => closeDialogRef.current?.close()}
+          onDismiss={() => setCloseDialogOpen(false)}
+          open={closeDialogOpen}
         />
       </main>
     );
   }
 
   return (
-    <main className="ticket-detail-main mx-auto w-full flex-1">
-      <div className="ticket-detail-layout ticket-detail-layout--support mx-auto grid w-full items-start">
+    <main className="ticket-detail-main mx-auto w-full max-w-[1480px] flex-1 px-7 pt-6 pb-12 [@media(min-width:821px)_and_(max-width:1240px)]:px-[22px] [@media(min-width:821px)_and_(max-width:1240px)]:pt-5 [@media(min-width:821px)_and_(max-width:1240px)]:pb-11 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-[18px] [@media(max-width:820px)]:pb-10">
+      <div className="ticket-detail-layout ticket-detail-layout--support mx-auto grid w-full grid-cols-[minmax(0,1fr)_368px] items-start gap-5 [@media(min-width:1121px)_and_(max-width:1240px)]:grid-cols-[minmax(0,1fr)_340px] [@media(max-width:1240px)]:gap-4 [@media(max-width:1120px)]:grid-cols-1">
         <div>
           {header}
           {conversation(false)}

@@ -26,13 +26,6 @@
   --red: #a62a1f;
   --red-soft: #fcece9;
   --red-line: #efcbc6;
-  /* Legacy consumer alias kept for the stylesheet that still reads it with a
-     fallback (Ticket 02 audit): `ticket-workflows.css` reads --danger. It
-     resolves to the authoritative semantic red instead of silently using its
-     local fallback. Ticket 05 removes the alias together with that
-     stylesheet, whose consumers move to `text-danger`/`border-danger`.
-     `--error` was removed in Ticket 03 with `authenticated-workspace.css`. */
-  --danger: var(--red);
   --blue: #1e4fc2;
   --blue-soft: #eaf0fd;
   --blue-line: #d5e0fa;
@@ -115,6 +108,25 @@
   --role-customer-soft: #fbf0d8;
   --role-customer-chip: #fbf2dd;
   --role-customer-chip-ink: #805704;
+  /* Ticket 05: creation/detail/conversation/AI surfaces that had no token.
+     Every value is the exact computed color or shadow from the deleted
+     `ticket-workflows.css`; the semantic status pairs come from Ticket 04. */
+  --surface-composer: #fbfbf9;
+  --surface-actions: #fdfdfc;
+  --surface-note: #fffdf7;
+  --surface-analysis-reply: #fbfdfc;
+  --form-alert-line: #f0d0cd;
+  --form-alert-bg: #fdf1f0;
+  --analysis-error-bg: #fff5f3;
+  --analysis-error-ink: #7e3a31;
+  --placeholder-ink: #929d98;
+  --input-hover-strong: #b6c0b9;
+  --avatar-summary: #edf1f9;
+  --avatar-summary-ink: #394f76;
+  --avatar-message: #e8efed;
+  --avatar-message-ink: #31514a;
+  --skeleton-base: #edf0ec;
+  --skeleton-shine: #f7f8f6;
   --background: var(--paper);
   --foreground: var(--ink);
   --radius-sm: 7px;
@@ -223,6 +235,22 @@
   --color-role-customer-soft: var(--role-customer-soft);
   --color-role-customer-chip: var(--role-customer-chip);
   --color-role-customer-chip-ink: var(--role-customer-chip-ink);
+  --color-surface-composer: var(--surface-composer);
+  --color-surface-actions: var(--surface-actions);
+  --color-surface-note: var(--surface-note);
+  --color-surface-analysis-reply: var(--surface-analysis-reply);
+  --color-form-alert-line: var(--form-alert-line);
+  --color-form-alert-bg: var(--form-alert-bg);
+  --color-analysis-error-bg: var(--analysis-error-bg);
+  --color-analysis-error-ink: var(--analysis-error-ink);
+  --color-placeholder-ink: var(--placeholder-ink);
+  --color-input-hover-strong: var(--input-hover-strong);
+  --color-avatar-summary: var(--avatar-summary);
+  --color-avatar-summary-ink: var(--avatar-summary-ink);
+  --color-avatar-message: var(--avatar-message);
+  --color-avatar-message-ink: var(--avatar-message-ink);
+  --color-skeleton-base: var(--skeleton-base);
+  --color-skeleton-shine: var(--skeleton-shine);
   --font-sans:
     var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", "Noto Sans SC", sans-serif;
@@ -271,6 +299,20 @@ input:focus-visible {
 @keyframes request-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* The AI analysis skeleton is the only remaining business animation. Tailwind
+   cannot express a `background-position` keyframe as a utility, so the shared
+   keyframes stay next to the spinner; the skeleton itself opts out under
+   `prefers-reduced-motion` with `motion-reduce:animate-none`. */
+@keyframes analysis-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
   }
 }
 

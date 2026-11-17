@@ -30,9 +30,9 @@
 | `components/language-switch.css` | 44 | `components/language-switch.tsx:8` | 登录、Portal/Desk 外壳、`e2e-fixtures/locale-drafts` | 5 规则块/2 class；0 hex；固定 28px/22px 高度与 11.5px 字号；`[aria-pressed="true"]` | **Migrate** | 仅两枚 `Button variant="ghost"`，可直接用 Tailwind；保留 `aria-pressed` 与键盘焦点 | 03 | removed（Ticket 03，见 §12） |
 | `features/overview/components/support-overview.css` | 495 | `.../support-overview-workspace.tsx:15` | 仅 `support-overview-workspace.tsx` | 71 规则块/44 class；15 hex + 2 rgb；12 个动态状态 class；4 个断点；三份 sr-only 之一；原生重试按钮 | **Migrate** | 概览无独立原型 HTML，但现有布局/计数/面板必须逐像素保留；状态 class 改为静态映射；重试按钮改 `Button` | 04 | removed（Ticket 04，见 §14） |
 | `features/tickets/components/ticket-list.css` | 755 | `.../list/ticket-list-workspace.tsx:12` | `list/` 10 个组件 | 119 规则块/65 class；24 hex + 2 rgb；状态色三件套硬编码；`:lang(en)` 改写表格宽度；覆盖 shadcn 内部 `[data-slot]`/`button`；1 个断点 | **Migrate** | 列表是主工作区；静态 variant map + Tailwind 可保留列宽；`ticket-list-sr-only` 合并；`min-width` 与 en 列宽必须保留 | 04 | removed（Ticket 04，见 §14） |
-| `features/tickets/components/ticket-select.css` | 35 | `list/ticket-list-workspace.tsx:13`、`detail/ticket-detail-workspace.tsx:34` | 列表筛选 + 4 个详情属性 Select | 5 规则块/1 class；5 个 `[data-slot="select-trigger"]`；38px 高度、15px 字号、焦点环；1 个 hex | **Migrate（02 收口，04/05 消费）** | 先由 Ticket 02 定义共享 Select 尺寸/variant，再删除本文件；在 02 之前保留旧 CSS | 02（04/05 消费） | 04 consumed：列表已改用 `SelectTrigger variant="field"` 并移除列表 import；文件保留给 05 删除（§14） |
-| `features/tickets/components/ticket-workflows.css` | 1,593 | `ticket-create-workspace.tsx:31`、`detail/ticket-detail-workspace.tsx:33` | 创建页、详情、消息、AI、对话框、属性面板（24 文件） | 238 规则块/138 class；34 hex + 9 rgb；内部说明底色三连/状态色重复；`var(--danger, …)` 未定义；2 个原生 `<dialog>`；手写 tablist；深层 `:not()` 覆盖 shadcn；3 个 `@keyframes`；6 个断点 | **Migrate** | 拆分为创建/详情/消息/AI 的模块内 Tailwind + 少量有理由保留的动效；Dialog/Tabs 改 primitives；保留 pending lock、Escape/backdrop、草稿语义 | 05 | pending |
-| `app/globals.css` | 145 | `app/layout.tsx:7` | 全站 | 主题 token、`@theme inline`、base reset、`.request-spinner` 共享动画；`--radius-sm/--radius-lg` 与 Tailwind 默认命名空间同名；无 `main` 规则 | **Retain（审减）** | 保留 token/@theme/base（Tailwind preflight 重复的 `box-sizing` 可删）与 `.request-spinner`（12 文件/15 处 + reduced-motion）；不在这里放业务样式 | 02 | retained（Ticket 02 审减与补映射见 §11.2） |
+| `features/tickets/components/ticket-select.css` | 35 | `list/ticket-list-workspace.tsx:13`、`detail/ticket-detail-workspace.tsx:34` | 列表筛选 + 4 个详情属性 Select | 5 规则块/1 class；5 个 `[data-slot="select-trigger"]`；38px 高度、15px 字号、焦点环；1 个 hex | **Migrate（02 收口，04/05 消费）** | 先由 Ticket 02 定义共享 Select 尺寸/variant，再删除本文件；在 02 之前保留旧 CSS | 02（04/05 消费） | **removed（Ticket 05，见 §15）**：列表（04）与详情 4 个属性（05）均改用 `SelectTrigger variant="field"`，文件与两处 import 均已删除 |
+| `features/tickets/components/ticket-workflows.css` | 1,593 | `ticket-create-workspace.tsx:31`、`detail/ticket-detail-workspace.tsx:33` | 创建页、详情、消息、AI、对话框、属性面板（24 文件） | 238 规则块/138 class；34 hex + 9 rgb；内部说明底色三连/状态色重复；`var(--danger, …)` 未定义；2 个原生 `<dialog>`；手写 tablist；深层 `:not()` 覆盖 shadcn；3 个 `@keyframes`；6 个断点 | **Migrate** | 拆分为创建/详情/消息/AI 的模块内 Tailwind + 少量有理由保留的动效；Dialog/Tabs 改 primitives；保留 pending lock、Escape/backdrop、草稿语义 | 05 | **removed（Ticket 05，见 §15）** |
+| `app/globals.css` | 145 | `app/layout.tsx:7` | 全站 | 主题 token、`@theme inline`、base reset、`.request-spinner` 共享动画；`--radius-sm/--radius-lg` 与 Tailwind 默认命名空间同名；无 `main` 规则 | **Retain（审减）** | 保留 token/@theme/base（Tailwind preflight 重复的 `box-sizing` 可删）与 `.request-spinner`（12 文件/15 处 + reduced-motion）；不在这里放业务样式 | 02 | retained（Ticket 02 审减与补映射见 §11.2；Ticket 03/04/05 新增 token 见 §12.2/§14.3/§15.3；05 删除已无消费者的 `--danger`） |
 | `app/starter.css` | 65 | **无** | **无** | 未加作用域的元素选择器（`nav/main/h1/p/section/a/button/input`）与 6 个 hex；全仓无 import/require/`@import` | **Remove** | HEAD 确认纯遗留文件；与 token 体系无关，误导入会全局泄漏 | 03 | removed（Ticket 03，见 §12） |
 
 补充核实：
@@ -103,13 +103,13 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 
 | 控件族 | 位置/消费者 | 当前实现与发现 | 决策 | 理由 | Owner | Final status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Button | 10 个业务文件 + 登录/知识库 | shadcn `Button` 已用于多数动作；但 `.ticket-button`、`.login-submit`、`.ticket-list-filter` 等 class 大幅覆盖高度/颜色；`<Link className="ticket-button">` 复用按钮外观（`ticket-create-workspace.tsx:195`、`ticket-detail-header.tsx:108`） | **Retain primitive + migrate classes** | 保留 Button 语义；链接仍是导航，不改成 Button；尺寸由 variant/size 表达 | 02（基础）、03/04/05/06（页面） | 02 base implemented（默认外观未改）；03 implemented；04 implemented（列表/概览，见 §14）；06 knowledge 页面 retained（动作已全部使用 `Button`/`Link`，零改动，见 §13.2）；05 pending |
-| Input / Textarea | 登录、创建、列表搜索、两个 composer、知识编辑器 | 已用 shadcn `Input/Textarea`，但 `.login-input`、`.ticket-field input/textarea`、`.ticket-reply-box textarea` 用标签/后代选择器覆盖；`aria-invalid` 用属性选择器 | **Migrate overrides** | 控件本身保留；错误/焦点态用 `aria-invalid:`/`focus-visible:` 变体；标签选择器删除 | 02（基础）、03/04/05/06 | 02 base implemented（默认外观未改）；03 implemented；04 implemented（迁移列表搜索框覆盖，见 §14）；06 knowledge retained（`Input`/`Textarea` 已是共享 primitive，仅页面级尺寸/焦点覆盖，见 §13.2）；05 pending |
-| Select | 列表筛选、详情 4 个属性、知识分类/状态 | 已用 shadcn `Select`；`ticket-select.css` 通过 `[data-slot="select-trigger"]` 覆盖 | **Migrate to shared treatment** | 02 统一高度/字号/焦点环，04/05 删除旧覆盖；知识库已有同尺寸控件，06 对齐 | 02、04、05、06 | 02 implemented（`SelectTrigger variant="field"`）；04 implemented（列表消费，见 §14）；06 knowledge retained（已用共享 `Select`，拒绝 `variant="field"` 的理由见 §13.2）；05 pending |
-| Badge / Table / Card | 列表徽标/表格/卡片 | 使用 shadcn `Badge/Table/Card`，但 `.ticket-list-table` 以 `min-width:946px/1093px` 和固定列宽控制布局；`Card` 被列表/详情包裹 | **Retain + migrate wrappers** | 表格横向滚动和 en/zh 列宽是当前外观；保留 shadcn 结构，列宽用任意值/静态 class | 04/05 | 04 implemented（列表表/徽标/卡片 wrapper，见 §14）；05 pending |
-| 原生 `<dialog>`（关闭工单） | `detail/close-ticket-dialog.tsx:28`；调用方 `ticket-detail-workspace.tsx` 用 ref | 原生 dialog + `::backdrop`；pending 时阻止 Escape；无 shadcn Dialog | **Migrate to Dialog primitive** | Spec 允许 focus trap/return 的标准改进；必须保留 pending lock、取消/确认与草稿语义 | 02 提供，05 消费 | 02 implemented（`components/ui/dialog.tsx`，§11.1）；05 pending |
-| 原生 `<dialog>`（AI 替换草稿） | `conversation/support-composer-dialog.tsx:23` | 同上；Escape 始终取消，确认只替换公开回复草稿 | **Migrate to Dialog primitive** | 同上；保留“内部备注草稿不变”的契约 | 02 提供，05 消费 | 02 implemented；05 pending |
-| 手写 tablist（公开回复/内部备注） | `conversation/support-composer-parts.tsx:26-55` | `role=tablist` + 两个 `Button role=tab`；无方向键/`tabIndex` 管理；`aria-selected` 由 Button 属性表达 | **Migrate to Tabs primitive** | 现有草稿独立保留行为必须保持；标准键盘行为是已批准改进 | 02 提供，05 消费 | 02 implemented（`components/ui/tabs.tsx` `variant="pill"`，§11.1）；05 pending |
+| Button | 10 个业务文件 + 登录/知识库 | shadcn `Button` 已用于多数动作；但 `.ticket-button`、`.login-submit`、`.ticket-list-filter` 等 class 大幅覆盖高度/颜色；`<Link className="ticket-button">` 复用按钮外观（`ticket-create-workspace.tsx:195`、`ticket-detail-header.tsx:108`） | **Retain primitive + migrate classes** | 保留 Button 语义；链接仍是导航，不改成 Button；尺寸由 variant/size 表达 | 02（基础）、03/04/05/06（页面） | 02 base implemented（默认外观未改）；03 implemented；04 implemented（列表/概览，见 §14）；06 knowledge 页面 retained（动作已全部使用 `Button`/`Link`，零改动，见 §13.2）；**05 implemented**：`ticket-button-classes.ts` 以静态 class 复现 36px/13px/550、30px small、quiet/ink/secondary/primary 与 hover/disabled；`<Link>` 仍是导航（§15.2） |
+| Input / Textarea | 登录、创建、列表搜索、两个 composer、知识编辑器 | 已用 shadcn `Input/Textarea`，但 `.login-input`、`.ticket-field input/textarea`、`.ticket-reply-box textarea` 用标签/后代选择器覆盖；`aria-invalid` 用属性选择器 | **Migrate overrides** | 控件本身保留；错误/焦点态用 `aria-invalid:`/`focus-visible:` 变体；标签选择器删除 | 02（基础）、03/04/05/06 | 02 base implemented（默认外观未改）；03 implemented；04 implemented（迁移列表搜索框覆盖，见 §14）；06 knowledge retained（`Input`/`Textarea` 已是共享 primitive，仅页面级尺寸/焦点覆盖，见 §13.2）；**05 implemented**：创建字段保留 39px/190px、7px、13px/1.5、accent focus ring 与 `aria-invalid`；composer 保留 104px 起、13.5px/1.65 与 `field-sizing-content`（§15.2） |
+| Select | 列表筛选、详情 4 个属性、知识分类/状态 | 已用 shadcn `Select`；`ticket-select.css` 通过 `[data-slot="select-trigger"]` 覆盖 | **Migrate to shared treatment** | 02 统一高度/字号/焦点环，04/05 删除旧覆盖；知识库已有同尺寸控件，06 对齐 | 02、04、05、06 | 02 implemented（`SelectTrigger variant="field"`）；04 implemented（列表消费，见 §14）；06 knowledge retained（已用共享 `Select`，拒绝 `variant="field"` 的理由见 §13.2）；**05 implemented**：详情 4 个属性均改用 `variant="field"`，`ticket-select.css` 与其两处 import 删除（§15.2） |
+| Badge / Table / Card | 列表徽标/表格/卡片 | 使用 shadcn `Badge/Table/Card`，但 `.ticket-list-table` 以 `min-width:946px/1093px` 和固定列宽控制布局；`Card` 被列表/详情包裹 | **Retain + migrate wrappers** | 表格横向滚动和 en/zh 列宽是当前外观；保留 shadcn 结构，列宽用任意值/静态 class | 04/05 | 04 implemented（列表表/徽标/卡片 wrapper，见 §14）；**05 implemented**：详情/创建卡片改用 `ticket-card-classes.ts`（10px、line border、3% shadow），徽标/表格无新增本地实现（§15.2） |
+| 原生 `<dialog>`（关闭工单） | `detail/close-ticket-dialog.tsx:28`；调用方 `ticket-detail-workspace.tsx` 用 ref | 原生 dialog + `::backdrop`；pending 时阻止 Escape；无 shadcn Dialog | **Migrate to Dialog primitive** | Spec 允许 focus trap/return 的标准改进；必须保留 pending lock、取消/确认与草稿语义 | 02 提供，05 消费 | 02 implemented（`components/ui/dialog.tsx`，§11.1）；**05 implemented**：受控 `open` + `dismissOnEscape={!isPending}`、backdrop 永不关闭、`DialogError`/`DialogFooter`、成功后 mutation 关闭；ref/showModal/close 全部删除（§15.4） |
+| 原生 `<dialog>`（AI 替换草稿） | `conversation/support-composer-dialog.tsx:23` | 同上；Escape 始终取消，确认只替换公开回复草稿 | **Migrate to Dialog primitive** | 同上；保留“内部备注草稿不变”的契约 | 02 提供，05 消费 | 02 implemented；**05 implemented**：`open={pendingSuggestedReply !== null}`，Escape/取消都保留草稿，确认只写 Public Reply；不再用 ref 同步原生 dialog（§15.4） |
+| 手写 tablist（公开回复/内部备注） | `conversation/support-composer-parts.tsx:26-55` | `role=tablist` + 两个 `Button role=tab`；无方向键/`tabIndex` 管理；`aria-selected` 由 Button 属性表达 | **Migrate to Tabs primitive** | 现有草稿独立保留行为必须保持；标准键盘行为是已批准改进 | 02 提供，05 消费 | 02 implemented（`components/ui/tabs.tsx` `variant="pill"`，§11.1）；**05 implemented**：`Tabs` + 两个 `TabsPanel keepMounted`（面板即 RHF form），面板在切换/轮询/刷新/语言切换间保留草稿；只读/Closed 仍完全不渲染 tablist；tab 高度按旧真实渲染补 `h-8`（§15.5） |
 | 手写 tablist（知识编辑/预览） | `knowledge-article-editor-workspace.tsx:579-605`（迁移前） | 原生 `<button role=tab>`，`aria-selected` 通过任意变体；无方向键 | **Migrate to Tabs primitive** | 预览只本地渲染、不保存；06 负责 | 02 提供，06 消费 | implemented（Ticket 06：`Tabs` + `variant="segmented"` + `TabsPanel keepMounted`，见 §13.2） |
 | 知识发布状态筛选 | `knowledge-articles-list-workspace.tsx:255-271` | 3 个原生 `<button>` + `aria-pressed`，按当前状态切换深色样式 | **Retain toggle semantics, migrate to primitive or documented exception** | `aria-pressed` 是筛选按钮，不应改成语义 tab/链接；尽量复用 Button 或保留原生并给出例外理由 | 06 | retained（Ticket 06：保留原生 `aria-pressed` 按钮，拒绝 Button/Tabs 的理由见 §13.2；Published/Draft/Archived 证据齐全） |
 | 知识可见性 radio | `knowledge-article-editor-workspace.tsx:720-755` | 原生 `<input type=radio>` + `<label>` + `has-checked:` 卡片样式 | **Assess RadioGroup primitive** | 当前是带说明文字的选择卡片，不是普通单选行；若引入 shadcn RadioGroup，必须保留整卡可点击与说明排版 | 06（02 如需新 primitive） | retained（Ticket 06：保留原生 radio 卡片，拒绝新建 RadioGroup 的理由见 §13.2） |
@@ -119,7 +119,7 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 | 根边界 loading/error/not-found | `app/loading.tsx`、`error.tsx`、`not-found.tsx` | 极简、无 className、英文硬编码；`error.tsx` 用原生 button | **Retain output + style/localize separately** | Ticket 03 只审计；输出逐字节未改（§12.7），英文文案与原生 button 作为既有缺陷保留 | 03 | retained（Ticket 03） |
 | 语言开关 | `components/language-switch.tsx` | `fieldset` + 2 个 `Button variant="ghost"` + `aria-pressed`；固定 28/22px | **Migrate CSS** | 保留控件语义、选中态与键盘焦点；不必新建 primitive | 03 | implemented（§12） |
 | 共享 spinner | `globals.css:128-145` | `.request-spinner` + `@keyframes` + reduced-motion | **Retain** | 12 文件/15 处复用；是 Spec 明确允许的共享动画 | 02 | retained（无改动） |
-| sr-only | 3 份自定义 + Tailwind 原生 | `ticket-list-sr-only`、`support-overview-sr-only`、`ticket-sr-only` | **Remove custom, use `sr-only`** | 功能相同；迁移后统一 | 04/05 | 04 已移除列表/概览两份；05 pending |
+| sr-only | 3 份自定义 + Tailwind 原生 | `ticket-list-sr-only`、`support-overview-sr-only`、`ticket-sr-only` | **Remove custom, use `sr-only`** | 功能相同；迁移后统一 | 04/05 | 04 已移除列表/概览两份；**05 removed**：创建/详情/编辑器只用 Tailwind `sr-only`（§15.2） |
 | 移动抽屉 | `authenticated-workspace.tsx:237,376-395` + CSS 1024 断点 | 原生 scrim + `Button` 菜单按钮；`is-open` class | **Migrate to utilities + retain behavior** | 保留 `aria-expanded`、Escape/导航关闭、z-index 层级；scrim 的 32px 高度（Button `h-8` 压过 `inset:0`）作为既有渲染保留 | 03 | implemented（§12） |
 
 ## 6. 路由面
@@ -191,9 +191,9 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 | `.login-secondary` | `login.css:345-359`；TSX 0 引用 | Remove（03） |
 | `.login-session__identity` | `login.css:407-416`；0 引用 | Remove（03） |
 | `.login-demo-accounts__empty` | `login.css:444-454`；0 引用 | Remove（03） |
-| `ticket-detail-portal` | `ticket-detail-workspace.tsx:262` 使用；CSS 0 规则 | 迁移时删除惰性 class（05）或补规则（不推荐） |
+| `ticket-detail-portal` | `ticket-detail-workspace.tsx:262` 使用；CSS 0 规则 | **Removed（05）**：保留 `max-w-[940px]` 布局，删除无样式 hook |
 | `ticket-list-cell-id` | `ticket-list-table.tsx:61` 使用；CSS 0 规则 | Removed（04，连同删除的 `ticket-list.css`） |
-| 三份自定义 sr-only | `ticket-list.css:687`、`support-overview.css:437`、`ticket-workflows.css:205` | 列表/概览已换 Tailwind `sr-only`（04）；`ticket-workflows.css` 留到 05 |
+| 三份自定义 sr-only | `ticket-list.css:687`、`support-overview.css:437`、`ticket-workflows.css:205` | 列表/概览已换 Tailwind `sr-only`（04）；**05 完成最后一份**（创建页 legend、composer 标签均使用 `sr-only`） |
 | `globals.css` 的 `* { box-sizing }` | Tailwind preflight 已包含 | Removed（02；preflight 的 `*, ::before, ::after` 已覆盖） |
 
 ## 9. 现有缺陷与原型差异（详见 `baseline.md` §8/§9）
@@ -219,7 +219,7 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 | 02 | Shared primitives / theme / select treatment | globals token/base/spinner、`ticket-select.css`、`--error/--danger`、radius 命名空间、CJK 字体、Dialog/Tabs/Radio 基础（按需）。**Ticket 02 已完成**：Dialog/Tabs 原语、Select `field` variant、globals 审减与映射；Radio 无当前需求，未新增。 |
 | 03 | Login、shell、language、boundaries | `login.css`、`authenticated-workspace.css`、`language-switch.css`、`starter.css`、根边界样式、移动抽屉 |
 | 04 | Ticket lists + overview | `ticket-list.css`、`support-overview.css`、列表状态/筛选/分页/表格列宽、概览 retry。**Ticket 04 已完成**：两份样式表删除，证据与逐像素对比见 §14。 |
-| 05 | Creation / detail / conversation / AI / Dialog-Tabs 消费 | `ticket-workflows.css`、`ticket-select.css` 消费、两个 dialog、两个 tablist、AI 面板/草稿、详情错误/只读 |
+| 05 | Creation / detail / conversation / AI / Dialog-Tabs 消费 | `ticket-workflows.css`、`ticket-select.css` 消费、两个 dialog、两个 tablist、AI 面板/草稿、详情错误/只读。**Ticket 05 已完成**：两个样式表删除（共 1,628 行），Dialog/Tabs 全部消费共享原语，证据与逐像素对比见 §15。 |
 | 06 | Knowledge controls | 知识列表/阅读/编辑/分类、状态按钮、可见性 radio、知识 breadcrumb 回归、`!` 覆盖 |
 | 07 | Integrated closure | 复核所有行的 Final status、删除残留导入、汇总 review.md |
 
@@ -525,3 +525,111 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 - 列表/Overview 的 loading/empty/error/retried 仍只在 zh-CN 1440 捕获（与 baseline 一致；状态逻辑与语言/断点无关）。
 - 1240/1120/1024 的列表断点探针不改变列表自身样式（本票只改 620/820/1120），这些图锁定的是既有 shell/表格行为，包括 1024 的已知错位缺陷。
 - 分页证据在采集末尾创建 5 张虚构工单以产生第二页；下一次浏览器运行由 global setup 重新 purge/seed，不进入仓库数据。
+
+## 15. Ticket 05 实施记录（creation / detail / conversation / AI / Dialog-Tabs）
+
+实施于 `style/05-workflows`（worktree `style-05-workflows`，基线 `e604a75` = Tickets 01–04 + 06 合并，2026-11-17）。本票删除最后两个业务样式表，把创建页、详情、属性、时间线、两个 composer 与 AI 面板迁到 Tailwind，并让两个确认框和公开回复/内部备注切换消费 Ticket 02 的 Dialog/Tabs；未改任何 API、查询键、mutation、权限、草稿语义或状态转换。
+
+### 15.1 文件与删除
+
+| 文件 | 处理 |
+| --- | --- |
+| `features/tickets/components/ticket-workflows.css`（1,593 行） | **删除**；创建页 + 详情页两处 import 同时移除 |
+| `features/tickets/components/ticket-select.css`（35 行） | **删除**；详情 4 个属性 Select 改用 `SelectTrigger variant="field"`，两处 import 移除 |
+| `ticket-create-workspace.tsx` | 只读 banner、标题/返回链接、卡片/字段/提示/错误、两侧辅助卡、提交动作改为静态 utility；字段控件复现 39px/190px、7px、13px/1.5、accent focus ring、`aria-invalid` 与 disabled 背景 |
+| `ticket-button-classes.ts`（新） | 业务按钮的静态 class：`ticket-button` 36px/13px/550、small 30px/13px/600/14px icon、primary/ink/quiet/secondary 与 hover/disabled；`<Link>` 仍是导航 |
+| `ticket-card-classes.ts`（新） | 共享卡片壳、卡头、卡脚、soft tag 与 accent notice（创建页/详情/时间线/AI 共用） |
+| `detail/ticket-detail-workspace.tsx` | 布局列宽/间距/内边距、portal 内容宽度、support/portal 断点；关闭工单改为 `closeDialogOpen` state；resolved notice 恢复；删除惰性 `ticket-detail-portal` |
+| `detail/ticket-detail-header.tsx` | eyebrow/mono/priority、标题、submeta、客户头像、动作行与状态徽标；`statusClass()` 改为显式 tone map + 共享形状 |
+| `detail/ticket-timeline.tsx` | 卡头/刷新按钮、事件行、消息行（staff/customer 两套行高与字号）、内部备注底色、分页/加载/错误态与 ≤620 规则；消息相邻边框按 DOM 顺序显式计算 |
+| `detail/ticket-information-panel.tsx` | support 行 88px 标签列、portal 行堆叠、≤1024 两列/≤620 单列、≤1120 右侧卡片两列/≤820 单列、portal sticky 与关闭只读 |
+| `detail/ticket-field-state.tsx` | `is-${kind}` 拼接改为显式 tone map；Confirm 文字按钮、spinner、saving 文案保持 |
+| `detail/ticket-property-*.tsx`、`ticket-property-metadata.tsx` | Select 改 `field`；hint/error 字号与颜色；负责人头像/未分配色；`ticket-mono` 编号 |
+| `detail/ticket-detail-loading.tsx`、`ticket-detail-error.tsx` | 60vh 加载态与 540px 错误卡；retry/back 动作沿用共享按钮 |
+| `analysis/ticket-analysis-panel.tsx` | 卡头/状态点、pending 骨架、processing 步骤、失败/知识不足/ready 回复、retry/insert、footer 与 closed/read-only 文案；状态点改显式 map |
+| `conversation/support-composer-parts.tsx` | 手写 tablist → `TabsList`/`TabsTab`；send-intent menu/read-only 盒子的静态样式 |
+| `conversation/support-message-composer.tsx` | `Tabs` + 两个 `TabsPanel keepMounted`（面板即 RHF form）；删除原生 dialog ref/sync effect；焦点在确认框打开期间留在弹层 |
+| `conversation/public-reply-composer.tsx` | 客户公开回复 composer 的全部 `ticket-reply-*` 样式 |
+| `composer-classes.ts`（新） | 两个 composer 共享的 strip/box/textarea/foot/hint/count/alert/success 静态 class |
+| `detail/close-ticket-dialog.tsx`、`conversation/support-composer-dialog.tsx` | 原生 `<dialog>` → 受控 `Dialog`；见 §15.4 |
+| `apps/web/e2e/evidence/capture-ticket-05.spec.ts`（新） | 本票证据采集，输出 `evidence/ticket-05/after/`；未改其他票的 capture spec |
+
+### 15.2 迁移手法与真实渲染值
+
+- **按钮**：旧 `.ticket-button` 在 Button 原语上覆盖 36px `min-height`、13px/550、7px 圆角、12px 横向内边距与 140ms 过渡；本票用共享静态 class 复现。未分层 `button { font: inherit }` 仍会压过字号 utility，因此 13px/550（small 为 13px/600/line-height 1）使用 `!`。small 保留 14px 图标（旧 `.ticket-button--small svg`）。`bg-clip-border` 必须显式补回（Button 默认 `bg-clip-padding` 会让 1px 边框内缩）。
+- **链接按钮**：`<Link>` 不经过 Button 的 `cn` 合并，因此 tone 必须自带边框颜色；施工中先出现“取消/回复客户没有边框或背景”，由 `border-transparent` 与 `border-ink` 同类冲突导致。最终 `ink` tone 修正为 `border-foreground bg-foreground`，并让每个 tone 独立声明边框色。
+- **状态/优先级**：`statusClass()` 与 priority/analysis dot/field-state 均改为显式 `Record`；没有 `bg-${…}`。状态色复用 Ticket 04 的 `status-open/resolved/closed` 与 `accent/warning` token。
+- **卡片与 notice**：10px 圆角、`--line` 边框、`0 1px 2px rgb(16 22 25/3%)` 阴影、48px 卡头、12px 卡脚；resolved notice 与创建页提示共用 `ticket-card-classes.ts`，避免“只有文字没有提示框”。
+- **输入框**：Input 原语 `h-8` + 旧 `min-height:39px` 的真实高度是 **39px**（内容 39.5 溢出 0.5px），因此迁移保留了 `min-h-[39px]` 而**不加** `h-auto`；加上 `h-auto` 会变成 39.5px，导致后续所有字段与按钮整体下移 1px。textarea 继续使用 `field-sizing-content` + `min-height:190px/104px`，空值高度与旧实现一致。
+- **composer tab 高度**：Ticket 02 的 `pill` variant 表达的是 CSS 的 28px，但旧实现的 tab 是 Button（`h-8`）→ 真实 32px；本票在消费者上补 `h-8`（不改共享原语，保持 Ticket 02 证据有效）。
+- **composer 边框**：box 9px、foot 下缘 8px、`focus-within` accent + 3px 9% ring、invalid red + 8% ring；note 变体 amber 边框 + `--surface-note`；不使用本地选择器系统。
+- **相邻消息边框**：旧 `.ticket-message + .ticket-message` 会覆盖内部备注的 amber 顶边；迁移按 `timeline[index-1]` 显式计算 `border-t-line-soft` / `border-t-warning-line`，避免依赖生成 CSS 的顺序。
+- **动态 class**：audit §4.4 的 3 个 workflow 站点（priority、analysis status、field state）全部改为静态映射；其余状态 class 也保持静态。
+- **断点**：所有旧 `max-width` 都是 inclusive。1240/1120/1024/820/620 使用显式 `[@media(max-width:Npx)]`；当同一属性在多个断点都有值时，改用 `min-width + max-width` 区间变体（821–1240、1121–1240、621–1024、821–1120），避免 Tailwind 任意 media 的生成顺序导致 390px 仍套用 1240 的两列网格。1024 的既有 shell 布局缺陷按验证要求保留，1025/1024/1023 三张证据与 before 逐像素一致。
+
+### 15.3 `globals.css`
+
+- 删除已无消费者的 `--danger`（唯一读取者是已删除的 `ticket-workflows.css`；错误色统一走 `text-danger`/`border-danger`）。
+- 新增本票迁移前计算值：`--surface-composer #fbfbf9`、`--surface-actions #fdfdfc`、`--surface-note #fffdf7`、`--surface-analysis-reply #fbfdfc`、`--form-alert-line #f0d0cd`、`--form-alert-bg #fdf1f0`、`--analysis-error-bg #fff5f3`、`--analysis-error-ink #7e3a31`、`--placeholder-ink #929d98`、`--input-hover-strong #b6c0b9`、`--avatar-summary(-ink) #edf1f9/#394f76`、`--avatar-message(-ink) #e8efed/#31514a`、`--skeleton-base/shine #edf0ec/#f7f8f6`，并在 `@theme inline` 成对映射。
+- 新增 `@keyframes analysis-shimmer`（AI skeleton 的 `background-position` 动效无法用 utility 表达；消费者以 `motion-reduce:animate-none` 关闭）。刷新按钮与 AI 重试 spinner 复用 `request-spin`，不再保留 ticket-workflows 的两套 keyframes。
+- 保留既有 token、`button,input{font:inherit}`、全局焦点环、`.request-spinner` 与 reduced-motion；没有新增业务选择器或 `@apply`。
+
+### 15.4 Dialog 契约（两个确认框）
+
+| 契约 | 实现 | 证据/测试 |
+| --- | --- | --- |
+| 受控 `open` 为唯一真相 | 关闭工单：workspace state + `onTicketClosed` 关闭；AI：`pendingSuggestedReply !== null` | 源码；capture pending/error |
+| pending 时 Escape 被拒绝 | `dismissOnEscape={!isPending}`，Base UI `eventDetails.cancel()` | `request-action-feedback.spec.ts` 通过；`close-dialog-pending` |
+| backdrop 永不关闭 | Dialog 默认 `disablePointerDismissal` | 同上 |
+| 失败后保持打开 + `role="alert"` | `DialogError`；mutation 错误仍在原位置 | `close-dialog-error`、journeys |
+| 取消/确认 disabled、确认 `aria-busy` + spinner | 原有 Button 状态与 `request-spinner` 原样 | journeys |
+| 单次提交 | mutation 单飞 + disabled；journeys 双击断言 1 个请求 | journeys |
+| 焦点进入/返回 | Base UI 模态焦点陷阱；关闭后回到触发控件 | primitives 证据 + 交互检查 |
+| 文案/可访问名 | `DialogTitle`/`DialogDescription` 复用原 i18n key；AI 撤销/确认只影响 Public Reply | `ticket-ai-analysis`、`ticket-detail-ai-insertion` 通过 |
+
+补充：AI 建议到达时若已有公开草稿，组件仍先进入“待替换”状态；确认框打开期间新增焦点守卫，避免 `focusReplyAfterSuggestion` 把焦点从弹层抢回 textarea（旧实现依赖 showModal 的同步聚焦顺序）。取消时清除该守卫，使焦点按旧行为回到插入按钮；确认后仍聚焦公开回复草稿。
+
+### 15.5 Tabs 契约（Public Reply / Internal Note）
+
+- `Tabs` 拥有 `mode`；`TabsList` 保留 `aria-label` 与 `ticket-reply-tabs` hook；两个 `TabsTab` 保留 `id="ticket-reply-tab"`/`"ticket-note-tab"`、`ticket-reply-tab` hook 与图标。Base UI 自动写 `aria-controls`/`aria-labelledby`、roving tabIndex、方向键/Home/End（Enter/Space 激活）。
+- 两个面板 **保持挂载**（`keepMounted`）且面板本身就是 RHF `<form>`；未激活面板带 `hidden` + `inert`，只在可访问树暴露当前面板。独立草稿、`#ticket-public-reply`/`#ticket-internal-note` id、错误/发送成功提示、`replyRequiredStatus` 聚焦、send-intent menu、知识建议替换行为全部保留。
+- Closed/只读分支仍整体返回 `ComposerReadOnly`，不渲染 tablist（既有 `getByRole("tab")` 计数 0 断言通过）。
+- 旧 tab 视觉是 32px（Button `h-8`）而非 CSS 的 28px；消费者补 `h-8`，并保持 6px 间距、7px/6px 圆角与选中 `--line-strong` 边框。
+
+### 15.6 断点
+
+- 创建页 `≤1024` 单列；详情 `1240/1120/1024/820/620` 全部按 inclusive 语义复现；portal 属性 `621–1024` 两列、`≤620` 单列；support 侧栏 `821–1120` 两卡并排、`≤820` 单列。
+- 1025/1024/1023、821/820/819、621/620/619 与 1241/1240、1121/1120 全部有 after 证据；其中 1241/1240、1121/1120 与 before 同名为 **0 像素**。
+
+### 15.7 证据与逐像素对比
+
+- 目录：`.scratch/web-style-system/evidence/ticket-05/after/`，**105 张 PNG + `manifest.md`/`manifest.json`**（14 MiB，SHA-256、字节数、route/locale/viewport/role/state/note）。
+- 采集：生产构建（`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410`）；`CAPTURE_EVIDENCE=1`；`flock` 串行；每个角色一次登录 + `storageState` + `get-session` 回放；`TZ=UTC`、`reducedMotion=reduce`、`animations=disabled`、`caret=hide`。所有 pending/错误写入均以 `page.route` 拦截并最终 `fulfill(503)`，不落库。
+- 覆盖：创建（empty/validation/pending/failure/read-only，zh/en × 1440/390）；portal open/closed、close dialog 默认/pending/error（zh/en × 1440/390）；desk open（agent/admin）与 closed（agent）全矩阵；详情初始错误/重试；两个 tab 的未发送草稿；AI replace 默认/取消/确认；AI pending/processing/insufficient/failed/retry pending/retry error；field confirmed/manual/pending/error；status pending/error；assignment pending/error；发送 pending；断点 1241/1240/1121/1120/1025/1024/1023/821/820/819/621/620/619。
+- 与 before 同名的 **40 对**：
+
+| 结果 | 对数 | 说明 |
+| --- | ---: | --- |
+| 完全一致（0 像素） | **34** | 创建（含 validation/read-only）、portal open/closed、desk open/closed 全矩阵、详情 error/retried、全部断点、close dialog 默认、AI replace 默认等 |
+| 1 单位抗锯齿残差 | 6 | `desk-ticket-detail-note-draft` 79 px、`reply-draft` 91 px（zh/en）；`desk-ticket-detail-ai-replace-dialog` 24 px（zh/en） |
+
+  6 对的残差全部位于 composer 回复框的圆角与两小段文字（hint 首字、计数数字），每个通道仅差 1–4，几何、颜色、字体与 DOM 均未变化；其余 99.99% 像素为 0。弹层本身（标题、描述、错误、按钮）与 before 逐像素相同。前 4 次采集受测试库演示消息/工单序号漂移影响（`最近更新` 与 `SD-0161`），已通过恢复演示数据与 ticket number sequence（SD-0160 起点，与基线一致）消除；最终证据在干净种子上生成，采集本身不写库。
+
+### 15.8 检查与浏览器旅程
+
+| 命令 | 结果 |
+| --- | --- |
+| `corepack pnpm lint` | 0 error，15 个既有 warning（本票未新增） |
+| `corepack pnpm typecheck` | 7/7 |
+| `corepack pnpm test` | contracts 33、web 55、api 142；19 个集成文件按设计 skip |
+| `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm exec turbo run build --filter=@repo/web --force` | 通过 |
+| 聚焦 journeys（`flock`、生产构建、global setup）：`ticket-creation`、`ticket-detail-lifecycle`、`ticket-detail-messages`、`ticket-detail-refresh-drafts`、`ticket-fields`、`ticket-assignment`、`ticket-ai-analysis`、`ticket-detail-ai-insertion`、`request-action-feedback` | **18/18 passed（6.4m）** |
+| 证据采集 | capture spec 1/1 passed（2.1m）；105 张，manifest 与 SHA-256 完整 |
+
+### 15.9 剩余缺口与说明
+
+1. 6 对 1 单位抗锯齿残差见 §15.7；已逐一列出位置与通道差，没有使用容忍阈值或重新基线化。
+2. 创建页的 pending/failure 与 field/status/assignment/AI 瞬态只在 1440 宽屏采集（en/zh）；390 的同类瞬态与 1440 共用组件与断点规则，正常路由的 390 全矩阵与详情断点探针已覆盖布局。`portal-ticket-new-pending`/`failure` 另有 390 证据。
+3. 1024px 既有 shell 布局缺陷保持原样（1025/1024/1023 证据）。
+4. 本票未恢复 demo 数据以外的任何运行环境变更；测试库 ticket number sequence 曾被重置以复现基线编号 SD-0160–SD-0166（见 §15.7）。
+5. `DialogContent` 保留既有的左上角定位（Ticket 02 记录的缺陷 9），未在迁移中顺带居中。

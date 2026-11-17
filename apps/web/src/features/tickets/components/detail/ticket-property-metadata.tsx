@@ -13,7 +13,9 @@ export function TicketNumberRow({ number }: { number: string }) {
   return (
     <div>
       <dt>{t("ticketNumber")}</dt>
-      <dd className="ticket-mono">{number}</dd>
+      <dd className="ticket-mono font-mono text-[12px] tabular-nums text-secondary-foreground">
+        {number}
+      </dd>
     </div>
   );
 }
@@ -26,8 +28,11 @@ export function TicketCustomerRow({ customerName }: { customerName: string }) {
     <div>
       <dt>{t("customerLabel")}</dt>
       <dd>
-        <span className="ticket-customer-summary">
-          <span aria-hidden="true" className="ticket-customer-avatar">
+        <span className="ticket-customer-summary inline-flex items-center gap-1.5 text-secondary-foreground">
+          <span
+            aria-hidden="true"
+            className="ticket-customer-avatar inline-flex size-5 flex-none items-center justify-center rounded-full bg-avatar-summary text-[9.5px] font-semibold text-avatar-summary-ink"
+          >
             {[...customerName][0] ?? "?"}
           </span>
           <span>{customerName}</span>
