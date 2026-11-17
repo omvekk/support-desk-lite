@@ -480,6 +480,7 @@
     "searchLabel": "Search title or body",
     "searchPlaceholder": "Search title or body",
     "searchNote": "Keywords match title and body; not semantic search",
+    "stateFilterLabel": "Publication state",
     "categoryFilterLabel": "Filter by category",
     "allCategories": "All categories",
     "resultCount": "{count} articles",

@@ -1,7 +1,9 @@
+import { knowledgePublicationStateSchema } from "@repo/contracts";
 import { z } from "zod";
 
 export const knowledgeArticleListFiltersSchema = z
   .object({
+    publicationState: knowledgePublicationStateSchema,
     search: z.string().trim().max(200),
     categoryId: z.string().uuid().nullable(),
   })
@@ -13,6 +15,7 @@ export type KnowledgeArticleListFilters = z.infer<
 
 export function emptyKnowledgeArticleListFilters(): KnowledgeArticleListFilters {
   return {
+    publicationState: "published",
     search: "",
     categoryId: null,
   };

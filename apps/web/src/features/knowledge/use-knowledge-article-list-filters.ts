@@ -5,6 +5,7 @@ import {
   emptyKnowledgeArticleListFilters,
   type KnowledgeArticleListFilters,
 } from "./knowledge-article-list-filters";
+import { knowledgeArticleBrowseActive } from "./knowledge-article-list-request";
 
 const filterDebounceMs = 300;
 
@@ -65,8 +66,7 @@ export function useKnowledgeArticleListFilters(identityKey: string | null) {
     setPage(1);
   }
 
-  const hasActiveFilters =
-    filters.search.trim().length > 0 || filters.categoryId !== null;
+  const hasActiveFilters = knowledgeArticleBrowseActive(filters);
 
   const canReset =
     hasActiveFilters ||

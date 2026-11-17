@@ -1,5 +1,6 @@
 "use client";
 
+import type { KnowledgePublicationState } from "@repo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
@@ -16,6 +17,13 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { knowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
 import { formatKnowledgeDateTime } from "@/features/knowledge/knowledge-format";
@@ -35,6 +43,18 @@ const stateCardClass =
 
 const tagClass =
   "inline-flex h-5 items-center gap-1 rounded-[5px] bg-[var(--surface-3)] px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-muted-foreground";
+
+const publicationStates = [
+  "published",
+  "draft",
+  "archived",
+] as const satisfies readonly KnowledgePublicationState[];
+
+function isPublicationState(
+  value: string | null,
+): value is KnowledgePublicationState {
+  return value !== null && publicationStates.some((state) => state === value);
+}
 
 function publicationBadgeClass(
   state: "draft" | "published" | "archived",
@@ -153,6 +173,40 @@ export function KnowledgeArticlesListWorkspace() {
       </header>
 
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
+        {isAdmin ? (
+          <div className="shrink-0">
+            <span className="sr-only" id="knowledge-articles-state-label">
+              {t("stateFilterLabel")}
+            </span>
+            <Select
+              items={publicationStates.map((state) => ({
+                value: state,
+                label: t(`state.${state}`),
+              }))}
+              value={filters.publicationState}
+              onValueChange={(value) => {
+                if (isPublicationState(value)) {
+                  updateFilters({ publicationState: value });
+                }
+              }}
+            >
+              <SelectTrigger
+                aria-labelledby="knowledge-articles-state-label"
+                className={`h-[38px]! w-[150px]! justify-between rounded-[7px] border border-input bg-card px-2.5 text-[13px]! [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${knowledgeFieldFocusClass}`}
+                id="knowledge-articles-state"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" alignItemWithTrigger={false}>
+                {publicationStates.map((state) => (
+                  <SelectItem key={state} value={state}>
+                    {t(`state.${state}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <div className="relative min-w-0 flex-[1_1_320px] max-w-[520px]">
           <Search
             aria-hidden

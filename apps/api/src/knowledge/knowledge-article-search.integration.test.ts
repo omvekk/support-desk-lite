@@ -1,5 +1,6 @@
 import {
   type CurrentUser,
+  knowledgeArticleManagementListSuccessResponseSchema,
   knowledgeArticleManagementSuccessResponseSchema,
   knowledgeArticleStaffListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
@@ -89,6 +90,15 @@ if (!testDatabaseUrl) {
         businessWritesAllowed: true,
       },
     );
+    const readOnlyApp = createApp(
+      webOrigin,
+      async () => new Response(null, { status: 404 }),
+      currentUserResolver,
+      {
+        database: database.db,
+        businessWritesAllowed: false,
+      },
+    );
 
     beforeAll(async () => {
       await purgeOversizedKnowledgeTestCategories(database.db);
@@ -174,6 +184,55 @@ if (!testDatabaseUrl) {
         },
         body: JSON.stringify({ expectedEditVersion: version }),
       });
+    }
+
+    async function updateDraft(
+      articleId: string,
+      input: { title: string; body: string; categoryId: string },
+    ) {
+      const row = await database.db
+        .select({ editVersion: knowledgeArticle.editVersion })
+        .from(knowledgeArticle)
+        .where(eq(knowledgeArticle.id, articleId))
+        .limit(1);
+      const response = await app.request(`/api/v1/knowledge/articles/${articleId}/draft`, {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-08-user': adminId,
+        },
+        body: JSON.stringify({
+          ...input,
+          visibility: 'internal',
+          expectedEditVersion: row[0]?.editVersion ?? 1,
+        }),
+      });
+      const body = await parseSuccess(response, knowledgeArticleManagementSuccessResponseSchema);
+      return body.data;
+    }
+
+    async function archiveArticle(articleId: string) {
+      const row = await database.db
+        .select({ editVersion: knowledgeArticle.editVersion })
+        .from(knowledgeArticle)
+        .where(eq(knowledgeArticle.id, articleId))
+        .limit(1);
+      const response = await app.request(`/api/v1/knowledge/articles/${articleId}/archive`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-kb-08-user': adminId,
+        },
+        body: JSON.stringify({ expectedEditVersion: row[0]?.editVersion ?? 1 }),
+      });
+      return parseSuccess(response, knowledgeArticleManagementSuccessResponseSchema);
+    }
+
+    async function getAdminList(query: string) {
+      const response = await app.request(`/api/v1/knowledge/articles?${query}`, {
+        headers: { 'x-kb-08-user': adminId },
+      });
+      return parseSuccess(response, knowledgeArticleManagementListSuccessResponseSchema);
     }
 
     it('filters published articles by keyword, category, pagination and literal wildcards', async () => {
@@ -266,6 +325,169 @@ if (!testDatabaseUrl) {
       expect(pageOneBody.data.pagination.totalPages).toBe(2);
       expect(pageOneBody.data.items).toHaveLength(1);
       expect(pageOneBody.data.items[0]?.title).toContain(scopeToken);
+    });
+
+    it('combines explicit publication states with keyword, category and pagination totals', async () => {
+      const scopeToken = `kb08state-${suffix.slice(0, 8)}`;
+      const publishedCategory = await createCategory(`Published-${suffix.slice(0, 6)}`);
+      const workingCategory = await createCategory(`Working-${suffix.slice(0, 6)}`);
+
+      const publishedId = await createDraft({
+        title: `Published title ${scopeToken}`,
+        body: `Current only body ${scopeToken}`,
+        categoryId: publishedCategory,
+      });
+      await publishArticle(publishedId);
+      const secondPublishedId = await createDraft({
+        title: `Second published ${scopeToken}`,
+        body: `Second published body ${scopeToken}`,
+        categoryId: publishedCategory,
+      });
+      await publishArticle(secondPublishedId);
+
+      const publishedWithWorkingChanges = await updateDraft(publishedId, {
+        title: `Working revision title ${scopeToken}`,
+        body: `Working revision body ${scopeToken}`,
+        categoryId: workingCategory,
+      });
+      expect(publishedWithWorkingChanges.publicationState).toBe('published');
+
+      const draftId = await createDraft({
+        title: `Draft 100%_ ${scopeToken}`,
+        body: `Draft body ${scopeToken}`,
+        categoryId: workingCategory,
+      });
+      expect(draftId).toBeTruthy();
+
+      const archivedId = await createDraft({
+        title: `Archived published ${scopeToken}`,
+        body: `Archived published body ${scopeToken}`,
+        categoryId: publishedCategory,
+      });
+      await publishArticle(archivedId);
+      await updateDraft(archivedId, {
+        title: `Archived working ${scopeToken}`,
+        body: `Archived working body ${scopeToken}`,
+        categoryId: workingCategory,
+      });
+      const archived = await archiveArticle(archivedId);
+      expect(archived.data.publicationState).toBe('archived');
+
+      const publishedPage = await getAdminList(
+        `publicationState=published&search=${encodeURIComponent(scopeToken)}&page=1&pageSize=1`,
+      );
+      expect(publishedPage.data.pagination.totalItems).toBe(2);
+      expect(publishedPage.data.pagination.totalPages).toBe(2);
+      expect(publishedPage.data.items).toHaveLength(1);
+      const firstPublished = publishedPage.data.items[0];
+      expect(firstPublished?.publicationState).toBe('published');
+      expect(firstPublished?.title).toContain('published');
+      expect(firstPublished?.title).not.toContain('Working revision');
+
+      const publishedWorkingContent = await getAdminList(
+        `publicationState=published&search=${encodeURIComponent('Working revision body')}`,
+      );
+      expect(publishedWorkingContent.data.pagination.totalItems).toBe(0);
+
+      const publishedCurrentContent = await getAdminList(
+        `publicationState=published&search=${encodeURIComponent('Current only body')}`,
+      );
+      expect(publishedCurrentContent.data.pagination.totalItems).toBe(1);
+      expect(publishedCurrentContent.data.items[0]?.title).toBe(`Published title ${scopeToken}`);
+      expect(publishedCurrentContent.data.items[0]?.categoryId).toBe(publishedCategory);
+      expect(publishedCurrentContent.data.items[0]?.excerpt).toContain('Current only body');
+
+      const publishedWorkingCategory = await getAdminList(
+        `publicationState=published&categoryId=${workingCategory}`,
+      );
+      expect(publishedWorkingCategory.data.items.some((item) => item.id === publishedId)).toBe(
+        false,
+      );
+
+      const publishedSavedDraftIsNotDraft = await getAdminList(
+        `publicationState=draft&search=${encodeURIComponent(scopeToken)}`,
+      );
+      expect(publishedSavedDraftIsNotDraft.data.items.some((item) => item.id === publishedId)).toBe(
+        false,
+      );
+
+      const draftPage = await getAdminList(
+        `publicationState=draft&search=${encodeURIComponent(scopeToken)}&page=1&pageSize=10`,
+      );
+      expect(draftPage.data.pagination.totalItems).toBe(1);
+      expect(draftPage.data.items[0]?.id).toBe(draftId);
+      expect(draftPage.data.items[0]?.title).toBe(`Draft 100%_ ${scopeToken}`);
+      expect(draftPage.data.items[0]?.categoryId).toBe(workingCategory);
+
+      const draftLiteralWildcard = await getAdminList(
+        `publicationState=draft&search=${encodeURIComponent('100%_')}`,
+      );
+      expect(draftLiteralWildcard.data.pagination.totalItems).toBe(1);
+      expect(draftLiteralWildcard.data.items[0]?.id).toBe(draftId);
+
+      const draftByCategory = await getAdminList(
+        `publicationState=draft&categoryId=${workingCategory}&page=1&pageSize=1`,
+      );
+      expect(draftByCategory.data.pagination.totalItems).toBe(1);
+      expect(draftByCategory.data.pagination.totalPages).toBe(1);
+      expect(draftByCategory.data.items[0]?.id).toBe(draftId);
+
+      const readOnlyDraft = await readOnlyApp.request(
+        `/api/v1/knowledge/articles?publicationState=draft&search=${encodeURIComponent(scopeToken)}&page=1&pageSize=10`,
+        { headers: { 'x-kb-08-user': adminId } },
+      );
+      const readOnlyDraftBody = await parseSuccess(
+        readOnlyDraft,
+        knowledgeArticleManagementListSuccessResponseSchema,
+      );
+      expect(readOnlyDraftBody.data.pagination.totalItems).toBe(1);
+      expect(readOnlyDraftBody.data.items[0]?.id).toBe(draftId);
+
+      const archivedWorkingContent = await getAdminList(
+        `publicationState=archived&search=${encodeURIComponent('Archived working body')}`,
+      );
+      expect(archivedWorkingContent.data.pagination.totalItems).toBe(1);
+      expect(archivedWorkingContent.data.items[0]?.id).toBe(archivedId);
+      expect(archivedWorkingContent.data.items[0]?.title).toBe(`Archived working ${scopeToken}`);
+      expect(archivedWorkingContent.data.items[0]?.categoryId).toBe(workingCategory);
+      expect(archivedWorkingContent.data.items[0]?.excerpt).toContain('Archived working body');
+
+      const archivedPublishedContent = await getAdminList(
+        `publicationState=archived&search=${encodeURIComponent('Archived published body')}`,
+      );
+      expect(archivedPublishedContent.data.pagination.totalItems).toBe(0);
+
+      const archivedByCategory = await getAdminList(
+        `publicationState=archived&categoryId=${workingCategory}&page=1&pageSize=1`,
+      );
+      expect(archivedByCategory.data.pagination.totalItems).toBe(1);
+      expect(archivedByCategory.data.pagination.totalPages).toBe(1);
+      expect(archivedByCategory.data.items[0]?.id).toBe(archivedId);
+
+      const omittedState = await getAdminList(
+        `search=${encodeURIComponent(scopeToken)}&page=1&pageSize=10`,
+      );
+      expect(omittedState.data.pagination.totalItems).toBe(2);
+
+      const forbiddenDraft = await app.request(
+        '/api/v1/knowledge/articles?publicationState=draft',
+        { headers: { 'x-kb-08-user': agentId } },
+      );
+      expect(forbiddenDraft.status).toBe(403);
+      const forbiddenBody = (await forbiddenDraft.json()) as {
+        error?: { code?: string };
+      };
+      expect(forbiddenBody.error?.code).toBe('FORBIDDEN');
+
+      const unknownState = await app.request(
+        '/api/v1/knowledge/articles?publicationState=unknown',
+        { headers: { 'x-kb-08-user': adminId } },
+      );
+      expect(unknownState.status).toBe(400);
+      const unknownBody = (await unknownState.json()) as {
+        error?: { code?: string };
+      };
+      expect(unknownBody.error?.code).toBe('VALIDATION_ERROR');
     });
   });
 }

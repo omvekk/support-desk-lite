@@ -2,7 +2,7 @@ import type { KnowledgeArticleListQuery, KnowledgeArticleStaffList } from '@repo
 import { type DatabaseClient, knowledgeArticle } from '@repo/db';
 import { and, asc, count, desc } from 'drizzle-orm';
 import { excerptFromMarkdownBody } from './knowledge-article-list-excerpt.js';
-import { publishedBrowseConditions } from './knowledge-article-published-filters.js';
+import { publishedBrowseConditions } from './knowledge-article-list-filters.js';
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);

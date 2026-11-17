@@ -1,6 +1,6 @@
 # Support Desk Lite — Knowledge Base & RAG Feature Spec
 
-Status: Product scope and interactions confirmed on 2026-11-15, including follow-up Q27–Q33. The user has also explicitly confirmed the Knowledge Base & RAG prototype design and approved publication of the 11-ticket breakdown. The tickets are published below; business implementation has not begun and is explicitly outside this publication task. Design approval does not establish backend/integration acceptance.
+Status: Product scope and interactions confirmed on 2026-11-15, including follow-up Q27–Q33. The user has also explicitly confirmed the Knowledge Base & RAG prototype design and approved publication of the original 11-ticket breakdown. The original publication record is preserved below; current implementation progress and completion evidence belong to the individual tickets. The user-requested publication-state filter follow-up of 2026-11-17 is specified below and tracked by Ticket 12. Design approval and ticket publication do not establish backend/integration acceptance.
 
 This is the single feature-document entry point. [Confirmed Requirements](#confirmed-requirements) are authoritative product decisions; [Technical Design Draft](#technical-design-draft) contains proposed physical/contracts details and existing-system impact; [Research Evidence](#research-evidence) distinguishes observations from unverified capabilities; [Prototype Requirements](#prototype-requirements) records the approved design, page/scenario map, and implementation comparison requirements.
 
@@ -113,6 +113,17 @@ The first version retains the Working Draft and current Published Content; it do
 - Do not embed a manual knowledge-search panel into ticket detail. Staff can open knowledge reading in a new tab without navigating away from page-local ticket drafts.
 - Reuse the existing bilingual UI, feedback, accessibility, responsive behavior, and shared component system. Article content stays in its original language.
 - The user has approved the knowledge pages and RAG reply-panel design; see the [approved prototype map](#approved-prototype-map). Use DESIGN.md and the actual pages/shared resources for implementation comparison in both languages and relevant wide/narrow states. Mock parameters/data/storage do not override product or engineering rules.
+
+#### Publication-state filter follow-up — 2026-11-17
+
+The user requested an article-state dropdown before the knowledge-list search field. [Ticket 12](issues/12-article-publication-state-filter.md) delivers this follow-up; see that ticket's completion record for implementation and verification evidence.
+
+- Admin has exactly three options, in order: Published / 已发布 (`published`), Draft / 草稿 (`draft`), and Archived / 已归档 (`archived`). The initial selection and Reset default are Published; this control has no All option. Agent continues to browse only Published Content and has no Draft/Archived selector. Customer has no knowledge interface.
+- The selected publication state combines with the existing keyword, one category, and pagination. Changing state keeps the current keyword/category, applies the new selection immediately, and returns to page 1. Reset restores Published, clears the keyword/category, and returns to page 1. Refetches, read errors, and UI-language changes preserve the selected filters.
+- State classifies the article, not the existence of a Working Draft or its index readiness. A Published article with unpublished working changes remains in Published, not Draft. Public and Internal articles remain available within each caller's authorized scope; pending/failed indexing does not exclude Published articles from manual browsing.
+- In Published, search, category matching, displayed title/visibility/excerpt, and totals use current Published Content even when a separate saved Working Draft differs. In Draft and Archived, Admin searches and filters the retained saved Working Draft, and the displayed fields/excerpt use that same saved content. Unsaved browser input is never searched. This extends Admin management search beyond the original published-only keyword flow while preserving Agent's Published-only scope.
+- The API applies publication state, content-field selection, keyword, category, and account/role scope consistently to rows and pagination totals in SQL. An Agent request for Draft or Archived is forbidden; it never grants access to hidden content or counts. Read-only Demo permits these authorized reads without triggering article mutations, indexing, or AI calls.
+- Reuse `GET /api/v1/knowledge/articles` and its existing optional `publicationState` query parameter. The new Web control always sends its selected state explicitly. Requests omitting the parameter retain existing compatibility behavior; do not infer a different state merely because search/category filters are active when a state was explicitly supplied. No new endpoint, database schema, or article lifecycle state is introduced.
 
 ### Indexing and Embedding
 
@@ -253,11 +264,11 @@ Clarification, consolidation, and subsequent ticket publication performed no liv
 
 ### Published Tickets
 
-The user approved the following 11 P0 tickets for publication only. All remain unstarted. `ready-for-agent` identifies the triage state, not execution authorization or completion of blockers. Once implementation is separately requested, the initial unblocked tickets are 01, 02, and 03; subsequent tickets require their listed blockers and completion records. These are delivery slices of this full Spec, not substitute specifications.
+The following table preserves the original 11-ticket publication breakdown and its initial triage states. Read each ticket's current status and completion comments for implementation progress. `ready-for-agent` identifies a triage state, not execution authorization or completion of blockers. These are delivery slices of this full Spec, not substitute specifications.
 
 | Ticket | Blocked by | Status |
 | --- | --- | --- |
-+| [01: Rebuild pgvector-capable environments and preserve existing workflows](issues/01-pgvector-environment.md) | None | ready-for-agent |
+| [01: Rebuild pgvector-capable environments and preserve existing workflows](issues/01-pgvector-environment.md) | None | ready-for-agent |
 | [02: Prepare stage-aware analysis contracts and views without changing current generation](issues/02-analysis-stage-contract-prefactor.md) | None | ready-for-agent |
 | [03: Manage Knowledge Categories as Admin](issues/03-knowledge-category-management.md) | None | ready-for-agent |
 | [04: Create and safely save Markdown Working Drafts](issues/04-markdown-working-drafts.md) | 03 | ready-for-agent |
@@ -268,6 +279,12 @@ The user approved the following 11 P0 tickets for publication only. All remain u
 | [09: Generate two-stage knowledge-grounded ticket reply suggestions](issues/09-knowledge-grounded-ticket-replies.md) | 02, 06 | ready-for-agent |
 | [10: Validate selected providers, retrieval relevance and representative performance](issues/10-provider-and-retrieval-validation.md) | 09 | ready-for-agent |
 | [11: Deliver consistent Demo data and accept writable/read-only deployments](issues/11-demo-and-release-acceptance.md) | 07, 08, 10 | ready-for-agent |
+
+#### Follow-up tickets
+
+| Ticket | Blocked by | Status |
+| --- | --- | --- |
+| [12: Filter knowledge articles by publication state](issues/12-article-publication-state-filter.md) | 07, 08 (completed; read their completion records) | done |
 
 #### Ticket verification policy
 
@@ -335,7 +352,7 @@ Public URLs below include `/api/v1` once. Knowledge children declare suffixes an
 | `POST /api/v1/knowledge/categories` | Admin creates category |
 | `PATCH /api/v1/knowledge/categories/{categoryId}` | Admin renames label; no article republish/index |
 | `DELETE /api/v1/knowledge/categories/{categoryId}` | Admin removes unused category; referenced deletion conflicts |
-| `GET /api/v1/knowledge/articles` | Scoped published browsing/search; Draft/Archived management filter only for Admin |
+| `GET /api/v1/knowledge/articles` | Scoped browsing with `publicationState`; Admin combines Published/Draft/Archived selection with keyword/category, Agent remains Published-only; see Ticket 12 |
 | `POST /api/v1/knowledge/articles` | Admin creates/saves Working Draft; no publication/provider call |
 | `GET /api/v1/knowledge/articles/{articleId}` | Role-shaped reading; Agent gets Published Content only |
 | `PATCH /api/v1/knowledge/articles/{articleId}/draft` | Admin saves working fields without changing publication/index |
@@ -345,7 +362,7 @@ Public URLs below include `/api/v1` once. Knowledge children declare suffixes an
 | `POST /api/v1/knowledge/articles/{articleId}/index-submissions` | Admin retries current final-failed Public index, rejecting duplicate submissions |
 | Existing `POST /api/v1/tickets/{ticketId}/analysis-submissions` | Current Assignee/Admin retries final technical failure, reusing valid basic output |
 
-- Reuse `page`, `pageSize`, `search`, `items/pagination`, strict decimal-string validation, bounded/trimmed search, category filtering, and stable time-plus-ID ordering. Escape literal `%`, `_`, and backslash in parameterized keyword matching. Staff searches Published Content, not unsaved/draft text. Apply identical visibility scope to rows, totals, and counts; do not copy ticket-specific status-count semantics.
+- Reuse `publicationState`, `page`, `pageSize`, `search`, `items/pagination`, strict decimal-string validation, bounded/trimmed search, category filtering, and stable time-plus-ID ordering. Escape literal `%`, `_`, and backslash in parameterized keyword matching. Published browsing searches Published Content; explicit Admin Draft/Archived management searches retained saved working content as defined in the [publication-state follow-up](#publication-state-filter-follow-up--2026-11-17). Apply identical state/content/visibility scope to rows, totals, and counts; do not copy ticket-specific status-count semantics.
 - Admin DTOs separate working/published/management content; Agent DTOs contain only published reading data. Existing staff ticket detail remains the latest-analysis read; Customer still receives no analysis. There is no existing `allowedActions` response contract; retain current viewer-role/local UI derivation unless a concrete need proves otherwise.
 - Preserve shared strict Zod runtime validation, Hono RPC inference, explicit error unions, envelope/request IDs, and existing stable codes. No broad casts, `any`, fake required-field placeholders, or English-message parsing.
 - Inaccessible article detail is missing-equivalent; an authorized reader lacking management rights is forbidden; invalid state/stale version is conflict. Module-level list access may reject a non-staff role without revealing article existence. Recheck account/role/state/version at the write, including read-only mode.
@@ -442,13 +459,15 @@ The `?reply=...` demo hides the old `#ai-panel` and shows the knowledge reply pa
 
 | Logical surface | Audience / essential coverage |
 | --- | --- |
-| Knowledge list/search | Agent/Admin published reading/search/category filtering/pagination; Admin Draft/Archived management and index-state inspection; loading, empty, no-match and failed read |
+| Knowledge list/search | Agent/Admin published reading/search/category filtering/pagination; Admin Published/Draft/Archived dropdown before search (Ticket 12), combined management filters and index-state inspection; loading, empty, no-match and failed read |
 | Published article reading | Authorized title/category/Public/Internal/body and code blocks; navigation/Admin edit entry; manual reading remains available even when Public indexing is unfinished/failed |
 | Article editor | Admin title/Markdown/one category/visibility; [Authoring](#authoring) and [category/editing rules](#confirmed-category-and-editing-behavior--q29q30): manual save, dirty/progress feedback, Edit/Preview input preservation, unsaved navigation, validation/transport/conflict errors, saved-draft-only Publish |
 | Category management | Small Admin surface to create/rename/delete unused categories and explain reference rejection; no tree, ticket-category editor, or article reassignment automation |
 | Existing AI panel | Every [analysis outcome](#outcomes-and-retries), with independent basic/reply progress, retained successful basic results, ready-only insertion, and Closed/read-only restrictions |
 
 The mapped pages and their approved workspace layout are the implementation references. Use the existing Tailwind/shadcn visual system, Lucide icons, typography, colors, accessibility, and responsive behavior; do not reinterpret design approval as authority to redesign login/Customer Portal, add a second visual system, or change confirmed business rules.
+
+The existing list HTML does not contain the Ticket 12 dropdown. Its placement and three state choices are the user's explicit follow-up to that reference; retain the remaining layout and shared resources. Implementation acceptance compares the added control in Chinese/English and wide/narrow layouts, including keyboard operation and the combined-filter states; the static prototype remains unchanged and does not include the new control.
 
 ### State and review coverage
 

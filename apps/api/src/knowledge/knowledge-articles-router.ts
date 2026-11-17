@@ -58,7 +58,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
     tags: ['Knowledge'],
     summary: 'List knowledge articles within the caller scope',
     description:
-      'Admins receive working-draft management rows with pagination, or published browsing when search/category filters are used. Agents receive published reading items with optional keyword and category filters.',
+      'Admins select Published, Draft, or Archived; an explicit state decides both the matching fields and the row projection. Published uses current Published Content, while Draft and Archived use the retained saved working content. Without a state, requests keep the previous management/browse behavior. Agents always receive published reading items with optional keyword and category filters.',
     middleware: requireActiveUser(resolveCurrentUser),
     request: {
       query: knowledgeArticleListQuerySchema,
@@ -74,13 +74,18 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
         },
         description: 'Role-scoped article list.',
       },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The publication state or another query value is invalid.',
+      },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'Authentication is required or the account is disabled.',
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only staff can list knowledge articles.',
+        description:
+          'Only staff can list knowledge articles, and only Admins can request Draft or Archived management content.',
       },
       500: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -97,6 +102,9 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
 
     const query = context.req.valid('query');
     if (currentUser.role === 'agent') {
+      if (query.publicationState === 'draft' || query.publicationState === 'archived') {
+        return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+      }
       const list = await listKnowledgeArticlesForStaff(options.database, query);
       return successResponse(context, list, knowledgeArticleStaffListSuccessResponseSchema);
     }

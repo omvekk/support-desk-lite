@@ -480,6 +480,7 @@
     "searchLabel": "搜索标题或正文",
     "searchPlaceholder": "搜索标题或正文",
     "searchNote": "关键词匹配标题与正文，不做语义搜索",
+    "stateFilterLabel": "发布状态",
     "categoryFilterLabel": "按分类筛选",
     "allCategories": "全部分类",
     "resultCount": "共 {count} 篇",

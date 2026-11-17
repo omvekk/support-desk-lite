@@ -1,39 +1,60 @@
 import type { KnowledgeArticleListQuery, KnowledgeArticleManagementList } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle } from '@repo/db';
-import { and, asc, count, desc, eq, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, type SQL } from 'drizzle-orm';
 import { excerptFromMarkdownBody } from './knowledge-article-list-excerpt.js';
-import { publishedBrowseConditions } from './knowledge-article-published-filters.js';
+import {
+  publishedBrowseConditions,
+  type WorkingContentPublicationState,
+  workingContentBrowseConditions,
+} from './knowledge-article-list-filters.js';
+
+type AdminListSelection =
+  | { scope: 'published'; workingState: null }
+  | { scope: 'working'; workingState: WorkingContentPublicationState }
+  | { scope: 'management'; workingState: null };
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
   return { page, pageSize, totalItems, totalPages };
 }
 
-function browsePublishedContent(query: KnowledgeArticleListQuery): boolean {
-  return Boolean(query.search || query.categoryId);
+function adminListSelection(query: KnowledgeArticleListQuery): AdminListSelection {
+  if (query.publicationState === 'published') {
+    return { scope: 'published', workingState: null };
+  }
+  if (query.publicationState === 'draft' || query.publicationState === 'archived') {
+    return { scope: 'working', workingState: query.publicationState };
+  }
+  return query.search || query.categoryId
+    ? { scope: 'published', workingState: null }
+    : { scope: 'management', workingState: null };
+}
+
+function buildFilters(query: KnowledgeArticleListQuery, selection: AdminListSelection): SQL[] {
+  if (selection.scope === 'published') {
+    return publishedBrowseConditions({
+      ...(query.search ? { search: query.search } : {}),
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    });
+  }
+
+  if (selection.scope === 'working') {
+    return workingContentBrowseConditions({
+      state: selection.workingState,
+      ...(query.search ? { search: query.search } : {}),
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    });
+  }
+
+  return [];
 }
 
 export async function listKnowledgeArticlesForAdmin(
   database: DatabaseClient['db'],
   query: KnowledgeArticleListQuery,
 ): Promise<KnowledgeArticleManagementList> {
-  const filters: SQL[] = [];
-
-  if (browsePublishedContent(query)) {
-    filters.push(
-      ...publishedBrowseConditions({
-        ...(query.search ? { search: query.search } : {}),
-        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      }),
-    );
-    if (query.publicationState) {
-      filters.push(eq(knowledgeArticle.publicationState, query.publicationState));
-    }
-  } else if (query.publicationState) {
-    filters.push(eq(knowledgeArticle.publicationState, query.publicationState));
-  }
-
-  const whereClause = filters.length === 0 ? undefined : and(...filters);
+  const selection = adminListSelection(query);
+  const whereClause = and(...buildFilters(query, selection));
 
   const totalRows = await database
     .select({ totalItems: count() })
@@ -61,7 +82,7 @@ export async function listKnowledgeArticlesForAdmin(
     .from(knowledgeArticle)
     .where(whereClause)
     .orderBy(
-      browsePublishedContent(query)
+      selection.scope === 'published'
         ? desc(knowledgeArticle.publishedAt)
         : desc(knowledgeArticle.updatedAt),
       asc(knowledgeArticle.id),
@@ -71,7 +92,7 @@ export async function listKnowledgeArticlesForAdmin(
 
   return {
     items: rows.map((row) => {
-      const browsingPublished = browsePublishedContent(query);
+      const browsingPublished = selection.scope === 'published';
       const categoryId = browsingPublished
         ? (row.publishedCategoryId ?? row.draftCategoryId)
         : row.draftCategoryId;
@@ -79,7 +100,7 @@ export async function listKnowledgeArticlesForAdmin(
         ? (row.publishedVisibility ?? row.draftVisibility)
         : row.draftVisibility;
       const title = browsingPublished && row.publishedTitle ? row.publishedTitle : row.draftTitle;
-      const body = browsingPublished ? (row.publishedBody ?? row.draftBody) : row.draftBody;
+      const body = browsingPublished ? (row.publishedBody ?? '') : row.draftBody;
 
       return {
         id: row.id,
@@ -90,7 +111,7 @@ export async function listKnowledgeArticlesForAdmin(
         visibility,
         editVersion: row.editVersion,
         updatedAt: row.updatedAt.toISOString(),
-        excerpt: excerptFromMarkdownBody(body ?? ''),
+        excerpt: excerptFromMarkdownBody(body),
       };
     }),
     pagination: buildPagination(query.page, query.pageSize, totalItems),

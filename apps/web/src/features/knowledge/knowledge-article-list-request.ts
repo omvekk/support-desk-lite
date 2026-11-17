@@ -1,8 +1,10 @@
+import type { KnowledgePublicationState } from "@repo/contracts";
 import type { KnowledgeArticleListFilters } from "./knowledge-article-list-filters";
 
 export type KnowledgeArticleListRequest = {
   page: number;
   pageSize: number;
+  publicationState: KnowledgePublicationState;
   search?: string;
   categoryId?: string;
 };
@@ -17,6 +19,7 @@ export function knowledgeArticleListRequest(
   return {
     page,
     pageSize: defaultPageSize,
+    publicationState: appliedFilters.publicationState,
     ...(trimmedSearch ? { search: trimmedSearch } : {}),
     ...(appliedFilters.categoryId
       ? { categoryId: appliedFilters.categoryId }
@@ -28,6 +31,7 @@ export function knowledgeArticleBrowseActive(
   appliedFilters: KnowledgeArticleListFilters,
 ): boolean {
   return (
+    appliedFilters.publicationState !== "published" ||
     appliedFilters.search.trim().length > 0 ||
     appliedFilters.categoryId !== null
   );

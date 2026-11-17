@@ -29,6 +29,7 @@ function buildKnowledgeArticleListQuery(request: KnowledgeArticleListRequest) {
   return {
     page: String(request.page),
     pageSize: String(request.pageSize),
+    publicationState: request.publicationState,
     ...(request.search ? { search: request.search } : {}),
     ...(request.categoryId ? { categoryId: request.categoryId } : {}),
   };

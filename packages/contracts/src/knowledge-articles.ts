@@ -64,7 +64,9 @@ const knowledgeArticleListSearchQuerySchema = z
   .max(200)
   .optional()
   .transform((value) => value || undefined)
-  .describe('Case-insensitive substring match on published title or body.');
+  .describe(
+    'Case-insensitive literal substring match. Published state matches published title and body; Draft and Archived match the retained saved working title and body.',
+  );
 
 export const knowledgeArticleListPaginationSchema = z.object({
   page: z.number().int().positive(),
@@ -143,7 +145,11 @@ export const knowledgeArticleStaffListSchema = z.object({
 });
 
 export const knowledgeArticleListQuerySchema = z.object({
-  publicationState: knowledgePublicationStateSchema.optional(),
+  publicationState: knowledgePublicationStateSchema
+    .describe(
+      'Admin management state. Published matches and displays current Published Content; Draft and Archived use retained saved working content. Agents may only request published or omit the value.',
+    )
+    .optional(),
   categoryId: z.uuid().optional(),
   search: knowledgeArticleListSearchQuerySchema,
   page: knowledgeArticleListPageQuerySchema,
@@ -201,6 +207,7 @@ export const knowledgeArticleStaffListSuccessResponseSchema = apiSuccessResponse
   knowledgeArticleStaffListSchema,
 );
 
+export type KnowledgePublicationState = z.infer<typeof knowledgePublicationStateSchema>;
 export type KnowledgeArticlePublished = z.infer<typeof knowledgeArticlePublishedSchema>;
 export type KnowledgeArticleManagement = z.infer<typeof knowledgeArticleManagementSchema>;
 export type KnowledgeArticleReading = z.infer<typeof knowledgeArticleReadingSchema>;

@@ -163,7 +163,7 @@ const expectedOperations = [
     method: 'get',
     path: '/api/v1/knowledge/articles',
     operationId: 'listKnowledgeArticles',
-    statuses: ['200', '401', '403', '500'],
+    statuses: ['200', '400', '401', '403', '500'],
     parameters: [
       'query:publicationState:false',
       'query:categoryId:false',

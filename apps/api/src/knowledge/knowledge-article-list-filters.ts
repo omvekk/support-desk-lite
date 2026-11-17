@@ -2,6 +2,8 @@ import { knowledgeArticle } from '@repo/db';
 import { and, eq, ilike, isNotNull, or, type SQL } from 'drizzle-orm';
 import { escapeLikePattern } from '../database/escape-like-pattern.js';
 
+export type WorkingContentPublicationState = 'draft' | 'archived';
+
 export function publishedReadableCondition(): SQL {
   return and(
     eq(knowledgeArticle.publicationState, 'published'),
@@ -20,6 +22,14 @@ export function publishedKeywordCondition(search: string): SQL {
   ) as SQL;
 }
 
+export function workingKeywordCondition(search: string): SQL {
+  const pattern = `%${escapeLikePattern(search)}%`;
+  return or(
+    ilike(knowledgeArticle.draftTitle, pattern),
+    ilike(knowledgeArticle.draftBody, pattern),
+  ) as SQL;
+}
+
 export function publishedBrowseConditions(options: {
   search?: string | undefined;
   categoryId?: string | undefined;
@@ -30,6 +40,21 @@ export function publishedBrowseConditions(options: {
   }
   if (options.search) {
     clauses.push(publishedKeywordCondition(options.search));
+  }
+  return clauses;
+}
+
+export function workingContentBrowseConditions(options: {
+  state: WorkingContentPublicationState;
+  search?: string | undefined;
+  categoryId?: string | undefined;
+}): SQL[] {
+  const clauses: SQL[] = [eq(knowledgeArticle.publicationState, options.state)];
+  if (options.categoryId) {
+    clauses.push(eq(knowledgeArticle.draftCategoryId, options.categoryId));
+  }
+  if (options.search) {
+    clauses.push(workingKeywordCondition(options.search));
   }
   return clauses;
 }

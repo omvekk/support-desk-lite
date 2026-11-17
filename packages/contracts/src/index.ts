@@ -14,6 +14,7 @@ export type {
   KnowledgeArticleReading,
   KnowledgeArticleRestoreRequest,
   KnowledgeArticleStaffList,
+  KnowledgePublicationState,
 } from './knowledge-articles.js';
 export {
   knowledgeArticleArchiveRequestSchema,
