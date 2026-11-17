@@ -26,6 +26,14 @@
   --red: #a62a1f;
   --red-soft: #fcece9;
   --red-line: #efcbc6;
+  /* Legacy consumer aliases kept for the stylesheets that still read them
+     with a fallback (Ticket 02 audit): `authenticated-workspace.css` reads
+     --error and `ticket-workflows.css` reads --danger. Both now resolve to
+     the authoritative semantic red instead of silently using their local
+     fallback. Tickets 03/05 remove the aliases together with those
+     stylesheets, whose consumers move to `text-danger`/`border-danger`. */
+  --error: var(--red);
+  --danger: var(--red);
   --blue: #1e4fc2;
   --blue-soft: #eaf0fd;
   --blue-line: #d5e0fa;
@@ -88,13 +96,14 @@
   --color-ring: var(--accent);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-ink);
-  --font-sans: var(--font-geist-sans);
+  --font-sans:
+    var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-* {
-  box-sizing: border-box;
-}
+/* Tailwind preflight already applies `box-sizing: border-box` to `*`,
+   `::before` and `::after`, so no duplicate reset lives here. */
 
 html {
   scrollbar-gutter: stable;
