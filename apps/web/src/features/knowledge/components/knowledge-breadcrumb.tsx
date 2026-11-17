@@ -120,7 +120,10 @@ export function KnowledgeBreadcrumb() {
       <BreadcrumbSeparator />
       {isEdit ? (
         <>
-          <Link href={`${articlesPath}/${articleRouteId}`}>
+          <Link
+            className="desk-breadcrumb__link--text"
+            href={`${articlesPath}/${articleRouteId}`}
+          >
             {articleTitle || "…"}
           </Link>
           <BreadcrumbSeparator />

@@ -26,7 +26,8 @@ test.describe("knowledge article publication-state filter", () => {
   }) => {
     test.setTimeout(120_000);
     const token = `KB-STATE-${Date.now()}`;
-    const title = `Playwright state draft ${token}`;
+    const title =
+      `Playwright ${token} ${"long breadcrumb title ".repeat(6)}`.slice(0, 120);
     const body = `Draft body ${token}`;
 
     await signIn(page, demoAdmin.email, demoAdmin.password);
@@ -43,6 +44,16 @@ test.describe("knowledge article publication-state filter", () => {
     await expect(page).toHaveURL(
       /\/desk\/knowledge\/articles\/[0-9a-f-]+\/edit$/,
     );
+
+    const editBreadcrumb = page.getByRole("navigation", {
+      name: /Breadcrumb|面包屑/,
+    });
+    await expect(
+      editBreadcrumb.getByRole("link", { name: title }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 420, height: 920 });
+    await expectNoHorizontalOverflow(page, 420);
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     await page.goto("/desk/knowledge/articles");
     const stateGroup = page.getByRole("group", {

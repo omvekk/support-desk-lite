@@ -409,6 +409,14 @@
   text-decoration: none;
 }
 
+.desk-breadcrumb__link--text {
+  min-width: 0;
+  max-width: 48ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .desk-breadcrumb a:hover {
   color: var(--ink);
   text-decoration: underline;
@@ -428,6 +436,7 @@
 
 .desk-breadcrumb__current--text {
   min-width: 0;
+  max-width: 48ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
