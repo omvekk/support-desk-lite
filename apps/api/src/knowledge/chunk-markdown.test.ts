@@ -34,9 +34,7 @@ describe('chunkPublicKnowledgeMarkdown', () => {
     });
     expect(chunks.length).toBeGreaterThan(0);
     for (const chunk of chunks) {
-      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(
-        knowledgeChunkMaximumTokens,
-      );
+      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(knowledgeChunkMaximumTokens);
     }
   });
 
