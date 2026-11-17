@@ -88,7 +88,7 @@ function CategoryRow({
 
   if (editing) {
     return (
-      <li className="grid grid-cols-1 items-center gap-3 border-b border-[var(--line-soft)] px-4 py-3 last:border-b-0 max-[640px]:grid-cols-1">
+      <li className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-1 transition-colors hover:border-input max-[640px]:grid-cols-1">
         <div className="col-span-full flex flex-wrap items-center gap-2">
           <Input
             aria-label={t("renameLabel")}
@@ -137,7 +137,7 @@ function CategoryRow({
   }
 
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-[var(--line-soft)] px-4 py-3 last:border-b-0 max-[640px]:grid-cols-1">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-1 transition-colors hover:border-input max-[640px]:grid-cols-1">
       <div className="grid min-w-0 gap-0.5">
         <div className="font-semibold break-words text-foreground">
           {category.name}
@@ -299,11 +299,8 @@ export function KnowledgeCategoryManagementWorkspace() {
         </p>
       </header>
 
-      <section
-        aria-label={t("panelTitle")}
-        className="overflow-hidden rounded-[14px] border border-border bg-card shadow-1"
-      >
-        <div className="grid gap-3.5 px-4 pt-3.5 pb-4">
+      <section aria-label={t("panelTitle")} className="grid gap-3.5">
+        <div className="grid gap-3.5">
           {feedback ? (
             <div
               className={
@@ -364,7 +361,7 @@ export function KnowledgeCategoryManagementWorkspace() {
             </Button>
           </div>
 
-          <ul className="grid">
+          <ul className="grid gap-2.5">
             {sortedItems.length === 0 ? (
               <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
                 <p className="text-[13px] text-muted-foreground">

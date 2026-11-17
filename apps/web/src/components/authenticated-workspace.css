@@ -426,6 +426,15 @@
   font-weight: 500;
 }
 
+.desk-breadcrumb__current--text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
 .desk-scope-tag {
   display: inline-flex;
   min-height: 28px;

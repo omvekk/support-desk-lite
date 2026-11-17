@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
 import { KnowledgeArticleEditorWorkspace } from "@/features/knowledge/components/knowledge-article-editor-workspace";
 import { KnowledgeArticleRouteLoading } from "@/features/knowledge/components/knowledge-article-route-loading";
+import { KnowledgeBreadcrumb } from "@/features/knowledge/components/knowledge-breadcrumb";
 
 export default function EditKnowledgeArticlePage({
   params,
@@ -9,7 +10,7 @@ export default function EditKnowledgeArticlePage({
   params: Promise<{ articleId: string }>;
 }) {
   return (
-    <AuthenticatedWorkspace kind="support">
+    <AuthenticatedWorkspace breadcrumb={<KnowledgeBreadcrumb />} kind="support">
       <Suspense fallback={<KnowledgeArticleRouteLoading />}>
         <ResolvedEditKnowledgeArticle params={params} />
       </Suspense>

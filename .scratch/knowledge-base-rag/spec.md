@@ -287,6 +287,7 @@ The following table preserves the original 11-ticket publication breakdown and i
 | --- | --- | --- |
 | [12: Filter knowledge articles by publication state](issues/12-article-publication-state-filter.md) | 07, 08 (completed; read their completion records) | done |
 | [13: Swap knowledge-list filter controls and add a persistent reset](issues/13-swap-knowledge-list-filter-controls.md) | 12 (done) | done |
+| [14: Align knowledge breadcrumbs and category rows with ticket patterns](issues/14-align-knowledge-breadcrumbs-and-category-rows.md) | None | done |
 
 #### Ticket verification policy
 
