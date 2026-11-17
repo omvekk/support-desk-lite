@@ -6,14 +6,7 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import {
-  type MouseEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -82,9 +75,11 @@ export function KnowledgeArticleEditorWorkspace({
     ...knowledgeCategoryListQueryOptions(accountId),
     enabled: Boolean(accountId),
   });
+  const createdArticleIdRef = useRef<string | undefined>(undefined);
+  const effectiveArticleId = articleId ?? createdArticleIdRef.current;
   const article = useQuery({
-    ...knowledgeArticleDetailQueryOptions(articleId ?? ""),
-    enabled: Boolean(articleId),
+    ...knowledgeArticleDetailQueryOptions(effectiveArticleId ?? ""),
+    enabled: Boolean(effectiveArticleId),
   });
 
   const [tab, setTab] = useState<EditorTab>("edit");
@@ -111,7 +106,7 @@ export function KnowledgeArticleEditorWorkspace({
   }, [categories.data?.items, values.categoryId]);
 
   useEffect(() => {
-    if (!articleId) {
+    if (!articleId && !createdArticleIdRef.current) {
       hydratedRef.current = true;
       lastSavedKeyRef.current = valuesKey(emptyValues);
       return;
@@ -128,17 +123,6 @@ export function KnowledgeArticleEditorWorkspace({
   const currentKey = valuesKey(values);
   const isDirty = currentKey !== lastSavedKeyRef.current;
 
-  const confirmLeave = useCallback(
-    (event: MouseEvent<HTMLAnchorElement>, href: string) => {
-      if (!isDirty) return;
-      event.preventDefault();
-      if (window.confirm(t("navigation.unsavedConfirm"))) {
-        router.push(href);
-      }
-    },
-    [isDirty, router, t],
-  );
-
   const unsavedWarning = useCallback(
     (event: BeforeUnloadEvent) => {
       if (!isDirty) return;
@@ -153,6 +137,35 @@ export function KnowledgeArticleEditorWorkspace({
     return () => window.removeEventListener("beforeunload", unsavedWarning);
   }, [unsavedWarning]);
 
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleDocumentClick = (event: globalThis.MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]");
+      if (!anchor || anchor.getAttribute("target") === "_blank") return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#")) return;
+      let path: string;
+      try {
+        const url = new URL(href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        path = url.pathname + url.search;
+      } catch {
+        return;
+      }
+      if (path === window.location.pathname + window.location.search) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (window.confirm(t("navigation.unsavedConfirm"))) {
+        router.push(path);
+      }
+    };
+    document.addEventListener("click", handleDocumentClick, true);
+    return () =>
+      document.removeEventListener("click", handleDocumentClick, true);
+  }, [isDirty, router, t]);
+
   const managementArticle =
     article.data && isKnowledgeArticleManagement(article.data)
       ? article.data
@@ -163,10 +176,14 @@ export function KnowledgeArticleEditorWorkspace({
 
   const archiveMutation = useMutation({
     mutationFn: async () => {
-      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
-      return archiveKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
-        expectedEditVersion: baselineVersion,
-      });
+      if (!effectiveArticleId) throw new Error(t("publishErrors.needsArticle"));
+      return archiveKnowledgeArticle(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        effectiveArticleId,
+        {
+          expectedEditVersion: baselineVersion,
+        },
+      );
     },
     onMutate: () => {
       setArchivePhase("archiving");
@@ -198,10 +215,14 @@ export function KnowledgeArticleEditorWorkspace({
 
   const restoreMutation = useMutation({
     mutationFn: async () => {
-      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
-      return restoreKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
-        expectedEditVersion: baselineVersion,
-      });
+      if (!effectiveArticleId) throw new Error(t("publishErrors.needsArticle"));
+      return restoreKnowledgeArticle(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        effectiveArticleId,
+        {
+          expectedEditVersion: baselineVersion,
+        },
+      );
     },
     onMutate: () => {
       setRestorePhase("restoring");
@@ -236,24 +257,28 @@ export function KnowledgeArticleEditorWorkspace({
   });
 
   useEffect(() => {
-    if (!articleId) return;
+    if (!effectiveArticleId) return;
     if (indexing?.status !== "pending" && indexing?.status !== "processing") {
       return;
     }
     const interval = window.setInterval(() => {
       void queryClient.invalidateQueries({
-        queryKey: ["knowledge-article", articleId],
+        queryKey: ["knowledge-article", effectiveArticleId],
       });
     }, 3000);
     return () => window.clearInterval(interval);
-  }, [articleId, indexing?.status, queryClient]);
+  }, [effectiveArticleId, indexing?.status, queryClient]);
 
   const publishMutation = useMutation({
     mutationFn: async () => {
-      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
-      return publishKnowledgeArticle(clientEnv.NEXT_PUBLIC_API_URL, articleId, {
-        expectedEditVersion: baselineVersion,
-      });
+      if (!effectiveArticleId) throw new Error(t("publishErrors.needsArticle"));
+      return publishKnowledgeArticle(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        effectiveArticleId,
+        {
+          expectedEditVersion: baselineVersion,
+        },
+      );
     },
     onMutate: () => {
       setPublishPhase("publishing");
@@ -261,6 +286,7 @@ export function KnowledgeArticleEditorWorkspace({
     },
     onSuccess: async (published) => {
       setPublishPhase("published");
+      setBaselineVersion(published.editVersion);
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
@@ -282,14 +308,15 @@ export function KnowledgeArticleEditorWorkspace({
 
   const retryIndexMutation = useMutation({
     mutationFn: async () => {
-      if (!articleId) throw new Error(t("publishErrors.needsArticle"));
+      if (!effectiveArticleId) throw new Error(t("publishErrors.needsArticle"));
       return retryKnowledgeArticleIndex(
         clientEnv.NEXT_PUBLIC_API_URL,
-        articleId,
+        effectiveArticleId,
         { expectedEditVersion: baselineVersion },
       );
     },
     onSuccess: async (retried) => {
+      setBaselineVersion(retried.editVersion);
       await queryClient.invalidateQueries({
         queryKey: ["knowledge-article", retried.id],
       });
@@ -310,10 +337,10 @@ export function KnowledgeArticleEditorWorkspace({
         throw new Error(t("validation.form"));
       }
       const payload = parsed.data;
-      if (articleId) {
+      if (effectiveArticleId) {
         return updateKnowledgeArticleDraft(
           clientEnv.NEXT_PUBLIC_API_URL,
-          articleId,
+          effectiveArticleId,
           {
             ...payload,
             expectedEditVersion: baselineVersion,
@@ -338,12 +365,14 @@ export function KnowledgeArticleEditorWorkspace({
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
-      if (articleId) {
+      if (effectiveArticleId) {
         await queryClient.invalidateQueries({
-          queryKey: ["knowledge-article", articleId],
+          queryKey: ["knowledge-article", effectiveArticleId],
         });
-      } else {
+      } else if (valuesKey(values) === saveRequestKeyRef.current) {
         router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
+      } else {
+        createdArticleIdRef.current = saved.id;
       }
     },
     onError: (error) => {
@@ -693,7 +722,6 @@ export function KnowledgeArticleEditorWorkspace({
           <Link
             className="workspace-primary-link"
             href="/desk/knowledge/articles"
-            onClick={(event) => confirmLeave(event, "/desk/knowledge/articles")}
           >
             {t("backToList")}
           </Link>

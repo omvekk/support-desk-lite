@@ -182,4 +182,3 @@ export {
   userRoleSchema,
   userStatusSchema,
 } from './schemas.js';
-export type { TicketAnalysisPresentationRow } from './ticket-analysis-presentation.js';

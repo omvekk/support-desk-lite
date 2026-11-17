@@ -17,6 +17,15 @@ describe('chunkPublicKnowledgeMarkdown', () => {
     }
   });
 
+  it('splits short word followed by an oversized token run', () => {
+    const body = `前言 ${'中'.repeat(10_000)}`;
+    const chunks = chunkPublicKnowledgeMarkdown({ title: 'Policy', body });
+    expect(chunks.length).toBeGreaterThan(1);
+    for (const chunk of chunks) {
+      expect(estimateTokenCount(chunk.content)).toBeLessThanOrEqual(knowledgeChunkMaximumTokens);
+    }
+  });
+
   it('keeps mixed heading context on chunked content', () => {
     const chunks = chunkPublicKnowledgeMarkdown({
       title: 'Title',

@@ -51,7 +51,12 @@ function splitParagraph(text: string, maxTokens: number): string[] {
     const candidate = current.length > 0 ? `${current.join(' ')} ${word}` : word;
     if (estimateTokenCount(candidate) > maxTokens && current.length > 0) {
       parts.push(current.join(' '));
-      current = [word];
+      if (estimateTokenCount(word) > maxTokens) {
+        parts.push(...splitByMaxTokens(word, maxTokens));
+        current = [];
+      } else {
+        current = [word];
+      }
       continue;
     }
     if (estimateTokenCount(candidate) > maxTokens) {
@@ -62,7 +67,14 @@ function splitParagraph(text: string, maxTokens: number): string[] {
     current.push(word);
   }
 
-  if (current.length > 0) parts.push(current.join(' '));
+  if (current.length > 0) {
+    const tail = current.join(' ');
+    if (estimateTokenCount(tail) > maxTokens) {
+      parts.push(...splitByMaxTokens(tail, maxTokens));
+    } else {
+      parts.push(tail);
+    }
+  }
   return parts;
 }
 

@@ -1,8 +1,5 @@
-import {
-  type StaffTicketAnalysis,
-  staffTicketAnalysisSchema,
-  type TicketAnalysisPresentationRow,
-} from '@repo/contracts';
+import { type StaffTicketAnalysis, staffTicketAnalysisSchema } from '@repo/contracts';
+import type { TicketAnalysisPresentationRow } from './ticket-analysis-presentation-row.js';
 
 type StaffTicketAnalysisBasic = StaffTicketAnalysis['basic'];
 type StaffTicketAnalysisReply = StaffTicketAnalysis['reply'];
