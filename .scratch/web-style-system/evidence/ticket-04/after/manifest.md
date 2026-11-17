@@ -1,7 +1,7 @@
 # Ticket 04 after-migration evidence (ticket lists + Overview)
 
-- Revision: d6161266652677e003a0a73fe2659ec4040c480b
-- Captured: 2026-11-17T13:24:25.137Z
+- Revision: fb912b4a53e47f4031e190e3c627c5d4bba5b1aa
+- Captured: 2026-11-17T13:29:33.516Z
 - Web: http://127.0.0.1:3410
 - Browser: chromium (Playwright bundled); Node v26.13.1
 - Build: Next.js production standalone; NEXT_PUBLIC_API_URL inlined at build time

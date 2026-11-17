@@ -492,17 +492,17 @@ Ticket 04 落实：列表/概览的两套状态色按**迁移前真实计算值*
 
 ### 14.4 证据与逐像素对比
 
-- 目录：`.scratch/web-style-system/evidence/ticket-04/after/`（51 张 PNG + `manifest.md`/`manifest.json`，4.8 MiB，含 SHA-256）。
+- 目录：`.scratch/web-style-system/evidence/ticket-04/after/`（51 张 PNG + `manifest.md`/`manifest.json`，4.61 MiB，含 SHA-256）。
 - 采集：生产构建 + `CAPTURE_EVIDENCE=1`，同一 spec 内每角色只登录一次（10s 间隔），locale 用 `support-desk-locale` cookie，`TZ=UTC`、`reducedMotion=reduce`、`animations=disabled`、`caret=hide`。
 - 覆盖：portal 列表（customer）、desk 列表（agent/admin）、Overview（agent/admin）zh/en × 1440×1000/390×844；列表 loading/empty/error/retried；Overview loading/error/retried；只读列表；分页两页；断点 ±1px：1241/1240/1239、1121/1120/1119、1025/1024/1023、821/820/819、621/620/619。
-- 与 before 同名对比 **31 对**：**30 对逐像素为 0**；唯一非零为 `desk-tickets-empty__zh-CN__1440x1000__admin.png` 的 **2 像素**（`bbox 1134,153,2×1`，ΔRGB 1/5）：空筛选态搜索框获得焦点时，Tailwind 组合式 ring 与旧单层 `box-shadow` 在焦点环圆角 AA 上的亚像素差异；置于非聚焦/正常态时该图其余部分一致。
+- 与 before 同名对比 **31 对，31 对逐像素为 0**（tolerance 0）。早期单票构建曾在 `desk-tickets-empty__zh-CN__1440x1000__admin.png` 出现 2 像素（空筛选态搜索框焦点环圆角 AA）；合并 Ticket 06 后按最终提交重新采集，该差异消失，全部对比归零。
 
 | 证据组 | 对比对数 | 结果 |
 | --- | ---: | --- |
 | `portal-tickets__{zh-CN,en}__{1440x1000,390x844}` | 4 | 全部 0 |
 | `desk-tickets__{zh-CN,en}__{1440x1000,390x844}__{agent,admin}` | 8 | 全部 0 |
 | `desk-overview__{zh-CN,en}__{1440x1000,390x844}__{agent,admin}` | 8 | 全部 0 |
-| 列表 loading/empty/error/retried（zh/admin/1440） | 4 | 3×0；empty 2 px |
+| 列表 loading/empty/error/retried（zh/admin/1440） | 4 | 全部 0 |
 | Overview loading/error/retried（zh/admin/1440） | 3 | 全部 0 |
 | 断点探针 `desk-tickets-breakpoint` 621/620、`portal-tickets-breakpoint` 821/820、`desk-overview-breakpoint` 1025/1024/1023 | 7 | 全部 0 |
 

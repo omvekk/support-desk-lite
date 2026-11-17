@@ -1,6 +1,6 @@
 {
-  "capturedAt": "2026-11-17T13:24:25.137Z",
-  "revision": "d6161266652677e003a0a73fe2659ec4040c480b",
+  "capturedAt": "2026-11-17T13:29:33.516Z",
+  "revision": "fb912b4a53e47f4031e190e3c627c5d4bba5b1aa",
   "webOrigin": "http://127.0.0.1:3410",
   "browser": "chromium (Playwright bundled)",
   "node": "v26.13.1",
@@ -463,8 +463,8 @@
       "role": "admin",
       "state": "empty-filter",
       "note": "No-match filter state with the search value retained.",
-      "bytes": 68333,
-      "sha256": "9ddc23550636cf4f59cd1f26c205c65fd61bb9eff28bae6533fa42c8d745da4c"
+      "bytes": 68337,
+      "sha256": "07151c96848b031c0a4259114450431feaabfe4bc8c49bad2e18ad210d95644d"
     },
     {
       "file": "desk-tickets-error__zh-CN__1440x1000__admin.png",
@@ -607,8 +607,8 @@
       "role": "customer",
       "state": "page-1",
       "note": "Customer list first page with two pages after creating five fictional tickets; pagination row visible below the card.",
-      "bytes": 151023,
-      "sha256": "8a00a98cc34d286de5ee021e4cd9e93ea46b6cd9571c7440a8f0d40084572790"
+      "bytes": 151272,
+      "sha256": "e9f78b9d191fee27411e7c6c99c96f90d8f805e67ac0186b68cb90b4f1b03897"
     },
     {
       "file": "portal-tickets-readonly__zh-CN__1440x1000__customer.png",
