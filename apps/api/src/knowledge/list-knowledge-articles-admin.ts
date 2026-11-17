@@ -3,15 +3,16 @@ import { type DatabaseClient, knowledgeArticle } from '@repo/db';
 import { and, asc, count, desc, type SQL } from 'drizzle-orm';
 import { excerptFromMarkdownBody } from './knowledge-article-list-excerpt.js';
 import {
+  isWorkingContentPublicationState,
   publishedBrowseConditions,
   type WorkingContentPublicationState,
   workingContentBrowseConditions,
 } from './knowledge-article-list-filters.js';
 
 type AdminListSelection =
-  | { scope: 'published'; workingState: null }
+  | { scope: 'published' }
   | { scope: 'working'; workingState: WorkingContentPublicationState }
-  | { scope: 'management'; workingState: null };
+  | { scope: 'management' };
 
 function buildPagination(page: number, pageSize: number, totalItems: number) {
   const totalPages = totalItems === 0 ? 0 : Math.ceil(totalItems / pageSize);
@@ -20,14 +21,12 @@ function buildPagination(page: number, pageSize: number, totalItems: number) {
 
 function adminListSelection(query: KnowledgeArticleListQuery): AdminListSelection {
   if (query.publicationState === 'published') {
-    return { scope: 'published', workingState: null };
+    return { scope: 'published' };
   }
-  if (query.publicationState === 'draft' || query.publicationState === 'archived') {
+  if (isWorkingContentPublicationState(query.publicationState)) {
     return { scope: 'working', workingState: query.publicationState };
   }
-  return query.search || query.categoryId
-    ? { scope: 'published', workingState: null }
-    : { scope: 'management', workingState: null };
+  return query.search || query.categoryId ? { scope: 'published' } : { scope: 'management' };
 }
 
 function buildFilters(query: KnowledgeArticleListQuery, selection: AdminListSelection): SQL[] {
@@ -92,26 +91,37 @@ export async function listKnowledgeArticlesForAdmin(
 
   return {
     items: rows.map((row) => {
-      const browsingPublished = selection.scope === 'published';
-      const categoryId = browsingPublished
-        ? (row.publishedCategoryId ?? row.draftCategoryId)
-        : row.draftCategoryId;
-      const visibility = browsingPublished
-        ? (row.publishedVisibility ?? row.draftVisibility)
-        : row.draftVisibility;
-      const title = browsingPublished && row.publishedTitle ? row.publishedTitle : row.draftTitle;
-      const body = browsingPublished ? (row.publishedBody ?? '') : row.draftBody;
+      if (selection.scope === 'published') {
+        if (
+          row.publishedTitle === null ||
+          row.publishedCategoryId === null ||
+          row.publishedVisibility === null
+        ) {
+          throw new Error('Readable published article is missing required published content');
+        }
+        return {
+          id: row.id,
+          publicationState: row.publicationState,
+          title: row.publishedTitle,
+          publishedTitle: row.publishedTitle,
+          categoryId: row.publishedCategoryId,
+          visibility: row.publishedVisibility,
+          editVersion: row.editVersion,
+          updatedAt: row.updatedAt.toISOString(),
+          excerpt: excerptFromMarkdownBody(row.publishedBody ?? ''),
+        };
+      }
 
       return {
         id: row.id,
         publicationState: row.publicationState,
-        title,
+        title: row.draftTitle,
         publishedTitle: row.publishedTitle,
-        categoryId,
-        visibility,
+        categoryId: row.draftCategoryId,
+        visibility: row.draftVisibility,
         editVersion: row.editVersion,
         updatedAt: row.updatedAt.toISOString(),
-        excerpt: excerptFromMarkdownBody(body),
+        excerpt: excerptFromMarkdownBody(row.draftBody),
       };
     }),
     pagination: buildPagination(query.page, query.pageSize, totalItems),

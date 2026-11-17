@@ -88,7 +88,6 @@ export function KnowledgeArticlesListWorkspace() {
     setPage,
     updateFilters,
     clearFilters,
-    hasActiveFilters,
     canReset,
   } = useKnowledgeArticleListFilters(identityKey);
 
@@ -145,6 +144,13 @@ export function KnowledgeArticlesListWorkspace() {
   const pagination = articles.data?.pagination;
   const totalItems = pagination?.totalItems ?? 0;
   const totalPages = pagination?.totalPages ?? 0;
+  const hasContentFilters =
+    appliedFilters.search.trim().length > 0 ||
+    appliedFilters.categoryId !== null;
+  const stateOnlyEmpty =
+    isAdmin &&
+    !hasContentFilters &&
+    appliedFilters.publicationState !== "published";
   const allCategoryCount = (categories.data?.items ?? []).reduce(
     (total, category) => total + category.referenceCount,
     0,
@@ -311,21 +317,27 @@ export function KnowledgeArticlesListWorkspace() {
             aria-hidden
             className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--surface-3)] text-[var(--ink-2)]"
           >
-            {hasActiveFilters ? <Search size={20} /> : <BookOpen size={20} />}
+            {hasContentFilters ? <Search size={20} /> : <BookOpen size={20} />}
           </span>
           <h3 className="m-0 text-[15px] font-semibold">
-            {hasActiveFilters
+            {hasContentFilters
               ? t("emptySearchTitle")
-              : isAdmin
-                ? t("emptyAdminTitle")
-                : t("emptyStaffTitle")}
+              : stateOnlyEmpty
+                ? t("emptyStateTitle", {
+                    state: t(`state.${appliedFilters.publicationState}`),
+                  })
+                : isAdmin
+                  ? t("emptyAdminTitle")
+                  : t("emptyStaffTitle")}
           </h3>
           <p className="m-0 max-w-[48ch] text-[13.5px] leading-[1.55] text-muted-foreground">
-            {hasActiveFilters
+            {hasContentFilters
               ? t("emptySearchBody")
-              : isAdmin
-                ? t("emptyAdminBody")
-                : t("emptyStaffBody")}
+              : stateOnlyEmpty
+                ? t("emptyStateBody")
+                : isAdmin
+                  ? t("emptyAdminBody")
+                  : t("emptyStaffBody")}
           </p>
           {canReset ? (
             <Button
@@ -338,7 +350,10 @@ export function KnowledgeArticlesListWorkspace() {
               {t("resetFilters")}
             </Button>
           ) : null}
-          {!hasActiveFilters && isAdmin && user.businessWritesAllowed ? (
+          {!hasContentFilters &&
+          !stateOnlyEmpty &&
+          isAdmin &&
+          user.businessWritesAllowed ? (
             <Link
               className="inline-flex h-7 items-center justify-center rounded-[7px] border border-border bg-card px-2.5 text-[0.8rem] font-medium text-foreground transition-colors hover:bg-secondary"
               href="/desk/knowledge/articles/new"

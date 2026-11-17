@@ -1,8 +1,18 @@
+import type { KnowledgePublicationState } from '@repo/contracts';
 import { knowledgeArticle } from '@repo/db';
 import { and, eq, ilike, isNotNull, or, type SQL } from 'drizzle-orm';
 import { escapeLikePattern } from '../database/escape-like-pattern.js';
 
-export type WorkingContentPublicationState = 'draft' | 'archived';
+export type WorkingContentPublicationState = Extract<
+  KnowledgePublicationState,
+  'draft' | 'archived'
+>;
+
+export function isWorkingContentPublicationState(
+  state: KnowledgePublicationState | undefined,
+): state is WorkingContentPublicationState {
+  return state === 'draft' || state === 'archived';
+}
 
 export function publishedReadableCondition(): SQL {
   return and(

@@ -474,6 +474,8 @@
     "emptyStaffBody": "Published articles will appear here when they are available to you.",
     "emptySearchTitle": "No matching articles",
     "emptySearchBody": "Try another keyword or clear the category filter. Search matches title and body text only.",
+    "emptyStateTitle": "No {state} articles",
+    "emptyStateBody": "Nothing is in this publication state. Switch state or reset filters to see other articles.",
     "emptyAdmin": "No articles yet.",
     "emptyStaff": "No published articles yet.",
     "emptySearch": "No articles match your search or category filter.",

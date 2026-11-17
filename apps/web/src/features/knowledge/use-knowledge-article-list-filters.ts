@@ -5,7 +5,7 @@ import {
   emptyKnowledgeArticleListFilters,
   type KnowledgeArticleListFilters,
 } from "./knowledge-article-list-filters";
-import { knowledgeArticleBrowseActive } from "./knowledge-article-list-request";
+import { knowledgeArticleFiltersActive } from "./knowledge-article-list-request";
 
 const filterDebounceMs = 300;
 
@@ -51,6 +51,7 @@ export function useKnowledgeArticleListFilters(identityKey: string | null) {
         filterTimer.current = null;
       }, filterDebounceMs);
     } else {
+      filterTimer.current = null;
       setAppliedFilters(nextFilters);
       setPage(1);
     }
@@ -66,7 +67,7 @@ export function useKnowledgeArticleListFilters(identityKey: string | null) {
     setPage(1);
   }
 
-  const hasActiveFilters = knowledgeArticleBrowseActive(filters);
+  const hasActiveFilters = knowledgeArticleFiltersActive(filters);
 
   const canReset =
     hasActiveFilters ||

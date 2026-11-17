@@ -117,6 +117,13 @@ test.describe("knowledge article publication-state filter", () => {
       page.getByRole("button", { name: /All categories|全部分类/ }),
     ).toHaveAttribute("aria-pressed", "true");
 
+    await stateSelect.click();
+    await page.getByRole("option", { name: /Archived|已归档/ }).click();
+    await expect(stateSelect).toContainText("已归档");
+    await expect(
+      page.getByRole("link", { name: "复制旧项目报表设置" }),
+    ).toBeVisible();
+
     const agentContext = await browser.newContext({
       locale: "en-US",
       viewport: { width: 1440, height: 1000 },

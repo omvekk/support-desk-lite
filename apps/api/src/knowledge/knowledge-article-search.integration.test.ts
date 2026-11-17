@@ -469,6 +469,18 @@ if (!testDatabaseUrl) {
       );
       expect(omittedState.data.pagination.totalItems).toBe(2);
 
+      const defaultManagement = await getAdminList('page=1&pageSize=50');
+      const managedDraft = defaultManagement.data.items.find((item) => item.id === draftId);
+      const managedPublished = defaultManagement.data.items.find((item) => item.id === publishedId);
+      const managedArchived = defaultManagement.data.items.find((item) => item.id === archivedId);
+      expect(managedDraft?.publicationState).toBe('draft');
+      expect(managedDraft?.title).toBe(`Draft 100%_ ${scopeToken}`);
+      expect(managedPublished?.publicationState).toBe('published');
+      expect(managedPublished?.title).toBe(`Working revision title ${scopeToken}`);
+      expect(managedPublished?.categoryId).toBe(workingCategory);
+      expect(managedArchived?.publicationState).toBe('archived');
+      expect(managedArchived?.title).toBe(`Archived working ${scopeToken}`);
+
       const forbiddenDraft = await app.request(
         '/api/v1/knowledge/articles?publicationState=draft',
         { headers: { 'x-kb-08-user': agentId } },

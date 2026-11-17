@@ -474,6 +474,8 @@
     "emptyStaffBody": "发布文章后，员工可以在这里阅读已发布内容。",
     "emptySearchTitle": "没有匹配的文章",
     "emptySearchBody": "换个关键词，或清除分类筛选。搜索只匹配标题与正文中的文字。",
+    "emptyStateTitle": "暂无{state}文章",
+    "emptyStateBody": "当前发布状态下没有文章。可切换状态或重置筛选查看其他文章。",
     "emptyAdmin": "还没有文章。",
     "emptyStaff": "暂无可阅读的已发布文章。",
     "emptySearch": "没有匹配的文章，请调整搜索或分类筛选。",

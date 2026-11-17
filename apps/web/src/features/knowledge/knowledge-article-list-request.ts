@@ -27,7 +27,7 @@ export function knowledgeArticleListRequest(
   };
 }
 
-export function knowledgeArticleBrowseActive(
+export function knowledgeArticleFiltersActive(
   appliedFilters: KnowledgeArticleListFilters,
 ): boolean {
   return (

@@ -27,6 +27,7 @@ import { archiveKnowledgeArticle } from './archive-knowledge-article.js';
 import { createKnowledgeArticle } from './create-knowledge-article.js';
 import type { KnowledgeIndexQueue } from './enqueue-knowledge-index.js';
 import { getKnowledgeArticle } from './get-knowledge-article.js';
+import { isWorkingContentPublicationState } from './knowledge-article-list-filters.js';
 import { listKnowledgeArticlesForAdmin } from './list-knowledge-articles-admin.js';
 import { listKnowledgeArticlesForStaff } from './list-knowledge-articles-staff.js';
 import { publishKnowledgeArticle } from './publish-knowledge-article.js';
@@ -102,7 +103,7 @@ export function createKnowledgeArticlesRouter(options: KnowledgeArticlesRouterOp
 
     const query = context.req.valid('query');
     if (currentUser.role === 'agent') {
-      if (query.publicationState === 'draft' || query.publicationState === 'archived') {
+      if (isWorkingContentPublicationState(query.publicationState)) {
         return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
       }
       const list = await listKnowledgeArticlesForStaff(options.database, query);
