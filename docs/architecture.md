@@ -135,10 +135,12 @@ API 负责身份认证和业务授权，授权按上述最小化 CASL 方案实�
 
 ### 知识文章列表状态筛选（Ticket 12）
 
-[Ticket 12](../.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md) 落实用户追加的状态下拉框；产品规则见 [Spec](../.scratch/knowledge-base-rag/spec.md#publication-state-filter-follow-up--2026-11-17)。本节记录已实施的接口语义，具体 handler 位于 `apps/api/src/knowledge/`，Web 筛选位于 `apps/web/src/features/knowledge/`。
+[Ticket 12](../.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md) 落实用户追加的状态筛选；Ticket 13 随后把 Web 控件调整为分类下拉框与状态下按钮组。产品规则见 [Spec](../.scratch/knowledge-base-rag/spec.md#publication-state-filter-follow-up--2026-11-17)。本节记录已实施的接口语义，具体 handler 位于 `apps/api/src/knowledge/`，Web 筛选位于 `apps/web/src/features/knowledge/`。
 
-复用 `GET /api/v1/knowledge/articles`。`packages/contracts` 中的 `knowledgeArticleListQuerySchema` 已有可选 `publicationState: draft | published | archived`，未新增 endpoint、数据库列或迁移；共享搜索参数说明和子路由 OpenAPI 元数据已与新组合语义同步。Web 的筛选 Schema、请求投影、账号隔离缓存键与分页重置留在 `features/knowledge/`；状态下拉框始终显式传递所选状态，默认 `published`，省略参数的既有调用保留兼容行为。
+复用 `GET /api/v1/knowledge/articles`。`packages/contracts` 中的 `knowledgeArticleListQuerySchema` 已有可选 `publicationState: draft | published | archived`，未新增 endpoint、数据库列或迁移；共享搜索参数说明和子路由 OpenAPI 元数据已与新组合语义同步。Web 的筛选 Schema、请求投影、账号隔离缓存键与分页重置留在 `features/knowledge/`；状态控件始终显式传递所选状态，默认 `published`，省略参数的既有调用保留兼容行为。
 
 状态由 `publicationState` 显式决定 SQL 范围和数据投影：`published` 使用完整当前 Published Content 的标题、正文、分类、可见性及摘要；`draft` / `archived` 使用对应状态下保留的已保存 working 字段。状态、关键词、分类、角色范围同时用于行查询与分页总数，搜索匹配与返回展示采用同一套字段；Published 存在未发布 working 变化不使其成为 Draft。保留参数化 `ILIKE`、字面 `%` / `_` / 反斜杠转义以及稳定时间加 ID 排序，不在 Web 或内存中筛完数据库分页结果。未传状态时保持既有语义：无搜索/分类为管理列表，有搜索/分类按 Published 浏览。
 
 Agent 继续只读已发布数据：省略状态或请求 `published` 使用既有员工 DTO，请求 `draft` / `archived` 由 API 返回 `403 FORBIDDEN`；非法枚举值通过现有 validation hook 返回 `400 VALIDATION_ERROR`。Admin 复用管理 DTO，Customer / Disabled 账号维持既有拒绝规则。沿用子路由显式错误契约、统一 envelope/requestId 和 Hono RPC 推导。只读模式允许授权查询，不启动索引或 AI；该变更不涉及分类删除引用计数、RAG 资格、Worker 或持久化模型。
+
+[Ticket 13](../.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md) 随后调整 Web 控件形态：分类改为搜索框前的下拉框，Admin 状态改为工具栏下方的三按钮组，并增加常驻 Reset。API 参数、授权和查询语义不变。

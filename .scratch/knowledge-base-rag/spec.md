@@ -1,6 +1,6 @@
 # Support Desk Lite — Knowledge Base & RAG Feature Spec
 
-Status: Product scope and interactions confirmed on 2026-11-15, including follow-up Q27–Q33. The user has also explicitly confirmed the Knowledge Base & RAG prototype design and approved publication of the original 11-ticket breakdown. The original publication record is preserved below; current implementation progress and completion evidence belong to the individual tickets. The user-requested publication-state filter follow-up of 2026-11-17 is specified below and tracked by Ticket 12. Design approval and ticket publication do not establish backend/integration acceptance.
+Status: Product scope and interactions confirmed on 2026-11-15, including follow-up Q27–Q33. The user has also explicitly confirmed the Knowledge Base & RAG prototype design and approved publication of the original 11-ticket breakdown. The original publication record is preserved below; current implementation progress and completion evidence belong to the individual tickets. The publication-state filter follow-up of 2026-11-17 is specified below and tracked by Tickets 12 and 13. Design approval and ticket publication do not establish backend/integration acceptance.
 
 This is the single feature-document entry point. [Confirmed Requirements](#confirmed-requirements) are authoritative product decisions; [Technical Design Draft](#technical-design-draft) contains proposed physical/contracts details and existing-system impact; [Research Evidence](#research-evidence) distinguishes observations from unverified capabilities; [Prototype Requirements](#prototype-requirements) records the approved design, page/scenario map, and implementation comparison requirements.
 
@@ -116,14 +116,15 @@ The first version retains the Working Draft and current Published Content; it do
 
 #### Publication-state filter follow-up — 2026-11-17
 
-The user requested an article-state dropdown before the knowledge-list search field. [Ticket 12](issues/12-article-publication-state-filter.md) delivers this follow-up; see that ticket's completion record for implementation and verification evidence.
+The user requested publication-state filtering on the knowledge list. [Ticket 12](issues/12-article-publication-state-filter.md) delivered its filtering semantics; the user then adjusted the control shapes on the same day. [Ticket 13](issues/13-swap-knowledge-list-filter-controls.md) replaces the category tag buttons with a dropdown before the search field, turns the Admin state selector into a three-button group below the toolbar, and adds a persistent Reset control.
 
-- Admin has exactly three options, in order: Published / 已发布 (`published`), Draft / 草稿 (`draft`), and Archived / 已归档 (`archived`). The initial selection and Reset default are Published; this control has no All option. Agent continues to browse only Published Content and has no Draft/Archived selector. Customer has no knowledge interface.
+- Admin has exactly three options, in order: Published / 已发布 (`published`), Draft / 草稿 (`draft`), and Archived / 已归档 (`archived`), rendered as a compact button group below the search/category toolbar. The initial selection and Reset default are Published; this control has no All option. Agent continues to browse only Published Content and has no Draft/Archived selector. Customer has no knowledge interface.
+- Category filtering uses a dropdown before the search field because categories can grow over time. It includes All categories and applies to both Agent and Admin. The toolbar also contains a persistent Reset action; it is disabled when no filter, state, or page change is active.
 - The selected publication state combines with the existing keyword, one category, and pagination. Changing state keeps the current keyword/category, applies the new selection immediately, and returns to page 1. Reset restores Published, clears the keyword/category, and returns to page 1. Refetches, read errors, and UI-language changes preserve the selected filters.
 - State classifies the article, not the existence of a Working Draft or its index readiness. A Published article with unpublished working changes remains in Published, not Draft. Public and Internal articles remain available within each caller's authorized scope; pending/failed indexing does not exclude Published articles from manual browsing.
 - In Published, search, category matching, displayed title/visibility/excerpt, and totals use current Published Content even when a separate saved Working Draft differs. In Draft and Archived, Admin searches and filters the retained saved Working Draft, and the displayed fields/excerpt use that same saved content. Unsaved browser input is never searched. This extends Admin management search beyond the original published-only keyword flow while preserving Agent's Published-only scope.
 - The API applies publication state, content-field selection, keyword, category, and account/role scope consistently to rows and pagination totals in SQL. An Agent request for Draft or Archived is forbidden; it never grants access to hidden content or counts. Read-only Demo permits these authorized reads without triggering article mutations, indexing, or AI calls.
-- Reuse `GET /api/v1/knowledge/articles` and its existing optional `publicationState` query parameter. The new Web control always sends its selected state explicitly. Requests omitting the parameter retain existing compatibility behavior; do not infer a different state merely because search/category filters are active when a state was explicitly supplied. No new endpoint, database schema, or article lifecycle state is introduced.
+- Reuse `GET /api/v1/knowledge/articles` and its existing optional `publicationState` query parameter. The Web control always sends its selected state explicitly. Requests omitting the parameter retain existing compatibility behavior; do not infer a different state merely because search/category filters are active when a state was explicitly supplied. No new endpoint, database schema, or article lifecycle state is introduced.
 
 ### Indexing and Embedding
 
@@ -285,6 +286,7 @@ The following table preserves the original 11-ticket publication breakdown and i
 | Ticket | Blocked by | Status |
 | --- | --- | --- |
 | [12: Filter knowledge articles by publication state](issues/12-article-publication-state-filter.md) | 07, 08 (completed; read their completion records) | done |
+| [13: Swap knowledge-list filter controls and add a persistent reset](issues/13-swap-knowledge-list-filter-controls.md) | 12 (done) | done |
 
 #### Ticket verification policy
 
@@ -352,7 +354,7 @@ Public URLs below include `/api/v1` once. Knowledge children declare suffixes an
 | `POST /api/v1/knowledge/categories` | Admin creates category |
 | `PATCH /api/v1/knowledge/categories/{categoryId}` | Admin renames label; no article republish/index |
 | `DELETE /api/v1/knowledge/categories/{categoryId}` | Admin removes unused category; referenced deletion conflicts |
-| `GET /api/v1/knowledge/articles` | Scoped browsing with `publicationState`; Admin combines Published/Draft/Archived selection with keyword/category, Agent remains Published-only; see Ticket 12 |
+| `GET /api/v1/knowledge/articles` | Scoped browsing with `publicationState`; Admin combines Published/Draft/Archived selection with keyword/category, Agent remains Published-only; see Tickets 12 and 13 |
 | `POST /api/v1/knowledge/articles` | Admin creates/saves Working Draft; no publication/provider call |
 | `GET /api/v1/knowledge/articles/{articleId}` | Role-shaped reading; Agent gets Published Content only |
 | `PATCH /api/v1/knowledge/articles/{articleId}/draft` | Admin saves working fields without changing publication/index |
@@ -459,7 +461,7 @@ The `?reply=...` demo hides the old `#ai-panel` and shows the knowledge reply pa
 
 | Logical surface | Audience / essential coverage |
 | --- | --- |
-| Knowledge list/search | Agent/Admin published reading/search/category filtering/pagination; Admin Published/Draft/Archived dropdown before search (Ticket 12), combined management filters and index-state inspection; loading, empty, no-match and failed read |
+| Knowledge list/search | Agent/Admin published reading/search/category filtering/pagination; category dropdown before search, persistent Reset, Admin Published/Draft/Archived button group below the toolbar (Tickets 12–13), combined management filters and index-state inspection; loading, empty, no-match and failed read |
 | Published article reading | Authorized title/category/Public/Internal/body and code blocks; navigation/Admin edit entry; manual reading remains available even when Public indexing is unfinished/failed |
 | Article editor | Admin title/Markdown/one category/visibility; [Authoring](#authoring) and [category/editing rules](#confirmed-category-and-editing-behavior--q29q30): manual save, dirty/progress feedback, Edit/Preview input preservation, unsaved navigation, validation/transport/conflict errors, saved-draft-only Publish |
 | Category management | Small Admin surface to create/rename/delete unused categories and explain reference rejection; no tree, ticket-category editor, or article reassignment automation |
@@ -467,7 +469,7 @@ The `?reply=...` demo hides the old `#ai-panel` and shows the knowledge reply pa
 
 The mapped pages and their approved workspace layout are the implementation references. Use the existing Tailwind/shadcn visual system, Lucide icons, typography, colors, accessibility, and responsive behavior; do not reinterpret design approval as authority to redesign login/Customer Portal, add a second visual system, or change confirmed business rules.
 
-The existing list HTML does not contain the Ticket 12 dropdown. Its placement and three state choices are the user's explicit follow-up to that reference; retain the remaining layout and shared resources. Implementation acceptance compares the added control in Chinese/English and wide/narrow layouts, including keyboard operation and the combined-filter states; the static prototype remains unchanged and does not include the new control.
+The existing list HTML contains category tag buttons and no state or reset control. Ticket 13 explicitly supersedes the category-chip shape and adds the Admin state button group and toolbar Reset; retain the remaining layout and shared resources. Implementation acceptance compares the controls in Chinese/English and wide/narrow layouts, including keyboard operation and the combined-filter states; the static prototype remains unchanged and does not include the new controls.
 
 ### State and review coverage
 

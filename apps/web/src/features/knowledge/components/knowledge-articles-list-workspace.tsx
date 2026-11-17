@@ -10,6 +10,7 @@ import {
   FilePlus,
   LoaderCircle,
   RefreshCw,
+  RotateCcw,
   Search,
   Shield,
 } from "lucide-react";
@@ -50,11 +51,7 @@ const publicationStates = [
   "archived",
 ] as const satisfies readonly KnowledgePublicationState[];
 
-function isPublicationState(
-  value: string | null,
-): value is KnowledgePublicationState {
-  return value !== null && publicationStates.some((state) => state === value);
-}
+const filterSelectTriggerClass = `h-[38px]! w-[200px]! justify-between rounded-[7px] border border-input bg-card px-2.5 text-[13px]! [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${knowledgeFieldFocusClass}`;
 
 function publicationBadgeClass(
   state: "draft" | "published" | "archived",
@@ -155,6 +152,14 @@ export function KnowledgeArticlesListWorkspace() {
     (total, category) => total + category.referenceCount,
     0,
   );
+  const categoryItems = [
+    { value: "all", label: t("allCategories"), count: allCategoryCount },
+    ...(categories.data?.items ?? []).map((category) => ({
+      value: category.id,
+      label: category.name,
+      count: category.referenceCount,
+    })),
+  ];
 
   return (
     <main className={pageMainClass}>
@@ -179,40 +184,37 @@ export function KnowledgeArticlesListWorkspace() {
       </header>
 
       <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        {isAdmin ? (
-          <div className="shrink-0">
-            <span className="sr-only" id="knowledge-articles-state-label">
-              {t("stateFilterLabel")}
-            </span>
-            <Select
-              items={publicationStates.map((state) => ({
-                value: state,
-                label: t(`state.${state}`),
-              }))}
-              value={filters.publicationState}
-              onValueChange={(value) => {
-                if (isPublicationState(value)) {
-                  updateFilters({ publicationState: value });
-                }
-              }}
+        <div className="shrink-0">
+          <span className="sr-only" id="knowledge-articles-category-label">
+            {t("categoryFilterLabel")}
+          </span>
+          <Select
+            items={categoryItems.map(({ value, label }) => ({ value, label }))}
+            value={filters.categoryId ?? "all"}
+            onValueChange={(value) => {
+              if (value === null) return;
+              updateFilters({ categoryId: value === "all" ? null : value });
+            }}
+          >
+            <SelectTrigger
+              aria-labelledby="knowledge-articles-category-label"
+              className={filterSelectTriggerClass}
+              id="knowledge-articles-category"
             >
-              <SelectTrigger
-                aria-labelledby="knowledge-articles-state-label"
-                className={`h-[38px]! w-[150px]! justify-between rounded-[7px] border border-input bg-card px-2.5 text-[13px]! [&_svg]:size-3.5 [&_svg]:text-muted-foreground ${knowledgeFieldFocusClass}`}
-                id="knowledge-articles-state"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="start" alignItemWithTrigger={false}>
-                {publicationStates.map((state) => (
-                  <SelectItem key={state} value={state}>
-                    {t(`state.${state}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              {categoryItems.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  <span className="truncate">{item.label}</span>
+                  <span className="font-mono text-[10.5px] opacity-70">
+                    {item.count}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="relative min-w-0 flex-[1_1_320px] max-w-[520px]">
           <Search
             aria-hidden
@@ -231,50 +233,47 @@ export function KnowledgeArticlesListWorkspace() {
             value={filters.search}
           />
         </div>
+        <Button
+          className="h-[38px]! shrink-0 text-[13px]! font-semibold!"
+          disabled={!canReset}
+          id="knowledge-articles-reset"
+          onClick={clearFilters}
+          size="sm"
+          type="button"
+          variant="secondary"
+        >
+          <RotateCcw aria-hidden size={14} />
+          {t("resetFilters")}
+        </Button>
         <span className={tagClass}>
           <Shield aria-hidden size={11} />
           {t("searchNote")}
         </span>
       </div>
 
-      <fieldset className="mt-3 mb-1 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-        <legend className="sr-only">{t("categoryFilterLabel")}</legend>
-        <button
-          className={cn(
-            "inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border px-2.5 text-[12.5px]! transition-colors",
-            filters.categoryId === null
-              ? "border-foreground bg-foreground text-primary-foreground"
-              : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
-          )}
-          type="button"
-          aria-pressed={filters.categoryId === null}
-          onClick={() => updateFilters({ categoryId: null })}
-        >
-          {t("allCategories")}
-          <span className="font-mono text-[10.5px] opacity-70">
-            {allCategoryCount}
-          </span>
-        </button>
-        {(categories.data?.items ?? []).map((category) => (
-          <button
-            key={category.id}
-            className={cn(
-              "inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border px-2.5 text-[12.5px]! transition-colors",
-              filters.categoryId === category.id
-                ? "border-foreground bg-foreground text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
-            )}
-            type="button"
-            aria-pressed={filters.categoryId === category.id}
-            onClick={() => updateFilters({ categoryId: category.id })}
-          >
-            {category.name}
-            <span className="font-mono text-[10.5px] opacity-70">
-              {category.referenceCount}
-            </span>
-          </button>
-        ))}
-      </fieldset>
+      {isAdmin ? (
+        <fieldset className="mt-3 mb-1 flex min-w-0 flex-wrap gap-2 border-0 p-0">
+          <legend className="sr-only">{t("stateFilterLabel")}</legend>
+          {publicationStates.map((state) => (
+            <button
+              key={state}
+              className={cn(
+                "inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border px-2.5 text-[12.5px]! transition-colors",
+                filters.publicationState === state
+                  ? "border-foreground bg-foreground text-primary-foreground"
+                  : "border-border bg-card text-muted-foreground hover:border-input hover:text-foreground",
+                knowledgeFieldFocusClass,
+              )}
+              id={`knowledge-articles-state-${state}`}
+              type="button"
+              aria-pressed={filters.publicationState === state}
+              onClick={() => updateFilters({ publicationState: state })}
+            >
+              {t(`state.${state}`)}
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
 
       <p className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
         <Eye aria-hidden className="mt-0.5 shrink-0" size={14} />

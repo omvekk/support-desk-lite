@@ -45,13 +45,34 @@ test.describe("knowledge article publication-state filter", () => {
     );
 
     await page.goto("/desk/knowledge/articles");
-    const stateSelect = page.locator("#knowledge-articles-state");
+    const stateGroup = page.getByRole("group", {
+      name: /Publication state|发布状态/,
+    });
+    const publishedState = stateGroup.getByRole("button", {
+      name: /Published|已发布/,
+    });
+    const draftState = stateGroup.getByRole("button", { name: /Draft|草稿/ });
+    const archivedState = stateGroup.getByRole("button", {
+      name: /Archived|已归档/,
+    });
     const search = page.locator("#knowledge-articles-search");
-    await expect(stateSelect).toBeVisible();
-    await expect(stateSelect).toContainText(/Published|已发布/);
-    await expect(stateSelect).toHaveAccessibleName(
-      /Publication state|发布状态/,
+    const categorySelect = page.locator("#knowledge-articles-category");
+    const reset = page.locator("#knowledge-articles-reset");
+
+    await expect(stateGroup).toBeVisible();
+    await expect(stateGroup.getByRole("button")).toHaveCount(3);
+    await expect(stateGroup.getByRole("button").nth(0)).toHaveText(
+      /Published|已发布/,
     );
+    await expect(stateGroup.getByRole("button").nth(1)).toHaveText(
+      /Draft|草稿/,
+    );
+    await expect(stateGroup.getByRole("button").nth(2)).toHaveText(
+      /Archived|已归档/,
+    );
+    await expect(publishedState).toHaveAttribute("aria-pressed", "true");
+    await expect(categorySelect).toContainText(/All categories|全部分类/);
+    await expect(reset).toBeDisabled();
 
     await search.fill(token);
     await expect(
@@ -60,22 +81,15 @@ test.describe("knowledge article publication-state filter", () => {
       }),
     ).toBeVisible();
 
-    await stateSelect.click();
-    await expect(page.getByRole("option")).toHaveCount(3);
-    await expect(page.getByRole("option").nth(0)).toHaveText(
-      /Published|已发布/,
-    );
-    await expect(page.getByRole("option").nth(1)).toHaveText(/Draft|草稿/);
-    await expect(page.getByRole("option").nth(2)).toHaveText(/Archived|已归档/);
-    await page.getByRole("option", { name: /Draft|草稿/ }).click();
-
+    await draftState.click();
+    await expect(draftState).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("link", { name: title })).toBeVisible();
     await expect(search).toHaveValue(token);
-    await expect(stateSelect).toContainText(/Draft|草稿/);
+    await expect(reset).toBeEnabled();
 
-    const categoryFilter = page.getByRole("button", { name: categoryName });
-    await categoryFilter.click();
-    await expect(categoryFilter).toHaveAttribute("aria-pressed", "true");
+    await categorySelect.click();
+    await page.getByRole("option", { name: categoryName }).click();
+    await expect(categorySelect).toContainText(categoryName);
     await expect(page.getByRole("link", { name: title })).toBeVisible();
 
     await search.fill(`missing-${token}`);
@@ -84,42 +98,45 @@ test.describe("knowledge article publication-state filter", () => {
         name: /No matching articles|没有匹配的文章/,
       }),
     ).toBeVisible();
-    await expect(categoryFilter).toHaveAttribute("aria-pressed", "true");
-    await expect(stateSelect).toContainText(/Draft|草稿/);
+    await expect(categorySelect).toContainText(categoryName);
+    await expect(draftState).toHaveAttribute("aria-pressed", "true");
 
     await page
       .getByRole("button", { name: "Switch to Simplified Chinese" })
       .click();
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
     await expect(search).toHaveValue(`missing-${token}`);
-    await expect(stateSelect).toContainText("草稿");
-    await expect(categoryFilter).toHaveAttribute("aria-pressed", "true");
+    await expect(draftState).toHaveAttribute("aria-pressed", "true");
+    await expect(categorySelect).toContainText(categoryName);
 
     await page.setViewportSize({ width: 420, height: 920 });
-    await expect(stateSelect).toBeVisible();
-    await expect(stateSelect).toBeEnabled();
-    const stateBox = await stateSelect.boundingBox();
+    await expect(categorySelect).toBeVisible();
+    await expect(stateGroup).toBeVisible();
+    await expect(reset).toBeEnabled();
+    const categoryBox = await categorySelect.boundingBox();
+    const stateBox = await stateGroup.boundingBox();
     const searchBox = await search.boundingBox();
+    expect(categoryBox).not.toBeNull();
     expect(stateBox).not.toBeNull();
     expect(searchBox).not.toBeNull();
-    if (stateBox && searchBox) {
+    if (categoryBox && stateBox && searchBox) {
       expect(
-        stateBox.y < searchBox.y ||
-          (Math.abs(stateBox.y - searchBox.y) < 4 && stateBox.x < searchBox.x),
+        categoryBox.y < searchBox.y ||
+          (Math.abs(categoryBox.y - searchBox.y) < 4 &&
+            categoryBox.x < searchBox.x),
       ).toBe(true);
+      expect(stateBox.y).toBeGreaterThan(searchBox.y);
     }
     await expectNoHorizontalOverflow(page, 420);
 
-    await page.getByRole("button", { name: /Reset filters|重置筛选/ }).click();
-    await expect(stateSelect).toContainText("已发布");
+    await reset.click();
+    await expect(publishedState).toHaveAttribute("aria-pressed", "true");
     await expect(search).toHaveValue("");
-    await expect(
-      page.getByRole("button", { name: /All categories|全部分类/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(categorySelect).toContainText(/All categories|全部分类/);
+    await expect(reset).toBeDisabled();
 
-    await stateSelect.click();
-    await page.getByRole("option", { name: /Archived|已归档/ }).click();
-    await expect(stateSelect).toContainText("已归档");
+    await archivedState.click();
+    await expect(archivedState).toHaveAttribute("aria-pressed", "true");
     await expect(
       page.getByRole("link", { name: "复制旧项目报表设置" }),
     ).toBeVisible();
@@ -132,7 +149,12 @@ test.describe("knowledge article publication-state filter", () => {
     await signIn(agentPage, demoAgent.email, demoAgent.password);
     await agentPage.goto("/desk/knowledge/articles");
     await expect(agentPage.locator("#knowledge-articles-search")).toBeVisible();
-    await expect(agentPage.locator("#knowledge-articles-state")).toHaveCount(0);
+    await expect(
+      agentPage.locator("#knowledge-articles-category"),
+    ).toBeVisible();
+    await expect(
+      agentPage.locator("[id^=knowledge-articles-state-]"),
+    ).toHaveCount(0);
     await agentContext.close();
   });
 });
