@@ -29,11 +29,13 @@ import type * as React from "react";
  *   for a visible `role="alert"` failure inside the content and `DialogFooter`
  *   for the action row.
  * - Visual values reproduce the frozen baseline (`.ticket-confirm-dialog` in
- *   the deleted `ticket-workflows.css`): 440px max width, 22px padding, 12px
- *   radius, 17px/600 title, 13px/1.6 description, right-aligned action row,
- *   48% dark backdrop. The popup keeps the inherited body font size so buttons
- *   inside render exactly as before (the unlayered `button { font: inherit }`
- *   reset makes them inherit).
+ *   the deleted `ticket-workflows.css` plus the UA rules the native modal
+ *   `<dialog>` still applied): 440px max width, 22px padding, 12px radius,
+ *   17px/600 title, 13px/1.6 description, right-aligned action row, 48% dark
+ *   backdrop, and the UA scroll box (`overflow: auto`,
+ *   `max-height: calc(100% - 38px)`). The popup keeps the inherited body font
+ *   size so buttons inside render exactly as before (the unlayered
+ *   `button { font: inherit }` reset makes them inherit).
  * - The popup is pinned at `top-0 left-0` to reproduce where the frozen
  *   baseline actually paints it. Tailwind preflight removes the UA
  *   `dialog { margin: auto }` that centers native `<dialog>`, so the
@@ -88,7 +90,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-0 left-0 z-50 w-[min(440px,calc(100vw_-_2rem))] rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-[0_22px_70px_rgb(20_32_46/22%)] outline-none",
+          "fixed top-0 left-0 z-50 max-h-[calc(100dvh_-_38px)] w-[min(440px,calc(100vw_-_2rem))] overflow-y-auto rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-[0_22px_70px_rgb(20_32_46/22%)] outline-none",
           className,
         )}
         {...props}
