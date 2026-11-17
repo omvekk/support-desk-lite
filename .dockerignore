@@ -9,3 +9,14 @@ node_modules
 .env
 .env.*
 !.env.example
+
+# Project/engineering documents and review material. The production build and
+# runtime do not read these; keeping them out of the context avoids a ~90 MB
+# upload, needless cache invalidation, and shipping internal evidence in the
+# pushed maintenance image.
+.scratch
+docs
+prototypes
+**/test-results
+**/playwright-report
+**/.playwright-cli
