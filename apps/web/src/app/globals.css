@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/*
+ * This product is light-only (DESIGN.md: 本轮确认浅色主题, no dark theme). The
+ * shadcn `base-nova` primitives ship `dark:` utilities, and Tailwind v4's
+ * default `dark:` variant follows `prefers-color-scheme`, so a dark-mode OS
+ * would repaint controls that the pre-migration CSS kept opaque (translucent
+ * select/button backgrounds, tinted hovers). Bind `dark:` to a `.dark` class
+ * instead; no such class exists, so those utilities stay inert while the
+ * primitives keep their upstream markup.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
   --paper: #f4f6f4;

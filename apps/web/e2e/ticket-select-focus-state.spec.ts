@@ -21,6 +21,7 @@ const INK = "rgb(19, 24, 27)";
 const WHITE = "rgb(255, 255, 255)";
 const SURFACE_2 = "rgb(247, 248, 246)";
 const ACCENT = "rgb(13, 107, 92)";
+const INPUT_BORDER = "rgb(201, 209, 203)";
 
 async function fillAndSignIn(page: Page) {
   await page.locator("#email").fill(ticketAdminFixture.email);
@@ -107,6 +108,44 @@ test("selected controls keep their fill on hover and selects keep one focus ring
     background: INK,
     color: WHITE,
   });
+
+  // A dark-mode OS must not repaint the light-only product: the shadcn
+  // primitives ship `dark:` utilities, so the `dark` variant is bound to a
+  // `.dark` class in globals.css. Without that, the select background and the
+  // chip hover become translucent grey (reported as a pinkish hover).
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForTimeout(200);
+  const darkSelect = await page
+    .locator('[data-slot="select-trigger"]')
+    .first()
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(darkSelect).toBe(WHITE);
+  const darkChip = page
+    .locator('.ticket-list-filter[aria-pressed="false"]')
+    .first();
+  await darkChip.hover();
+  await page.waitForTimeout(250);
+  expect((await colors(darkChip)).background).toBe(WHITE);
+  await page.mouse.move(5, 5);
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Picking an option with the mouse closes the popup and must leave a thin
+  // input border, not the keyboard focus ring (same as the Knowledge select).
+  const mouseSelect = page.locator('[data-slot="select-trigger"]').first();
+  await mouseSelect.click();
+  await page.getByRole("option").nth(1).click();
+  await page.waitForTimeout(450);
+  const afterMouseSelect = await mouseSelect.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      focusVisible: element.matches(":focus-visible"),
+      boxShadow: style.boxShadow,
+      borderColor: style.borderColor,
+    };
+  });
+  expect(afterMouseSelect.focusVisible).toBe(false);
+  expect(afterMouseSelect.boxShadow).toBe("none");
+  expect(afterMouseSelect.borderColor).toBe(INPUT_BORDER);
 
   const listFocus = await (await keyboardFocusSelect(page)).evaluate(
     (element) => {

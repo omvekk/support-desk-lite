@@ -867,13 +867,17 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 | 3 | 工单详情右侧下拉框 focus 边框不对 | 同 #1（同一 `field` variant） | 同 #1 |
 | 4 | 左侧菜单「知识库」hover 效果不对 | ghost `Button` 自带 `hover:bg-muted`；迁移时已用 `hover:bg-transparent` 抵消，实测与基线一致。用户所见来自旧的 `.next` dev 缓存（提供迁移前 CSS、JSX 已是新代码） | 不改代码；补回归断言锁定“hover 背景保持透明” |
 | 5 | 中英文切换 hover 到已选中项变白、文字不可见 | 同 #2：`aria-pressed:bg-foreground aria-pressed:text-white` 被后生成的 `hover:bg-muted hover:text-foreground` 覆盖 | `language-switch.tsx` 两个按钮补 `aria-pressed:hover:bg-foreground aria-pressed:hover:text-white` |
+| 6 | 工单列表下拉框选中选项、下拉收起后仍是粗边框 | `field` variant 用 `:focus`，Base UI 在关闭弹层后把焦点还给 trigger，3px 强调环常驻；知识库 Select 用 `:focus-visible`，鼠标选择后只留细边框 | `select.tsx` 的 `field` variant 改为 `focus-visible:border-ring` + `focus-visible:ring-[3px] focus-visible:ring-ring/[0.11]`；键盘 focus 仍显示强调环，鼠标选择后与知识库一致（细 `#c9d1cb` 边框、无 ring） |
+| 7 | 深色系统的浏览器里，工单下拉框背景半透明、状态标签 hover 呈浅粉底 | shadcn `base-nova` 组件自带 `dark:` 工具类，Tailwind v4 的 `dark:` 默认跟随 `prefers-color-scheme`；迁移前旧 CSS 用不透明 `background: var(--surface)` 覆盖，迁移后这些 `dark:` 生效 | `globals.css` 增加 `@custom-variant dark (&:where(.dark, .dark *));`。产品是浅色专用（DESIGN.md），代码中不存在 `.dark`，因此所有 `dark:` utility 永久失效；无需逐个删除 shadcn 上游类 |
 
-**证据与验证**：在冻结基线 `d554e88` worktree 与修复后的工作树上，用同一浏览器、视口、真实 API 与同一操作序列采集 7 组裁剪图（语言切换选中/未选中 hover、状态标签选中 hover/点击后、列表与详情下拉框键盘 focus、知识库 hover）。`png-diff.mjs` tolerance 0：**7 组全部 `differingPixels = 0`**。说明见 `evidence/interaction-fix/README.md`。
+**证据与验证（#1–#5）**：在冻结基线 `d554e88` worktree 与修复后的工作树上，用同一浏览器、视口、真实 API 与同一操作序列采集 7 组裁剪图（语言切换选中/未选中 hover、状态标签选中 hover/点击后、列表与详情下拉框键盘 focus、知识库 hover）。`png-diff.mjs` tolerance 0：**7 组全部 `differingPixels = 0`**。说明见 `evidence/interaction-fix/README.md`。
 
 **新增回归测试**：`apps/web/e2e/ticket-select-focus-state.spec.ts`（生产构建、隔离测试库）断言：
 - 已选中语言按钮 hover 后仍为 ink 底/白字，未选中项 hover 为 surface-2 底/ink 字；
 - 已选中状态标签 hover 后保持 ink 底/白字，点击另一标签后新选中项在 hover 下同样保持 ink；
 - 列表与详情下拉框键盘 focus 时 `outline-style === "none"`、边框为 accent 色；
 - 知识库 hover 背景保持 `rgba(0, 0, 0, 0)`。
+
+**#6/#7 验证**：在真实系统深色偏好下（Playwright `colorScheme: "dark"`）实测修复前 `select` 背景为 `oklab(… / 0.3)`、chip hover 为 `/ 0.5` 的半透明灰，修复后均为 `rgb(255, 255, 255)`；鼠标选择后 trigger 的 `box-shadow` 为 `none`、边框为 `rgb(201, 209, 203)`，与知识库 Select 完全一致；键盘 focus 仍为 accent 边框 + 3px 11% 环。截图见 `evidence/interaction-fix/after/dark-scheme-*.png`。回归测试同时断言深色偏好下的不透明背景、鼠标选择后的细边框和键盘 focus 的单环。
 
 **诊断记录（非代码缺陷）**：本地 `next dev` 复用旧 `.next` 缓存时会提供迁移前 CSS，表现为品牌面板消失、多数 hover/focus 失效。`rm -rf apps/web/.next` 后恢复正常，生产构建与全部证据不受影响。该约束应写入本地排障说明；不是 `globals.css` 或组件的回归。

@@ -40,3 +40,13 @@ TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:554
 ## 补充说明：本地 dev 缓存
 
 用户在本地 `next dev` 看到的“品牌面板消失、多数 hover/focus 失效”另有一次原因是 **旧的 `.next` 开发缓存**：服务器提供了迁移前的 CSS，而 JSX 已是新代码。清除 `apps/web/.next` 后 dev 立即恢复正常。该现象已通过 `rm -rf apps/web/.next` 复现并解除，不属于生产代码缺陷。
+
+## 追加修复（同日，深色系统偏好）
+
+用户进一步指出：点选下拉框后面板收起仍显示粗边框；状态标签 hover 呈浅粉底；要求与知识库页面一致。实测其浏览器处于 `prefers-color-scheme: dark`：
+
+- shadcn `base-nova` 组件自带 `dark:` 工具类，Tailwind v4 的 `dark:` 默认跟随系统偏好；迁移前旧 CSS 用不透明 `background: var(--surface)` 覆盖，所以深色偏好下也保持白色。迁移后这些 `dark:` 生效：下拉框背景变为 `oklab(… / 0.3)`，chip hover 变为 `/ 0.5` 的半透明灰（叠在暖色纸面上呈浅粉）。
+- 修复：`globals.css` 增加 `@custom-variant dark (&:where(.dark, .dark *));`。产品为浅色专用，代码中不存在 `.dark`，所有 `dark:` utility 永久失效，shadcn 上游类保持原样。
+- 粗边框：`field` variant 由 `:focus` 改为 `:focus-visible`。Base UI 关闭弹层后把焦点还给 trigger，`:focus` 会让 3px 强调环常驻；改为 `:focus-visible` 后鼠标选择只留细边框，与知识库 Select 一致，键盘 focus 仍显示强调环。
+
+深色偏好下的修复后截图：`after/dark-scheme-ticket-controls.png`、`after/dark-scheme-status-chips-hover.png`、`after/dark-scheme-knowledge-controls.png`。
