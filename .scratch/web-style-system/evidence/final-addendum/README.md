@@ -44,67 +44,115 @@
 
 ## 复现（干净检出，两个指定版本）
 
-本组提交的截图对应：基线 `d554e88`、after 生产代码 `12793c8`。之后只改过采集脚本与文档，生产构建未变。
-**不要**把复跑写入本目录的 `before/`、`after/`（它们是提交过的存档）；每次复跑在证据根下新建独立目录，只比较该批次自己的输出。
+本组存档截图对应：基线 `d554e88`、after 生产代码 `12793c8`。生产代码此后未变，后续提交只改采集脚本与文档。
+存档的 `before/`、`after/` 由守卫保护，**不能**作为输出目录；每次复跑必须新建目录。
+以下命令在**同一个终端**执行（`RUN`、`BETTER_AUTH_SECRET` 等变量不会被“另开终端”继承）。
 
 ```bash
-# 0. 依赖与构建产物（干净检出；seed 通过 src 运行，但仍需要 contracts/db 的 dist）
-cd /path/to/support-desk-lite
+set -euo pipefail
+REPO=/path/to/support-desk-lite
+cd "$REPO"
+
+# 0. 依赖与构建产物（干净检出；seed 通过源码运行，但仍需要 contracts/db 的 dist）
 corepack pnpm install --prefer-offline
 corepack pnpm --filter @repo/contracts build
 corepack pnpm --filter @repo/db build
 
-# 1. 每次复跑一个独立输出目录
-RUN=final-addendum/rerun-$(date -u +%Y%m%dT%H%M%SZ)
+# 1. 本次复跑的独立输出目录（在同一个终端里保持导出）
+export RUN="final-addendum/rerun-$(date -u +%Y%m%dT%H%M%SZ)"
+echo "RUN=$RUN"
 
 # 2. 全新的隔离数据库（删除旧卷 → 重建并迁移），不要复用持久开发库
 corepack pnpm test:services:down
 corepack pnpm test:services:up
-export TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test
-export TEST_REDIS_URL=redis://127.0.0.1:56379/0
-export BETTER_AUTH_SECRET=<至少 32 字符的本地测试值；seed 与 API 必须一致，不要提交>
-export WEB_ORIGIN=http://localhost:3401
-export BETTER_AUTH_URL=http://localhost:4001
+export TEST_DATABASE_URL="postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test"
+export TEST_REDIS_URL="redis://127.0.0.1:56379/0"
+export WEB_ORIGIN="http://localhost:3401"
+export API_PUBLIC_URL="http://localhost:4001"
+export BETTER_AUTH_URL="$API_PUBLIC_URL"
+# 本地测试密钥：seed 与 API 必须使用同一个值，不要提交
+export BETTER_AUTH_SECRET="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
 
 # 3. 向新库写入固定演示数据（全新库无需 purge）
-DATABASE_URL=$TEST_DATABASE_URL WEB_ORIGIN=$WEB_ORIGIN \
-  BETTER_AUTH_URL=$BETTER_AUTH_URL BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET \
+DATABASE_URL="$TEST_DATABASE_URL" WEB_ORIGIN="$WEB_ORIGIN" \
+  BETTER_AUTH_URL="$BETTER_AUTH_URL" BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" \
   corepack pnpm --filter @repo/api exec tsx src/demo/seed-cli.ts
 
-# 4. 两个版本共用的 API（保持运行，另开终端继续）
-cd apps/api
-DATABASE_URL=$TEST_DATABASE_URL REDIS_URL=$TEST_REDIS_URL PORT=4001 HOST=127.0.0.1 \
-  WEB_ORIGIN=$WEB_ORIGIN BETTER_AUTH_URL=$BETTER_AUTH_URL BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET \
-  corepack pnpm exec tsx src/server.ts
+# 4. 两个版本共用的 API（后台运行，保持到两次采集结束）
+(
+  cd "$REPO/apps/api"
+  DATABASE_URL="$TEST_DATABASE_URL" REDIS_URL="$TEST_REDIS_URL" PORT=4001 HOST=127.0.0.1 \
+    WEB_ORIGIN="$WEB_ORIGIN" BETTER_AUTH_URL="$BETTER_AUTH_URL" BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" \
+    corepack pnpm exec tsx src/server.ts > /tmp/sdl-addendum-api.log 2>&1
+) &
+API_PID=$!
+for _ in $(seq 1 30); do
+  if curl -fsS http://localhost:4001/health > /dev/null 2>&1; then break; fi
+  sleep 1
+done
 
 # 5. 基线版本 d554e88（production standalone）
-cd /path/to/support-desk-lite
+git worktree remove --force /tmp/sdl-baseline 2>/dev/null || true
 git worktree add /tmp/sdl-baseline d554e88
-cd /tmp/sdl-baseline
-corepack pnpm install --prefer-offline
-corepack pnpm --filter @repo/contracts build
-corepack pnpm --filter @repo/db build
-NEXT_PUBLIC_API_URL=http://localhost:4001 corepack pnpm --filter @repo/web build
-PORT=3401 HOSTNAME=127.0.0.1 API_INTERNAL_URL=http://localhost:4001 \
-  corepack pnpm --filter @repo/web start
+(
+  cd /tmp/sdl-baseline
+  corepack pnpm install --prefer-offline
+  corepack pnpm --filter @repo/contracts build
+  corepack pnpm --filter @repo/db build
+  NEXT_PUBLIC_API_URL="$API_PUBLIC_URL" corepack pnpm --filter @repo/web build
+)
+(
+  cd /tmp/sdl-baseline
+  PORT=3401 HOSTNAME=127.0.0.1 API_INTERNAL_URL="$API_PUBLIC_URL" \
+    corepack pnpm --filter @repo/web start > /tmp/sdl-baseline-web.log 2>&1
+) &
+BASELINE_WEB_PID=$!
+for _ in $(seq 1 30); do
+  if curl -fsS http://localhost:3401/login > /dev/null 2>&1; then break; fi
+  sleep 1
+done
 
-# 6. 采集基线（在持有采集脚本的主检出执行；写入本次 RUN 目录）
-cd /path/to/support-desk-lite/apps/web
-CAPTURE_EVIDENCE=1 EVIDENCE_OUT=$RUN/before ADDENDUM_ORIGIN=http://localhost:3401 \
-  corepack pnpm exec playwright test --config e2e/evidence/addendum.config.ts
+# 6. 采集基线（在当前检出执行；EVIDENCE_OUT 必须在证据根内且不是存档目录）
+(
+  cd "$REPO/apps/web"
+  CAPTURE_EVIDENCE=1 EVIDENCE_OUT="$RUN/before" ADDENDUM_ORIGIN="http://localhost:3401" \
+    corepack pnpm exec playwright test --config e2e/evidence/addendum.config.ts
+)
+kill "$BASELINE_WEB_PID" 2>/dev/null || true
+sleep 2
 
-# 7. 停止基线；在主检出按同样方式 build/start 当前版本（或指定的 12793c8），再采集
-CAPTURE_EVIDENCE=1 EVIDENCE_OUT=$RUN/after ADDENDUM_ORIGIN=http://localhost:3401 \
-  corepack pnpm exec playwright test --config e2e/evidence/addendum.config.ts
+# 7. 当前版本（生产代码同 12793c8）按同样方式构建/启动后采集
+cd "$REPO"
+NEXT_PUBLIC_API_URL="$API_PUBLIC_URL" corepack pnpm --filter @repo/web build
+(
+  PORT=3401 HOSTNAME=127.0.0.1 API_INTERNAL_URL="$API_PUBLIC_URL" \
+    corepack pnpm --filter @repo/web start > /tmp/sdl-current-web.log 2>&1
+) &
+CURRENT_WEB_PID=$!
+for _ in $(seq 1 30); do
+  if curl -fsS http://localhost:3401/login > /dev/null 2>&1; then break; fi
+  sleep 1
+done
+(
+  cd "$REPO/apps/web"
+  CAPTURE_EVIDENCE=1 EVIDENCE_OUT="$RUN/after" ADDENDUM_ORIGIN="http://localhost:3401" \
+    corepack pnpm exec playwright test --config e2e/evidence/addendum.config.ts
+)
+kill "$CURRENT_WEB_PID" 2>/dev/null || true
 
-# 8. 只比较本批次（不要与存档的 before/after 混用）
-cd /path/to/support-desk-lite
-for f in .scratch/web-style-system/evidence/$RUN/before/*.png; do
+# 8. 只比较本批次（不要与存档目录混用）
+cd "$REPO"
+EVIDENCE_DIR="$REPO/.scratch/web-style-system/evidence/$RUN"
+for f in "$EVIDENCE_DIR"/before/*.png; do
   n=$(basename "$f")
   node .scratch/web-style-system/scripts/png-diff.mjs \
-    ".scratch/web-style-system/evidence/$RUN/before/$n" \
-    ".scratch/web-style-system/evidence/$RUN/after/$n"
+    "$EVIDENCE_DIR/before/$n" "$EVIDENCE_DIR/after/$n"
 done
+
+# 9. 清理（若 4001 仍被占用，按 ss -ltnp 显示的 PID 结束该进程）
+kill "$API_PID" 2>/dev/null || true
+corepack pnpm test:services:down
+git worktree remove /tmp/sdl-baseline --force
 ```
 
 说明：
@@ -112,10 +160,6 @@ done
 - **固定工单**：全新 seed 会创建 `recovery-email` 工单，采集脚本按稳定主题「旧邮箱无法收到登录验证码」定位详情（显示编号 `SD-xxxx` 随数据库序列变化，不能作为固定键）。若使用其他数据集，设置 `ADDENDUM_TICKET_ID=<uuid>`，或用 `ADDENDUM_TICKET_SUBJECT` 覆盖主题。
 - 采集配置固定 `reducedMotion: "reduce"`；否则退出登录提交中的 spinner 旋转相位会产生非确定性差异。
 - 登录限流为每 IP 每 10 秒 3 次；脚本每次运行只登录一次。
-- `EVIDENCE_OUT` 必须解析到 `.scratch/web-style-system/evidence/` 之内；`/tmp`、`..` 以及任何指向 `evidence/before/` 的路径（含符号链接）都会被拒绝。
-- 每次复跑使用新 `$RUN`，因此不会重写本目录已提交的 34 张 PNG 与两份 `measurements.json`。
-- 采集结束可 `corepack pnpm test:services:down` 清理隔离库，并 `git worktree remove /tmp/sdl-baseline`。
-
-## 独立复核批次（与本目录存档分开记录）
-
-2026-11-18 的终审使用**新建隔离 PostgreSQL/Redis** 与独立输出目录，对 `d554e88` 与当前生产构建各采一次，结果：17 对中 14 对逐像素一致；登录 620px 为 9 px / Δ1，详情 1025px 为 42 px / Δ4；知识库深色偏好差异为已接受的全站浅色策略。该批次与本节存档的单侧复采结果**分开**保留，不写入 `before/`、`after/`。原始日志（临时路径）：`/tmp/sdl-third-capture.log`。
+- `EVIDENCE_OUT` 必须显式指定并解析到 `.scratch/web-style-system/evidence/` 之内；`/tmp`、`..`、冻结的 `before/`、以及存档的 `final-addendum/before|after`（含符号链接）都会被拒绝。
+- `RUN` 只在该终端有效；如果中断后重开终端，需要重新 `export RUN=...` 并继续使用同一个目录。
+- 两版必须在同一份数据库状态上采集；工单编号差异不应作为结论。

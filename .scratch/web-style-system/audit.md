@@ -920,3 +920,11 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 | 3 | 独立复核结果需与存档分开 | 新增 `evidence/final-addendum/RERUNS.md`，记录终审使用新建隔离 PG/Redis + 独立输出目录的两版重采结果（14/17 一致；登录 620px 9 px/Δ1；详情 1025px 42 px/Δ4；深色偏好差异为已接受策略），并注明不改动存档与冻结基线。 | 记录与 `README.md` 的单侧复采表分开；原始日志路径标注为临时 |
 
 说明：工单显示编号 `SD-xxxx` 随数据库序列变化，不能作为固定键；已在 README 与脚本注释中说明。两版对照必须在同一数据库状态上采集。
+
+## 22. 终审第五轮修复（采集脚本与交接命令，2026-11-18）
+
+| # | 评审项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 采集脚本仍可覆盖存档：注释示例写 `final-addendum/before`，省略 `EVIDENCE_OUT` 默认写 `final-addendum/after` | `resolveEvidenceOut` 现在支持“无默认值”调用：`capture-addendum.spec.ts` 不提供默认目录，缺少 `EVIDENCE_OUT` 直接报错；守卫新增存档目录列表（`final-addendum/before`、`final-addendum/after`），无论显式/默认/符号链接解析后落入都拒绝；脚本头注释改为 `rerun-<timestamp>` 示例。 | 实测：省略 `EVIDENCE_OUT` 拒绝；`final-addendum/before`/`after` 拒绝；指向存档的符号链接拒绝；`final-addendum/rerun-test/before` 允许（测试目录已删除） |
+| 2 | [P2] 交接命令无法直接执行：`BETTER_AUTH_SECRET=<…>` 非法、`RUN` 不跨终端 | README 复跑流程改为**同一终端**的完整脚本：用 Node 生成 32 字节十六进制本地密钥；`RUN`/密钥/URL 全部 `export`；API 后台启动并轮询健康检查；基线与当前版本分别构建、启动、采集、结束；最后只比较 `$RUN` 内输出；补充工作树清理与端口占用提示。 | 代码块通过 `bash -n`（exit 0）；命令均为可执行的单 shell 流程，不再依赖“另开终端”继承变量 |
+| 3 | 独立复核需继续分开记录 | `RERUNS.md` 追加第四轮复跑（`d554e88` vs `916952c`，14/17 一致，其余 3 对与上轮相同；首次误用 4410 构建的说明）。 | 与存档批次分离；未改动存档与冻结基线 |

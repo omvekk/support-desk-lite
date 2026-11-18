@@ -10,10 +10,13 @@ import { resolveEvidenceOut } from "./output-dir";
  * `scripts/png-diff.mjs`. Normal `test:e2e` runs skip this file; it needs an
  * already running app and API, so it uses the dedicated config:
  *
- *   CAPTURE_EVIDENCE=1 EVIDENCE_OUT=final-addendum/before \
+ *   CAPTURE_EVIDENCE=1 EVIDENCE_OUT=final-addendum/rerun-<timestamp>/before \
  *     ADDENDUM_ORIGIN=http://localhost:3401 \
  *     corepack pnpm exec playwright test \
  *       --config e2e/evidence/addendum.config.ts
+ *
+ * EVIDENCE_OUT is mandatory: the committed `final-addendum/before` and
+ * `final-addendum/after` batches are archival and rejected by the guard.
  *
  * See `evidence/final-addendum/README.md` for the full two-revision recipe.
  */
@@ -23,7 +26,7 @@ test.skip(
 );
 
 const origin = process.env.ADDENDUM_ORIGIN ?? "http://localhost:3401";
-const outputDir = resolveEvidenceOut("final-addendum/after");
+const outputDir = resolveEvidenceOut();
 const admin = { email: "su.rui@supportdesk.example", password: "support-demo" };
 const localeCookie = "support-desk-locale";
 

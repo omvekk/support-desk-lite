@@ -6,6 +6,15 @@ const evidenceRoot = resolve(
   "../../.scratch/web-style-system/evidence",
 );
 const frozenBefore = resolve(evidenceRoot, "before");
+/**
+ * Committed archival batches. They are evidence, not a scratch target: reruns
+ * must create a new directory under the evidence root instead of rewriting
+ * these (and their symlinks must not work either).
+ */
+const archivedDirectories = [
+  resolve(evidenceRoot, "final-addendum/before"),
+  resolve(evidenceRoot, "final-addendum/after"),
+];
 
 function isInside(parent: string, child: string) {
   const rel = relative(parent, child);
@@ -49,7 +58,7 @@ function realPathOf(target: string) {
  * - the directory is created and the real path is checked again afterwards,
  *   so a pre-existing symlink cannot slip through validation.
  */
-export function resolveEvidenceOut(defaultRelative: string) {
+export function resolveEvidenceOut(defaultRelative?: string) {
   // The normal `test:e2e` run imports these specs (they self-skip) but must not
   // require capture configuration or touch the evidence tree.
   if (process.env.CAPTURE_EVIDENCE !== "1") {
@@ -57,13 +66,18 @@ export function resolveEvidenceOut(defaultRelative: string) {
   }
 
   const requested = process.env.EVIDENCE_OUT;
+  if (!requested && !defaultRelative) {
+    throw new Error(
+      "EVIDENCE_OUT is required for this capture. Choose a new directory under the evidence root (for example final-addendum/rerun-<timestamp>/before).",
+    );
+  }
   if (!requested && defaultRelative === "before") {
     throw new Error(
       "EVIDENCE_OUT is required for this capture. evidence/before/ is the frozen pre-migration baseline; choose a new output directory.",
     );
   }
 
-  const target = resolve(evidenceRoot, requested ?? defaultRelative);
+  const target = resolve(evidenceRoot, requested ?? defaultRelative ?? "");
   const realRoot = realpathSync(evidenceRoot);
   const realTarget = realPathOf(target);
   const realBefore = realPathOf(frozenBefore);
@@ -72,6 +86,13 @@ export function resolveEvidenceOut(defaultRelative: string) {
     throw new Error(
       `EVIDENCE_OUT must resolve inside ${realRoot}; resolved to ${realTarget}.`,
     );
+  }
+  for (const archive of archivedDirectories) {
+    if (isInside(realPathOf(archive), realTarget)) {
+      throw new Error(
+        `Refusing to write into the archived evidence batch ${archive}. Choose a new directory (for example final-addendum/rerun-<timestamp>/before).`,
+      );
+    }
   }
   if (
     isInside(realBefore, realTarget) &&
