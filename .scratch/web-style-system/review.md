@@ -9,10 +9,11 @@
 | 视觉/源码基线 | `d554e8802254655506fa82b4b6c7a02ee4402a57`（`docs: specify web style audit and migration tickets`，即 Ticket 01 冻结的迁移前 HEAD） |
 | 集成基础 | `9edae79`（`style/web-style-system-integration` 尖端；Tickets 01–06 合并后） |
 | **最终实现 + 证据修订（交接时 head）** | **`e7ff80a4f821958e9f51e1d032ee5bf51402d7bc`**（`test(web-style): close integrated audit and capture final evidence`） |
-| **第三轮终审修复后的生产代码 + 证据 head** | **`4868f2e`**（`fix(web-style): harden evidence guard and make addendum reproducible`）；详见 §13.9 与 `audit.md` §20 |
+| **第四轮终审修复后的生产代码 + 证据 head** | **`5b292db`**（`docs(web-style): make the addendum rerun recipe clean-checkout safe`）；生产代码自 `12793c8` 起未变，详见 §13.10 与 `audit.md` §21 |
 | 第二轮终审修复 head | `12793c8`（`fix(web-style): address final review findings and refresh evidence`）；详见 §13.8 |
+| 第三轮终审修复 head | `4868f2e`（`fix(web-style): harden evidence guard and make addendum reproducible`）；详见 §13.9 |
 | 前一轮评审修复 head | `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父 `69f9166`）；其证据仍在 `evidence/review-fixes/`，仅对应该修订 |
-| 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交。生产代码与证据以 `4868f2e` 为准；各历史批次的实际版本见 §1.1。 |
+| 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交。生产代码与证据以 `12793c8` 为准（此后仅有采集脚本与文档变化）；各历史批次的实际版本见 §1.1。 |
 | 基线采集修订 | `d554e88`（冻结）；`evidence/before/` 152 张 SHA-256 未变 |
 | 分支 | `style/07-integration`（已包含 `style/web-style-system-integration`；`git merge style/web-style-system-integration` 为 up-to-date） |
 | 迁移 diff | `git diff d554e88..4868f2e`（第三轮终审修复后的生产代码 + 证据；交接时为 `d554e88..e7ff80a`） |
