@@ -9,13 +9,25 @@
 | 视觉/源码基线 | `d554e8802254655506fa82b4b6c7a02ee4402a57`（`docs: specify web style audit and migration tickets`，即 Ticket 01 冻结的迁移前 HEAD） |
 | 集成基础 | `9edae79`（`style/web-style-system-integration` 尖端；Tickets 01–06 合并后） |
 | **最终实现 + 证据修订（交接时 head）** | **`e7ff80a4f821958e9f51e1d032ee5bf51402d7bc`**（`test(web-style): close integrated audit and capture final evidence`） |
-| **评审修复后的生产代码 head** | **`60aa694`**（`fix(web-style): keep the UA dialog scroll box`，父 `69f9166`）；详见 §13 |
-| 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交；生产代码以 `60aa694` 为准（交接时为 `e7ff80a`）。可用 `git log -1 --format=%H -- .scratch/web-style-system/review.md` 取得包含本文的提交。 |
+| **第二轮终审修复后的生产代码 + 证据 head** | **`12793c8`**（`fix(web-style): address final review findings and refresh evidence`）；详见 §13.8 与 `audit.md` §19 |
+| 前一轮评审修复 head | `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父 `69f9166`）；其证据仍在 `evidence/review-fixes/`，仅对应该修订 |
+| 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交。生产代码与证据以 `12793c8` 为准；各历史批次的实际版本见 §1.1。 |
+| 基线采集修订 | `d554e88`（冻结）；`evidence/before/` 152 张 SHA-256 未变 |
 | 分支 | `style/07-integration`（已包含 `style/web-style-system-integration`；`git merge style/web-style-system-integration` 为 up-to-date） |
-| 迁移 diff | `git diff d554e8802254655506fa82b4b6c7a02ee4402a57..e7ff80a4f821958e9f51e1d032ee5bf51402d7bc` |
+| 迁移 diff | `git diff d554e88..12793c8`（第二轮终审修复后的生产代码 + 证据；交接时为 `d554e88..e7ff80a`） |
 | 采集时 manifest `revision` | `9edae79`（采集时 git HEAD；工作树另含本票尚未提交的实现修复，该同一工作树随后提交为 `e7ff80a`）。manifest 的 `revision` 字段因此比最终提交早一步，diff 内容不受影响。 |
 
-变更规模（`d554e88..e7ff80a`，含证据）：946 files changed / 20,859 insertions / 4,959 deletions。其中生产前端源码 55 个文件、E2E/证据脚本 6 个文件，其余为 `.scratch` 文档与 PNG 证据；`apps/api`、`packages/*`、`pnpm-lock.yaml` **零改动**。
+### 1.1 证据批次 → 版本映射
+
+| 批次 | 版本 | 覆盖 | 说明 |
+| --- | --- | --- | --- |
+| `evidence/before/` | `d554e88` | 152 张全路由基线 | 冻结；SHA-256 未变，采集脚本已加写保护 |
+| `evidence/final/main` | `9edae79`（工作树随后提交为 `e7ff80a`） | 423 张集成终采 | Ticket 07 交接批次；浅色模式 |
+| `evidence/review-fixes/` | `60aa694` | 144 张受影响面 + 52 张截图 | 第一轮评审修复批次 |
+| `evidence/interaction-fix/` | `0f50034` / `cde601c` | 7 组交互态 before/after + 深色偏好截屏 | 用户验收反馈修复；交互态 7 组均 0 差异 |
+| `evidence/final-addendum/` | `d554e88` vs `12793c8` | 17 对补采：登录 619/620/621、退出登录提交中、详情 1025/1024/1023 与 821/820/819、621/620/619、知识库浅/深色 | 第二轮终审补采；production 构建；见该目录 README 与 `diff-summary.tsv` |
+
+变更规模（交接时 `d554e88..e7ff80a`，含证据；第二轮修复后的完整范围以 `d554e88..12793c8` 为准）：946 files changed / 20,859 insertions / 4,959 deletions。其中生产前端源码 55 个文件、E2E/证据脚本 6 个文件，其余为 `.scratch` 文档与 PNG 证据；`apps/api`、`packages/*`、`pnpm-lock.yaml` **零改动**。
 
 ## 2. Spec 要求 → 票据 → 实现/证据路径
 
@@ -316,7 +328,7 @@ Ticket 07 自身改动：移除 Overview 三处无消费者的动态修饰类（
 
 ### 13.6 剩余缺口
 
-修复后仍存在的缺口即 §11 所列（hover/focus 未逐控件截图、根边界探针、全量套件既有 flaky、API 集成套件未真跑、字体/AA 环境依赖），外加 §13.3 的 1 张 2 像素 AA 残差与移动抽屉焦点缺陷（既有、未修）。这些均不影响“外观与冻结基线一致”的结论。
+修复后仍存在的缺口：hover/focus 仅在用户反馈与第二轮终审涉及的语言切换、状态标签、下拉框、登录控件、知识库搜索框上补了脚本/断言，其余控件未逐控件截图（§11 G1 其余部分保留）；根边界探针依赖临时路由；全量套件既有 flaky（登录限流、Scalar CDN）；API 集成套件本轮未重跑；字体/AA 依赖环境；移动抽屉焦点缺陷为既有、未修；`evidence/final-addendum` 的详情 1025 与登录 620(zh) 为 AA 残差；知识库深色偏好差异为明示确认的浅色专用修正。
 
 ### 13.7 用户验收后的交互态修复（2026-11-18）
 
@@ -327,3 +339,18 @@ Ticket 07 交接后，用户按页面验收指出下拉框 focus 边框、状态
 - **新增守卫**：`apps/web/e2e/ticket-select-focus-state.spec.ts`（计算样式断言，生产构建 + 隔离测试库），防止同一优先级陷阱复发。
 - **非代码问题**：用户本轮同时看到的“品牌面板消失 / hover 大面积失效”来自旧 `.next` dev 缓存；清缓存即恢复，不影响生产构建与证据。
 - 该修复补充了 §11 G1“hover/focus 未逐控件截图”中本次涉及的控件；其余控件的 hover/focus 仍未逐一截图，缺口保持可见。
+
+
+### 13.8 第二轮终审（暂缓验收）修复
+
+终审在 `d554e88..ab5597e` 上提出 6 项（Standards 3、Spec 3），逐项处置记录在 `audit.md` §19：
+
+- **证据保护**：`apps/web/e2e/evidence/output-dir.ts` 强制 `EVIDENCE_OUT`（默认目标是 `before` 时）、拒绝写入 `evidence/before/`（除非显式 `CONFIRM_BEFORE_OVERWRITE=1`），并禁止写出证据根；全部采集 spec 统一使用。冻结 152 张 SHA-256 未变。
+- **语义 token**：登录品牌图标容器、侧栏选中底、Dialog 阴影迁入 `--brand-panel-tile(-line)`、`--sidebar-active`、`--elevation-dialog`/`shadow-dialog`，计算值与迁移前字面量一致。
+- **像素工具**：`png-diff.mjs` 同时输出精确差异、超阈值差异与最大通道差；tolerance 255 下仍报告 79 px/Δ7。
+- **深色偏好**：保留全局 `@custom-variant dark`，并明示确认这是浅色专用产品的修正：浅色模式 0 差异；深色系统下知识库搜索框由 `dark:bg-input/30` 的半透明变为透明，与全站其余控件一致。若需深色系统旧表现应另立主题任务。
+- **证据覆盖**：新增 `evidence/final-addendum/` 17 对 production 截图，补齐登录 620px、退出登录提交中、详情断点与知识库浅/深色；`before`/`after` 同环境、同数据、同序列。非零项仅为 AA（登录 620 9 px/Δ1、详情 1025 256 px/Δ2）与有意的深色偏好差异。
+- **登录回归**：选中演示账号 hover 恢复灰底灰边（`hover:…!` 复现旧 `:hover:not(:disabled)` 特异性），演示账号/提交/密码按钮恢复 `cursor: pointer`；补采登录页 0 差异，回归测试覆盖光标与 hover。
+- 复跑：`lint` 0 error/15 既有 warning；`typecheck`；`test`；`build`（`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410`）；`ticket-select-focus-state.spec.ts` 生产构建下通过。
+
+验收状态：本文件不声称暂缓结论已撤销；最终接受仍取决于用户复核。

@@ -31,3 +31,7 @@
 - **Checks (final revision `e7ff80a`):** `lint` 0 errors/15 existing warnings; `typecheck` 7/7; `test` contracts 33 + web 55 + api 142 passed (19 integration files skipped); `NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build` 4/4. Full Playwright suite once under `flock`: 44 passed / 5 failed / 9 skipped / 2 did not run (14.3m). Four failures reproduce as passing when run individually (Better Auth login rate-limit + drawer-transition race); `api-reference.spec.ts` fails deterministically because the untouched API's Scalar UI loads an unpinned CDN bundle whose landing page changed. No API/packages/lockfile changes exist in this diff, so none of the failures are migration-introduced. Logs in `evidence/final/checks/`.
 - **Handoff:** `review.md` contains baseline/head revisions, requirement→ticket→path mapping, environment/scenario, evidence index, checks, exceptions, residual differences, and remaining gaps. The independent final review has **not** happened; this ticket only prepares it.
 
+
+## Comments
+
+- 2026-11-18：独立终审以 `d554e88..ab5597e` 给出暂缓验收（6 项）。修复提交 `12793c8` 已完成：采集脚本写保护、重复配色/阴影 token 化、像素工具精确计数、深色偏好全站修正的明示确认、登录 hover/光标恢复，并补采 `evidence/final-addendum/`（17 对 production 对照）与证据批次→版本映射（`review.md` §1.1/§13.8、`audit.md` §19）。暂缓结论本身仍待用户复核，本票据不为该轮结论背书。
