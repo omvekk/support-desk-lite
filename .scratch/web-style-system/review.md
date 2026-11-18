@@ -26,7 +26,7 @@
 | `evidence/final/main` | `9edae79`（工作树随后提交为 `e7ff80a`） | 423 张集成终采 | Ticket 07 交接批次；浅色模式 |
 | `evidence/review-fixes/` | `60aa694` | 144 张受影响面 + 52 张截图 | 第一轮评审修复批次 |
 | `evidence/interaction-fix/` | `0f50034` / `cde601c` | 7 组交互态 before/after + 深色偏好截屏 | 用户验收反馈修复；交互态 7 组均 0 差异 |
-| `evidence/final-addendum/` | `d554e88` vs `12793c8` | 17 对补采：登录 619/620/621、退出登录提交中、详情 1025/1024/1023 与 821/820/819、621/620/619、知识库浅/深色 | 第二轮终审补采；production 构建；见该目录 README 与 `diff-summary.tsv` |
+| `evidence/final-addendum/` | `d554e88` vs `12793c8` | 17 对补采：登录 619/620/621、退出登录提交中、详情 1025/1024/1023 与 821/820/819、621/620/619、知识库浅/深色 | 存档批次；production 构建；复跑命令、固定工单与独立复核记录见该目录 `README.md`/`RERUNS.md` 与 `diff-summary.tsv` |
 
 变更规模（交接时 `d554e88..e7ff80a`，含证据；第三轮修复后的完整范围以 `d554e88..4868f2e` 为准）：946 files changed / 20,859 insertions / 4,959 deletions。其中生产前端源码 55 个文件、E2E/证据脚本 6 个文件，其余为 `.scratch` 文档与 PNG 证据；`apps/api`、`packages/*`、`pnpm-lock.yaml` **零改动**。
 
@@ -366,3 +366,15 @@ Ticket 07 交接后，用户按页面验收指出下拉框 focus 边框、状态
 - **补采可复现**：新增并提交 `apps/web/e2e/evidence/capture-addendum.spec.ts` + `addendum.config.ts`；`evidence/final-addendum/README.md` 现在包含从零复现两个版本的完整命令（服务、迁移、seed、API、两次构建/启动、两次采集、逐对比对），旧 `review-fixes` 示例已改为证据根内的路径。用提交的 spec 复采得到 16/17 逐像素一致，剩余为 1–2 px/Δ1 的 AA 抖动。
 
 验收状态：本文件仍不声称暂缓结论已撤销；需由用户复核上述三项后决定。
+
+
+### 13.10 第四轮终审修复（交接命令）
+
+第四轮复核保留暂缓，提出 2 项（Standards 1、Spec 1），处置见 `audit.md` §21：
+
+- **复跑不覆盖存档**：`final-addendum/README.md` 改为每次复跑创建 `final-addendum/rerun-<timestamp>/{before,after}` 独立目录，只比较该批次；存档的 34 张 PNG 与两份测量文件不再被命令写入。
+- **干净检出可复现**：补齐依赖安装、`contracts`/`db` 构建、全新隔离库（`test:services:down/up`）、迁移、`tsx src/demo/seed-cli.ts`、隔离 API/Redis 与显式 secret；采集脚本改为按稳定主题（`recovery-email`）定位固定工单，支持 `ADDENDUM_TICKET_ID`/`ADDENDUM_TICKET_SUBJECT`，并延长测试超时。
+- **独立复核单独记录**：`evidence/final-addendum/RERUNS.md` 保存终审两版重采结果（14/17 一致；登录 620 9 px/Δ1、详情 1025 42 px/Δ4），与存档的单侧复采表分开。
+- 验证：使用更新后的 spec 重采，与存档 `after/` 15/17 逐像素一致，其余为既有 AA（登录 1440 9 px、详情 1025 156 px）；复采目录未入库。
+
+验收状态：仍由用户复核后决定；本文件不声称暂缓已撤销。

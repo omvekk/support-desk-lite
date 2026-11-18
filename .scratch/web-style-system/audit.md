@@ -910,3 +910,13 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 | 3 | [P2] 17 对补采无法按交接复跑 | 提交 `apps/web/e2e/evidence/capture-addendum.spec.ts` 与专用 `addendum.config.ts`（不启动普通 E2E webServer、不重播种）；`final-addendum/README.md` 补齐服务、迁移、seed、API 4001、两个版本的构建/启动、两次采集与逐对比对的完整命令；`review-fixes/README.md` 的 `/tmp` 示例改为证据根内的新目录 | 用提交的 spec 对当前版本重新采集到 `verify/`：17 对中 16 对逐像素一致，登录 1440 与详情 1025 为 1–2 px/Δ1 的 AA 抖动；`measurements.json` 统一为新 spec 的输出格式；`verify/` 已删除 |
 
 说明：AA 计数每次运行会有 1–2 px 抖动（字形光栅化），已写入 `final-addendum/README.md`；两轮重算均落在既有 AA 结论内，冻结基线与 `after/` 未重写。
+
+## 21. 终审第四轮修复（交接命令，2026-11-18）
+
+| # | 评审项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 文档中的复跑命令会覆盖已提交的补采证据 | `final-addendum/README.md` 的复跑流程改为每次生成独立目录 `final-addendum/rerun-<UTC 时间戳>/{before,after}`，只比较该批次；明确 `before/`、`after/` 是存档、不得重写；`review-fixes/README.md` 仍使用证据根内的新目录。 | 文档不再引用存档目录作为输出；冻结与存档证据未变 |
+| 2 | [P2] 干净检出时环境不完整、工单不固定 | README 补齐：先 `install` 与 `contracts`/`db` 构建，再用 `test:services:down`+`up` 新建隔离库、迁移，通过 `tsx src/demo/seed-cli.ts` 写入演示数据（不依赖已经构建的 API dist），API 使用隔离库/Redis 与显式 `BETTER_AUTH_SECRET`；采集脚本不再取“列表第一条”，改为按稳定主题 `旧邮箱无法收到登录验证码`（`recovery-email` fixture）定位详情，支持 `ADDENDUM_TICKET_ID`/`ADDENDUM_TICKET_SUBJECT` 覆盖；测试超时提高到 120s。 | 用更新后的 spec 对当前版本再次采集到独立目录：与已提交 `after/` 相比 **15/17 逐像素一致**，其余为既有 AA（登录 1440 9 px/Δ1、详情 1025 156 px/Δ1）；复采目录已删除 |
+| 3 | 独立复核结果需与存档分开 | 新增 `evidence/final-addendum/RERUNS.md`，记录终审使用新建隔离 PG/Redis + 独立输出目录的两版重采结果（14/17 一致；登录 620px 9 px/Δ1；详情 1025px 42 px/Δ4；深色偏好差异为已接受策略），并注明不改动存档与冻结基线。 | 记录与 `README.md` 的单侧复采表分开；原始日志路径标注为临时 |
+
+说明：工单显示编号 `SD-xxxx` 随数据库序列变化，不能作为固定键；已在 README 与脚本注释中说明。两版对照必须在同一数据库状态上采集。

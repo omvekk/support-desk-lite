@@ -35,6 +35,7 @@ type Measurement = {
 };
 
 test("capture final-review addendum evidence", async ({ browser }) => {
+  test.setTimeout(120_000);
   mkdirSync(outputDir, { recursive: true });
 
   const context = await browser.newContext({
@@ -141,7 +142,26 @@ test("capture final-review addendum evidence", async ({ browser }) => {
   await page.waitForTimeout(300);
 
   await page.goto(`${origin}/desk/tickets`, { waitUntil: "networkidle" });
-  await page.locator('a[href^="/desk/tickets/"]').first().click();
+  // Pin the detail fixture instead of "the first row": the addendum compares
+  // two builds over the same seeded ticket. The displayed ticket number depends
+  // on the database sequence, so a fresh seed is identified by its stable
+  // subject (the `recovery-email` fixture). ADDENDUM_TICKET_ID overrides this
+  // for another dataset.
+  const ticketId = process.env.ADDENDUM_TICKET_ID;
+  if (ticketId) {
+    await page.goto(`${origin}/desk/tickets/${ticketId}`, {
+      waitUntil: "networkidle",
+    });
+  } else {
+    const fixtureSubject =
+      process.env.ADDENDUM_TICKET_SUBJECT ?? "旧邮箱无法收到登录验证码";
+    const fixtureRow = page
+      .locator('a[href^="/desk/tickets/"]')
+      .filter({ hasText: fixtureSubject })
+      .first();
+    await expect(fixtureRow).toBeVisible({ timeout: 15_000 });
+    await fixtureRow.click();
+  }
   await page.waitForURL(/\/desk\/tickets\/[^/]+$/);
   await page.waitForLoadState("networkidle");
   for (const width of [1025, 1024, 1023, 821, 820, 819, 621, 620, 619]) {
