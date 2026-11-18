@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { demoKnowledgeArticleId, demoTicketId } from "../demo-fixtures";
+import { resolveEvidenceOut } from "./output-dir";
 
 /**
  * Ticket 01 pre-migration evidence capture.
@@ -33,11 +34,7 @@ const apiOrigin = "http://127.0.0.1:4410";
  * `EVIDENCE_OUT=ticket-03/after` (relative to the evidence root). The default
  * stays the Ticket 01 pre-migration directory.
  */
-const outputDir = resolve(
-  process.cwd(),
-  "../../.scratch/web-style-system/evidence",
-  process.env.EVIDENCE_OUT ?? "before",
-);
+const outputDir = resolveEvidenceOut("before");
 const evidenceLabel =
   process.env.EVIDENCE_LABEL ?? "Before-migration evidence manifest";
 const stateDir = "/tmp/opencode/web-style-system/state";

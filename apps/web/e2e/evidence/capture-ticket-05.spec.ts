@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { demoTicketId } from "../demo-fixtures";
+import { resolveEvidenceOut } from "./output-dir";
 
 /**
  * Ticket 05 after-migration evidence (creation, detail, conversation, AI,
@@ -31,11 +32,7 @@ test.skip(
 );
 
 const webOrigin = "http://127.0.0.1:3410";
-const outputDir = resolve(
-  process.cwd(),
-  "../../.scratch/web-style-system/evidence",
-  process.env.EVIDENCE_OUT ?? "ticket-05/after",
-);
+const outputDir = resolveEvidenceOut("ticket-05/after");
 const stateDir = "/tmp/opencode/web-style-system/state-ticket-05";
 const MANIFEST_JSON = "manifest.json";
 const MANIFEST_MD = "manifest.md";

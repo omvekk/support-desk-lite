@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { demoKnowledgeArticleId } from "../demo-fixtures";
+import { resolveEvidenceOut } from "./output-dir";
 
 /**
  * Ticket 06 after-migration evidence for the knowledge surface.
@@ -25,11 +26,7 @@ test.skip(
 
 const webOrigin = "http://127.0.0.1:3410";
 const apiOrigin = "http://127.0.0.1:4410";
-const outputDir = resolve(
-  process.cwd(),
-  "../../.scratch/web-style-system/evidence",
-  process.env.EVIDENCE_OUT ?? "ticket-06/after",
-);
+const outputDir = resolveEvidenceOut("ticket-06/after");
 const stateDir = "/tmp/opencode/web-style-system/state";
 const MANIFEST_JSON = "manifest.json";
 const MANIFEST_MD = "manifest.md";

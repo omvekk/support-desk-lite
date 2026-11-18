@@ -1,0 +1,43 @@
+{
+  "label": "after",
+  "login": {
+    "selectedIdle": {
+      "background": "rgb(231, 242, 238)",
+      "border": "rgb(13, 107, 92)",
+      "color": "rgb(85, 98, 103)",
+      "cursor": "pointer"
+    },
+    "selectedHover": {
+      "background": "rgb(247, 248, 246)",
+      "border": "rgb(201, 209, 203)",
+      "color": "rgb(85, 98, 103)",
+      "cursor": "pointer"
+    },
+    "submit": {
+      "background": "rgb(19, 24, 27)",
+      "border": "rgb(19, 24, 27)",
+      "color": "rgb(255, 255, 255)",
+      "cursor": "pointer"
+    },
+    "passwordToggle": {
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "rgba(0, 0, 0, 0)",
+      "color": "rgb(85, 98, 103)",
+      "cursor": "pointer"
+    }
+  },
+  "knowledge": {
+    "light": {
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "rgb(201, 209, 203)",
+      "color": "rgb(19, 24, 27)",
+      "cursor": "text"
+    },
+    "dark": {
+      "background": "rgba(0, 0, 0, 0)",
+      "border": "rgb(201, 209, 203)",
+      "color": "rgb(19, 24, 27)",
+      "cursor": "text"
+    }
+  }
+}

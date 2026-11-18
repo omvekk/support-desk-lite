@@ -77,7 +77,7 @@ export default async function LoginPage() {
             <div className="flex min-w-0 items-start gap-[11px]">
               <span
                 aria-hidden="true"
-                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[rgb(255_255_255/8%)] bg-[rgb(255_255_255/6%)] text-brand-panel-icon"
+                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-brand-panel-tile-line bg-brand-panel-tile text-brand-panel-icon"
               >
                 <TicketCheck size={17} strokeWidth={1.75} />
               </span>
@@ -93,7 +93,7 @@ export default async function LoginPage() {
             <div className="flex min-w-0 items-start gap-[11px]">
               <span
                 aria-hidden="true"
-                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[rgb(255_255_255/8%)] bg-[rgb(255_255_255/6%)] text-brand-panel-icon"
+                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-brand-panel-tile-line bg-brand-panel-tile text-brand-panel-icon"
               >
                 <LockKeyhole size={17} strokeWidth={1.75} />
               </span>
@@ -109,7 +109,7 @@ export default async function LoginPage() {
             <div className="flex min-w-0 items-start gap-[11px]">
               <span
                 aria-hidden="true"
-                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[rgb(255_255_255/8%)] bg-[rgb(255_255_255/6%)] text-brand-panel-icon"
+                className="grid size-[30px] flex-none place-items-center rounded-[8px] border border-brand-panel-tile-line bg-brand-panel-tile text-brand-panel-icon"
               >
                 <Sparkles size={17} strokeWidth={1.75} />
               </span>

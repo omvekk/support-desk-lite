@@ -12,8 +12,10 @@
  *     [--tolerance 2] [--out diff.png] [--json out.json]
  *
  * `--tolerance` is a per-channel byte tolerance (default 0 = exact match).
- * Differences caused by font antialiasing are usually 1-3; report the exact
- * count too so nothing is hidden.
+ * Differences caused by font antialiasing are usually 1-3. The summary always
+ * reports the exact pixel count (any channel delta > 0), the count over the
+ * requested tolerance, and the maximum channel delta, so a high tolerance can
+ * never hide the underlying drift.
  */
 import { createRequire } from "node:module";
 import { writeFileSync } from "node:fs";
@@ -77,7 +79,8 @@ if (before.width !== after.width || before.height !== after.height) {
 const { width, height } = before;
 const diff = new PNG({ width, height });
 let differing = 0;
-let outside = 0;
+let exactDiffering = 0;
+let maxChannelDelta = 0;
 let minX = width;
 let minY = height;
 let maxX = -1;
@@ -90,10 +93,15 @@ for (let y = 0; y < height; y += 1) {
     const dg = Math.abs(before.data[index + 1] - after.data[index + 1]);
     const db = Math.abs(before.data[index + 2] - after.data[index + 2]);
     const da = Math.abs(before.data[index + 3] - after.data[index + 3]);
-    const changed = Math.max(dr, dg, db, da) > tolerance;
+    const delta = Math.max(dr, dg, db, da);
+    if (delta > maxChannelDelta) maxChannelDelta = delta;
+    const exact = delta > 0;
+    const changed = delta > tolerance;
+    if (exact) exactDiffering += 1;
     if (changed) {
       differing += 1;
-      if (Math.max(dr, dg, db, da) > tolerance) outside += 1;
+    }
+    if (exact || changed) {
       if (x < minX) minX = x;
       if (y < minY) minY = y;
       if (x > maxX) maxX = x;
@@ -122,8 +130,14 @@ const summary = {
   width,
   height,
   tolerance,
+  exactDifferingPixels: exactDiffering,
+  exactDifferingRatio: Number((exactDiffering / total).toFixed(6)),
+  overTolerancePixels: differing,
+  overToleranceRatio: Number((differing / total).toFixed(6)),
+  // Kept for existing evidence manifests: same meaning as overTolerancePixels.
   differingPixels: differing,
   differingRatio: Number((differing / total).toFixed(6)),
+  maxChannelDelta,
   bbox:
     differing === 0
       ? null

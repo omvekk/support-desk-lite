@@ -881,3 +881,22 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 **#6/#7 验证**：在真实系统深色偏好下（Playwright `colorScheme: "dark"`）实测修复前 `select` 背景为 `oklab(… / 0.3)`、chip hover 为 `/ 0.5` 的半透明灰，修复后均为 `rgb(255, 255, 255)`；鼠标选择后 trigger 的 `box-shadow` 为 `none`、边框为 `rgb(201, 209, 203)`，与知识库 Select 完全一致；键盘 focus 仍为 accent 边框 + 3px 11% 环。截图见 `evidence/interaction-fix/after/dark-scheme-*.png`。回归测试同时断言深色偏好下的不透明背景、鼠标选择后的细边框和键盘 focus 的单环。
 
 **诊断记录（非代码缺陷）**：本地 `next dev` 复用旧 `.next` 缓存时会提供迁移前 CSS，表现为品牌面板消失、多数 hover/focus 失效。`rm -rf apps/web/.next` 后恢复正常，生产构建与全部证据不受影响。该约束应写入本地排障说明；不是 `globals.css` 或组件的回归。
+
+## 19. 终审第二轮修复（2026-11-18，暂缓验收项）
+
+独立评审以 `d554e88..ab5597e` 为范围提出 6 项。逐项处置如下。
+
+| # | 评审项 | 处置 | 证据/验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 采集脚本省略 `EVIDENCE_OUT` 时会写回 `evidence/before` | 新增 `apps/web/e2e/evidence/output-dir.ts`：`capture.spec.ts` 的默认目标为 `before` 时强制要求 `EVIDENCE_OUT`；任何解析到 `evidence/before/` 的路径默认拒绝，只有显式 `CONFIRM_BEFORE_OVERWRITE=1`（仅用于有记录的重新基线）才放行；同时禁止写出 evidence 根目录。`capture-ticket-04/05/06` 与 `primitives` 也统一走该函数。非采集模式（`CAPTURE_EVIDENCE!=1`）返回 `/tmp` 占位路径，保证普通 `test:e2e` 不接触证据目录。 | 冻结的 152 张基线 SHA-256 未变；模块在普通套件仍被跳过 |
+| 2 | [P2] 重复配色/阴影绕过语义 token | 登录品牌区三处图标容器 → `border-brand-panel-tile-line bg-brand-panel-tile`；侧栏两级导航选中底 → `bg-sidebar-active`；Dialog 阴影 → `shadow-dialog`。`globals.css` 新增 `--brand-panel-tile`(6%)、`--brand-panel-tile-line`(8%)、`--sidebar-active`(8%)、`--elevation-dialog`(0 22px 70px / 22%) 及 `@theme` 映射，数值与迁移前字面量完全一致。 | 实测：tile `rgba(255,255,255,0.06)` / 边框 `0.08`、选中导航 `0.08`；登录页与详情断点补采对照为 0 |
+| 3 | [P3] `png-diff.mjs` 在容差下丢失精确计数 | 摘要新增 `exactDifferingPixels` / `exactDifferingRatio` / `maxChannelDelta`，保留 `overTolerancePixels` 与兼容字段 `differingPixels`；diff 图对任何精确差异着色。 | 已知 AA 对：tolerance 255 时仍报告 79 个精确差异像素、最大通道差 7（此前为 0） |
+| 4 | [P2] 全局重定义 `dark:` 改变了知识库控件 | **保留全局修正并明示确认**：冻结基线未定义深色主题，`dark:` 是 Tailwind v4 跟随系统偏好的框架兜底，而非设计态。浅色模式下知识库搜索框前后逐像素一致（0 差异）；仅在深色系统偏好下，搜索框由 `oklab(… / 0.3)` 变为透明，与全站其余控件的浅色设计一致。若需深色系统旧表现，应另立主题任务，不能恢复媒体查询兜底。 | `evidence/final-addendum/{before,after}/desk-knowledge-search-{light,dark}*.png`；浅色 0，深色 18,628 px（有意） |
+| 5 | [P2] 验收证据未覆盖当前版本；部分场景只有 after | 新补 `evidence/final-addendum/`：登录 619/620/621（zh）与 620（en）、退出登录提交中、工单详情 1025/1024/1023、821/820/819、621/620/619、知识库浅/深色搜索框；before 与 after 同为 production 构建、同一 API/数据/操作序列。`review.md` §1.1 增补证据批次→版本映射。 | 17 对：14 对 0；login 620(zh) 9 px/Δ1、detail 1025 256 px/Δ2 为 AA；logout pending 在 reduced motion 下 0；知识库深色为有意变更 |
+| 6 | [P3] 登录页 hover 与光标回归 | 已选演示账号 hover → `hover:border-input! hover:bg-muted!`（旧 `:hover:not(:disabled)` 的更高特异性语义），恢复灰底灰边；演示账号、登录提交、密码显隐补 `cursor-pointer`。 | 实测与基线一致：选中 hover `rgb(247,248,246)` / `rgb(201,209,203)` / `cursor:pointer`；提交与密码按钮 `pointer`；补采登录页 0 差异 |
+
+### 19.1 采集与验证说明
+
+- `before` 与 `after` 都用 **production standalone**，避免 Next dev 指示器/编译差异污染对照；API 使用独立 `4001` 端口与 `WEB_ORIGIN=http://localhost:3401`，开发库经 `db:migrate` + `seed:demo` 重建。
+- 退出登录提交中首次采集有 127 px 差异，来源是 spinner 旋转相位；改用 `reducedMotion: "reduce"`（基线同样尊重）后为 0。动态区域不应以静态截图互相比较，后续采集保留该设置。
+- 新增回归断言位于 `apps/web/e2e/ticket-select-focus-state.spec.ts`：登录选中账号 `hover` 灰底/灰边与三个按钮的 `pointer` 光标、深色偏好下控件保持浅色、鼠标选择下拉后细边框、键盘 focus 单环、选中标签 hover 保持 ink。

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { resolveEvidenceOut } from "./output-dir";
 
 /**
  * Ticket 02 browser probe for the shared Dialog/Tabs primitives.
@@ -19,10 +20,7 @@ test.skip(
   "Primitive evidence capture is opt-in; set CAPTURE_EVIDENCE=1 to run it.",
 );
 
-const outputDir = resolve(
-  process.cwd(),
-  "../../.scratch/web-style-system/evidence/ticket-02",
-);
+const outputDir = resolveEvidenceOut("ticket-02");
 
 test.beforeEach(async ({ page }) => {
   mkdirSync(outputDir, { recursive: true });

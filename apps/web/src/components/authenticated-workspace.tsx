@@ -50,10 +50,10 @@ const iconButtonDarkClass =
   "size-8 gap-1.5 bg-clip-border rounded-[7px] border-0 bg-transparent px-2.5 text-sidebar-muted hover:bg-[rgb(255_255_255/7%)] hover:text-white aria-expanded:bg-transparent aria-expanded:text-sidebar-muted disabled:cursor-wait disabled:opacity-60";
 
 const deskNavItemClass =
-  "desk-nav__item flex h-9 items-center gap-[9px] rounded-[7px] px-[9px] text-[13.5px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-[rgb(255_255_255/8%)] aria-[current=page]:text-white";
+  "desk-nav__item flex h-9 items-center gap-[9px] rounded-[7px] px-[9px] text-[13.5px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-sidebar-active aria-[current=page]:text-white";
 
 const deskSubNavItemClass =
-  "desk-nav__item desk-nav__item--sub ml-0 flex h-[30px] items-center gap-[9px] rounded-[7px] py-0 pr-[9px] pl-2.5 text-[13px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-[rgb(255_255_255/8%)] aria-[current=page]:text-white";
+  "desk-nav__item desk-nav__item--sub ml-0 flex h-[30px] items-center gap-[9px] rounded-[7px] py-0 pr-[9px] pl-2.5 text-[13px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-sidebar-active aria-[current=page]:text-white";
 
 const primaryLinkClass =
   "workspace-primary-link inline-flex bg-clip-border min-h-9 items-center justify-center rounded-[7px] bg-primary px-3 text-[13px]! font-[550]! text-white no-underline hover:bg-primary-hover motion-reduce:transition-none";

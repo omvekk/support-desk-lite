@@ -90,7 +90,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-0 left-0 z-50 max-h-[calc(100dvh_-_38px)] w-[min(440px,calc(100vw_-_2rem))] overflow-y-auto rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-[0_22px_70px_rgb(20_32_46/22%)] outline-none",
+          "fixed top-0 left-0 z-50 max-h-[calc(100dvh_-_38px)] w-[min(440px,calc(100vw_-_2rem))] overflow-y-auto rounded-[12px] border border-border bg-card p-[22px] text-[var(--ink-2)] shadow-dialog outline-none",
           className,
         )}
         {...props}

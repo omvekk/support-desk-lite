@@ -81,10 +81,10 @@ const loginInputClass =
 const loginPasswordInputClass = `${loginInputClass} pr-[42px]`;
 
 const loginSubmitClass =
-  "h-auto min-h-10 w-full gap-1.5 rounded-[8px] bg-clip-border border border-foreground bg-foreground px-3 py-2 text-[13px]! font-semibold! text-white transition-[background,border-color,opacity] duration-150 ease-[var(--ease)] hover:border-[var(--login-submit-hover)] hover:bg-[var(--login-submit-hover)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none";
+  "h-auto min-h-10 w-full gap-1.5 rounded-[8px] bg-clip-border border border-foreground bg-foreground px-3 py-2 text-[13px]! font-semibold! text-white cursor-pointer transition-[background,border-color,opacity] duration-150 ease-[var(--ease)] hover:border-[var(--login-submit-hover)] hover:bg-[var(--login-submit-hover)] disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none";
 
 const demoAccountClass =
-  "flex h-auto w-full min-w-0 justify-start gap-[9px] rounded-[8px] bg-clip-border border border-border bg-card p-[8px_9px] text-left text-muted-foreground transition-[border-color,background] duration-150 ease-[var(--ease)] hover:border-input hover:bg-muted hover:text-muted-foreground aria-pressed:border-primary aria-pressed:bg-accent disabled:cursor-wait disabled:opacity-75 motion-reduce:transition-none";
+  "flex h-auto w-full min-w-0 justify-start gap-[9px] rounded-[8px] bg-clip-border border border-border bg-card p-[8px_9px] text-left text-muted-foreground transition-[border-color,background] duration-150 ease-[var(--ease)] hover:border-input! hover:bg-muted! hover:text-muted-foreground aria-pressed:border-primary aria-pressed:bg-accent cursor-pointer disabled:cursor-wait disabled:opacity-75 motion-reduce:transition-none";
 
 type LoginPhase =
   | "checking"
@@ -342,7 +342,7 @@ export function LoginForm() {
               />
               <Button
                 aria-label={t(showPassword ? "hidePassword" : "showPassword")}
-                className="absolute top-1/2 right-1.5 size-[30px] bg-clip-border -translate-y-1/2 rounded-[6px] border-0 bg-transparent text-muted-foreground active:translate-y-[-50%]"
+                className="absolute top-1/2 right-1.5 size-[30px] bg-clip-border -translate-y-1/2 cursor-pointer rounded-[6px] border-0 bg-transparent text-muted-foreground active:translate-y-[-50%]"
                 disabled={busy}
                 onClick={() => setShowPassword(!showPassword)}
                 size="icon"
