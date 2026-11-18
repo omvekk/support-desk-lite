@@ -17,6 +17,17 @@ import { currentUserQueryOptions } from "@/features/auth/queries";
 import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
 import { invalidateTicketData } from "../../query-keys";
 import { sendPublicReply } from "../../requests";
+import { ticketButtonPrimaryFootClass } from "../ticket-button-classes";
+import {
+  composerAlertClass,
+  composerSectionClass,
+  composerSuccessClass,
+  replyBoxClass,
+  replyCountClass,
+  replyFootClass,
+  replyHintClass,
+  replyTextareaClass,
+} from "./composer-classes";
 
 export function PublicReplyComposer({
   ticketId,
@@ -79,7 +90,10 @@ export function PublicReplyComposer({
 
   if (isClosed) {
     return (
-      <div className="ticket-readonly-composer" role="status">
+      <div
+        className="ticket-readonly-composer flex items-start gap-[9px] border-t border-warning-line bg-warning-soft px-5 py-[14px] text-[12.5px] leading-[1.55] text-warning [&>svg]:mt-px [&>svg]:flex-none [&_p]:m-0 [&_strong]:font-[650]"
+        role="status"
+      >
         <LockKeyhole aria-hidden="true" size={16} />
         <p>
           <strong>{t("closedReplyTitle")}</strong> {t("closedReplyDescription")}
@@ -90,7 +104,10 @@ export function PublicReplyComposer({
 
   if (!writesAllowed && !currentUser.isPending) {
     return (
-      <div className="ticket-readonly-composer" role="status">
+      <div
+        className="ticket-readonly-composer flex items-start gap-[9px] border-t border-warning-line bg-warning-soft px-5 py-[14px] text-[12.5px] leading-[1.55] text-warning [&>svg]:mt-px [&>svg]:flex-none [&_p]:m-0 [&_strong]:font-[650]"
+        role="status"
+      >
         <LockKeyhole aria-hidden="true" size={16} />
         <p>
           <strong>{t("readOnlyTitle")}</strong> {t("replyReadOnlyDescription")}
@@ -108,16 +125,17 @@ export function PublicReplyComposer({
   return (
     <form
       aria-label={t("replyLabel")}
-      className="ticket-reply-composer"
+      className={composerSectionClass}
       onSubmit={form.handleSubmit(submit)}
     >
-      <div className="ticket-reply-box">
-        <label className="ticket-sr-only" htmlFor="ticket-public-reply">
+      <div className={replyBoxClass}>
+        <label className="sr-only" htmlFor="ticket-public-reply">
           {t("replyLabel")}
         </label>
         <Textarea
           aria-describedby="ticket-public-reply-hint ticket-public-reply-validation ticket-public-reply-error"
           aria-invalid={Boolean(form.formState.errors.body || submitError)}
+          className={replyTextareaClass}
           disabled={disabled}
           id="ticket-public-reply"
           maxLength={4000}
@@ -125,16 +143,16 @@ export function PublicReplyComposer({
           rows={4}
           {...form.register("body")}
         />
-        <div className="ticket-reply-foot">
-          <span className="ticket-reply-hint" id="ticket-public-reply-hint">
+        <div className={replyFootClass()}>
+          <span className={replyHintClass} id="ticket-public-reply-hint">
             <ShieldCheck aria-hidden="true" size={13} />
             {t(kind === "customer" ? "replyLabel" : "replyHint")}
           </span>
-          <span className="ticket-reply-count" aria-live="polite">
+          <span className={replyCountClass} aria-live="polite">
             {body.length} / 4000
           </span>
           <Button
-            className="ticket-button ticket-button--primary"
+            className={ticketButtonPrimaryFootClass}
             disabled={disabled}
             aria-busy={mutation.isPending}
             aria-live="polite"
@@ -155,7 +173,7 @@ export function PublicReplyComposer({
       </div>
       {form.formState.errors.body ? (
         <p
-          className="ticket-form-alert"
+          className={composerAlertClass}
           id="ticket-public-reply-validation"
           role="alert"
         >
@@ -164,7 +182,7 @@ export function PublicReplyComposer({
       ) : null}
       {submitError ? (
         <p
-          className="ticket-form-alert"
+          className={composerAlertClass}
           id="ticket-public-reply-error"
           role="alert"
         >
@@ -172,7 +190,7 @@ export function PublicReplyComposer({
         </p>
       ) : null}
       {sent ? (
-        <p className="ticket-reply-success" role="status">
+        <p className={composerSuccessClass} role="status">
           {t("replySent")}
         </p>
       ) : null}

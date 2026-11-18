@@ -1,0 +1,79 @@
+# Residual per-channel delta analysis (tolerance 0), final/main vs evidence/before
+== desk-ticket-detail-ai-replace-dialog__en__1440x1000__admin.png
+{
+  "changedPixels": 24,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 1,
+  "channelDeltaHistogram": {
+    "1": 34
+  }
+}
+== desk-ticket-detail-ai-replace-dialog__zh-CN__1440x1000__admin.png
+{
+  "changedPixels": 24,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 1,
+  "channelDeltaHistogram": {
+    "1": 34
+  }
+}
+== desk-ticket-detail-note-draft__en__1440x1000__admin.png
+{
+  "changedPixels": 79,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 7,
+  "channelDeltaHistogram": {
+    "1": 128,
+    "2": 9,
+    "3": 9,
+    "4": 5,
+    "5": 3,
+    "6": 1,
+    "7": 1
+  }
+}
+== desk-ticket-detail-note-draft__zh-CN__1440x1000__admin.png
+{
+  "changedPixels": 79,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 7,
+  "channelDeltaHistogram": {
+    "1": 128,
+    "2": 9,
+    "3": 9,
+    "4": 5,
+    "5": 3,
+    "6": 1,
+    "7": 1
+  }
+}
+== desk-ticket-detail-reply-draft__en__1440x1000__admin.png
+{
+  "changedPixels": 91,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 7,
+  "channelDeltaHistogram": {
+    "1": 128,
+    "2": 16,
+    "3": 19,
+    "4": 21,
+    "5": 3,
+    "6": 1,
+    "7": 1
+  }
+}
+== desk-ticket-detail-reply-draft__zh-CN__1440x1000__admin.png
+{
+  "changedPixels": 91,
+  "totalPixels": 1440000,
+  "maxChannelDelta": 7,
+  "channelDeltaHistogram": {
+    "1": 128,
+    "2": 16,
+    "3": 19,
+    "4": 21,
+    "5": 3,
+    "6": 1,
+    "7": 1
+  }
+}

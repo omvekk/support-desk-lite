@@ -67,10 +67,7 @@ export function TicketPropertyPriority({
               }}
               disabled={isSaving}
             >
-              <SelectTrigger
-                aria-label={t("priorityLabel")}
-                className="ticket-status-select w-full"
-              >
+              <SelectTrigger aria-label={t("priorityLabel")} variant="field">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start" alignItemWithTrigger={false}>
@@ -94,7 +91,10 @@ export function TicketPropertyPriority({
               value={draftValue}
             />
             {errorMessage ? (
-              <span className="ticket-field-error" role="alert">
+              <span
+                className="ticket-field-error mt-1.5 block text-[12px] leading-[1.45] text-danger"
+                role="alert"
+              >
                 {errorMessage}
               </span>
             ) : null}

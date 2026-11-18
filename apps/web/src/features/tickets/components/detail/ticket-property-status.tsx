@@ -56,7 +56,7 @@ export function TicketPropertyStatus({
                 aria-describedby="ticket-status-hint"
                 aria-busy={isSaving}
                 aria-label={t("statusLabel")}
-                className="ticket-status-select w-full"
+                variant="field"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -69,7 +69,7 @@ export function TicketPropertyStatus({
               </SelectContent>
             </Select>
             <span
-              className="ticket-status-hint"
+              className="ticket-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground"
               id="ticket-status-hint"
               role="status"
             >
@@ -83,7 +83,10 @@ export function TicketPropertyStatus({
               {isSaving ? t("statusSaving") : t("statusReplyChangeHint")}
             </span>
             {errorMessage ? (
-              <span className="ticket-field-error" role="alert">
+              <span
+                className="ticket-field-error mt-1.5 block text-[12px] leading-[1.45] text-danger"
+                role="alert"
+              >
                 {errorMessage}
               </span>
             ) : null}

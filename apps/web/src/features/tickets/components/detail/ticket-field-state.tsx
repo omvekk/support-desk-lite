@@ -14,6 +14,20 @@ import { Button } from "@/components/ui/button";
 
 export type TicketFieldName = "category" | "priority";
 
+type FieldStateKind = "closed" | "confirmed" | "synced" | "manual" | "pending";
+
+/** Explicit tone map replacing `ticket-field-state is-${kind}` concatenation. */
+const stateMainTone: Record<FieldStateKind, string> = {
+  closed: "text-muted-foreground",
+  confirmed: "text-accent-foreground",
+  synced: "text-warning",
+  manual: "text-danger",
+  pending: "text-muted-foreground",
+};
+
+const confirmClass =
+  "ticket-field-confirm ml-auto h-auto min-h-0 rounded-none border-0 bg-transparent p-0 text-[11.5px]! font-semibold! leading-[1.45]! whitespace-nowrap text-primary-hover underline underline-offset-2 hover:bg-transparent hover:text-accent-foreground disabled:cursor-wait disabled:opacity-65";
+
 /**
  * Field confirmation state shared by Category and Priority. The confirmation
  * affordance is explicit: callers pass whether the current viewer may save.
@@ -43,7 +57,7 @@ export function TicketFieldState({
 }) {
   const t = useTranslations("tickets");
 
-  let kind: "closed" | "confirmed" | "synced" | "manual" | "pending";
+  let kind: FieldStateKind;
   let main: string;
   let note: string;
   let actionLabel: string | null = null;
@@ -99,20 +113,28 @@ export function TicketFieldState({
         : t("fields.confirmPriority");
 
   return (
-    <div aria-live="polite" className={`ticket-field-state is-${kind}`}>
-      <span className="ticket-field-state__main">
+    <div
+      aria-live="polite"
+      className="ticket-field-state mt-1.5 flex flex-wrap items-center gap-[4px_6px] text-[11.5px] leading-[1.45] text-muted-foreground"
+    >
+      <span
+        className={`ticket-field-state__main inline-flex items-center gap-1 font-semibold ${stateMainTone[kind]}`}
+      >
         <Icon aria-hidden="true" size={12} />
         <span>{main}</span>
       </span>
-      <span className="ticket-field-state__note">{note}</span>
+      <span className="ticket-field-state__note text-muted-foreground">
+        {note}
+      </span>
       {actionLabel && canConfirm ? (
         <Button
           aria-busy={isSaving}
           aria-label={actionAriaLabel}
-          className="ticket-field-confirm"
+          className={confirmClass}
           disabled={isSaving}
           onClick={onConfirm}
           type="button"
+          variant="ghost"
         >
           {isSaving ? (
             <LoaderCircle

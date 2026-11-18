@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import {
   BookOpen,
   Building2,
@@ -24,9 +25,38 @@ import { authClient } from "@/features/auth/auth-client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { workspaceDestinationForRole } from "@/features/auth/workspace-destination";
 import { ApiHttpError } from "@/lib/api/http-client";
-import "./authenticated-workspace.css";
 
 type WorkspaceKind = "customer" | "support";
+
+/**
+ * Shared workspace chrome.
+ *
+ * All former `authenticated-workspace.css` rules now live in the className
+ * strings below. Class names such as `desk-nav__item`, `login`-style hooks and
+ * `workspace-primary-link` are kept where tests or downstream features use
+ * them as selectors; they no longer carry CSS on their own.
+ *
+ * Responsive fidelity: the old stylesheet used inclusive `max-width` queries
+ * (1024/820), while Tailwind v4's `max-*` variants are exclusive. Chrome rules
+ * therefore use explicit `[@media(max-width:…)]` arbitrary variants. The desk
+ * grid keeps its existing exclusive `max-[1024px]:grid-cols-1` on purpose:
+ * together they reproduce the documented 1024px layout defect, which the
+ * migration must not silently fix.
+ */
+const iconButtonClass =
+  "size-8 gap-1.5 bg-clip-border rounded-[7px] border-0 bg-transparent px-2.5 text-muted-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground disabled:cursor-wait disabled:opacity-60";
+
+const iconButtonDarkClass =
+  "size-8 gap-1.5 bg-clip-border rounded-[7px] border-0 bg-transparent px-2.5 text-sidebar-muted hover:bg-[rgb(255_255_255/7%)] hover:text-white aria-expanded:bg-transparent aria-expanded:text-sidebar-muted disabled:cursor-wait disabled:opacity-60";
+
+const deskNavItemClass =
+  "desk-nav__item flex h-9 items-center gap-[9px] rounded-[7px] px-[9px] text-[13.5px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-sidebar-active aria-[current=page]:text-white";
+
+const deskSubNavItemClass =
+  "desk-nav__item desk-nav__item--sub ml-0 flex h-[30px] items-center gap-[9px] rounded-[7px] py-0 pr-[9px] pl-2.5 text-[13px]! text-sidebar-link no-underline [&_svg]:text-sidebar-icon aria-[current=page]:bg-sidebar-active aria-[current=page]:text-white";
+
+const primaryLinkClass =
+  "workspace-primary-link inline-flex bg-clip-border min-h-9 items-center justify-center rounded-[7px] bg-primary px-3 text-[13px]! font-[550]! text-white no-underline hover:bg-primary-hover motion-reduce:transition-none";
 
 export function AuthenticatedWorkspace({
   kind,
@@ -111,7 +141,11 @@ export function AuthenticatedWorkspace({
     (currentUser.data.role === "customer") !== (kind === "customer")
   ) {
     return (
-      <main aria-live="polite" className="workspace-loading" role="status">
+      <main
+        aria-live="polite"
+        className="workspace-loading grid min-h-svh place-items-center p-6 text-[14px] text-muted-foreground"
+        role="status"
+      >
         {signOutPending
           ? t("signingOut")
           : currentUser.isError
@@ -119,7 +153,7 @@ export function AuthenticatedWorkspace({
             : t("loading")}
         {currentUser.isError && !signOutPending ? (
           <Button
-            className="workspace-primary-link"
+            className={primaryLinkClass}
             onClick={() => void currentUser.refetch()}
             type="button"
           >
@@ -144,47 +178,66 @@ export function AuthenticatedWorkspace({
   if (isCustomer) {
     return (
       <div className="flex min-h-screen flex-col">
-        <header className="portal-nav">
+        <header className="portal-nav border-b border-border bg-card">
           <div className="mx-auto flex min-h-[62px] w-full max-w-[1080px] items-center gap-5 px-6 max-[820px]:gap-3 max-[820px]:px-4">
             <Link
               aria-label={t("brandTaglinePortal")}
-              className="workspace-brand workspace-brand--portal"
+              className="workspace-brand workspace-brand--portal flex w-fit items-center gap-[9px] text-foreground no-underline"
               href="/portal/tickets"
             >
-              <span aria-hidden="true" className="workspace-brand__mark">
+              <span
+                aria-hidden="true"
+                className="workspace-brand__mark grid size-7 flex-none place-items-center rounded-[7px] bg-foreground text-[14px] font-bold text-white"
+              >
                 S
               </span>
-              <span className="workspace-brand__text">
+              <span className="workspace-brand__text text-[14.5px] font-semibold leading-[1.2] tracking-[-0.01em]">
                 Support Desk Lite
-                <small>{t("brandTaglinePortal")}</small>
+                <small className="mt-px block text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
+                  {t("brandTaglinePortal")}
+                </small>
               </span>
             </Link>
-            <nav aria-label={t("portalNavLabel")} className="portal-nav__links">
-              <Link aria-current="page" href="/portal/tickets">
+            <nav
+              aria-label={t("portalNavLabel")}
+              className="portal-nav__links ml-[10px] flex items-center gap-[2px] [@media(max-width:820px)]:hidden"
+            >
+              <Link
+                aria-current="page"
+                className="inline-flex h-8 items-center rounded-[6px] px-[10px] text-[13.5px] font-medium text-muted-foreground no-underline aria-[current=page]:bg-muted aria-[current=page]:text-foreground"
+                href="/portal/tickets"
+              >
                 {t("myTickets")}
               </Link>
             </nav>
-            <span className="portal-nav__spacer" />
-            <div className="portal-user">
+            <span className="portal-nav__spacer flex-1" />
+            <div className="portal-user flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className="workspace-avatar workspace-avatar--customer"
+                className="workspace-avatar workspace-avatar--customer grid size-[30px] flex-none place-items-center rounded-full bg-role-customer-soft text-[12px] font-semibold text-role-customer-chip-ink"
               >
                 {nameInitial}
               </span>
-              <span className="portal-user__name">{user.name}</span>
+              <span className="portal-user__name max-w-[180px] overflow-hidden text-[13px] text-ellipsis whitespace-nowrap text-foreground [@media(max-width:820px)]:hidden">
+                {user.name}
+              </span>
               {signOutFailed ? (
-                <span className="workspace-action-error" role="alert">
+                <span
+                  className="workspace-action-error text-[11px] text-danger"
+                  role="alert"
+                >
                   {t("signOutFailed")}
                 </span>
               ) : null}
               <Button
                 aria-label={signOutPending ? t("signingOut") : t("signOut")}
                 aria-busy={signOutPending}
-                className="workspace-icon-button"
+                className={iconButtonClass}
                 disabled={signOutPending}
                 onClick={() => void signOut()}
+                size="icon"
                 type="button"
+                variant="ghost"
               >
                 {signOutPending ? (
                   <LoaderCircle
@@ -198,8 +251,8 @@ export function AuthenticatedWorkspace({
               </Button>
               {signOutPending ? (
                 <span
+                  className="workspace-action-progress text-[12px] text-inherit [@media(max-width:620px)]:sr-only"
                   role="status"
-                  className="workspace-action-progress max-[620px]:sr-only"
                 >
                   {t("signingOut")}
                 </span>
@@ -210,21 +263,25 @@ export function AuthenticatedWorkspace({
         </header>
         {children ?? (
           <main className="mx-auto w-full max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
-            <div className="portal-head">
+            <div className="portal-head mb-5 flex flex-wrap items-end gap-3.5">
               <div>
-                <h1>{t("portalHeading")}</h1>
-                <p className="portal-sub">{t("portalIntro")}</p>
+                <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground">
+                  {t("portalHeading")}
+                </h1>
+                <p className="portal-sub mt-[5px] text-[14px] text-muted-foreground">
+                  {t("portalIntro")}
+                </p>
               </div>
               {user.businessWritesAllowed ? (
-                <Link
-                  className="workspace-primary-link"
-                  href="/portal/tickets/new"
-                >
+                <Link className={primaryLinkClass} href="/portal/tickets/new">
                   {t("newTicket")}
                 </Link>
               ) : null}
             </div>
-            <section aria-label={t("myTickets")} className="portal-empty-card">
+            <section
+              aria-label={t("myTickets")}
+              className="portal-empty-card grid min-h-[176px] place-content-center justify-items-center gap-[9px] rounded-[10px] border border-border bg-card text-center text-muted-foreground [&_p]:text-[13px] [&_svg]:text-[var(--muted-2)]"
+            >
               <Ticket aria-hidden="true" size={24} />
               <p>{t("portalIntro")}</p>
             </section>
@@ -234,13 +291,18 @@ export function AuthenticatedWorkspace({
     );
   }
 
-  const sidebarClasses = menuOpen ? "desk-sidebar is-open" : "desk-sidebar";
+  const sidebarClasses = cn(
+    "desk-sidebar sticky top-0 z-40 flex h-screen flex-col border-r border-sidebar-border bg-sidebar px-3 pt-4 pb-3.5 text-sidebar-foreground [@media(max-width:1024px)]:fixed [@media(max-width:1024px)]:left-0 [@media(max-width:1024px)]:w-[260px] [@media(max-width:1024px)]:-translate-x-[102%] [@media(max-width:1024px)]:shadow-[var(--drawer-shadow)] [@media(max-width:1024px)]:transition-transform [@media(max-width:1024px)]:duration-200 [@media(max-width:1024px)]:ease-[var(--ease)]",
+    menuOpen && "is-open [@media(max-width:1024px)]:translate-x-0!",
+  );
   const deskNav = (
     <nav aria-label={t("deskNavLabel")} className="desk-nav">
-      <p className="desk-nav__label">{t("workspace")}</p>
+      <p className="desk-nav__label mx-0 mt-2 mb-1.5 px-[9px] text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-label">
+        {t("workspace")}
+      </p>
       <Link
         aria-current={isOverview ? "page" : undefined}
-        className="desk-nav__item"
+        className={deskNavItemClass}
         href="/desk/overview"
         onClick={() => setMenuOpen(false)}
       >
@@ -253,19 +315,20 @@ export function AuthenticatedWorkspace({
             ? "page"
             : undefined
         }
-        className="desk-nav__item"
+        className={deskNavItemClass}
         href="/desk/tickets"
         onClick={() => setMenuOpen(false)}
       >
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
-      <button
+      <Button
         aria-controls="desk-knowledge-subnav"
         aria-expanded={knowledgeOpen}
-        className="desk-nav__item w-full cursor-pointer justify-between border-0 bg-transparent text-left"
+        className={`${deskNavItemClass} w-full cursor-pointer justify-between border-0 bg-transparent text-left hover:bg-transparent hover:text-sidebar-link aria-expanded:bg-transparent aria-expanded:text-sidebar-link`}
         onClick={() => setKnowledgeOpen((open) => !open)}
         type="button"
+        variant="ghost"
       >
         <span className="flex min-w-0 items-center gap-[9px]">
           <BookOpen aria-hidden="true" size={16} />
@@ -273,17 +336,17 @@ export function AuthenticatedWorkspace({
         </span>
         <ChevronDown
           aria-hidden="true"
-          className={`size-3.5 transition-transform ${knowledgeOpen ? "rotate-180" : ""}`}
+          className={`size-3.5 transition-transform motion-reduce:transition-none ${knowledgeOpen ? "rotate-180" : ""}`}
         />
-      </button>
+      </Button>
       {knowledgeOpen ? (
         <div
-          className="my-0.5 mb-1 ml-[25px] grid gap-0.5 border-l border-white/10 pl-2.5"
+          className="my-0.5 mb-1 ml-[25px] grid gap-0.5 border-l border-[rgb(255_255_255/10%)] pl-2.5"
           id="desk-knowledge-subnav"
         >
           <Link
             aria-current={isKnowledgeArticles ? "page" : undefined}
-            className="desk-nav__item desk-nav__item--sub !ml-0 !h-[30px] !pl-2.5 !text-[13px]"
+            className={deskSubNavItemClass}
             href="/desk/knowledge/articles"
             onClick={() => setMenuOpen(false)}
           >
@@ -292,7 +355,7 @@ export function AuthenticatedWorkspace({
           {user.role === "admin" ? (
             <Link
               aria-current={isKnowledgeCategories ? "page" : undefined}
-              className="desk-nav__item desk-nav__item--sub !ml-0 !h-[30px] !pl-2.5 !text-[13px]"
+              className={deskSubNavItemClass}
               href="/desk/knowledge/categories"
               onClick={() => setMenuOpen(false)}
             >
@@ -313,42 +376,71 @@ export function AuthenticatedWorkspace({
       >
         <Link
           aria-label={t("brandTaglineDesk")}
-          className="workspace-brand"
+          className="workspace-brand flex w-fit items-center gap-[9px] px-2 pt-0.5 pb-0 text-sidebar-brand-ink no-underline"
           href="/desk/tickets"
         >
-          <span aria-hidden="true" className="workspace-brand__mark">
+          <span
+            aria-hidden="true"
+            className="workspace-brand__mark grid size-7 flex-none place-items-center rounded-[7px] bg-primary text-[14px] font-bold text-white"
+          >
             S
           </span>
-          <span className="workspace-brand__text">
+          <span className="workspace-brand__text text-[14.5px] font-semibold leading-[1.2] tracking-[-0.01em]">
             Support Desk Lite
-            <small>{t("brandTaglineDesk")}</small>
+            <small className="mt-px block text-[10.5px] font-medium uppercase tracking-[0.1em] text-sidebar-muted">
+              {t("brandTaglineDesk")}
+            </small>
           </span>
         </Link>
-        <div className="workspace-chip">
-          <Building2 aria-hidden="true" size={15} />
-          <span>{t("workspaceName")}</span>
-          <span aria-hidden="true" className="workspace-chip__dot" />
+        <div className="workspace-chip mx-0.5 mt-[18px] mb-3.5 flex items-center gap-2 rounded-[8px] border border-sidebar-line bg-sidebar-2 px-[9px] py-2 text-[12px] text-sidebar-foreground">
+          <Building2
+            aria-hidden="true"
+            className="flex-none text-sidebar-muted"
+            size={15}
+          />
+          <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+            {t("workspaceName")}
+          </span>
+          <span
+            aria-hidden="true"
+            className="workspace-chip__dot ml-auto size-1.5 flex-none rounded-full bg-sidebar-online"
+          />
         </div>
         {deskNav}
-        <div className="desk-sidebar__spacer" />
-        <div className="desk-demo-note">
-          <strong>{t("fictionalData")}</strong>
+        <div className="desk-sidebar__spacer flex-1" />
+        <div className="desk-demo-note mx-1 mt-2.5 mb-3 rounded-[8px] border border-sidebar-line p-2.5 text-[11.5px] leading-[1.5] text-sidebar-muted">
+          <strong className="mb-0.5 block font-semibold text-sidebar-link-strong">
+            {t("fictionalData")}
+          </strong>
           {t("fictionalDataDescription")}
         </div>
-        <div className="desk-user-card">
-          <span aria-hidden="true" className="workspace-avatar">
+        <div className="desk-user-card flex items-center gap-[9px] border-t border-sidebar-line p-2">
+          <span
+            aria-hidden="true"
+            className="workspace-avatar grid size-[30px] flex-none place-items-center rounded-full bg-sidebar-avatar text-[12px] font-semibold text-sidebar-avatar-ink"
+          >
             {nameInitial}
           </span>
-          <span className="desk-user-card__meta">
-            <span className="desk-user-card__name">{user.name}</span>
-            <span className="desk-user-card__role">{roleLabel}</span>
+          <span className="desk-user-card__meta grid min-w-0 flex-1 gap-0.5">
+            <span className="desk-user-card__name overflow-hidden text-ellipsis whitespace-nowrap text-[12.5px] font-semibold text-sidebar-name">
+              {user.name}
+            </span>
+            <span className="desk-user-card__role overflow-hidden text-ellipsis whitespace-nowrap text-[11.5px] text-sidebar-muted">
+              {roleLabel}
+            </span>
             {signOutFailed ? (
-              <span className="workspace-action-error" role="alert">
+              <span
+                className="workspace-action-error text-[11px] text-danger"
+                role="alert"
+              >
                 {t("signOutFailed")}
               </span>
             ) : null}
             {signOutPending ? (
-              <span role="status" className="workspace-action-progress">
+              <span
+                className="workspace-action-progress text-[12px] text-inherit"
+                role="status"
+              >
                 {t("signingOut")}
               </span>
             ) : null}
@@ -356,10 +448,12 @@ export function AuthenticatedWorkspace({
           <Button
             aria-label={signOutPending ? t("signingOut") : t("signOut")}
             aria-busy={signOutPending}
-            className="workspace-icon-button workspace-icon-button--dark"
+            className={iconButtonDarkClass}
             disabled={signOutPending}
             onClick={() => void signOut()}
+            size="icon"
             type="button"
+            variant="ghost"
           >
             {signOutPending ? (
               <LoaderCircle
@@ -376,20 +470,23 @@ export function AuthenticatedWorkspace({
       {menuOpen ? (
         <Button
           aria-label={t("closeNavigation")}
-          className="desk-sidebar-scrim"
+          className="desk-sidebar-scrim fixed inset-0 z-[35] hidden bg-clip-border border-0 bg-[var(--drawer-scrim)] hover:bg-[var(--drawer-scrim)] [@media(max-width:1024px)]:block"
           onClick={() => setMenuOpen(false)}
           type="button"
+          variant="ghost"
         />
       ) : null}
       <div className="flex min-w-0 flex-col">
-        <header className="desk-topbar">
+        <header className="desk-topbar sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b border-border bg-topbar px-6 backdrop-blur-[10px] [@media(max-width:820px)]:px-4">
           <Button
             aria-controls="desk-sidebar"
             aria-expanded={menuOpen}
             aria-label={menuOpen ? t("closeNavigation") : t("openNavigation")}
-            className="workspace-icon-button desk-menu-button"
+            className={`${iconButtonClass} desk-menu-button hidden [@media(max-width:1024px)]:grid`}
             onClick={() => setMenuOpen(!menuOpen)}
+            size="icon"
             type="button"
+            variant="ghost"
           >
             {menuOpen ? (
               <X aria-hidden="true" size={19} />
@@ -398,7 +495,7 @@ export function AuthenticatedWorkspace({
             )}
           </Button>
           {breadcrumb ?? (
-            <span className="desk-topbar__current">
+            <span className="desk-topbar__current flex-none whitespace-nowrap text-[13px] font-medium text-[var(--ink-2)]">
               {isOverview
                 ? t("overview")
                 : isKnowledgeArticles || isKnowledgeCategories
@@ -406,10 +503,14 @@ export function AuthenticatedWorkspace({
                   : t("tickets")}
             </span>
           )}
-          <span className="desk-topbar__spacer" />
-          <span className="desk-scope-tag">
-            <ShieldCheck aria-hidden="true" size={13} />
-            <span className="desk-scope-tag__label">
+          <span className="desk-topbar__spacer flex-1" />
+          <span className="desk-scope-tag inline-flex min-h-7 items-center gap-[5px] whitespace-nowrap rounded-full border border-border bg-card px-2 text-[11.5px] text-muted-foreground [@media(max-width:820px)]:min-w-0">
+            <ShieldCheck
+              aria-hidden="true"
+              className="text-accent-foreground"
+              size={13}
+            />
+            <span className="desk-scope-tag__label [@media(max-width:820px)]:min-w-0 [@media(max-width:820px)]:overflow-hidden [@media(max-width:820px)]:text-ellipsis">
               {t("role", { role: roleLabel, scope: roleScope })}
             </span>
           </span>
@@ -417,11 +518,18 @@ export function AuthenticatedWorkspace({
         </header>
         {children ?? (
           <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-7 pb-14 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-11">
-            <header className="desk-page-head">
-              <h1>{t("deskHeading")}</h1>
-              <p>{t("deskIntro")}</p>
+            <header className="desk-page-head mb-5">
+              <h1 className="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground">
+                {t("deskHeading")}
+              </h1>
+              <p className="mt-[5px] text-[14px] text-muted-foreground">
+                {t("deskIntro")}
+              </p>
             </header>
-            <section aria-label={t("tickets")} className="desk-empty-card">
+            <section
+              aria-label={t("tickets")}
+              className="desk-empty-card grid min-h-[176px] place-content-center justify-items-center gap-[9px] rounded-[10px] border border-border bg-card text-center text-muted-foreground [&_p]:text-[13px] [&_svg]:text-[var(--muted-2)]"
+            >
               <Ticket aria-hidden="true" size={24} />
               <p>{t("deskIntro")}</p>
             </section>

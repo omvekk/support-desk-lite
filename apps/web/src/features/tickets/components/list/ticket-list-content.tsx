@@ -10,6 +10,17 @@ import { TicketListPagination } from "./ticket-list-pagination";
 import { TicketListPortalList } from "./ticket-list-portal-list";
 import { TicketListTable } from "./ticket-list-table";
 
+const stateClass =
+  "ticket-list-state grid min-h-[190px] content-center justify-items-center gap-[9px] rounded-[14px] border border-border bg-card p-[35px_24px] text-center text-muted-foreground";
+
+const stateMessageClass = "max-w-[360px] text-[13px] leading-[1.6]";
+
+const secondaryButtonClass =
+  "ticket-list-secondary-button mt-0.5 inline-flex min-h-8 cursor-pointer bg-clip-border items-center justify-center gap-1.5 rounded-[6px] border-border bg-card px-2.5 text-[12px]! text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground";
+
+const loadingSpinnerClass =
+  "ticket-list-spinner size-[17px] rounded-full border-2 border-border border-t-primary animate-[spin_800ms_linear_infinite] motion-reduce:[animation-duration:0.001ms]";
+
 /**
  * Dispatches the list result: error -> loading -> empty -> role rows. Each
  * row branch keeps the footer inside its card and pagination outside it.
@@ -48,11 +59,11 @@ export function TicketListContent({
 
   if (error) {
     return (
-      <section className="ticket-list-state" role="alert">
-        <p>{t("list.loadError")}</p>
+      <section className={stateClass} role="alert">
+        <p className={stateMessageClass}>{t("list.loadError")}</p>
         <Button
           variant="outline"
-          className="ticket-list-secondary-button"
+          className={secondaryButtonClass}
           aria-busy={isFetching}
           aria-live="polite"
           disabled={isFetching}
@@ -72,8 +83,8 @@ export function TicketListContent({
 
   if (!data) {
     return (
-      <section aria-live="polite" className="ticket-list-state" role="status">
-        <span className="ticket-list-spinner" />
+      <section aria-live="polite" className={stateClass} role="status">
+        <span className={loadingSpinnerClass} />
         {t("list.loading")}
       </section>
     );

@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
@@ -576,36 +577,28 @@ export function KnowledgeArticleEditorWorkspace({
                 />
               </div>
 
-              <div
-                aria-label={t("tabsLabel")}
-                className="flex flex-wrap items-center gap-1.5"
-                role="tablist"
+              <Tabs
+                className="grid gap-[13px]"
+                onValueChange={(value) => {
+                  if (value === "edit" || value === "preview") setTab(value);
+                }}
+                value={tab}
               >
-                <button
-                  aria-selected={tab === "edit"}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground"
-                  onClick={() => setTab("edit")}
-                  role="tab"
-                  type="button"
-                >
-                  {t("tabEdit")}
-                </button>
-                <button
-                  aria-selected={tab === "preview"}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-border bg-card px-2.5 text-[13.5px] font-medium text-[var(--ink-2)] transition-colors hover:border-input hover:bg-secondary aria-selected:border-foreground aria-selected:bg-foreground aria-selected:text-primary-foreground"
-                  onClick={() => setTab("preview")}
-                  role="tab"
-                  type="button"
-                >
-                  {t("tabPreview")}
-                </button>
-                <span className="ml-auto font-mono text-[12.5px] text-muted-foreground">
-                  {values.body.length} / 20000
-                </span>
-              </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <TabsList aria-label={t("tabsLabel")}>
+                    <TabsTab value="edit" variant="segmented">
+                      {t("tabEdit")}
+                    </TabsTab>
+                    <TabsTab value="preview" variant="segmented">
+                      {t("tabPreview")}
+                    </TabsTab>
+                  </TabsList>
+                  <span className="ml-auto font-mono text-[12.5px] text-muted-foreground">
+                    {values.body.length} / 20000
+                  </span>
+                </div>
 
-              {tab === "edit" ? (
-                <div className="grid gap-1.5">
+                <TabsPanel className="grid gap-1.5" keepMounted value="edit">
                   <label className={fieldLabelClass} htmlFor="kb-body">
                     {t("fields.body")}
                   </label>
@@ -624,16 +617,15 @@ export function KnowledgeArticleEditorWorkspace({
                     value={values.body}
                   />
                   <span className={hintClass}>{t("bodyHint")}</span>
-                </div>
-              ) : (
-                <div className="grid gap-1.5">
+                </TabsPanel>
+                <TabsPanel className="grid gap-1.5" value="preview">
                   <MarkdownPreview
                     body={values.body}
                     emptyLabel={t("previewEmpty")}
                   />
                   <span className={hintClass}>{t("previewHint")}</span>
-                </div>
-              )}
+                </TabsPanel>
+              </Tabs>
 
               {saveError ? (
                 <p

@@ -14,9 +14,19 @@ const articlePathPattern = /^\/desk\/knowledge\/articles\/([^/]+)(\/edit)?$/;
 const textCrumbClass =
   "min-w-0 max-w-[48ch] overflow-hidden text-ellipsis whitespace-nowrap font-sans text-[13px] font-medium text-[var(--ink-2)]";
 
+const breadcrumbClass =
+  "desk-breadcrumb flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground";
+
+const breadcrumbLinkClass =
+  "no-underline hover:text-foreground hover:underline hover:underline-offset-[3px]";
+
+const separatorClass = "desk-breadcrumb__separator text-breadcrumb-separator";
+
+const textCrumbLinkClass = `${textCrumbClass} ${breadcrumbLinkClass}`;
+
 function BreadcrumbSeparator() {
   return (
-    <span aria-hidden="true" className="desk-breadcrumb__separator">
+    <span aria-hidden="true" className={separatorClass}>
       /
     </span>
   );
@@ -53,14 +63,16 @@ export function KnowledgeBreadcrumb() {
 
   const knowledgeCrumb = (
     <>
-      <Link href={articlesPath}>{t("knowledge")}</Link>
+      <Link className={breadcrumbLinkClass} href={articlesPath}>
+        {t("knowledge")}
+      </Link>
       <BreadcrumbSeparator />
     </>
   );
 
   if (pathname === categoriesPath) {
     return (
-      <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+      <nav aria-label={t("breadcrumb")} className={breadcrumbClass}>
         {knowledgeCrumb}
         <span aria-current="page" className={textCrumbClass}>
           {t("knowledgeCategories")}
@@ -71,7 +83,7 @@ export function KnowledgeBreadcrumb() {
 
   if (pathname === articlesPath) {
     return (
-      <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+      <nav aria-label={t("breadcrumb")} className={breadcrumbClass}>
         {knowledgeCrumb}
         <span aria-current="page" className={textCrumbClass}>
           {t("knowledgeArticles")}
@@ -82,9 +94,11 @@ export function KnowledgeBreadcrumb() {
 
   if (pathname === `${articlesPath}/new`) {
     return (
-      <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+      <nav aria-label={t("breadcrumb")} className={breadcrumbClass}>
         {knowledgeCrumb}
-        <Link href={articlesPath}>{t("knowledgeArticles")}</Link>
+        <Link className={breadcrumbLinkClass} href={articlesPath}>
+          {t("knowledgeArticles")}
+        </Link>
         <BreadcrumbSeparator />
         <span aria-current="page" className={textCrumbClass}>
           {tArticles("newArticle")}
@@ -95,7 +109,7 @@ export function KnowledgeBreadcrumb() {
 
   if (!articleRouteId) {
     return (
-      <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+      <nav aria-label={t("breadcrumb")} className={breadcrumbClass}>
         {knowledgeCrumb}
         <span aria-current="page" className={textCrumbClass}>
           {t("knowledgeArticles")}
@@ -105,14 +119,16 @@ export function KnowledgeBreadcrumb() {
   }
 
   return (
-    <nav aria-label={t("breadcrumb")} className="desk-breadcrumb">
+    <nav aria-label={t("breadcrumb")} className={breadcrumbClass}>
       {knowledgeCrumb}
-      <Link href={articlesPath}>{t("knowledgeArticles")}</Link>
+      <Link className={breadcrumbLinkClass} href={articlesPath}>
+        {t("knowledgeArticles")}
+      </Link>
       <BreadcrumbSeparator />
       {isEdit ? (
         <>
           <Link
-            className={textCrumbClass}
+            className={textCrumbLinkClass}
             href={`${articlesPath}/${articleRouteId}`}
           >
             {articleTitle || "…"}
