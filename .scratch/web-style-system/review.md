@@ -9,14 +9,15 @@
 | 视觉/源码基线 | `d554e8802254655506fa82b4b6c7a02ee4402a57`（`docs: specify web style audit and migration tickets`，即 Ticket 01 冻结的迁移前 HEAD） |
 | 集成基础 | `9edae79`（`style/web-style-system-integration` 尖端；Tickets 01–06 合并后） |
 | **最终实现 + 证据修订（交接时 head）** | **`e7ff80a4f821958e9f51e1d032ee5bf51402d7bc`**（`test(web-style): close integrated audit and capture final evidence`） |
-| **第四轮终审修复后的生产代码 + 证据 head** | **`5b292db`**（`docs(web-style): make the addendum rerun recipe clean-checkout safe`）；生产代码自 `12793c8` 起未变，详见 §13.10 与 `audit.md` §21 |
+| **第五轮终审修复后的生产代码 + 证据 head** | **`132f907`**（`fix(web-style): require explicit addendum output and validate rerun commands`）；生产代码自 `12793c8` 起未变，详见 §13.11 与 `audit.md` §22 |
 | 第二轮终审修复 head | `12793c8`（`fix(web-style): address final review findings and refresh evidence`）；详见 §13.8 |
 | 第三轮终审修复 head | `4868f2e`（`fix(web-style): harden evidence guard and make addendum reproducible`）；详见 §13.9 |
+| 第四轮终审修复 head | `5b292db`（`docs(web-style): make the addendum rerun recipe clean-checkout safe`）；详见 §13.10 |
 | 前一轮评审修复 head | `60aa694`（`fix(web-style): keep the UA dialog scroll box`，父 `69f9166`）；其证据仍在 `evidence/review-fixes/`，仅对应该修订 |
 | 评审文档修订 | 本文与 `audit.md`/Ticket 03/Spec 状态所在的后续 docs-only 提交。生产代码与证据以 `12793c8` 为准（此后仅有采集脚本与文档变化）；各历史批次的实际版本见 §1.1。 |
 | 基线采集修订 | `d554e88`（冻结）；`evidence/before/` 152 张 SHA-256 未变 |
 | 分支 | `style/07-integration`（已包含 `style/web-style-system-integration`；`git merge style/web-style-system-integration` 为 up-to-date） |
-| 迁移 diff | `git diff d554e88..4868f2e`（第三轮终审修复后的生产代码 + 证据；交接时为 `d554e88..e7ff80a`） |
+| 迁移 diff | `git diff d554e88..132f907`（第五轮终审修复后的生产代码 + 证据；生产代码止于 `12793c8`） |
 | 采集时 manifest `revision` | `9edae79`（采集时 git HEAD；工作树另含本票尚未提交的实现修复，该同一工作树随后提交为 `e7ff80a`）。manifest 的 `revision` 字段因此比最终提交早一步，diff 内容不受影响。 |
 
 ### 1.1 证据批次 → 版本映射
@@ -29,7 +30,7 @@
 | `evidence/interaction-fix/` | `0f50034` / `cde601c` | 7 组交互态 before/after + 深色偏好截屏 | 用户验收反馈修复；交互态 7 组均 0 差异 |
 | `evidence/final-addendum/` | `d554e88` vs `12793c8` | 17 对补采：登录 619/620/621、退出登录提交中、详情 1025/1024/1023 与 821/820/819、621/620/619、知识库浅/深色 | 存档批次；production 构建；复跑命令、固定工单与独立复核记录见该目录 `README.md`/`RERUNS.md` 与 `diff-summary.tsv` |
 
-变更规模（交接时 `d554e88..e7ff80a`，含证据；第三轮修复后的完整范围以 `d554e88..4868f2e` 为准）：946 files changed / 20,859 insertions / 4,959 deletions。其中生产前端源码 55 个文件、E2E/证据脚本 6 个文件，其余为 `.scratch` 文档与 PNG 证据；`apps/api`、`packages/*`、`pnpm-lock.yaml` **零改动**。
+变更规模（交接时 `d554e88..e7ff80a`，含证据；第五轮修复后的完整范围以 `d554e88..132f907` 为准）：946 files changed / 20,859 insertions / 4,959 deletions。其中生产前端源码 55 个文件、E2E/证据脚本 6 个文件，其余为 `.scratch` 文档与 PNG 证据；`apps/api`、`packages/*`、`pnpm-lock.yaml` **零改动**。
 
 ## 2. Spec 要求 → 票据 → 实现/证据路径
 
