@@ -935,3 +935,12 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 | --- | --- | --- | --- |
 | 1 | [P2] 切换版本时 `$!` 只是包装进程，旧 Web 仍占用 3401，after 可能采到基线 | README 的复跑流程改为直接 `exec node .next/standalone/apps/web/scripts/start-server.mjs` 启动，`$!` 即实际监听进程；新增 `start_web`/`stop_web`：启动后轮询 `ss -ltnp 'sport = :3401'` 确认**监听 PID 等于 `$!`**；停止后等待进程退出并轮询端口释放，任一条件不满足即中止，不会继续采集。流程要求 `ss`（iproute2）。 | 实测：启动后端口归属为 `$!`；停止后 `/login` 变为 connection refused；再次启动由新 PID 占有端口。旧版 200/EADDRINUSE 的竞态被关闭 |
 | 2 | [P3] 已存在目录中的文件符号链接可沿链接写回存档 | `resolveEvidenceOut(..., { fresh: true })` 对 addendum 采集**独占创建**批次叶目录：目录已存在直接拒绝（`measurements.json` 指向存档的符号链接场景因此不可达）；父目录允许递归创建，随后 `realpath` 复核。 | 实测：预置 `attack-test/measurements.json -> 存档` 被拒绝；全新目录首次允许、第二次拒绝；测试目录已删除 |
+
+## 24. 终审第七轮修复（采集脚本启动，2026-11-18）
+
+| # | 评审项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 独占创建在模块顶层，Playwright 发现与 worker 二次加载模块时以“目录已存在”失败 | `resolveEvidenceOut(undefined, { fresh: true })` 移入 `test(...)` 回调，并删除回调内重复的 `mkdirSync`；模块顶层不再触碰文件系统，存档/符号链接保护保持不变。 | 用专用 config 与全新路径执行：测试正常启动并完成 18 个文件（0ms 失败消失）；与存档 `after/` 对比登录 9 px/Δ1（既有 AA）、详情 1024 为 0；测试目录已删除 |
+| 2 | 顺带修复 | 采集脚本的 locale Cookie 域改为从 `ADDENDUM_ORIGIN` 推导，不再硬编码 `localhost`，便于 `127.0.0.1` 等来源复跑。 | 以 `ADDENDUM_ORIGIN=http://127.0.0.1:3401` 实测通过 |
+
+说明：该失败只影响重新采集；已归档的两版对照仍有效，存档与冻结基线未改动。

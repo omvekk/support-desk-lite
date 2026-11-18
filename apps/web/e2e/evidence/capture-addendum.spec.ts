@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { resolveEvidenceOut } from "./output-dir";
 
@@ -28,7 +28,7 @@ test.skip(
 );
 
 const origin = process.env.ADDENDUM_ORIGIN ?? "http://localhost:3401";
-const outputDir = resolveEvidenceOut(undefined, { fresh: true });
+const cookieDomain = new URL(origin).hostname;
 const admin = { email: "su.rui@supportdesk.example", password: "support-demo" };
 const localeCookie = "support-desk-locale";
 
@@ -41,7 +41,11 @@ type Measurement = {
 
 test("capture final-review addendum evidence", async ({ browser }) => {
   test.setTimeout(120_000);
-  mkdirSync(outputDir, { recursive: true });
+  // Resolve and create the batch directory inside the test: Playwright loads
+  // this module once for discovery and again in the worker, so a top-level
+  // exclusive create would make the second load fail with "already exists".
+  // `fresh: true` keeps the archive/file-symlink protection.
+  const outputDir = resolveEvidenceOut(undefined, { fresh: true });
 
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
@@ -49,7 +53,7 @@ test("capture final-review addendum evidence", async ({ browser }) => {
     reducedMotion: "reduce",
   });
   await context.addCookies([
-    { name: localeCookie, value: "zh-CN", domain: "localhost", path: "/" },
+    { name: localeCookie, value: "zh-CN", domain: cookieDomain, path: "/" },
   ]);
   const page = await context.newPage();
   const read = (locator: ReturnType<typeof page.locator>) =>
@@ -110,7 +114,7 @@ test("capture final-review addendum evidence", async ({ browser }) => {
   await page.setViewportSize({ width: 620, height: 1000 });
   await context.clearCookies();
   await context.addCookies([
-    { name: localeCookie, value: "en", domain: "localhost", path: "/" },
+    { name: localeCookie, value: "en", domain: cookieDomain, path: "/" },
   ]);
   await page.goto(`${origin}/login`, { waitUntil: "networkidle" });
   await page.waitForTimeout(400);
@@ -120,7 +124,7 @@ test("capture final-review addendum evidence", async ({ browser }) => {
 
   await context.clearCookies();
   await context.addCookies([
-    { name: localeCookie, value: "zh-CN", domain: "localhost", path: "/" },
+    { name: localeCookie, value: "zh-CN", domain: cookieDomain, path: "/" },
   ]);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`${origin}/login`, { waitUntil: "networkidle" });
