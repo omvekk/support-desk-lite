@@ -8,6 +8,7 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketEvent, user } from '@repo/db';
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { presentStaffTicketAnalysis } from './present-staff-ticket-analysis.js';
 import type { TicketResource } from './read-ticket-resource.js';
 
 const assigneeUser = alias(user, 'ticket_assignee');
@@ -91,12 +92,16 @@ export async function readTicketDetail(
       ? []
       : await database
           .select({
+            id: ticketAnalysis.id,
             status: ticketAnalysis.status,
             category: ticketAnalysis.category,
             priority: ticketAnalysis.priority,
             summary: ticketAnalysis.summary,
             suggestedReply: ticketAnalysis.suggestedReply,
             failureReason: ticketAnalysis.failureReason,
+            replyFailureReason: ticketAnalysis.replyFailureReason,
+            replyStatus: ticketAnalysis.replyStatus,
+            basicCompletedAt: ticketAnalysis.basicCompletedAt,
             createdAt: ticketAnalysis.createdAt,
             startedAt: ticketAnalysis.startedAt,
             finishedAt: ticketAnalysis.finishedAt,
@@ -141,12 +146,21 @@ export async function readTicketDetail(
       : ticketDetailSchema.parse({
           viewerRole: currentUser.role,
           analysis: latestAnalysis
-            ? {
-                ...latestAnalysis,
+            ? presentStaffTicketAnalysis({
+                submissionId: latestAnalysis.id,
+                status: latestAnalysis.status,
+                category: latestAnalysis.category,
+                priority: latestAnalysis.priority,
+                summary: latestAnalysis.summary,
+                suggestedReply: latestAnalysis.suggestedReply,
+                failureReason: latestAnalysis.failureReason,
+                replyFailureReason: latestAnalysis.replyFailureReason,
+                replyStatus: latestAnalysis.replyStatus,
+                basicCompletedAt: latestAnalysis.basicCompletedAt?.toISOString() ?? null,
                 createdAt: latestAnalysis.createdAt.toISOString(),
                 startedAt: latestAnalysis.startedAt?.toISOString() ?? null,
                 finishedAt: latestAnalysis.finishedAt?.toISOString() ?? null,
-              }
+              })
             : null,
           ticket: {
             ...commonTicket,

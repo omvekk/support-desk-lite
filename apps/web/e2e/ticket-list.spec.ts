@@ -225,11 +225,14 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await expect(
     admin.page.getByRole("heading", { name: "Tickets" }),
   ).toBeVisible();
-  const firstAdminRow = admin.page
+  await admin.page.getByLabel("Search tickets").fill("CSV 导出");
+  const seededAdminRow = admin.page
     .locator(".ticket-list-table tbody tr")
-    .first();
-  await expect(firstAdminRow.locator("td").nth(2)).toContainText("林知夏");
-  await expect(firstAdminRow.locator("td").nth(4)).toContainText("Medium");
+    .filter({ hasText: "CSV 导出后中文列名显示乱码" });
+  await expect(seededAdminRow).toHaveCount(1);
+  await expect(seededAdminRow.locator("td").nth(2)).toContainText("林知夏");
+  await expect(seededAdminRow.locator("td").nth(4)).toContainText("Medium");
+  await admin.page.getByLabel("Search tickets").fill("");
   await expect(admin.page.getByLabel("Search tickets")).toBeVisible();
   await expect(admin.page.getByLabel("Category")).toBeVisible();
   await expect(admin.page.getByLabel("Priority")).toBeVisible();

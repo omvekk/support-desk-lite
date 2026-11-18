@@ -121,12 +121,12 @@ export function useTicketFieldActions({
     confirmCategory,
     confirmPriority,
     categoryAnalysisSuggestion:
-      staffAnalysis?.status === "completed"
-        ? (staffAnalysis.category ?? null)
+      staffAnalysis?.basic.status === "completed"
+        ? staffAnalysis.basic.category
         : null,
     priorityAnalysisSuggestion:
-      staffAnalysis?.status === "completed"
-        ? (staffAnalysis.priority ?? null)
+      staffAnalysis?.basic.status === "completed"
+        ? staffAnalysis.basic.priority
         : null,
   };
 }

@@ -360,7 +360,9 @@ test("opening another ticket does not transfer unsent drafts", async ({
   await expect(ticketBLink).toBeVisible({ timeout: 15_000 });
   await ticketBLink.click();
   await expect(page).toHaveURL(new RegExp(`/desk/tickets/${ticketB}$`));
-  await expect(page.getByRole("heading", { name: ticketBSubject })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: ticketBSubject }),
+  ).toBeVisible();
   const ticketBReply = page
     .getByRole("region", { name: /Conversation|会话/ })
     .locator("#ticket-public-reply");

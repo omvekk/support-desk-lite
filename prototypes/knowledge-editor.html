@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>编辑文章 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/knowledge.css">
+</head>
+<body data-page="kb-editor">
+  <div class="desk-shell">
+    <aside class="sidebar" data-sidebar aria-label="工作台导航">
+      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
+      </a>
+      <div class="workspace-chip">
+        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
+        <span>Northwind 支持中心</span>
+        <span class="dot-live" title="演示数据"></span>
+      </div>
+      <div class="nav-label">工作台</div>
+      <nav class="nav">
+        <a class="nav-item" href="desk-tickets.html">
+          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
+          <span>工单</span>
+          <span class="nav-count" data-nav-count>10</span>
+        </a>
+        <div class="nav-group" data-kb-nav>
+          <a class="nav-item" href="knowledge-list.html" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+            <span>知识库</span>
+          </a>
+          <div class="nav-sub" role="group" aria-label="知识库导航">
+            <a class="nav-item nav-item--sub" href="knowledge-list.html" aria-current="page">
+              <span>文章</span>
+            </a>
+            <a class="nav-item nav-item--sub" href="knowledge-categories.html" data-kb-admin>
+              <span>分类管理</span>
+            </a>
+          </div>
+        </div>
+        <a class="nav-item" href="#overview" data-soon>
+          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+          <span>概览</span>
+          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
+        </a>
+      </nav>
+      <div class="sidebar__spacer"></div>
+      <div class="sidebar-note">
+        <strong>虚构演示数据</strong>
+        工单、客户与知识内容仅用于设计评审，不代表真实业务数据。
+      </div>
+      <div class="user-card">
+        <span class="avatar" data-user-avatar>苏</span>
+        <div class="user-card__meta">
+          <div class="user-card__name" data-user-name>苏芮</div>
+          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
+        </div>
+        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+        </a>
+      </div>
+    </aside>
+
+    <div class="desk-main">
+      <header class="topbar">
+        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="knowledge-list.html">知识库</a>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <span class="current">编辑文章</span>
+        </nav>
+        <div class="topbar__spacer"></div>
+        <span class="tag" data-kb-role-tag>Admin · 可管理</span>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
+      </header>
+
+      <main class="kb-main">
+        <div class="page-head" style="margin-bottom:14px">
+          <div class="page-head__title">
+            <h1>编辑文章</h1>
+            <p class="sub">KB-101 · 草稿与已发布内容分开保存 · 发布前必须先保存</p>
+          </div>
+        </div>
+
+        <div class="card kb-state-card" id="kb-admin-only" hidden>
+          <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+          <h3>只有 Admin 可以编辑知识文章</h3>
+          <p>你可以在知识库中阅读已发布的文章。</p>
+          <a class="btn btn--secondary btn--sm" href="knowledge-list.html">返回知识库</a>
+        </div>
+
+        <div class="kb-editor-grid" id="kb-editor-card">
+          <div class="kb-editor-main">
+            <section class="card panel" aria-labelledby="kb-form-title">
+              <div class="panel__head">
+                <h2 id="kb-form-title">文章内容</h2>
+                <div class="spacer"></div>
+                <span class="kb-save-state" id="kb-save-state" data-tone="saved" role="status" aria-live="polite"></span>
+              </div>
+              <div class="panel__body" style="display:grid;gap:14px">
+                <div class="field">
+                  <label for="kb-f-title">标题 <span class="req">*</span></label>
+                  <input class="input" id="kb-f-title" type="text" value="大批量报表导出超时的处理方法" maxlength="120">
+                </div>
+
+                <div class="od-row" role="tablist" aria-label="编辑与预览" style="gap:6px">
+                  <button class="chip" type="button" role="tab" data-kb-tab="edit" aria-selected="true" id="kb-tab-edit">编辑</button>
+                  <button class="chip" type="button" role="tab" data-kb-tab="preview" aria-selected="false" id="kb-tab-preview">预览</button>
+                  <span class="spacer"></span>
+                  <span class="hint mono" id="kb-count">0 / 20000</span>
+                </div>
+
+                <div id="kb-pane-edit">
+                  <div class="field">
+                    <label for="kb-f-body">正文（Markdown）</label>
+                    <textarea class="textarea" id="kb-f-body" rows="14" style="font-family:var(--font-mono);font-size:13.5px">## 适用场景
+客户导出超过 5000 行的报表时出现 504 超时，小批量导出正常。
+
+## 处理步骤
+- 将时间范围拆分为按月导出，每次不超过 3 个月。
+- 说明同步导出约 30 秒超时，异步导出功能正在切换中。
+- 如仍失败，记录工单编号与导出参数后升级处理。
+
+## 示例
+```
+账单 → 导出 → 时间范围 2026-08-01 至 2026-08-31
+```</textarea>
+                    <span class="hint">支持标题、列表、代码块与加粗。不支持原始 HTML。</span>
+                  </div>
+                </div>
+
+                <div id="kb-pane-preview" hidden>
+                  <div class="kb-preview kb-md" id="kb-preview" data-empty="暂无内容"></div>
+                  <p class="hint" style="margin-top:8px">预览只在本地渲染，不会保存、发布或调用模型。</p>
+                </div>
+
+                <div class="kb-alert" id="kb-alert" role="alert" hidden></div>
+
+                <div class="kb-save-row">
+                  <button class="btn btn--secondary" type="button" id="kb-save">
+                    <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>保存草稿
+                  </button>
+                  <span class="hint">保存只更新草稿，不改变员工正在阅读的已发布内容。</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="kb-side">
+            <section class="card panel" aria-labelledby="kb-set-title">
+              <div class="panel__head"><h2 id="kb-set-title">分类与可见性</h2></div>
+              <div class="panel__body" style="display:grid;gap:14px">
+                <div class="field">
+                  <label for="kb-f-category">分类</label>
+                  <select class="select" id="kb-f-category">
+                    <option value="billing" selected>账单与导出</option>
+                    <option value="account">账户与登录</option>
+                    <option value="webhook">Webhook 集成</option>
+                    <option value="process">内部流程</option>
+                    <option value="draft-only">退款政策（草稿）</option>
+                  </select>
+                  <span class="hint">每篇文章只能属于一个分类。</span>
+                </div>
+                <fieldset class="kb-radio-group" style="border:0;padding:0;margin:0">
+                  <legend class="field-label" style="margin-bottom:6px">可见性</legend>
+                  <label class="kb-radio">
+                    <input type="radio" name="kb-vis" value="public" checked>
+                    <strong>Public</strong>
+                    <span>员工可阅读；发布后可用于 AI 回复建议检索。</span>
+                  </label>
+                  <label class="kb-radio">
+                    <input type="radio" name="kb-vis" value="internal">
+                    <strong>Internal</strong>
+                    <span>仅客服可见；不进入 Embedding 或 Public 回复检索。</span>
+                  </label>
+                </fieldset>
+              </div>
+            </section>
+
+            <section class="card panel" aria-labelledby="kb-pub-title">
+              <div class="panel__head"><h2 id="kb-pub-title">发布</h2></div>
+              <div class="panel__body" style="display:grid;gap:12px">
+                <div class="kb-status-row" data-tone="ok">
+                  <span class="dot"></span>
+                  <span>当前已发布版本：2026-11-02 09:12</span>
+                </div>
+                <button class="btn btn--primary btn--block" type="button" id="kb-publish">
+                  <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>发布已保存的草稿
+                </button>
+                <p class="kb-disabled-reason" id="kb-publish-hint" hidden>
+                  <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+                  有未保存的修改。请先保存草稿，再发布。
+                </p>
+                <p class="hint">发布会让标题、正文、分类与可见性同时生效。发布不等待索引完成。</p>
+              </div>
+            </section>
+
+            <section class="card panel" aria-labelledby="kb-index-title">
+              <div class="panel__head"><h2 id="kb-index-title">AI 检索索引</h2></div>
+              <div class="panel__body" style="display:grid;gap:10px">
+                <div class="kb-status-row" id="kb-index-status" hidden></div>
+                <p class="hint">仅已发布的 Public 文章会建立索引。草稿、归档和 Internal 内容不参与 AI 检索。</p>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/knowledge.js"></script>
+</body>
+</html>

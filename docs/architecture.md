@@ -15,9 +15,9 @@ Web 保留脚手架启用的 Cache Components、React Compiler 和 Tailwind CSS�
 
 API 在 `apps/api/src/app.ts` 中初始化应用、注册全局中间件与错误处理，并用 OpenAPI 感知的 `OpenAPIHono.route()` 显式组合各业务子路由；`@repo/api/rpc` 导出完整组合后的 `ApiApp` 类型入口。Web 使用 `import type` 和 `hono/client` 的 `hc<ApiApp>` 发起 HTTP 请求，不引入 API 运行时。Better Auth 处理 `/api/auth/*`，Drizzle schema 与迁移位于 `packages/db`。共享 Schema 用于校验业务响应；全局错误响应通过共享错误 Schema 校验，因为 Hono 的全局错误处理不会自动进入每条路由的 RPC 响应联合类型。
 
-API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；`app.ts` 只负责应用初始化、全局中间件、错误处理、子路由组合以及 OpenAPI 文档和 Scalar 参考入口，不定义具体业务 handler。业务子路由由模块拥有：`tickets/` 包含列表、创建、详情、分配、字段、会话与生命周期子路由，`analysis/` 拥有手动分析重提交路由与入队实现，`overview/` 拥有概览路由；`auth/` 拥有当前身份路由及 Better Auth 入口，`health/` 拥有版本化健康探针和基础设施探活。Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。五个 HTTP 写命令预检（Public Reply、Internal Note、状态变更、关闭 Resolved 工单与 AI 重分析）使用该读取器；字段与负责人命令的 handler 不经过预检读取器，而是在自身事务内重新读取、执行 CASL 检查并条件写入。
+API 源码按职责归组：`app.ts`、`server.ts`、`rpc.ts` 和运行时 `env.ts` 保留在 `src/` 根层；`app.ts` 只负责应用初始化、全局中间件、错误处理、子路由组合以及 OpenAPI 文档和 Scalar 参考入口，不定义具体业务 handler。业务子路由由模块拥有：`tickets/` 包含列表、创建、详情、分配、字段、会话与生命周期子路由，`analysis/` 拥有手动分析重提交路由与入队实现，`overview/` 拥有概览路由；`knowledge/` 拥有知识分类等知识域 HTTP 路由；`auth/` 拥有当前身份路由及 Better Auth 入口，`health/` 拥有版本化健康探针和基础设施探活。Better Auth 配置位于 `auth/`，Hono HTTP 响应与校验辅助模块位于 `http/`，环境解析位于 `config/`。新增目录应对应清晰职责，不使用语义宽泛的 `lib/` 作为通用收纳目录。Ticket 业务实现位于 `tickets/`：完整详情读取负责角色化 DTO、事件与 AI 数据；写命令的预检使用轻量资源读取，只返回工单身份、Customer、Assignee 和生命周期状态。五个 HTTP 写命令预检（Public Reply、Internal Note、状态变更、关闭 Resolved 工单与 AI 重分析）使用该读取器；字段与负责人命令的 handler 不经过预检读取器，而是在自身事务内重新读取、执行 CASL 检查并条件写入。
 
-Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。共享工作台外壳可以消费 `features/auth` 的身份基础设施（账号缓存、当前身份查询与 auth client），但不得依赖任何业务视图；feature → shared 仍是方向规则，且不产生循环依赖。
+Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负责登录、当前身份查询、账号缓存清理、退出后的角色默认页；`tickets/` 负责工单请求、查询、缓存键与失效策略、交互 Schema 和 Customer/Support 共享的业务视图；`overview/` 负责概览请求与视图；`knowledge/` 负责知识分类的请求、查询、缓存键、交互 Schema 与管理视图。通用 HTTP 传输、响应解码和错误类型位于 `apps/web/src/lib/api/`，不包含任何业务请求。通用 UI 基础组件位于 `apps/web/src/components/ui/`，工作台导航、语言切换、本地日期和查询 Provider 等共享外壳位于 `apps/web/src/components/`。页面仍只负责路由和 Server/Client 边界，功能代码从 `features/` 导入共享 UI 与基础设施，共享模块不反向依赖具体业务视图。共享工作台外壳可以消费 `features/auth` 的身份基础设施（账号缓存、当前身份查询与 auth client），但不得依赖任何业务视图；feature → shared 仍是方向规则，且不产生循环依赖。
 
 工单缓存键由 `features/tickets/query-keys.ts` 统一提供：列表前缀、按用户与查询参数隔离的列表页、详情、消息和可分配 Agent 均使用命名键；`invalidateTicketLists()` 与 `invalidateTicketData()` 封装写操作后的刷新范围，调用方不再自行拼接前缀或截取位置数组。概览保留既有的 `["tickets", userId, "overview"]` 缓存身份并归 `features/overview` 所有。`features/auth/account-cache.ts` 在登录与退出身份边界清理全部账号相关缓存。
 
@@ -107,6 +107,8 @@ Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `
 
 MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
 
+知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`），工单回复阶段仍复用上述 DeepSeek 配置。`verify:knowledge --preflight` 在无网络下校验两类服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
+
 ### 分析提交归属
 
 AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/analysis/` 统一实现。工单创建与手动重新提交只提交已提交的 `ticketId`、`submissionId` 及现有数据库和队列依赖，复用同一实现，不在 HTTP handler 内复制可靠性逻辑。调用方必须先提交业务记录再入队；入队失败时仅把仍为 `pending` 的提交标记为 `failed` / `provider_unavailable`，数据库不可用则保留已提交记录。该边界保持既有队列名称、载荷、重试与保留策略，不引入 outbox、扫描器或额外投递保证。
@@ -130,3 +132,15 @@ OpenAPI 与 Scalar 已实现并接入生产构建；根应用提供 `/api/v1/ope
 API 负责身份认证和业务授权，授权按上述最小化 CASL 方案实施；前端守卫只改善导航体验。Better Auth 使用 email/password，Web 客户端通过凭据 CORS 调用 API。未来其他客户端复用 Hono API 和共享契约，不直接访问数据库。
 
 配置生命周期和变量契约见 [环境配置](environment.md)。standalone 必须通过生成的 scripts/start-server.mjs 启动，先校验再导入 Next.js server。instrumentation 作为额外防线，不能代替启动包装脚本。
+
+### 知识文章列表状态筛选（Ticket 12）
+
+[Ticket 12](../.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md) 落实用户追加的状态筛选；Ticket 13 随后把 Web 控件调整为分类下拉框与状态下按钮组。产品规则见 [Spec](../.scratch/knowledge-base-rag/spec.md#publication-state-filter-follow-up--2026-11-17)。本节记录已实施的接口语义，具体 handler 位于 `apps/api/src/knowledge/`，Web 筛选位于 `apps/web/src/features/knowledge/`。
+
+复用 `GET /api/v1/knowledge/articles`。`packages/contracts` 中的 `knowledgeArticleListQuerySchema` 已有可选 `publicationState: draft | published | archived`，未新增 endpoint、数据库列或迁移；共享搜索参数说明和子路由 OpenAPI 元数据已与新组合语义同步。Web 的筛选 Schema、请求投影、账号隔离缓存键与分页重置留在 `features/knowledge/`；状态控件始终显式传递所选状态，默认 `published`，省略参数的既有调用保留兼容行为。
+
+状态由 `publicationState` 显式决定 SQL 范围和数据投影：`published` 使用完整当前 Published Content 的标题、正文、分类、可见性及摘要；`draft` / `archived` 使用对应状态下保留的已保存 working 字段。状态、关键词、分类、角色范围同时用于行查询与分页总数，搜索匹配与返回展示采用同一套字段；Published 存在未发布 working 变化不使其成为 Draft。保留参数化 `ILIKE`、字面 `%` / `_` / 反斜杠转义以及稳定时间加 ID 排序，不在 Web 或内存中筛完数据库分页结果。未传状态时保持既有语义：无搜索/分类为管理列表，有搜索/分类按 Published 浏览。
+
+Agent 继续只读已发布数据：省略状态或请求 `published` 使用既有员工 DTO，请求 `draft` / `archived` 由 API 返回 `403 FORBIDDEN`；非法枚举值通过现有 validation hook 返回 `400 VALIDATION_ERROR`。Admin 复用管理 DTO，Customer / Disabled 账号维持既有拒绝规则。沿用子路由显式错误契约、统一 envelope/requestId 和 Hono RPC 推导。只读模式允许授权查询，不启动索引或 AI；该变更不涉及分类删除引用计数、RAG 资格、Worker 或持久化模型。
+
+[Ticket 13](../.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md) 随后调整 Web 控件形态：分类改为搜索框前的下拉框，Admin 状态改为工具栏下方的三按钮组，并增加常驻 Reset。API 参数、授权和查询语义不变。

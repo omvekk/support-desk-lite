@@ -1,0 +1,5 @@
+# Evaluate knowledge eligibility at retrieval time
+
+For a Public Reply suggestion, query only currently published, completely indexed Public Knowledge at the start of each retrieval. Once obtained, the Chunk text is fixed input for that attempt: subsequent article edits, archive, or Public-to-Internal changes do not invalidate the running generation, and saving the suggestion does not recheck article state, release, or knowledge permissions. Saved suggestions are not changed or withdrawn when articles later change; new jobs and technical retries retrieve the knowledge valid at their own retrieval time.
+
+This deliberately chooses a simple per-attempt input boundary over save-time revalidation, automatic regeneration, or retroactive revocation. The [confirmed Feature Spec](../../.scratch/knowledge-base-rag/spec.md#retrieval-time-consistency--explicit-product-decision) excludes citation displays and per-analysis source snapshots. This decision does not relax current-release guards for indexing jobs, database filtering at retrieval, or the existing ticket authorization, Closed, and manual-confirmation rules.

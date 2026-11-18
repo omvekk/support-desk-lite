@@ -29,6 +29,9 @@
 | OPENDESIGN_API_KEY            | 独立 AI Worker 与显式 `--live` CLI 调用 OpenDesign Cloud API | 可写 Worker/`--live` 必填；`--preflight` 可省略；仅服务端读取 | Worker / CLI 启动      | 是         |
 | OPENDESIGN_API_BASE_URL       | OpenDesign Cloud Chat Completions Base URL                   | 必填，须为账户控制台的 `https://amr-link.open-design.ai/v1`   | Worker 启动            | 否         |
 | OPENDESIGN_MODEL              | OpenDesign Cloud 账户支持的模型 ID                           | 必填，须为 `deepseek-v4.1-flash`；无隐式默认                  | Worker 启动            | 否         |
+| QWEN_EMBEDDING_API_KEY        | 知识索引 Worker 调用的北京 qwen Embedding API 密钥            | 可写 Worker 必填；仅服务端读取；普通测试使用 mock              | Worker 启动            | 是         |
+| QWEN_EMBEDDING_BASE_URL       | qwen OpenAI 兼容 Embedding Base URL                          | 默认 `https://dashscope.aliyuncs.com/compatible-mode/v1`    | Worker 启动            | 否         |
+| QWEN_EMBEDDING_MODEL          | qwen Embedding 模型 ID                                       | 默认 `qwen3.7-text-embedding`；向量维度固定 1024；见下表脚注 | Worker 启动            | 否         |
 | API_INTERNAL_URL              | Web Server Component 请求 API                                | 必填，无默认                                                  | dev 启动 / 生产启动    | 内部地址   |
 | NEXT_PUBLIC_API_URL           | 浏览器 Hono RPC 地址                                         | 必填；生产 Web 镜像在本机 build 时通过 build arg 传入         | dev / image build      | 公开       |
 | API_IMAGE / WEB_IMAGE         | 1Panel Compose 要拉取的 Gitea 镜像标签                       | 生产 Compose 必填                                             | 容器创建 / 拉取        | 否         |
@@ -45,9 +48,11 @@ API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql
 API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代表已检查数据库连通性。
 Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
-`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝业务写入并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
+`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单与知识库业务写入（含索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
 生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
-可写 API 必须配置 `REDIS_URL`；独立 Worker 需要相同的 Redis URL、数据库连接及上述三项 OpenDesign 配置。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `--preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。
+**Knowledge Base & RAG 与 Spec 的 Embedding 型号对应关系：** [Feature Spec](../.scratch/knowledge-base-rag/spec.md) 选定阿里云 Model Studio（北京）产品线 **qwen3.7-text-embedding**（1024 维）。运行时通过 OpenAI 兼容接口配置 **模型 ID 字符串**（环境变量 `QWEN_EMBEDDING_MODEL`），代码默认与 Spec 一致为 `qwen3.7-text-embedding`。若控制台账户下的官方 model ID 不同，可在环境变量中覆盖；用 `KNOWLEDGE_LIVE_VALIDATION=1` 时的 `corepack pnpm --filter @repo/api verify:knowledge --live` 验证 query/文档向量与检索表现；勿在仓库或日志中写入密钥。
+
+可写 API 必须配置 `REDIS_URL`（工单分析与知识索引两条 BullMQ 队列共用同一 Redis）。独立 Worker 需要相同的 Redis URL、数据库连接、上述三项 OpenDesign 配置，以及 `QWEN_EMBEDDING_*` 以消费 `knowledge-index` 队列（并发 1）；生产 `compose.yaml` 会把这两组 Provider 变量注入 Worker，模板见 `.env.production.example`。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时安全退出，不会连接 Redis 或创建 AI provider。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `verify:opendesign --preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。知识 RAG Ticket 10 使用 `verify:knowledge --preflight` 校验 `QWEN_EMBEDDING_*` 与 OpenDesign 配置；仅在设置 `KNOWLEDGE_LIVE_VALIDATION=1` 且显式 `--live` 时嵌入虚构语料并调用生成模型。
 该开关只在服务端读取，浏览器不能覆盖。任何业务写路由都须在认证和资源范围检查后复用 API 的只读写入限制。
 
 ## 本地加载
@@ -91,7 +96,9 @@ Web 镜像的 `NEXT_PUBLIC_API_URL` 在本机 build 时作为 build arg 嵌入�
 生产网络分为 `system` 和 `app`：`system` 是 `SYSTEM_NETWORK` 指向的现有 1Panel 公共网络（模板为 `1panel-network`），API、Worker 和独立管理的 PostgreSQL、Redis 接入它。`app` 由 Compose 按项目名自动创建，仅 Web、API 接入；Web 通过该网络解析 `api`，不加入公共网络。Worker 不调用 API，只加入 `system`。不同部署使用不同 Compose 项目名和宿主机端口；不为 `app` 设置全局固定名称。`DATABASE_URL` 和 `REDIS_URL` 中使用 PostgreSQL/Redis 的容器网络别名及容器端口，不使用 `localhost`。Compose 不迁移数据库；首次启动前，操作者应明确选定该生产数据库并执行迁移。
 完整业务部署设置 `BUSINESS_READ_ONLY=false` 并通过 `COMPOSE_PROFILES=analysis` 启用 Worker。Worker 还需同一数据库和 Redis 连接，以及服务端 `OPENDESIGN_API_KEY`、`OPENDESIGN_API_BASE_URL` 和 `OPENDESIGN_MODEL`。公开只读配置可将 `BUSINESS_READ_ONLY=true` 并停用 `analysis` profile；Web 与 API 仍提供授权读取，API 拒绝业务写入，Worker 不会执行。
 
-`compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。
+`compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。开发库与隔离测试库均使用 [pgvector 项目镜像](https://hub.docker.com/r/pgvector/pgvector) `pgvector/pgvector:0.8.7-pg18-trixie`（本机验收时 `RepoDigests` 为 `pgvector/pgvector@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa`，运行于 `linux/amd64`；镜像内 PostgreSQL 为 18.7，预装扩展文件版本为 0.8.7）。应用侧仍通过既有 `pg` 驱动、Drizzle `postgresql` 方言和 `DATABASE_URL` 连接；`packages/db` 迁移中包含 `CREATE EXTENSION IF NOT EXISTS vector`，首次对空库执行 `db:migrate` 即在应用数据库中启用 vector。Knowledge Base 功能要求在**新的可丢弃卷**上重建本项目的开发/测试 Postgres，再回放迁移；不要用旧物理数据目录挂载，也不要把 Seed 改成破坏性重置。换新卷后按 README 顺序：`compose` 启动 → `db:migrate` → 可选 `seed:demo`。
+
+`compose.dev.yaml` 数据库初始化参数及发布端口通过 `${...}` 从根 `.env` 插值，服务只绑定到 `127.0.0.1`；本机 API 和 Worker 使用 `localhost` 连接它们。Web、API、Worker 的启动方式见根 [README](../README.md) 的 pnpm 开发命令。
 
 根 `compose.yaml` 使用 `pull_policy: always` 拉取所配置的 API 和 Web 镜像；镜像构建规则由对应 Dockerfile 定义。启动命令、数据库迁移和幂等 Seed 操作见根 [README](../README.md)。`.env.example` 中的开发凭据仅供本机使用，不得用于公网主机。
 生产 Web 与 API 应使用同站点域名；若部署在不同站点，浏览器可能拦截认证 Cookie，需通过同站点反向代理转发 `/api/auth/*`。

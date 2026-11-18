@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createTicketAnalyzer,
+  createTicketBasicAnalyzer,
+  createTicketReplyAnalyzer,
   ticketAnalysisOutputSchema,
   ticketAnalysisTimeoutMs,
+  ticketBasicAnalysisOutputSchema,
+  ticketReplyAnalysisOutputSchema,
 } from './analyzer.js';
 
 const expected = {
@@ -10,6 +14,11 @@ const expected = {
   priority: 'high',
   summary: 'The export fails for selected dates.',
   suggestedReply: 'We are investigating the date filtered export failure.',
+};
+const basicOnly = {
+  category: 'technical',
+  priority: 'high',
+  summary: 'The export fails for selected dates.',
 };
 const baseURL = 'https://amr-link.open-design.ai/v1';
 const model = 'deepseek-v4.1-flash';
@@ -85,6 +94,49 @@ describe('ticket analyzer', () => {
     expect(systemMessages).toContain('Example: {"category"');
   });
 
+  it('validates three-field basic output separately from grounded reply output', async () => {
+    let call = 0;
+    const fetchMock: typeof fetch = async () => {
+      call += 1;
+      if (call === 1) return completion(JSON.stringify(basicOnly));
+      return completion(
+        JSON.stringify({ outcome: 'supported', suggestedReply: expected.suggestedReply }),
+      );
+    };
+    const analyzeBasic = createTicketBasicAnalyzer({
+      apiKey: 'test-key',
+      baseURL,
+      model,
+      fetch: fetchMock,
+    });
+    const analyzeReply = createTicketReplyAnalyzer({
+      apiKey: 'test-key',
+      baseURL,
+      model,
+      fetch: fetchMock,
+    });
+
+    await expect(
+      analyzeBasic({
+        subject: 'Export does not work',
+        description: 'The filtered export fails today.',
+      }),
+    ).resolves.toEqual(basicOnly);
+    await expect(
+      analyzeReply({
+        ticket: {
+          subject: 'Export does not work',
+          description: 'The filtered export fails today.',
+        },
+        chunks: [{ content: 'Help text', sectionContext: 'Help', distance: 0 }],
+      }),
+    ).resolves.toEqual({
+      outcome: 'supported',
+      suggestedReply: expected.suggestedReply,
+    });
+    expect(call).toBe(2);
+  });
+
   it.each([
     ['blank output', '   '],
     ['truncated JSON', '{"category":"technical","priority":"high"'],
@@ -143,9 +195,16 @@ describe('ticket analyzer', () => {
     ).rejects.toMatchObject({ failureReason: 'timed_out' });
   });
 
-  it('requires exactly four nonblank validated fields', () => {
+  it('requires exactly four nonblank validated fields in legacy mode', () => {
     expect(ticketAnalysisTimeoutMs).toBe(30_000);
     expect(ticketAnalysisOutputSchema.parse(expected)).toEqual(expected);
+    expect(ticketBasicAnalysisOutputSchema.parse(basicOnly)).toEqual(basicOnly);
+    expect(
+      ticketReplyAnalysisOutputSchema.parse({
+        outcome: 'supported',
+        suggestedReply: expected.suggestedReply,
+      }),
+    ).toEqual({ outcome: 'supported', suggestedReply: expected.suggestedReply });
     expect(() => ticketAnalysisOutputSchema.parse({ ...expected, suggestedReply: '  ' })).toThrow();
     expect(() =>
       ticketAnalysisOutputSchema.parse({ ...expected, debug: 'provider output' }),

@@ -51,7 +51,10 @@ export function TicketPropertyAssignee({
         {customerView ? (
           assigneeName ? (
             <span className="flex min-w-0 items-center gap-1.5">
-              <span aria-hidden="true" className="ticket-assignee-avatar">
+              <span
+                aria-hidden="true"
+                className="ticket-assignee-avatar inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-accent-soft text-[9.5px] font-semibold text-accent-foreground"
+              >
                 {[...assigneeName][0] ?? "?"}
               </span>
               <span>{assigneeName}</span>
@@ -83,10 +86,7 @@ export function TicketPropertyAssignee({
               }}
               disabled={isSaving || agentsPending || agentsError}
             >
-              <SelectTrigger
-                aria-label={t("assigneeLabel")}
-                className="ticket-status-select w-full"
-              >
+              <SelectTrigger aria-label={t("assigneeLabel")} variant="field">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start" alignItemWithTrigger={false}>
@@ -105,7 +105,10 @@ export function TicketPropertyAssignee({
               </SelectContent>
             </Select>
             {isSaving ? (
-              <span className="ticket-status-hint" role="status">
+              <span
+                className="ticket-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground"
+                role="status"
+              >
                 <LoaderCircle
                   aria-hidden="true"
                   className="request-spinner"
@@ -115,22 +118,31 @@ export function TicketPropertyAssignee({
               </span>
             ) : null}
             {agentsError ? (
-              <span className="ticket-field-error" role="alert">
+              <span
+                className="ticket-field-error mt-1.5 block text-[12px] leading-[1.45] text-danger"
+                role="alert"
+              >
                 {t("errors.assignmentOptions")}
               </span>
             ) : null}
             {errorMessage ? (
-              <span className="ticket-field-error" role="alert">
+              <span
+                className="ticket-field-error mt-1.5 block text-[12px] leading-[1.45] text-danger"
+                role="alert"
+              >
                 {errorMessage}
               </span>
             ) : null}
           </>
         ) : (
           <div
-            className={`ticket-assignee-current${assigneeName ? "" : " ticket-assignee-current--unassigned"}`}
+            className={`ticket-assignee-current mt-1.5 flex min-w-0 items-center gap-[7px]${assigneeName ? "" : " ticket-assignee-current--unassigned text-muted-foreground"}`}
           >
             {assigneeName ? (
-              <span aria-hidden="true" className="ticket-assignee-avatar">
+              <span
+                aria-hidden="true"
+                className="ticket-assignee-avatar inline-flex size-[22px] flex-none items-center justify-center rounded-full bg-accent-soft text-[9.5px] font-semibold text-accent-foreground"
+              >
                 {[...assigneeName][0] ?? "?"}
               </span>
             ) : null}

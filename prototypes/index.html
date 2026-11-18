@@ -58,7 +58,7 @@
     <section class="index-section" aria-labelledby="pages-title">
       <div class="index-section__head">
         <h2 id="pages-title">P0 页面</h2>
-        <span class="hint">6 个页面 · 共享导航、状态语义与组件形态</span>
+        <span class="hint">P0 页面 + 知识库原型 · 共享导航、状态语义与组件形态</span>
       </div>
       <div class="index-grid">
         <a class="index-card" href="desk-ticket-detail.html">
@@ -94,8 +94,20 @@
           <p>公开对话时间线、回复编辑器，以及已解决状态下的「确认已解决」。关闭后进入终态只读。</p>
           <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
         </a>
+        <a class="index-card" href="knowledge-list.html">
+          <div class="index-card__top"><span class="index-card__num">06</span><span class="badge badge--progress"><span class="dot"></span>Knowledge</span></div>
+          <h3>知识库 · 文章 / 分类管理</h3>
+          <p>知识库下设“文章”与“分类管理”二级菜单。员工可阅读与搜索已发布内容；分类管理仅 Admin 可见，Admin 另可管理文章草稿、发布、归档与索引状态。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
+        <a class="index-card" href="desk-ticket-detail.html?reply=ready">
+          <div class="index-card__top"><span class="index-card__num">07</span></div>
+          <h3>工单 · 知识回复建议</h3>
+          <p>工单 AI 面板的知识回复状态：已就绪、处理中、知识不足与失败，建议不会自动发送。</p>
+          <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
+        </a>
         <a class="index-card" href="login.html">
-          <div class="index-card__top"><span class="index-card__num">06</span></div>
+          <div class="index-card__top"><span class="index-card__num">08</span></div>
           <h3>统一登录</h3>
           <p>Customer / Agent / Admin 通过同一入口登录，演示账号可快速切换；明确不存在公开注册。</p>
           <div class="index-card__links">打开页面 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></div>
@@ -125,6 +137,8 @@
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=failed">AI 最终失败</a>，可手动重新分析并观察处理中状态。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?ai=pending">AI 等待处理</a>，自动进入处理中再到完成。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="desk-ticket-detail.html?state=closed">客服 · 已关闭终态</a>，回复、备注、字段与分配全部只读。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="knowledge-list.html?role=agent">知识库 · Agent 视角</a>，仅阅读已发布内容，二级菜单不显示分类管理。</span></li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="knowledge-categories.html">知识库 · 分类管理（Admin）</a>，仅 Admin 可见；Agent 打开时显示无权限提示。</span></li>
             <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg><span><a href="portal-ticket-detail.html?state=closed">客户 · 已关闭终态</a>，确认关闭后的只读体验。</span></li>
           </ul>
         </div>

@@ -14,7 +14,7 @@ import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { readTicketDetail } from '../tickets/read-ticket.js';
 import { updateTicketAssignee } from '../tickets/update-ticket-assignee.js';
 import { updateTicketFields } from '../tickets/update-ticket-fields.js';
-import { TicketAnalysisError, type TicketAnalysisOutput } from './analyzer.js';
+import { TicketAnalysisError } from './analyzer.js';
 import {
   createTicketAnalysisQueue,
   redisConnectionOptions,
@@ -23,17 +23,32 @@ import {
   ticketAnalysisJobName,
   ticketAnalysisQueueName,
 } from './queue.js';
-import { createTicketAnalysisProcessor, createTicketAnalysisWorker } from './worker.js';
+import { createTicketAnalysisTestRuntime } from './ticket-analysis-test-runtime.js';
+import {
+  createTicketAnalysisProcessor,
+  createTicketAnalysisWorker,
+  type TicketAnalysisRuntime,
+} from './worker.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
 
-const result: TicketAnalysisOutput = {
-  category: 'technical',
-  priority: 'high',
+const basicResult = {
+  category: 'technical' as const,
+  priority: 'high' as const,
   summary: '导出在筛选日期时失败。',
-  suggestedReply: '你好，我们正在调查日期筛选导出失败的问题。',
 };
+const suggestedReply = '你好，我们正在调查日期筛选导出失败的问题。';
+
+function successRuntime(
+  overrides?: Parameters<typeof createTicketAnalysisTestRuntime>[0],
+): TicketAnalysisRuntime {
+  return createTicketAnalysisTestRuntime({
+    basic: basicResult,
+    reply: { outcome: 'supported', suggestedReply },
+    ...overrides,
+  });
+}
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -149,7 +164,7 @@ if (!testDatabaseUrl) {
     }
 
     async function startWorker(
-      analyze: (input: { subject: string; description: string }) => Promise<TicketAnalysisOutput>,
+      runtime: TicketAnalysisRuntime,
       workerOptions?: { lockDuration?: number; stalledInterval?: number; maxStalledCount?: number },
     ) {
       await Promise.all(workers.map((worker) => worker?.close()));
@@ -158,7 +173,7 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze,
+        runtime,
         workerOptions: workerOptions ?? { lockDuration: 500, stalledInterval: 250 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -275,10 +290,14 @@ if (!testDatabaseUrl) {
     it('runs a real Redis job, stores validated output, scopes detail, and leaves activity clocks unchanged', async () => {
       const fixture = await createPendingTicket('success');
       const inputs: Array<{ subject: string; description: string }> = [];
-      await startWorker(async (input) => {
-        inputs.push(input);
-        return result;
-      });
+      await startWorker(
+        successRuntime({
+          basicFn: async (input) => {
+            inputs.push(input);
+            return basicResult;
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
 
       await expect(
@@ -310,10 +329,13 @@ if (!testDatabaseUrl) {
       if (staffDetail?.detail.viewerRole === 'agent') {
         expect(staffDetail.detail.analysis).toMatchObject({
           status: 'completed',
-          category: 'technical',
-          priority: 'high',
-          summary: result.summary,
-          suggestedReply: result.suggestedReply,
+          basic: {
+            status: 'completed',
+            category: 'technical',
+            priority: 'high',
+            summary: basicResult.summary,
+          },
+          reply: { status: 'ready', suggestedReply },
         });
       }
       const customer: CurrentUser = {
@@ -346,14 +368,18 @@ if (!testDatabaseUrl) {
       const firstAttempt = new Promise<void>((resolve) => {
         firstAttemptReturned = resolve;
       });
-      await startWorker(async () => {
-        attempts += 1;
-        if (attempts === 1) {
-          firstAttemptReturned();
-          throw new TicketAnalysisError('provider_unavailable');
-        }
-        return result;
-      });
+      await startWorker(
+        successRuntime({
+          basicFn: async () => {
+            attempts += 1;
+            if (attempts === 1) {
+              firstAttemptReturned();
+              throw new TicketAnalysisError('provider_unavailable');
+            }
+            return basicResult;
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
       await firstAttempt;
       const [firstFailureState] = await database.db
@@ -371,10 +397,14 @@ if (!testDatabaseUrl) {
     it('records only a sanitized failure reason after the final BullMQ attempt', async () => {
       const fixture = await createPendingTicket('retry-failed');
       let attempts = 0;
-      await startWorker(async () => {
-        attempts += 1;
-        throw new TicketAnalysisError('timed_out');
-      });
+      await startWorker(
+        successRuntime({
+          basicFn: async () => {
+            attempts += 1;
+            throw new TicketAnalysisError('timed_out');
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
 
       await expect(
@@ -401,11 +431,15 @@ if (!testDatabaseUrl) {
     it('rechecks independent manual field confirmations at atomic result persistence', async () => {
       const fixture = await createPendingTicket('manual-fields');
       const started = deferred<void>();
-      const release = deferred<TicketAnalysisOutput>();
-      await startWorker(async () => {
-        started.resolve();
-        return release.promise;
-      });
+      const release = deferred<typeof basicResult>();
+      await startWorker(
+        successRuntime({
+          basicFn: async () => {
+            started.resolve();
+            return release.promise;
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
       await started.promise;
 
@@ -426,7 +460,7 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.id, fixture.ticketId));
 
-      release.resolve(result);
+      release.resolve(basicResult);
       await expect(
         waitForStatus(fixture.submissionId, (status) => status === 'completed'),
       ).resolves.toBe('completed');
@@ -454,11 +488,15 @@ if (!testDatabaseUrl) {
     it('retains analysis after closure without changing Closed ticket fields or clocks', async () => {
       const fixture = await createPendingTicket('closed-during-analysis');
       const started = deferred<void>();
-      const release = deferred<TicketAnalysisOutput>();
-      await startWorker(async () => {
-        started.resolve();
-        return release.promise;
-      });
+      const release = deferred<typeof basicResult>();
+      await startWorker(
+        successRuntime({
+          basicFn: async () => {
+            started.resolve();
+            return release.promise;
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
       await started.promise;
 
@@ -479,7 +517,7 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.id, fixture.ticketId));
 
-      release.resolve(result);
+      release.resolve(basicResult);
       await expect(
         waitForStatus(fixture.submissionId, (status) => status === 'completed'),
       ).resolves.toBe('completed');
@@ -499,17 +537,21 @@ if (!testDatabaseUrl) {
         .select({ status: ticketAnalysis.status, summary: ticketAnalysis.summary })
         .from(ticketAnalysis)
         .where(eq(ticketAnalysis.id, fixture.submissionId));
-      expect(analysis).toEqual({ status: 'completed', summary: result.summary });
+      expect(analysis).toEqual({ status: 'completed', summary: basicResult.summary });
     });
 
     it('scopes completed analysis to the current Assignee after reassignment', async () => {
       const fixture = await createPendingTicket('reassigned');
       const started = deferred<void>();
-      const release = deferred<TicketAnalysisOutput>();
-      await startWorker(async () => {
-        started.resolve();
-        return release.promise;
-      });
+      const release = deferred<typeof basicResult>();
+      await startWorker(
+        successRuntime({
+          basicFn: async () => {
+            started.resolve();
+            return release.promise;
+          },
+        }),
+      );
       await enqueue(fixture.ticketId, fixture.submissionId);
       await started.promise;
 
@@ -526,7 +568,7 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.id, fixture.ticketId));
 
-      release.resolve(result);
+      release.resolve(basicResult);
       await expect(
         waitForStatus(fixture.submissionId, (status) => status === 'completed'),
       ).resolves.toBe('completed');
@@ -561,10 +603,15 @@ if (!testDatabaseUrl) {
         .returning({ id: ticketAnalysis.id });
       if (!latestAnalysis) throw new Error('Latest submission fixture was not created');
       let calls = 0;
-      await startWorker(async () => {
-        calls += 1;
-        return result;
-      });
+      await startWorker(
+        createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
+      );
 
       await enqueue(fixture.ticketId, fixture.submissionId);
       await waitForJobState(fixture.submissionId, 'completed');
@@ -590,22 +637,24 @@ if (!testDatabaseUrl) {
         .select({ status: ticketAnalysis.status, summary: ticketAnalysis.summary })
         .from(ticketAnalysis)
         .where(eq(ticketAnalysis.id, latestAnalysis.id));
-      expect(finalAnalysis).toEqual({ status: 'completed', summary: result.summary });
+      expect(finalAnalysis).toEqual({ status: 'completed', summary: basicResult.summary });
     });
 
     it('does not enqueue or execute analysis from a read-only Worker', async () => {
       await Promise.all(workers.map((worker) => worker?.close()));
       workers.length = 0;
       const fixture = await createPendingTicket('readonly-worker');
-      const analyzer = async () => {
-        throw new Error('read-only Worker must not call the analyzer');
-      };
+      const runtime = createTicketAnalysisTestRuntime({
+        basicFn: async () => {
+          throw new Error('read-only Worker must not call the analyzer');
+        },
+      });
       expect(
         createTicketAnalysisWorker({
           database: database.db,
           redisUrl: 'not a Redis URL',
           businessWritesAllowed: false,
-          analyze: analyzer,
+          runtime,
         }),
       ).toBeNull();
 
@@ -614,7 +663,7 @@ if (!testDatabaseUrl) {
         createTicketAnalysisProcessor({
           database: database.db,
           businessWritesAllowed: false,
-          analyze: analyzer,
+          runtime,
         }),
         {
           connection: redisConnectionOptions(testRedisUrl),
@@ -651,7 +700,12 @@ if (!testDatabaseUrl) {
         '  database: database.db,',
         `  redisUrl: process.env.TEST_REDIS_URL ?? ${JSON.stringify(testRedisUrl)},`,
         '  businessWritesAllowed: true,',
-        '  analyze: async () => { process.stdout.write("ANALYZER_STARTED\\n"); return new Promise(() => {}); },',
+        '  runtime: {',
+        '    analyzeBasic: async () => { process.stdout.write("ANALYZER_STARTED\\n"); return new Promise(() => {}); },',
+        "    analyzeReply: async () => ({ outcome: 'supported', suggestedReply: 'recovered' }),",
+        '    embedTicketInput: async () => Array.from({ length: 1024 }, () => 0),',
+        "    retrievePublicChunks: async () => [{ content: 'kb', sectionContext: 'Help', distance: 0 }],",
+        '  },',
         '  workerOptions: { lockDuration: 500, stalledInterval: 250 },',
         '});',
         'worker.on("error", () => {});',
@@ -672,11 +726,17 @@ if (!testDatabaseUrl) {
 
         let recoveredCalls = 0;
         const recoveredWorker = await startWorker(
-          async () => {
-            recoveredCalls += 1;
-            return result;
+          createTicketAnalysisTestRuntime({
+            basicFn: async () => {
+              recoveredCalls += 1;
+              return basicResult;
+            },
+            reply: { outcome: 'supported', suggestedReply },
+          }),
+          {
+            lockDuration: 500,
+            stalledInterval: 250,
           },
-          { lockDuration: 500, stalledInterval: 250 },
         );
         const workerEvents: string[] = [];
         recoveredWorker.on('stalled', (jobId) => workerEvents.push(`stalled:${jobId}`));
@@ -696,7 +756,7 @@ if (!testDatabaseUrl) {
           .select({ status: ticketAnalysis.status, summary: ticketAnalysis.summary })
           .from(ticketAnalysis)
           .where(eq(ticketAnalysis.id, fixture.submissionId));
-        expect(analysis).toEqual({ status: 'completed', summary: result.summary });
+        expect(analysis).toEqual({ status: 'completed', summary: basicResult.summary });
       } finally {
         await waitForChildExit(child);
       }

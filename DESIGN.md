@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md) 为准，工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，从[原型评审入口](prototypes/index.html)查看 P0 HTML 页面；具体页面、状态场景与[实施票据](.scratch/support-desk-mvp/issues/)的对应关系见 [Spec 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)。实现每张 UI 票据时需查看其链接的原型和共享资源，并在浏览器中对照，而非仅按票据文字重建界面。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md) 为准，工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，从[原型评审入口](prototypes/index.html)查看 HTML 页面；既有工单页面映射见 [MVP Spec](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)，知识库与 RAG 映射见[已确认原型表](.scratch/knowledge-base-rag/spec.md#approved-prototype-map)。实现 UI 时需查看对应页面和共享资源，并在浏览器中对照，而非仅按文字重建界面。
 
 ## 样式与组件基础
 
@@ -80,6 +80,7 @@
 - 边框：`--line:#e1e6e1`、`--line-soft:#ebeeea`、`--line-strong:#c9d1cb`。
 - 品牌/AI/处理中：`--accent:#0d6b5c`、`--accent-strong:#095547`、`--accent-ink:#084f43`、`--accent-soft:#e7f2ee`、`--accent-line:#c9e2da`。
 - 状态语义：Open `#1e4fc2`；In Progress `#0d6b5c`；Waiting Customer `#865a05`；Resolved `#126a42`；Closed `#4d5a60`；错误与 High 优先级 `#a62a1f`。每类状态同时配文字与圆点/形状。
+- 上述状态语义色与阴影已映射为 `globals.css` 的 Tailwind 语义 Token：`info`、`success`、`warning`、`danger`、`closed`（各含 `-soft`、`-line`）及 `shadow-1`、`shadow-2`。页面通过 Tailwind 工具类引用，不重复硬编码颜色或阴影值。
 - 深色侧栏：`--sidebar:#12181b`、`--sidebar-2:#1b2327`、`--sidebar-ink:#dbe3e5`、`--sidebar-muted:#8d9ba0`、`--sidebar-line:#2b3539`。
 
 ### 形状、阴影与动效
@@ -112,6 +113,21 @@
 - `apps/web/src/app/globals.css`：由 Codex 负责的 Next.js 正式主题实现，把本文 Token 映射到 Tailwind CSS v4 与 shadcn/ui 的语义变量；不要求与原型 CSS 逐字一致，只要求视觉与交互表现一致。实现时应替换起始文件中的默认 `background/foreground`、`prefers-color-scheme: dark` 自动切换和 `Arial` 字体等未确认值。
 - 已确认原型位于 `prototypes/`；`index.html` 仅为评审入口，不属于业务页面。原型使用 Tailwind CSS v4 浏览器版及共享 `assets/app.css`/`assets/app.js`，中英文文案由 `assets/i18n.js` 驱动，不连接真实 API，不执行真实 AI 调用。
 - 正式 Next.js 实现沿用本文件的 Token 与交互语义，并按 shadcn/ui、Lucide 落地；不直接复制原型的静态 HTML 结构。
+
+## 知识库与 RAG 已确认设计（2026-11-15）
+
+用户已确认知识列表、文章阅读、Markdown 编辑、文章分类管理和工单知识回复建议的原型设计。具体页面与演示状态以 [Knowledge Base & RAG Spec 原型映射](.scratch/knowledge-base-rag/spec.md#approved-prototype-map)为实施参考；这项确认不表示业务实现、服务端权限或数据库/队列验证已完成。
+
+- 知识库沿用 Support Desk 外壳、字体、配色 Token、图标及控件体系；侧栏在「知识库」下呈现「文章 / 分类管理」二级导航，具体角色可见性遵守 Spec。分类管理指知识文章分类，不扩展工单分类管理。
+- 知识页面主容器与工单列表保持一致，最大宽度 1480px，常规内边距为 `26px 28px 56px`；文章阅读卡最大宽度 780px，内边距 `28px 32px`。列表采用内容与元信息分列的卡片行，分类、可见性、发布和索引状态保持文字与语义样式共同表达。
+- 2026-11-17 用户追加并随后调整的知识列表筛选（[Ticket 12](.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md)、[Ticket 13](.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md)）：分类改为搜索框前的下拉框，包含「全部分类」和现有分类及数量，Agent/Admin 均可见；Admin 的发布状态改为工具栏下方「已发布 / 草稿 / 已归档」（Published / Draft / Archived）三个按钮组，默认已发布、无 All 选项；工具栏提供常驻「重置」按钮，沿用工单列表页重置按钮的 outline 样式，无筛选可重置时禁用。Agent 不显示状态控件。沿用现有 shadcn/ui、Tailwind Token、控件高度、焦点样式与工单列表下拉框一致的 hover 边框反馈；窄屏换行后分类下拉仍在搜索框之前，状态按钮组保持在工具栏下方并保持可操作。筛选组合与重置语义以 Spec 为准；既有 HTML 只有分类标签按钮且无状态/重置控件，实施时按此明确增量对照验收。
+- 知识库页面沿用工作台顶部层级面包屑：文章列表为「知识库 / 文章」，文章阅读为「知识库 / 文章 / 文章标题」，编辑页为「知识库 / 文章 / 文章标题 / 编辑文章」，新建页为「知识库 / 文章 / 新建文章」，分类管理为「知识库 / 分类管理」。父级均可点击返回对应列表或文章，仅当前页使用 `aria-current="page"`；长标题在顶部栏内截断而不是撑破布局。
+- 分类管理列表不再使用一个包住全部内容的外层卡片；新增表单、反馈与说明直接位于页面表面。每个分类行采用与文章列表行一致的卡片行样式（14px 圆角、card 背景、边框、阴影和 hover 边框反馈），操作按钮与窄屏单列布局保持可用。
+- 编辑页为主编辑区与 300px 辅助列，列间距 16px；920px 以下转为单列。820px 以下主容器内边距为 `20px 16px 44px`，640px 以下阅读卡为 `20px 18px`，列表与分类管理行转为纵向排列；工作台侧栏继续遵守已有窄屏抽屉规则。
+- Markdown 阅读正文参考 15px / 1.75，使用清晰的标题、列表、行内代码和代码块层级。编辑采用普通文本区及「编辑 / 预览」标签，保存状态、持续错误、冲突和不可发布原因均需可见，不能仅依靠短暂提示或悬停。
+- 「保存草稿」与「发布已保存的草稿」是独立动作；未保存时发布禁用并解释原因。发布反馈与索引状态分别呈现，Internal 的索引不适用状态有明确文字。具体保存、发布、归档及权限行为以 Spec 为准。
+- 工单知识回复面板沿用详情页的 AI 分组风格，区分处理中、就绪、知识不足和技术失败。建议区不展示参考文章、原文片段或引用标记；已成功基础分析结果仍按 Spec 保留可见，不照搬原型中互斥切换整块 AI 面板的模拟方式。
+- `prototypes/assets/knowledge.css` 与 `knowledge.js` 是这些页面的样式和演示交互参考，须连同 `app.css`、`app.js`、`i18n.js` 查看。原型 URL 参数、示例数据、页大小、文本上限和定时器不覆盖生产合约或权限；正式界面继续使用已确认的 next-intl、表单、查询及 API 架构。
 
 ## 维护责任
 

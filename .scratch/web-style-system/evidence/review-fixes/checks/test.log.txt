@@ -1,0 +1,147 @@
+$ turbo run test
+
+   • turbo 2.11.10
+   • Packages in scope: @repo/api, @repo/contracts, @repo/db, @repo/web
+   • Running test in 4 packages
+   • Remote caching disabled, using shared worktree cache
+
+@repo/db:build: cache hit, replaying logs 332c5420c6a728be
+@repo/db:build: $ tsc -p tsconfig.build.json
+@repo/contracts:build: cache hit, replaying logs f3812f1c27089c84
+@repo/contracts:build: $ tsc -p tsconfig.build.json
+@repo/contracts:test: cache hit, replaying logs 68db619b7ca417cf
+@repo/contracts:test: $ vitest run src
+@repo/contracts:test: 
+@repo/contracts:test: [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/packages/contracts[39m
+@repo/contracts:test: 
+@repo/contracts:test:  [32m✓[39m src/ticket-messages.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/knowledge-articles.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/ticket-fields.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 93[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/ticket-assignment.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/support-overview.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/schemas.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+@repo/contracts:test:  [32m✓[39m src/ticket-list.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+@repo/contracts:test: 
+@repo/contracts:test: [2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+@repo/contracts:test: [2m      Tests [22m [1m[32m33 passed[39m[22m[90m (33)[39m
+@repo/contracts:test: [2m   Start at [22m 23:30:18
+@repo/contracts:test: [2m   Duration [22m 1.71s[2m (import 65%, transform 28%, tests 5%, worker 2%)[22m
+@repo/contracts:test: 
+@repo/api:test: cache hit, replaying logs a815a8faea3c6aad
+@repo/api:test: $ vitest run src --no-file-parallelism
+@repo/api:test: 
+@repo/api:test: [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/apps/api[39m
+@repo/api:test: 
+@repo/api:test:  [2m[90m↓[39m[22m src/tickets/ticket-messages.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/analysis/resubmission.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/analysis/worker.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/tickets/tickets.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/tickets/ticket-assignment.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/knowledge-article-search.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/tickets/ticket-list.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [32m✓[39m src/app.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 367[2mms[22m[39m
+@repo/api:test:  [2m[90m↓[39m[22m src/tickets/ticket-fields.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/knowledge-articles.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/knowledge-archive.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/overview/support-overview.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [32m✓[39m src/authorization/ability.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@repo/api:test:  [2m[90m↓[39m[22m src/analysis/knowledge-grounded-ticket-analysis.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/demo/seed.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/knowledge-index.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [32m✓[39m src/openapi.composition.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 299[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/openapi.presentation.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 465[2mms[22m[39m
+@repo/api:test:  [2m[90m↓[39m[22m src/auth/auth.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/demo/demo-read-only-smoke.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test: (node:1750784) Warning: AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.
+@repo/api:test: (Use `node --trace-warnings ...` to show where the warning was created)
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test: (node:1750784) Warning: AI SDK Warning (opendesign.chat / deepseek-v4.1-flash): The feature "responseFormat" is not supported. JSON response format schema is only supported with structuredOutputs
+@repo/api:test:  [32m✓[39m src/analysis/analyzer.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+@repo/api:test: [90mstderr[2m | src/app.composition.test.ts[2m > [22m[2mcomposed business subrouters[2m > [22m[2mkeeps authenticated, authorized ticket operations reachable through the composed root
+@repo/api:test: [22m[39m{"level":"error","event":"api_request_failed","requestId":"b3c75b66-5df0-44fc-8143-ea332900cca7","method":"GET","path":"/api/v1/tickets","status":500,"error":{"name":"Error","message":"Ticket listing requires a database connection","stack":"Error: Ticket listing requires a database connection\n    at /home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/apps/api/src/tickets/ticket-collection-router.ts:84:34\n    at dispatch (file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/compose.js:35:17)\n    at file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/compose.js:35:40\n    at file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/validator/validator.js:60:16\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async dispatch (file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/compose.js:35:11)\n    at /home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/apps/api/src/auth/identity.ts:53:5\n    at async dispatch (file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/compose.js:35:11)\n    at apiErrorBoundaryMiddleware (/home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/apps/api/src/http/responses.ts:51:5)\n    at async dispatch (file:///home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/node_modules/.pnpm/hono@4.13.14/node_modules/hono/dist/compose.js:35:11)"}}
+@repo/api:test: 
+@repo/api:test:  [32m✓[39m src/app.composition.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/knowledge-categories.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [2m[90m↓[39m[22m src/knowledge/retrieve-public-knowledge-chunks.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [32m✓[39m src/rpc.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/analysis/opendesign-compatibility-cli.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2418[2mms[22m[39m
+@repo/api:test:    [32m✓[39m OpenDesign compatibility CLI [2m(8)[22m
+@repo/api:test:      [33m[2m✓[22m[39m requires an explicit mode and never prints a configured API key[33m 335[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m validates configured values in preflight without sending a provider request or echoing them[33m 408[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m preflights the endpoint and model before a key is configured[33m 422[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/knowledge-providers-cli.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 2451[2mms[22m[39m
+@repo/api:test:    [32m✓[39m knowledge provider validation CLI [2m(5)[22m
+@repo/api:test:      [33m[2m✓[22m[39m requires an explicit mode and never prints configured API keys[33m 557[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m validates configuration in preflight without provider requests or echoing secrets[33m 434[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m preflights before embedding and generation keys are configured[33m 462[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m refuses live validation without KNOWLEDGE_LIVE_VALIDATION=1[33m 455[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m refuses live validation in read-only mode[33m 539[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/config/env.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/tickets/present-staff-ticket-analysis.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+@repo/api:test:  [2m[90m↓[39m[22m src/db/pgvector.integration.test.ts [2m([22m[2m0 test[22m[2m)[22m
+@repo/api:test:  [32m✓[39m src/knowledge/knowledge-retrieval-calibration.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/knowledge-provider-preflight.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/config/worker-env.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/chunk-markdown.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/testing/isolated-test-env.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/testing/e2e-purge-isolation.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 1082[2mms[22m[39m
+@repo/api:test:    [32m✓[39m e2e purge demo tickets isolation [2m(2)[22m
+@repo/api:test:      [33m[2m✓[22m[39m fails before connecting when TEST_DATABASE_URL is unset[33m 535[2mms[22m[39m
+@repo/api:test:      [33m[2m✓[22m[39m fails before connecting when TEST_DATABASE_URL targets a non-test database[33m 544[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/retrieve-public-knowledge-chunks.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/cosine-distance.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/knowledge/knowledge-article-list-excerpt.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/demo/demo-fixture-ids.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+@repo/api:test:  [32m✓[39m src/database/escape-like-pattern.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+@repo/api:test: 
+@repo/api:test: [2m Test Files [22m [1m[32m22 passed[39m[22m[2m | [22m[33m19 skipped[39m[90m (41)[39m
+@repo/api:test: [2m      Tests [22m [1m[32m142 passed[39m[22m[90m (142)[39m
+@repo/api:test: [2m   Start at [22m 23:30:20
+@repo/api:test: [2m   Duration [22m 29.31s[2m (import 58%, tests 32%, transform 8%, worker 1%)[22m
+@repo/api:test: 
+@repo/api:test: [2m    Isolate [22m [33m41 workers spawned[39m[2m · ~145ms startup each (spawn + environment, per file)[22m
+@repo/api:test: [2m            [22m [2mat least ~5.81s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+@repo/api:test: 
+@repo/api:build: cache hit, replaying logs bbee016036c14eb5
+@repo/api:build: $ tsc -p tsconfig.build.json
+@repo/web:test: cache miss, executing dc50e83dd91fbdcb
+@repo/web:test: $ vitest run src
+@repo/web:test: 
+@repo/web:test: [1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/home/fsx/.local/share/opencode/worktree/5178d1/style-08-review-fixes/apps/web[39m
+@repo/web:test: 
+@repo/web:test:  [32m✓[39m src/features/tickets/components/detail/ticket-timeline-merge.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/config/env.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/components/list/ticket-list-snapshot-keys.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/query-keys.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/lib/api/http-client.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/requests.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 158[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/cache-invalidation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/components/detail/ticket-detail-permissions.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/auth/workspace-destination.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/i18n/locale.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/ticket-list-filters.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/auth/account-cache.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/components/detail/ticket-detail-errors.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/features/tickets/components/list/ticket-list-filter-projection.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+@repo/web:test:  [32m✓[39m src/lib/schemas.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+@repo/web:test: 
+@repo/web:test: [2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+@repo/web:test: [2m      Tests [22m [1m[32m55 passed[39m[22m[90m (55)[39m
+@repo/web:test: [2m   Start at [22m 01:07:15
+@repo/web:test: [2m   Duration [22m 1.44s[2m (import 75%, tests 14%, transform 7%, worker 4%)[22m
+@repo/web:test: 
+@repo/web:test: [2m    Isolate [22m [33m15 workers spawned[39m[2m · ~310ms startup each (spawn + environment, per file)[22m
+@repo/web:test: [2m            [22m [2mat least ~355ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+@repo/web:test: 
+
+ Tasks:    6 successful, 6 total
+Cached:    5 cached, 6 total
+  Time:    2.263s 
+

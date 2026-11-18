@@ -1,55 +1,62 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  ticketButtonPrimaryClass,
+  ticketButtonQuietClass,
+} from "../ticket-button-classes";
 
 /**
- * AI suggestion replacement confirmation. Cancelling keeps the current draft;
- * confirming replaces only the Public Reply draft.
+ * AI suggestion replacement confirmation. Cancelling (button or Escape) keeps
+ * the current draft; confirming replaces only the Public Reply draft. The
+ * dialog does not close on backdrop presses and has no pending state.
  */
 export function ReplaceSuggestionDialog({
-  dialogRef,
+  open,
   onCancel,
   onReplace,
 }: {
-  dialogRef: RefObject<HTMLDialogElement | null>;
+  open: boolean;
   onCancel: () => void;
   onReplace: () => void;
 }) {
   const t = useTranslations("tickets.analysis");
 
   return (
-    <dialog
-      aria-describedby="ticket-reply-suggestion-dialog-description"
-      aria-labelledby="ticket-reply-suggestion-dialog-title"
-      className="ticket-confirm-dialog"
-      onCancel={(event) => {
-        event.preventDefault();
-        onCancel();
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onCancel();
       }}
-      ref={dialogRef}
     >
-      <h2 id="ticket-reply-suggestion-dialog-title">{t("replaceTitle")}</h2>
-      <p id="ticket-reply-suggestion-dialog-description">
-        {t("replaceDescription")}
-      </p>
-      <div className="ticket-confirm-dialog__actions">
-        <Button
-          className="ticket-button ticket-button--quiet"
-          onClick={onCancel}
-          type="button"
-        >
-          {t("cancel")}
-        </Button>
-        <Button
-          className="ticket-button ticket-button--primary"
-          onClick={onReplace}
-          type="button"
-        >
-          {t("replaceDraft")}
-        </Button>
-      </div>
-    </dialog>
+      <DialogContent>
+        <DialogTitle>{t("replaceTitle")}</DialogTitle>
+        <DialogDescription>{t("replaceDescription")}</DialogDescription>
+        <DialogFooter>
+          <Button
+            className={ticketButtonQuietClass}
+            onClick={onCancel}
+            type="button"
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            className={ticketButtonPrimaryClass}
+            onClick={onReplace}
+            type="button"
+          >
+            {t("replaceDraft")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

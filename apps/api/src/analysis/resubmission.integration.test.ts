@@ -14,17 +14,18 @@ import {
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { createTicketAnalysisQueue } from './queue.js';
 import { resubmitTicketAnalysis } from './resubmit-ticket-analysis.js';
+import { createTicketAnalysisTestRuntime } from './ticket-analysis-test-runtime.js';
 import { createTicketAnalysisWorker } from './worker.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
 
-const result = {
+const basicResult = {
   category: 'technical' as const,
   priority: 'high' as const,
   summary: 'The export fails when a date filter is applied.',
-  suggestedReply: 'We are investigating the filtered export failure.',
 };
+const suggestedReply = 'We are investigating the filtered export failure.';
 
 if (!testDatabaseUrl) {
   describe.skip('manual AI analysis resubmission integration', () => {});
@@ -145,6 +146,7 @@ if (!testDatabaseUrl) {
     async function createTicketFixture(
       options: {
         analysisStatus?: 'pending' | 'processing' | 'completed' | 'failed';
+        replyStatus?: 'not_started' | 'processing' | 'ready' | 'insufficient_knowledge' | 'failed';
         assigneeId?: string | null;
         categoryManuallyConfirmed?: boolean;
         priorityManuallyConfirmed?: boolean;
@@ -177,21 +179,32 @@ if (!testDatabaseUrl) {
         body: 'The export returns an error after I apply a date filter.',
         createdAt: now,
       });
+      const analysisStatus = options.analysisStatus ?? 'failed';
       const [failed] = await database.db
         .insert(ticketAnalysis)
         .values({
           ticketId: created.id,
-          status: options.analysisStatus ?? 'failed',
-          failureReason:
-            options.analysisStatus === 'failed' || options.analysisStatus === undefined
-              ? 'timed_out'
-              : null,
+          status: analysisStatus,
+          category: analysisStatus === 'completed' ? 'technical' : null,
+          priority: analysisStatus === 'completed' ? 'medium' : null,
+          summary:
+            analysisStatus === 'completed' ? 'Basic summary saved without a grounded reply.' : null,
+          basicCompletedAt: analysisStatus === 'completed' ? now : null,
+          replyStatus:
+            options.replyStatus ??
+            (analysisStatus === 'completed'
+              ? 'ready'
+              : analysisStatus === 'failed'
+                ? 'failed'
+                : 'not_started'),
+          failureReason: analysisStatus === 'failed' ? 'timed_out' : null,
+          replyFailureReason: analysisStatus === 'failed' ? 'timed_out' : null,
           createdAt: now,
-          startedAt: options.analysisStatus === 'processing' ? now : null,
+          startedAt: analysisStatus === 'processing' ? now : null,
           finishedAt:
-            options.analysisStatus === 'failed' ||
-            options.analysisStatus === 'completed' ||
-            options.analysisStatus === undefined
+            analysisStatus === 'failed' ||
+            analysisStatus === 'completed' ||
+            analysisStatus === undefined
               ? now
               : null,
         })
@@ -241,11 +254,14 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          if (calls === 1) throw new Error('temporary provider failure');
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            if (calls === 1) throw new Error('temporary provider failure');
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -303,20 +319,23 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          if (calls === 1) {
-            announceFirstCall();
-            await firstCallReleased;
-            return {
-              ...result,
-              category: 'billing',
-              priority: 'low',
-              summary: 'Stale callback result.',
-            };
-          }
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            if (calls === 1) {
+              announceFirstCall();
+              await firstCallReleased;
+              return {
+                ...basicResult,
+                category: 'billing',
+                priority: 'low',
+                summary: 'Stale callback result.',
+              };
+            }
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -376,7 +395,7 @@ if (!testDatabaseUrl) {
         status: 'completed',
         category: 'technical',
         priority: 'high',
-        summary: result.summary,
+        summary: basicResult.summary,
       });
       const [ticketRecord] = await database.db
         .select({ category: ticket.category, priority: ticket.priority })
@@ -393,10 +412,12 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          calls += 1;
-          throw new Error('private provider detail');
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            calls += 1;
+            throw new Error('private provider detail');
+          },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!worker) throw new Error('Worker failed to start');
@@ -437,7 +458,10 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => ({ ...result, category: 'billing' }),
+        runtime: createTicketAnalysisTestRuntime({
+          basic: { ...basicResult, category: 'billing' },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!manualWorker) throw new Error('Worker failed to start');
@@ -483,11 +507,14 @@ if (!testDatabaseUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        analyze: async () => {
-          announceAnalysis();
-          await analysisReleased;
-          return result;
-        },
+        runtime: createTicketAnalysisTestRuntime({
+          basicFn: async () => {
+            announceAnalysis();
+            await analysisReleased;
+            return basicResult;
+          },
+          reply: { outcome: 'supported', suggestedReply },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!closingWorker) throw new Error('Worker failed to start');
@@ -629,6 +656,49 @@ if (!testDatabaseUrl) {
       expect(record).toEqual({ status: 'pending', failureReason: null });
     });
 
+    it('copies saved basic output when resubmitting after reply-stage failure', async () => {
+      const fixture = await createTicketFixture();
+      const basicAt = new Date('2026-11-01T10:05:00.000Z');
+      await database.db
+        .update(ticketAnalysis)
+        .set({
+          status: 'failed',
+          failureReason: null,
+          replyFailureReason: 'provider_unavailable',
+          replyStatus: 'failed',
+          category: 'technical',
+          priority: 'high',
+          summary: 'Retained basic summary',
+          basicCompletedAt: basicAt,
+          suggestedReply: null,
+          finishedAt: basicAt,
+        })
+        .where(eq(ticketAnalysis.id, fixture.failedSubmissionId));
+
+      const response = await submit(fixture.ticketId, agentId, acceptedQueueApp);
+      expect(response.status).toBe(201);
+      const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
+        await response.json(),
+      ).data;
+      const [record] = await database.db
+        .select({
+          status: ticketAnalysis.status,
+          category: ticketAnalysis.category,
+          summary: ticketAnalysis.summary,
+          basicCompletedAt: ticketAnalysis.basicCompletedAt,
+          replyStatus: ticketAnalysis.replyStatus,
+        })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.id, submission.submissionId));
+      expect(record).toMatchObject({
+        status: 'pending',
+        category: 'technical',
+        summary: 'Retained basic summary',
+        replyStatus: 'not_started',
+      });
+      expect(record?.basicCompletedAt).not.toBeNull();
+    });
+
     it('rejects unauthorized, closed, unfinished, stale-assignee, and read-only submissions', async () => {
       const assigned = await createTicketFixture();
       expect((await submit(assigned.ticketId, customerId)).status).toBe(403);
@@ -671,6 +741,12 @@ if (!testDatabaseUrl) {
         const unfinished = await createTicketFixture({ analysisStatus });
         expect((await submit(unfinished.ticketId)).status).toBe(409);
       }
+
+      const insufficientKnowledge = await createTicketFixture({
+        analysisStatus: 'completed',
+        replyStatus: 'insufficient_knowledge',
+      });
+      expect((await submit(insufficientKnowledge.ticketId)).status).toBe(409);
 
       const adminTicket = await createTicketFixture({ assigneeId: otherAgentId });
       expect((await submit(adminTicket.ticketId, adminId, acceptedQueueApp)).status).toBe(201);

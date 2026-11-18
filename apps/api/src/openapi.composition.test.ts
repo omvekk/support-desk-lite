@@ -9,7 +9,7 @@ type OpenApiOperation = {
 
 type OpenApiDocument = {
   components?: Record<string, unknown>;
-  paths: Record<string, Partial<Record<'get' | 'post' | 'patch', OpenApiOperation>>>;
+  paths: Record<string, Partial<Record<'get' | 'post' | 'patch' | 'delete', OpenApiOperation>>>;
 };
 
 const expectedOperations = [
@@ -131,6 +131,96 @@ const expectedOperations = [
     statuses: ['201', '400', '401', '403', '404', '409', '500'],
     parameters: ['path:ticketId:true'],
   },
+  {
+    method: 'get',
+    path: '/api/v1/knowledge/categories',
+    operationId: 'listKnowledgeCategories',
+    statuses: ['200', '401', '403', '500'],
+    parameters: [],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/categories',
+    operationId: 'createKnowledgeCategory',
+    statuses: ['201', '400', '401', '403', '409', '500'],
+    parameters: [],
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/knowledge/categories/{categoryId}',
+    operationId: 'updateKnowledgeCategory',
+    statuses: ['200', '400', '401', '403', '404', '409', '500'],
+    parameters: ['path:categoryId:true'],
+  },
+  {
+    method: 'delete',
+    path: '/api/v1/knowledge/categories/{categoryId}',
+    operationId: 'deleteKnowledgeCategory',
+    statuses: ['200', '401', '403', '404', '409', '500'],
+    parameters: ['path:categoryId:true'],
+  },
+  {
+    method: 'get',
+    path: '/api/v1/knowledge/articles',
+    operationId: 'listKnowledgeArticles',
+    statuses: ['200', '400', '401', '403', '500'],
+    parameters: [
+      'query:publicationState:false',
+      'query:categoryId:false',
+      'query:search:false',
+      'query:page:false',
+      'query:pageSize:false',
+    ],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles',
+    operationId: 'createKnowledgeArticle',
+    statuses: ['201', '400', '401', '403', '404', '500'],
+    parameters: [],
+  },
+  {
+    method: 'get',
+    path: '/api/v1/knowledge/articles/{articleId}',
+    operationId: 'getKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '500'],
+    parameters: ['path:articleId:true', 'query:presentation:false'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/publish',
+    operationId: 'publishKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '409', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/archive',
+    operationId: 'archiveKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '409', '422', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/restore',
+    operationId: 'restoreKnowledgeArticle',
+    statuses: ['200', '401', '403', '404', '409', '422', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/knowledge/articles/{articleId}/index-submissions',
+    operationId: 'retryKnowledgeArticleIndex',
+    statuses: ['200', '401', '403', '404', '409', '422', '500'],
+    parameters: ['path:articleId:true'],
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/knowledge/articles/{articleId}/draft',
+    operationId: 'updateKnowledgeArticleDraft',
+    statuses: ['200', '400', '401', '403', '404', '409', '500'],
+    parameters: ['path:articleId:true'],
+  },
 ] as const;
 
 const api = createApp('http://localhost:3000', async () => new Response(null, { status: 404 }));
@@ -190,7 +280,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(15);
+    expect(operations).toHaveLength(27);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

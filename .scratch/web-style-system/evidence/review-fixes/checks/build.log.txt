@@ -1,0 +1,64 @@
+$ turbo run build
+
+   • turbo 2.11.10
+   • Packages in scope: @repo/api, @repo/contracts, @repo/db, @repo/web
+   • Running build in 4 packages
+   • Remote caching disabled, using shared worktree cache
+
+@repo/db:build: cache hit, replaying logs d65dd84871e7b524
+@repo/db:build: $ tsc -p tsconfig.build.json
+@repo/contracts:build: cache hit, replaying logs 87ef6c8d40f14882
+@repo/contracts:build: $ tsc -p tsconfig.build.json
+@repo/api:build: cache hit, replaying logs 68efc38d461d01ce
+@repo/api:build: $ tsc -p tsconfig.build.json
+@repo/web:build: cache hit, replaying logs eca05ada1a1508dd
+@repo/web:build: $ next build && node scripts/prepare-standalone.mjs
+@repo/web:build: ▲ Next.js 16.4.6 (Turbopack)
+@repo/web:build: ✓ Running next.config.ts took 623ms
+@repo/web:build: - Cache Components enabled
+@repo/web:build: - Partial Prefetching enabled
+@repo/web:build: 
+@repo/web:build:   Creating an optimized production build ...
+@repo/web:build: ✓ Compiled successfully in 1941ms
+@repo/web:build:   Running TypeScript ...
+@repo/web:build:   Finished TypeScript in 12.8s ...
+@repo/web:build:   Collecting page data using 7 workers ...
+@repo/web:build:   Generating static pages using 7 workers (0/19) ...
+@repo/web:build:   Generating static pages using 7 workers (4/19) 
+@repo/web:build:   Generating static pages using 7 workers (9/19) 
+@repo/web:build:   Generating static pages using 7 workers (14/19) 
+@repo/web:build: ✓ Generating static pages using 7 workers (19/19) in 925ms
+@repo/web:build:   Finalizing page optimization ...
+@repo/web:build: 
+@repo/web:build: Route (app)
+@repo/web:build: ┌ ƒ /
+@repo/web:build: ├ ƒ /_not-found
+@repo/web:build: ├ ƒ /app
+@repo/web:build: ├ ƒ /desk/knowledge/articles
+@repo/web:build: ├   /desk/knowledge/articles/[articleId]
+@repo/web:build: │ └ ◐ /desk/knowledge/articles/[articleId]
+@repo/web:build: ├   /desk/knowledge/articles/[articleId]/edit
+@repo/web:build: │ └ ◐ /desk/knowledge/articles/[articleId]/edit
+@repo/web:build: ├ ƒ /desk/knowledge/articles/new
+@repo/web:build: ├ ƒ /desk/knowledge/categories
+@repo/web:build: ├ ƒ /desk/overview
+@repo/web:build: ├ ƒ /desk/tickets
+@repo/web:build: ├   /desk/tickets/[ticketId]
+@repo/web:build: │ └ ◐ /desk/tickets/[ticketId]
+@repo/web:build: ├ ƒ /e2e-fixtures/locale-drafts
+@repo/web:build: ├ ƒ /e2e-fixtures/ui-primitives
+@repo/web:build: ├ ƒ /login
+@repo/web:build: ├ ƒ /portal/tickets
+@repo/web:build: ├   /portal/tickets/[ticketId]
+@repo/web:build: │ └ ◐ /portal/tickets/[ticketId]
+@repo/web:build: └ ƒ /portal/tickets/new
+@repo/web:build: 
+@repo/web:build: 
+@repo/web:build: ◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+@repo/web:build: ƒ  (Dynamic)            server-rendered on demand
+@repo/web:build: 
+
+ Tasks:    4 successful, 4 total
+Cached:    4 cached, 4 total
+  Time:    83ms >>> FULL TURBO
+

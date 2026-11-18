@@ -2,6 +2,9 @@ import { ticketIdParamsSchema } from '@repo/contracts';
 import {
   account,
   createDbClient,
+  knowledgeArticle,
+  knowledgeCategory,
+  knowledgeChunk,
   ticket,
   ticketAnalysis,
   ticketEvent,
@@ -11,6 +14,15 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
+import { allDemoTicketIds, demoTicketFixtureKeys } from './demo-fixture-ids.js';
+import {
+  demoKnowledgeArticleFixtures,
+  demoKnowledgeArticleId,
+  demoKnowledgeCategoryFixtures,
+  demoKnowledgeCategoryId,
+} from './demo-knowledge-fixtures.js';
+import { purgeDemoKnowledgeFixtures } from './purge-demo-knowledge-fixtures.js';
 import { seedDemoData } from './seed.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
@@ -53,6 +65,8 @@ if (!testDatabaseUrl) {
     const database = createDbClient(testDatabaseUrl);
 
     beforeAll(async () => {
+      await purgeDemoKnowledgeFixtures(database.db);
+      await purgeOversizedKnowledgeTestCategories(database.db);
       const now = new Date();
       await database.db.insert(user).values({
         id: preservedUserId,
@@ -87,6 +101,7 @@ if (!testDatabaseUrl) {
     });
 
     afterAll(async () => {
+      await purgeDemoKnowledgeFixtures(database.db);
       await database.db
         .delete(ticket)
         .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
@@ -96,6 +111,9 @@ if (!testDatabaseUrl) {
     });
 
     it('creates idempotent fictional workflow fixtures without deleting existing business data', async () => {
+      await database.db
+        .delete(ticketAnalysis)
+        .where(inArray(ticketAnalysis.ticketId, allDemoTicketIds()));
       await seedDemoData(database.db, seedSecret);
       await seedDemoData(database.db, seedSecret);
 
@@ -130,11 +148,15 @@ if (!testDatabaseUrl) {
         .from(ticketEvent)
         .innerJoin(ticket, eq(ticket.id, ticketEvent.ticketId))
         .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+      const demoTicketIds = allDemoTicketIds();
       const analyses = await database.db
-        .select({ status: ticketAnalysis.status, summary: ticketAnalysis.summary })
+        .select({
+          ticketId: ticketAnalysis.ticketId,
+          status: ticketAnalysis.status,
+          summary: ticketAnalysis.summary,
+        })
         .from(ticketAnalysis)
-        .innerJoin(ticket, eq(ticket.id, ticketAnalysis.ticketId))
-        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+        .where(inArray(ticketAnalysis.ticketId, demoTicketIds));
       const unrelatedTicket = await database.db
         .select({ subject: ticket.subject })
         .from(ticket)
@@ -176,12 +198,74 @@ if (!testDatabaseUrl) {
       expect(events.some((event) => event.type === 'assigned')).toBe(true);
       expect(events.some((event) => event.type === 'status_changed')).toBe(true);
       expect(events).toHaveLength(21);
-      expect(analyses).toHaveLength(7);
-      expect(
-        analyses.every((analysis) => analysis.status === 'completed' && analysis.summary),
-      ).toBe(true);
+      expect(analyses).toHaveLength(demoTicketFixtureKeys.length);
+      for (const ticketId of demoTicketIds) {
+        const rows = analyses.filter((analysis) => analysis.ticketId === ticketId);
+        expect(rows).toHaveLength(1);
+        expect(rows[0]?.status).toBe('completed');
+        expect(rows[0]?.summary).toBeTruthy();
+      }
       expect(unrelatedTicket).toEqual([{ subject: 'Unrelated ticket preserved by the demo seed' }]);
       expect(fixtureTicketIds).toHaveLength(new Set(fixtureTicketIds).size);
+
+      const categories = await database.db
+        .select({ id: knowledgeCategory.id, name: knowledgeCategory.name })
+        .from(knowledgeCategory)
+        .where(
+          inArray(
+            knowledgeCategory.id,
+            demoKnowledgeCategoryFixtures.map((category) => demoKnowledgeCategoryId(category.key)),
+          ),
+        );
+      expect(categories).toHaveLength(demoKnowledgeCategoryFixtures.length);
+
+      const articles = await database.db
+        .select({
+          id: knowledgeArticle.id,
+          publicationState: knowledgeArticle.publicationState,
+          draftVisibility: knowledgeArticle.draftVisibility,
+          publishedVisibility: knowledgeArticle.publishedVisibility,
+          indexState: knowledgeArticle.indexState,
+        })
+        .from(knowledgeArticle)
+        .where(
+          inArray(
+            knowledgeArticle.id,
+            demoKnowledgeArticleFixtures.map((article) => demoKnowledgeArticleId(article.key)),
+          ),
+        );
+      expect(articles).toHaveLength(demoKnowledgeArticleFixtures.length);
+      expect(new Set(articles.map((article) => article.publicationState))).toEqual(
+        new Set(['draft', 'published', 'archived']),
+      );
+      expect(new Set(articles.map((article) => article.draftVisibility))).toEqual(
+        new Set(['public', 'internal']),
+      );
+      for (const fixture of demoKnowledgeArticleFixtures) {
+        const article = articles.find((row) => row.id === demoKnowledgeArticleId(fixture.key));
+        expect(article?.indexState ?? null).toBe(fixture.indexState ?? null);
+      }
+
+      const indexedChunks = await database.db
+        .select({ id: knowledgeChunk.id })
+        .from(knowledgeChunk)
+        .where(
+          inArray(
+            knowledgeChunk.articleId,
+            demoKnowledgeArticleFixtures
+              .filter((article) => article.indexState === 'available')
+              .map((article) => demoKnowledgeArticleId(article.key)),
+          ),
+        );
+      expect(indexedChunks.length).toBeGreaterThan(0);
+
+      const replyStates = await database.db
+        .select({ replyStatus: ticketAnalysis.replyStatus })
+        .from(ticketAnalysis)
+        .where(inArray(ticketAnalysis.ticketId, demoTicketIds));
+      expect(new Set(replyStates.map((entry) => entry.replyStatus))).toEqual(
+        new Set(['ready', 'not_started', 'insufficient_knowledge', 'failed']),
+      );
     });
   });
 }

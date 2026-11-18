@@ -91,7 +91,48 @@
     "newTicket": "Create ticket",
     "deskHeading": "Tickets",
     "deskIntro": "The ticket list is being prepared.",
-    "language": "Language"
+    "knowledge": "Knowledge",
+    "knowledgeCategories": "Categories",
+    "language": "Language",
+    "knowledgeArticles": "Articles"
+  },
+  "knowledgeCategories": {
+    "title": "Category management",
+    "panelTitle": "All categories",
+    "intro": "Categories organize knowledge articles. Categories still referenced by articles cannot be deleted.",
+    "loading": "Loading categories…",
+    "loadError": "Could not load categories. Try again.",
+    "retry": "Try again",
+    "forbiddenTitle": "Only Admins can manage categories",
+    "forbiddenBody": "You can read published articles in the knowledge base.",
+    "backToDesk": "Back to tickets",
+    "backToKnowledge": "Back to knowledge",
+    "newCategoryLabel": "New category name",
+    "newCategoryPlaceholder": "For example, Payments",
+    "addCategory": "Add category",
+    "creating": "Adding…",
+    "createSuccess": "Category created.",
+    "createFailed": "Could not create the category. Try again.",
+    "empty": "No categories yet.",
+    "referenceCount": "Referenced by {count} articles (including drafts and archives)",
+    "rename": "Rename",
+    "renameAction": "Rename {name}",
+    "renameLabel": "Category name",
+    "saveRename": "Save",
+    "cancel": "Cancel",
+    "renameSuccess": "Category renamed.",
+    "renameFailed": "Could not rename the category. Try again.",
+    "delete": "Delete",
+    "deleteAction": "Delete {name}",
+    "deleting": "Deleting…",
+    "deleteSuccess": "Category deleted.",
+    "deleteFailed": "Could not delete the category. Try again.",
+    "deleteBlocked": "Articles still use this category. Change their category assignments before deleting it.",
+    "renameHint": "Renaming updates the display label only. It does not change article assignments or trigger re-indexing.",
+    "readOnlyNotice": "Business writes are disabled in this public read-only demo.",
+    "validation": {
+      "name": "Enter a category name up to 40 characters."
+    }
   },
   "overview": {
     "title": "Overview",
@@ -335,6 +376,12 @@
       "failedTitle": "Analysis could not be completed",
       "failedDescription": "The analysis failed: {reason}. The ticket itself is unchanged.",
       "failedFootnote": "No partial result was saved. The failure reason is sanitized for support staff.",
+      "basicRetainedFootnote": "The category, priority, and summary from the basic analysis are retained.",
+      "insufficientKnowledgeTitle": "Insufficient knowledge for a reply draft",
+      "insufficientKnowledgeDescription": "The basic analysis is available, but published knowledge did not contain enough evidence for a grounded reply suggestion.",
+      "insufficientKnowledgeFooter": "Review the summary and write the reply manually.",
+      "replyFailedTitle": "Reply suggestion could not be completed",
+      "replyProcessingDescription": "Preparing a knowledge-grounded reply draft…",
       "retryAnalysis": "Retry analysis",
       "retrySubmitting": "Submitting…",
       "retryReadOnly": "Analysis retries are disabled in this read-only deployment.",
@@ -408,5 +455,181 @@
     "heading": "Language switch draft fixture",
     "publicLabel": "Public Reply draft",
     "internalLabel": "Internal Note draft"
+  },
+  "knowledgeArticles": {
+    "title": "Knowledge base",
+    "listIntro": "Browse and search published articles by category · only what you are allowed to see",
+    "introAdmin": "Create and save working drafts. Publish saved internal content separately.",
+    "introStaff": "Browse published articles you are allowed to read.",
+    "roleNoteAdmin": "articles · Admins see drafts and archives; agents only see published content.",
+    "roleNoteStaff": "articles · Published content you are allowed to read.",
+    "roleNoteCountPrefix": "Total",
+    "loading": "Loading articles…",
+    "loadErrorTitle": "Knowledge base is temporarily unavailable",
+    "loadErrorBody": "We could not load the article list. Your search text is still here—try again in a moment.",
+    "loadError": "Could not load articles. Please try again.",
+    "emptyAdminTitle": "No published knowledge articles yet",
+    "emptyAdminBody": "After you publish, agents can read articles here and public articles can feed AI reply suggestions once indexed.",
+    "emptyStaffTitle": "No published knowledge articles yet",
+    "emptyStaffBody": "Published articles will appear here when they are available to you.",
+    "emptySearchTitle": "No matching articles",
+    "emptySearchBody": "Try another keyword or clear the category filter. Search matches title and body text only.",
+    "emptyStateTitle": "No {state} articles",
+    "emptyStateBody": "Nothing is in this publication state. Switch state or use Reset to see other articles.",
+    "emptyAdmin": "No articles yet.",
+    "emptyStaff": "No published articles yet.",
+    "emptySearch": "No articles match your search or category filter.",
+    "searchLabel": "Search title or body",
+    "searchPlaceholder": "Search title or body",
+    "searchNote": "Keywords match title and body; not semantic search",
+    "stateFilterLabel": "Publication state",
+    "categoryFilterLabel": "Filter by category",
+    "allCategories": "All categories",
+    "resultCount": "{count} articles",
+    "resetFilters": "Reset",
+    "retry": "Retry",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "newArticle": "New article",
+    "forbiddenTitle": "Knowledge is available to support staff only",
+    "forbiddenBody": "Sign in as Agent or Admin to read published articles.",
+    "publishedAt": "Published {at}",
+    "pagination": "Page {page} of {totalPages} · {totalItems} articles",
+    "state": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    }
+  },
+  "knowledgeArticle": {
+    "loading": "Loading article…",
+    "forbiddenTitle": "Knowledge is available to support staff only",
+    "forbiddenBody": "Sign in as Agent or Admin to read this article.",
+    "notReadableTitle": "This article is not available",
+    "notReadableBody": "It may be a draft or you do not have access.",
+    "backToList": "Back to knowledge",
+    "editArticle": "Edit article",
+    "updatedAt": "Updated {at}",
+    "emptyBody": "No published body.",
+    "visibility": {
+      "public": "Public",
+      "internal": "Internal"
+    },
+    "visibilityList": {
+      "public": "Public · retrievable",
+      "internal": "Internal · agents only"
+    },
+    "indexingLineTitle": "AI search index:",
+    "indexingLineHint": "Index status does not affect reading published content"
+  },
+  "knowledgeEditor": {
+    "newTitle": "New article",
+    "editTitle": "Edit article",
+    "newSubtitle": "Drafts and published content save separately · save before publishing",
+    "editSubtitle": "{id} · Drafts and published content save separately · save before publishing",
+    "panelContent": "Article content",
+    "panelMeta": "Category and visibility",
+    "panelPublish": "Publication",
+    "panelIndex": "AI search indexing",
+    "panelArchive": "Archive",
+    "saveHint": "Saving only updates the draft; it does not change what agents currently read.",
+    "bodyHint": "Supports headings, lists, code blocks, and bold. Raw HTML is not supported.",
+    "categoryHint": "Each article belongs to exactly one category.",
+    "visibilityPublicHint": "Agents can read it; once published it can feed AI reply retrieval.",
+    "visibilityInternalHint": "Visible to support staff only; excluded from embeddings and Public reply retrieval.",
+    "notPublished": "No published release yet.",
+    "publishHint": "Publishing makes the saved title, body, category, and visibility effective together. It does not wait for indexing.",
+    "indexHint": "Only published Public articles are indexed. Drafts, archived articles, and Internal content are excluded from AI retrieval.",
+    "intro": "Working drafts save separately from publication. Save explicitly before leaving.",
+    "loading": "Loading editor…",
+    "forbiddenTitle": "Only Admins can edit knowledge articles",
+    "forbiddenBody": "Draft content is visible to Admins only.",
+    "backToList": "Back to articles",
+    "navigation": {
+      "unsavedConfirm": "You have unsaved changes. Leave without saving?"
+    },
+    "fields": {
+      "title": "Title",
+      "body": "Body (Markdown)",
+      "category": "Category",
+      "visibility": "Visibility"
+    },
+    "visibility": {
+      "public": "Public",
+      "internal": "Internal"
+    },
+    "tabsLabel": "Edit and preview",
+    "tabEdit": "Edit",
+    "tabPreview": "Preview",
+    "previewEmpty": "Nothing to preview yet.",
+    "previewHint": "Preview renders locally. It does not save, publish, or call a model.",
+    "saveDraft": "Save draft",
+    "saving": "Saving…",
+    "saveState": {
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…",
+      "saved": "All changes saved"
+    },
+    "readOnlyNotice": "Business writes are disabled in this deployment.",
+    "validation": {
+      "form": "Check the title, category, and body before saving."
+    },
+    "errors": {
+      "save": "Could not save the draft. Your edits are still here; please try again.",
+      "conflict": "Someone else saved this article. Reload and reconcile before saving again."
+    },
+    "publish": {
+      "title": "Publication",
+      "action": "Publish saved draft",
+      "publishing": "Publishing…",
+      "success": "The saved draft was published.",
+      "unsavedHint": "You have unsaved changes. Save the draft before publishing.",
+      "summary": "Publication makes the saved title, body, category, and visibility effective together without waiting for indexing.",
+      "currentRelease": "Current published release: {at}"
+    },
+    "indexing": {
+      "title": "AI search indexing",
+      "notApplicable": "Not applicable for Internal or draft knowledge.",
+      "pending": "Indexing is queued for the current Public release.",
+      "processing": "Indexing the current Public release.",
+      "available": "The current Public release is indexed for AI retrieval.",
+      "failed": "Indexing failed for the current Public release.",
+      "failureReason": "Technical reason: {reason}",
+      "retry": "Retry indexing",
+      "retrying": "Retrying…",
+      "badge": {
+        "not_applicable": "Not applicable (Internal)",
+        "pending": "Published · awaiting index",
+        "processing": "Published · indexing",
+        "available": "Published · indexed",
+        "failed": "Published · indexing failed"
+      }
+    },
+    "publishErrors": {
+      "needsArticle": "Save the article before publishing.",
+      "conflict": "The saved draft changed elsewhere. Reload and try publishing again.",
+      "retryConflict": "The article changed elsewhere. Reload and try the index retry again.",
+      "retryUnavailable": "Index retry is only available after a final failure.",
+      "failed": "Could not publish. The saved draft is still here; please try again."
+    },
+    "archived": {
+      "banner": "This article is archived and visible only to Admins. Restore it as a draft to edit or publish again.",
+      "archiveAction": "Archive",
+      "archiving": "Archiving…",
+      "archivedSuccess": "Article archived. Staff browsing and future AI retrieval no longer include it.",
+      "restoreAction": "Restore as draft",
+      "restoring": "Restoring…",
+      "restoredSuccess": "Restored as a working draft. Publish explicitly before staff can read it again."
+    },
+    "archiveErrors": {
+      "conflict": "The article changed elsewhere. Reload and try archiving again.",
+      "failed": "Could not archive. Please try again.",
+      "unavailable": "This article cannot be archived in its current state."
+    },
+    "restoreErrors": {
+      "conflict": "The article changed elsewhere. Reload and try restoring again.",
+      "failed": "Could not restore. Please try again.",
+      "unavailable": "Only archived articles can be restored."
+    }
   }
 }

@@ -8,6 +8,7 @@ import {
   text,
   timestamp,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 
 export const userRoleEnum = pgEnum('user_role', ['customer', 'agent', 'admin']);
@@ -47,6 +48,13 @@ export const ticketAnalysisFailureEnum = pgEnum('ticket_analysis_failure', [
   'provider_unavailable',
   'invalid_response',
   'timed_out',
+]);
+export const ticketAnalysisReplyStatusEnum = pgEnum('ticket_analysis_reply_status', [
+  'not_started',
+  'processing',
+  'ready',
+  'insufficient_knowledge',
+  'failed',
 ]);
 
 export const user = pgTable('user', {
@@ -191,6 +199,9 @@ export const ticketAnalysis = pgTable(
     summary: text('summary'),
     suggestedReply: text('suggested_reply'),
     failureReason: ticketAnalysisFailureEnum('failure_reason'),
+    replyFailureReason: ticketAnalysisFailureEnum('reply_failure_reason'),
+    replyStatus: ticketAnalysisReplyStatusEnum('reply_status').default('not_started').notNull(),
+    basicCompletedAt: timestamp('basic_completed_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }),
     finishedAt: timestamp('finished_at', { withTimezone: true }),
@@ -203,5 +214,90 @@ export const roundRobinState = pgTable('round_robin_state', {
   lastAgentId: text('last_agent_id'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const knowledgePublicationStateEnum = pgEnum('knowledge_publication_state', [
+  'draft',
+  'published',
+  'archived',
+]);
+
+export const knowledgeVisibilityEnum = pgEnum('knowledge_visibility', ['public', 'internal']);
+
+export const knowledgeIndexStateEnum = pgEnum('knowledge_index_state', [
+  'pending',
+  'processing',
+  'available',
+  'failed',
+]);
+
+export const knowledgeCategory = pgTable('knowledge_category', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  name: text('name').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const knowledgeArticle = pgTable(
+  'knowledge_article',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    publicationState: knowledgePublicationStateEnum('publication_state').default('draft').notNull(),
+    draftTitle: text('draft_title').notNull(),
+    draftBody: text('draft_body').notNull().default(''),
+    draftCategoryId: uuid('draft_category_id')
+      .notNull()
+      .references(() => knowledgeCategory.id, { onDelete: 'restrict' }),
+    draftVisibility: knowledgeVisibilityEnum('draft_visibility').default('public').notNull(),
+    publishedTitle: text('published_title'),
+    publishedBody: text('published_body'),
+    publishedCategoryId: uuid('published_category_id').references(() => knowledgeCategory.id, {
+      onDelete: 'restrict',
+    }),
+    publishedVisibility: knowledgeVisibilityEnum('published_visibility'),
+    publishedRevision: integer('published_revision'),
+    editVersion: integer('edit_version').default(1).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    indexSubmissionId: uuid('index_submission_id'),
+    indexState: knowledgeIndexStateEnum('index_state'),
+    indexFailureReason: ticketAnalysisFailureEnum('index_failure_reason'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('knowledge_article_draft_category_idx').on(table.draftCategoryId),
+    index('knowledge_article_published_category_idx').on(table.publishedCategoryId),
+    index('knowledge_article_publication_state_idx').on(
+      table.publicationState,
+      table.updatedAt,
+      table.id,
+    ),
+    index('knowledge_article_index_submission_idx').on(table.indexSubmissionId),
+  ],
+);
+
+export const knowledgeChunk = pgTable(
+  'knowledge_chunk',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => knowledgeArticle.id, { onDelete: 'cascade' }),
+    publishedRevision: integer('published_revision').notNull(),
+    indexSubmissionId: uuid('index_submission_id').notNull(),
+    ordinal: integer('ordinal').notNull(),
+    sectionContext: text('section_context').notNull(),
+    content: text('content').notNull(),
+    embedding: vector('embedding', { dimensions: 1024 }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('knowledge_chunk_article_revision_idx').on(table.articleId, table.publishedRevision),
+    index('knowledge_chunk_submission_ordinal_idx').on(
+      table.articleId,
+      table.indexSubmissionId,
+      table.ordinal,
+    ),
+  ],
+);
 
 export const authSchema = { user, session, account, verification };

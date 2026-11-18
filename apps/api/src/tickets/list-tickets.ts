@@ -10,6 +10,7 @@ import { ticket, user } from '@repo/db';
 import { and, asc, count, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { defineBusinessAbility } from '../authorization/ability.js';
+import { escapeLikePattern } from '../database/escape-like-pattern.js';
 
 const listAssignee = alias(user, 'ticket_list_assignee');
 const listCustomer = alias(user, 'ticket_list_customer');
@@ -172,10 +173,6 @@ function ticketSearchFilter(search: string) {
     : undefined;
 
   return or(ilike(ticket.subject, subjectPattern), numberMatch);
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
 }
 
 function assertAuthorizedRows(

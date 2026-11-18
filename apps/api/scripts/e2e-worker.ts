@@ -1,0 +1,54 @@
+import { createDbClient } from '@repo/db';
+import { createTicketAnalysisTestRuntime } from '../src/analysis/ticket-analysis-test-runtime.js';
+import { createTicketAnalysisWorker } from '../src/analysis/worker.js';
+import { createDeterministicKnowledgeEmbedder } from '../src/knowledge/embedding.js';
+import { createKnowledgeIndexWorker } from '../src/knowledge/index-worker.js';
+
+const databaseUrl = process.env.DATABASE_URL;
+const redisUrl = process.env.REDIS_URL;
+
+if (!databaseUrl || !redisUrl) {
+  throw new Error('DATABASE_URL and REDIS_URL are required for the Playwright E2E worker.');
+}
+
+const database = createDbClient(databaseUrl);
+const workerOptions = { lockDuration: 5_000, stalledInterval: 1_000 } as const;
+
+const knowledgeIndexWorker = createKnowledgeIndexWorker({
+  database: database.db,
+  redisUrl,
+  businessWritesAllowed: true,
+  embed: createDeterministicKnowledgeEmbedder(),
+  workerOptions,
+});
+const ticketAnalysisWorker = createTicketAnalysisWorker({
+  database: database.db,
+  redisUrl,
+  businessWritesAllowed: true,
+  runtime: createTicketAnalysisTestRuntime({
+    basic: {
+      category: 'other',
+      priority: 'medium',
+      summary: 'E2E deterministic summary.',
+    },
+  }),
+  workerOptions,
+});
+
+if (!knowledgeIndexWorker || !ticketAnalysisWorker) {
+  throw new Error('E2E workers could not start in writable mode.');
+}
+
+await Promise.all([knowledgeIndexWorker.waitUntilReady(), ticketAnalysisWorker.waitUntilReady()]);
+console.log(
+  '[e2e-worker] knowledge-index and ticket-analysis workers ready (deterministic runtime)',
+);
+
+const shutdown = async () => {
+  await knowledgeIndexWorker.close();
+  await ticketAnalysisWorker.close();
+  await database.pool.end();
+};
+
+process.once('SIGINT', () => void shutdown());
+process.once('SIGTERM', () => void shutdown());

@@ -1,0 +1,52 @@
+[WebServer] $ node dist/server.js
+[WebServer] $ node .next/standalone/apps/web/scripts/start-server.mjs
+[e2e global-setup] fixture up → purge → seed:demo → reset demo knowledge → write demo-fixtures.json
+$ tsx scripts/test-auth-fixture.ts up
+$ node dist/demo/seed-cli.js
+Fictional demo accounts and ticket fixtures seeded.
+[e2e] reset demo knowledge article index states from fixtures
+[e2e] reset demo ticket analysis presentation fields
+[e2e] obliterated bullmq queues on redis://127.0.0.1:56379/0
+[e2e global-setup] e2e-worker pid=1782523
+
+Running 1 test using 1 worker
+
+  ✘  1 e2e/api-reference.spec.ts:7:1 › Scalar renders its generated reference and performs a safe read with the active session (19.0s)
+$ tsx scripts/test-auth-fixture.ts down
+
+
+  1) e2e/api-reference.spec.ts:7:1 › Scalar renders its generated reference and performs a safe read with the active session 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: 'Check the business API version' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: 'Check the business API version' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: 'Check the business API version' })
+
+
+      21 |   await expect(
+      22 |     page.getByRole("heading", { name: "Check the business API version" }),
+    > 23 |   ).toBeVisible();
+         |     ^
+      24 |   await page.screenshot({
+      25 |     path: "test-results/api-reference.png",
+      26 |     fullPage: true,
+        at /home/fsx/.local/share/opencode/worktree/5178d1/style-07-integration/apps/web/e2e/api-reference.spec.ts:23:5
+
+    Error Context: test-results/api-reference-Scalar-rende-6b368-ead-with-the-active-session/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/api-reference-Scalar-rende-6b368-ead-with-the-active-session/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/api-reference-Scalar-rende-6b368-ead-with-the-active-session/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e/api-reference.spec.ts:7:1 › Scalar renders its generated reference and performs a safe read with the active session 

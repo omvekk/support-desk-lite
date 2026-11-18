@@ -1,0 +1,54 @@
+Visual probes for the review fixes (2026-11-18, revision 60aa694)
+=================================================================
+
+Environment: production build NEXT_PUBLIC_API_URL=http://127.0.0.1:4410,
+Chromium 1.64.1 headless, viewport 1440x1000 / 390x844, reducedMotion=reduce.
+Methods: Playwright `getComputedStyle` + element screenshots compared byte-wise
+(no tolerance). Probe scripts were ad-hoc and live outside the repository; the
+values below are what they reported.
+
+A1 — list card shadow
+  old literal  shadow-[0_1px_3px_rgba(19,24,27,0.05)]
+    computed   rgba(19, 24, 27, 0.05) 0px 1px 3px 0px
+  shadow-3 (--elevation-3 = 0 1px 3px rgb(19 24 27 / 5%))
+    computed   rgba(0,0,0,0) 0x0 0x0 (x4), rgba(19, 24, 27, 0.05) 0px 1px 3px 0px
+    the extra layers are fully transparent; the visible layer is identical
+  pixel check  wrapper screenshots equal (white background)
+
+A2 — 3px accent focus ring
+  old 11 %    rgba(13, 107, 92, 0.11) 0px 0px 0px 3px
+  ring-ring/[0.11]
+              oklab(0.473983 -0.0835873 0.00271451 / 0.11) 0px 0px 0px 3px
+              (4 transparent layers added by the ring stack)
+  isolated element screenshots: identical on white and on #101619
+  old 12 %    rgba(13, 107, 92, 0.12) 0px 0px 0px 3px
+  ring-ring/[0.12]
+              oklab(0.473983 -0.0835873 0.00271451 / 0.12) 0px 0px 0px 3px
+              ring pixels identical; the only differing row in the harness was
+              a 1 px screenshot-clip artefact, not the ring
+  real controls after focus (400 ms, transition settled):
+    #email (login)         3px, color-mix(#0d6b5c 12%)
+    #ticket-subject         3px, color-mix(#0d6b5c 11%)
+    #ticket-list-search     3px, color-mix(#0d6b5c 11%)
+  #ticket-list-search note: the Input primitive supplies
+  `focus-visible:ring-3 focus-visible:ring-ring/50`; the previous
+  `focus-visible:ring-0` would cancel the new ring, so the class now overrides
+  the width and colour explicitly on `focus-visible` (verified: 3px/11 %).
+
+B1 — Tabs segmented typography
+  inside a 13px parent:
+    with text-base font-normal   -> computed 13px / 400
+    without them                 -> computed 13px / 400   (classes are inert)
+  real knowledge Edit/Preview tab -> 16px / 400, line-height 24px,
+  parent font-size 16px
+
+D — dialog geometry
+  [data-slot="dialog-content"] computed on the close confirmation:
+    max-height: calc(100dvh - 38px)   (UA dialog: calc(100% - 38px))
+    overflow-x/y: visible / auto       (UA dialog: auto)
+    top: 0  left: 0  width: 440  height: 178.09
+  Removing overflow-y-auto changed 56 footer glyph pixels (max delta 2);
+  forcing `overflow-y: auto` back made the image identical to before (0 both
+  locales). The scroll box is therefore part of the frozen baseline.
+
+Evidence-level checks are in ../diff-summary.tsv and ../residual-deltas.txt.

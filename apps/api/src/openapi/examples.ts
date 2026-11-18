@@ -96,15 +96,22 @@ export const openApiExamples = {
         assigneeName: 'Jordan Lee',
       },
       analysis: {
+        submissionId: '123e4567-e89b-42d3-a456-426614174042',
         status: 'completed',
-        category: 'technical',
-        priority: 'high',
-        summary: 'A custom date range omits rows from the fictional export.',
-        suggestedReply: 'Thanks for the report. We are checking the custom date range export.',
-        failureReason: null,
         createdAt,
         startedAt: createdAt,
         finishedAt: '2026-11-03T12:01:00.000Z',
+        basic: {
+          status: 'completed',
+          category: 'technical',
+          priority: 'high',
+          summary: 'A custom date range omits rows from the fictional export.',
+          completedAt: '2026-11-03T12:00:30.000Z',
+        },
+        reply: {
+          status: 'ready',
+          suggestedReply: 'Thanks for the report. We are checking the custom date range export.',
+        },
       },
       events: [
         {

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知识文章 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/knowledge.css">
+</head>
+<body data-page="kb-article">
+  <div class="desk-shell">
+    <aside class="sidebar" data-sidebar aria-label="工作台导航">
+      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
+        <span class="brand__mark" aria-hidden="true">S</span>
+        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
+      </a>
+      <div class="workspace-chip">
+        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
+        <span>Northwind 支持中心</span>
+        <span class="dot-live" title="演示数据"></span>
+      </div>
+      <div class="nav-label">工作台</div>
+      <nav class="nav">
+        <a class="nav-item" href="desk-tickets.html">
+          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
+          <span>工单</span>
+          <span class="nav-count" data-nav-count>10</span>
+        </a>
+        <div class="nav-group" data-kb-nav>
+          <a class="nav-item" href="knowledge-list.html" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+            <span>知识库</span>
+          </a>
+          <div class="nav-sub" role="group" aria-label="知识库导航">
+            <a class="nav-item nav-item--sub" href="knowledge-list.html" aria-current="page">
+              <span>文章</span>
+            </a>
+            <a class="nav-item nav-item--sub" href="knowledge-categories.html" data-kb-admin>
+              <span>分类管理</span>
+            </a>
+          </div>
+        </div>
+        <a class="nav-item" href="#overview" data-soon>
+          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+          <span>概览</span>
+          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
+        </a>
+      </nav>
+      <div class="sidebar__spacer"></div>
+      <div class="sidebar-note">
+        <strong>虚构演示数据</strong>
+        工单、客户与知识内容仅用于设计评审，不代表真实业务数据。
+      </div>
+      <div class="user-card">
+        <span class="avatar" data-user-avatar>苏</span>
+        <div class="user-card__meta">
+          <div class="user-card__name" data-user-name>苏芮</div>
+          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
+        </div>
+        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
+          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
+        </a>
+      </div>
+    </aside>
+
+    <div class="desk-main">
+      <header class="topbar">
+        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="knowledge-list.html">知识库</a>
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <span class="current">文章</span>
+        </nav>
+        <div class="topbar__spacer"></div>
+        <span class="tag" data-kb-role-tag>Admin · 可管理</span>
+        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
+        </div>
+      </header>
+
+      <main class="kb-main">
+        <div class="page-head" style="margin-bottom:14px">
+          <a class="btn btn--ghost btn--sm" href="knowledge-list.html">
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>返回知识库
+          </a>
+          <div class="spacer"></div>
+          <a class="btn btn--secondary btn--sm" href="knowledge-editor.html?id=KB-101" data-kb-admin>
+            <svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>编辑文章
+          </a>
+        </div>
+
+        <article class="card kb-article-card" id="kb-article-card">
+          <header class="kb-article-head">
+            <h1 id="kb-title">加载中…</h1>
+            <div class="kb-article-meta">
+              <span class="tag tag--accent" id="kb-cat">—</span>
+              <span id="kb-vis"></span>
+              <span class="mono" id="kb-id"></span>
+              <span>·</span>
+              <span>更新于 <span id="kb-updated"></span></span>
+            </div>
+            <div class="kb-index-line" data-kb-admin>
+              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+              <span>AI 检索索引：</span>
+              <span id="kb-index-note"></span>
+              <span class="hint">· 索引状态不影响你阅读已发布内容</span>
+            </div>
+          </header>
+          <div class="kb-md" id="kb-body"></div>
+        </article>
+
+        <div class="card kb-state-card" id="kb-restricted" hidden>
+          <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+          <h3>无权查看此文章</h3>
+          <p>这篇文章尚未发布或已归档。仅 Admin 可以查看草稿与归档内容。</p>
+          <a class="btn btn--secondary btn--sm" href="knowledge-list.html">返回知识库</a>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/knowledge.js"></script>
+</body>
+</html>

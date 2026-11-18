@@ -6,19 +6,22 @@ import type { useTranslations } from "next-intl";
 type TicketsTranslator = ReturnType<typeof useTranslations<"tickets">>;
 type TimelineEvent = TicketDetail["events"][number];
 
+/**
+ * Status badge: explicit tone map (no runtime Tailwind concatenation) plus the
+ * shared shape that used to live in `.ticket-status` in the deleted
+ * `ticket-workflows.css`. The `ticket-status` hook stays on the DOM because the
+ * detail journeys assert `.ticket-detail-head .ticket-status`.
+ */
+const statusTone: Record<TicketStatus, string> = {
+  open: "border-status-open-line bg-status-open-soft text-info",
+  in_progress: "border-accent-line bg-accent-soft text-accent-foreground",
+  waiting_customer: "border-warning-line bg-warning-soft text-warning",
+  resolved: "border-status-resolved-line bg-status-resolved-soft text-success",
+  closed: "border-status-closed-line bg-status-closed-soft text-closed",
+};
+
 export function statusClass(status: TicketStatus): string {
-  switch (status) {
-    case "open":
-      return "ticket-status ticket-status--open";
-    case "in_progress":
-      return "ticket-status ticket-status--progress";
-    case "waiting_customer":
-      return "ticket-status ticket-status--waiting";
-    case "resolved":
-      return "ticket-status ticket-status--resolved";
-    case "closed":
-      return "ticket-status ticket-status--closed";
-  }
+  return `ticket-status inline-flex min-h-[25px] items-center gap-[5px] rounded-full border px-2 text-[11.5px] font-[550] whitespace-nowrap ${statusTone[status]}`;
 }
 
 export function eventDescription(

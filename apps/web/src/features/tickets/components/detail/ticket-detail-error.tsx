@@ -4,6 +4,7 @@ import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { ticketButtonQuietClass } from "../ticket-button-classes";
 
 export function TicketDetailError({
   kind,
@@ -28,7 +29,10 @@ export function TicketDetailError({
           : "mx-auto w-full flex-1 px-6 pt-[26px] pb-[52px] max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-11"
       }
     >
-      <section className="ticket-error-card" role="alert">
+      <section
+        className="ticket-error-card mx-auto my-[70px] grid max-w-[540px] justify-items-start gap-3.5 rounded-[10px] border border-border bg-card p-6 [&_h1]:text-[17px] [&_h1]:font-semibold"
+        role="alert"
+      >
         <h1>
           {error && "status" in error && error.status === 404
             ? t("notFound")
@@ -36,7 +40,7 @@ export function TicketDetailError({
         </h1>
         {showRetry ? (
           <Button
-            className="ticket-button ticket-button--quiet"
+            className={ticketButtonQuietClass}
             aria-busy={isRetrying}
             aria-live="polite"
             disabled={isRetrying}
@@ -54,7 +58,7 @@ export function TicketDetailError({
           </Button>
         ) : null}
         <Link
-          className="ticket-button ticket-button--quiet"
+          className={ticketButtonQuietClass}
           href={kind === "customer" ? "/portal/tickets" : "/desk/tickets"}
         >
           <ArrowLeft aria-hidden="true" size={14} />

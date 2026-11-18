@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/*
+ * This product is light-only (DESIGN.md: 本轮确认浅色主题, no dark theme). The
+ * shadcn `base-nova` primitives ship `dark:` utilities, and Tailwind v4's
+ * default `dark:` variant follows `prefers-color-scheme`, so a dark-mode OS
+ * would repaint controls that the pre-migration CSS kept opaque (translucent
+ * select/button backgrounds, tinted hovers). Bind `dark:` to a `.dark` class
+ * instead; no such class exists, so those utilities stay inert while the
+ * primitives keep their upstream markup.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   color-scheme: light;
   --paper: #f4f6f4;
@@ -14,6 +25,7 @@
   --line: #e1e6e1;
   --line-soft: #ebeeea;
   --line-strong: #c9d1cb;
+  --input-hover: #b5bfb8;
   --accent: #0d6b5c;
   --accent-strong: #095547;
   --accent-ink: #084f43;
@@ -23,9 +35,116 @@
   --amber-soft: #fbf2dd;
   --amber-line: #eadbb8;
   --red: #a62a1f;
+  --red-soft: #fcece9;
+  --red-line: #efcbc6;
+  --blue: #1e4fc2;
+  --blue-soft: #eaf0fd;
+  --blue-line: #d5e0fa;
+  --green: #126a42;
+  --green-soft: #e8f4ec;
+  --green-line: #cbe4d4;
+  --slate: #4d5a60;
+  --slate-soft: #eef1f2;
+  --slate-line: #dbe0e2;
+  --elevation-1: 0 1px 2px rgb(19 24 27 / 4%), 0 1px 1px rgb(19 24 27 / 2%);
+  --elevation-2: 0 10px 28px rgb(19 24 27 / 7%), 0 2px 6px rgb(19 24 27 / 4%);
+  --elevation-3: 0 1px 3px rgb(19 24 27 / 5%);
   --sidebar: #12181b;
+  /* Frozen-baseline navigation and dialog treatments that previously lived as
+     repeated literals inside components (Ticket 08 review). Values are the
+     exact pre-migration computed colors. */
+  --sidebar-active: rgb(255 255 255 / 8%);
+  --brand-panel-tile: rgb(255 255 255 / 6%);
+  --brand-panel-tile-line: rgb(255 255 255 / 8%);
+  --elevation-dialog: 0 22px 70px rgb(20 32 46 / 22%);
   --sidebar-ink: #dbe3e5;
   --sidebar-muted: #8d9ba0;
+  /* Ticket 03: the dark login brand panel and the workspace chrome (sidebar,
+     topbar, drawer, breadcrumb separator) previously hardcoded these values.
+     Each entry reproduces the exact computed color/effect that was rendered
+     before the migration; see audit.md §12 for the value-by-value mapping. */
+  --brand-panel: #101619;
+  --brand-panel-ink: #e8efed;
+  --brand-panel-title: #f5f8f7;
+  --brand-panel-subtle: #7f8f94;
+  --brand-panel-muted: #a7b6b9;
+  --brand-panel-accent: #7fd2bf;
+  --brand-panel-icon: #8fd8c8;
+  --brand-panel-heading: #dde8e5;
+  --brand-panel-copy: #8fa1a5;
+  --brand-panel-footer: #84969a;
+  --brand-panel-dot: #4c9a85;
+  --sidebar-border: #0c1113;
+  --sidebar-2: #1b2327;
+  --sidebar-line: #2b3539;
+  --sidebar-brand-ink: #f4f7f6;
+  --sidebar-label: #7d8c92;
+  --sidebar-link: #aebbc0;
+  --sidebar-link-strong: #bcc9cd;
+  --sidebar-name: #e7eeec;
+  --sidebar-icon: #74cbb6;
+  --sidebar-online: #54c9a9;
+  --sidebar-avatar: #253035;
+  --sidebar-avatar-ink: #d6e2e1;
+  --topbar-surface: rgb(244 246 244 / 96%);
+  --drawer-scrim: rgb(16 22 25 / 42%);
+  --drawer-shadow: 0 20px 50px rgb(0 0 0 / 24%);
+  --breadcrumb-separator: #a6b1ad;
+  --login-input-hover: #aeb9b2;
+  --login-submit-hover: #263135;
+  --amber-strong: #6c4a06;
+  /* Ticket 04: the ticket list and Overview stylesheets painted a handful of
+     surfaces and one-off text tones that had no token. Every value below is the
+     exact computed color from the pre-migration rendering; the ticket/overview
+     status pairs are shared with `ticket-workflows.css` so they use their own
+     `status-*` names instead of the slightly different legacy palette. */
+  --amber-deep: #684900;
+  --surface-raised: #fbfcfa;
+  --surface-hover: #fafbf9;
+  --separator-muted: #aeb9b3;
+  --ink-faint: #a2ada7;
+  --ink-disabled: #a9b2ae;
+  --priority-low: #65747a;
+  --avatar-customer: #f2e9de;
+  --avatar-customer-ink: #69543a;
+  --avatar-agent: #e4ece8;
+  --avatar-agent-ink: #305c4e;
+  --status-open-soft: #eef3ff;
+  --status-open-line: #d4e0ff;
+  --status-resolved-soft: #eaf5ee;
+  --status-resolved-line: #c8e1d0;
+  --status-closed-soft: #f0f2f2;
+  --status-closed-line: #dce1e2;
+  --role-admin: #4e5d91;
+  --role-admin-soft: #e9ebf5;
+  --role-admin-chip: #eef0f7;
+  --role-agent: #28705e;
+  --role-agent-soft: #e3f0eb;
+  --role-agent-chip: #e6f2ed;
+  --role-agent-chip-ink: #256a58;
+  --role-customer: #865a05;
+  --role-customer-soft: #fbf0d8;
+  --role-customer-chip: #fbf2dd;
+  --role-customer-chip-ink: #805704;
+  /* Ticket 05: creation/detail/conversation/AI surfaces that had no token.
+     Every value is the exact computed color or shadow from the deleted
+     `ticket-workflows.css`; the semantic status pairs come from Ticket 04. */
+  --surface-composer: #fbfbf9;
+  --surface-actions: #fdfdfc;
+  --surface-note: #fffdf7;
+  --surface-analysis-reply: #fbfdfc;
+  --form-alert-line: #f0d0cd;
+  --form-alert-bg: #fdf1f0;
+  --analysis-error-bg: #fff5f3;
+  --analysis-error-ink: #7e3a31;
+  --placeholder-ink: #929d98;
+  --input-hover-strong: #b6c0b9;
+  --avatar-summary: #edf1f9;
+  --avatar-summary-ink: #394f76;
+  --avatar-message: #e8efed;
+  --avatar-message-ink: #31514a;
+  --skeleton-base: #edf0ec;
+  --skeleton-shine: #f7f8f6;
   --background: var(--paper);
   --foreground: var(--ink);
   --radius-sm: 7px;
@@ -48,21 +167,120 @@
   --color-muted: var(--surface-2);
   --color-muted-foreground: var(--muted);
   --color-accent: var(--accent-soft);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
   --color-accent-foreground: var(--accent-ink);
   --color-destructive: var(--red);
   --color-destructive-foreground: #ffffff;
+  --color-info: var(--blue);
+  --color-info-soft: var(--blue-soft);
+  --color-info-line: var(--blue-line);
+  --color-success: var(--green);
+  --color-success-soft: var(--green-soft);
+  --color-success-line: var(--green-line);
+  --color-warning: var(--amber);
+  --color-warning-soft: var(--amber-soft);
+  --color-warning-line: var(--amber-line);
+  --color-danger: var(--red);
+  --color-danger-soft: var(--red-soft);
+  --color-danger-line: var(--red-line);
+  --color-closed: var(--slate);
+  --color-closed-soft: var(--slate-soft);
+  --color-closed-line: var(--slate-line);
+  --shadow-1: var(--elevation-1);
+  --shadow-2: var(--elevation-2);
+  --shadow-3: var(--elevation-3);
   --color-border: var(--line);
+  --color-line-soft: var(--line-soft);
   --color-input: var(--line-strong);
+  --color-input-hover: var(--input-hover);
   --color-ring: var(--accent);
+  --color-primary-hover: var(--accent-strong);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-ink);
-  --font-sans: var(--font-geist-sans);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-brand-panel-tile: var(--brand-panel-tile);
+  --color-brand-panel-tile-line: var(--brand-panel-tile-line);
+  --shadow-dialog: var(--elevation-dialog);
+  --color-sidebar-2: var(--sidebar-2);
+  --color-sidebar-line: var(--sidebar-line);
+  --color-sidebar-brand-ink: var(--sidebar-brand-ink);
+  --color-sidebar-label: var(--sidebar-label);
+  --color-sidebar-link: var(--sidebar-link);
+  --color-sidebar-link-strong: var(--sidebar-link-strong);
+  --color-sidebar-name: var(--sidebar-name);
+  --color-sidebar-icon: var(--sidebar-icon);
+  --color-sidebar-online: var(--sidebar-online);
+  --color-sidebar-avatar: var(--sidebar-avatar);
+  --color-sidebar-avatar-ink: var(--sidebar-avatar-ink);
+  --color-brand-panel: var(--brand-panel);
+  --color-brand-panel-ink: var(--brand-panel-ink);
+  --color-brand-panel-title: var(--brand-panel-title);
+  --color-brand-panel-subtle: var(--brand-panel-subtle);
+  --color-brand-panel-muted: var(--brand-panel-muted);
+  --color-brand-panel-accent: var(--brand-panel-accent);
+  --color-brand-panel-icon: var(--brand-panel-icon);
+  --color-brand-panel-heading: var(--brand-panel-heading);
+  --color-brand-panel-copy: var(--brand-panel-copy);
+  --color-brand-panel-footer: var(--brand-panel-footer);
+  --color-brand-panel-dot: var(--brand-panel-dot);
+  --color-topbar: var(--topbar-surface);
+  --color-breadcrumb-separator: var(--breadcrumb-separator);
+  --color-amber-strong: var(--amber-strong);
+  --color-amber-deep: var(--amber-deep);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-separator-muted: var(--separator-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-disabled: var(--ink-disabled);
+  --color-priority-low: var(--priority-low);
+  --color-avatar-customer: var(--avatar-customer);
+  --color-avatar-customer-ink: var(--avatar-customer-ink);
+  --color-avatar-agent: var(--avatar-agent);
+  --color-avatar-agent-ink: var(--avatar-agent-ink);
+  --color-status-open-soft: var(--status-open-soft);
+  --color-status-open-line: var(--status-open-line);
+  --color-status-resolved-soft: var(--status-resolved-soft);
+  --color-status-resolved-line: var(--status-resolved-line);
+  --color-status-closed-soft: var(--status-closed-soft);
+  --color-status-closed-line: var(--status-closed-line);
+  --color-role-admin: var(--role-admin);
+  --color-role-admin-soft: var(--role-admin-soft);
+  --color-role-admin-chip: var(--role-admin-chip);
+  --color-role-agent: var(--role-agent);
+  --color-role-agent-soft: var(--role-agent-soft);
+  --color-role-agent-chip: var(--role-agent-chip);
+  --color-role-agent-chip-ink: var(--role-agent-chip-ink);
+  --color-role-customer: var(--role-customer);
+  --color-role-customer-soft: var(--role-customer-soft);
+  --color-role-customer-chip: var(--role-customer-chip);
+  --color-role-customer-chip-ink: var(--role-customer-chip-ink);
+  --color-surface-composer: var(--surface-composer);
+  --color-surface-actions: var(--surface-actions);
+  --color-surface-note: var(--surface-note);
+  --color-surface-analysis-reply: var(--surface-analysis-reply);
+  --color-form-alert-line: var(--form-alert-line);
+  --color-form-alert-bg: var(--form-alert-bg);
+  --color-analysis-error-bg: var(--analysis-error-bg);
+  --color-analysis-error-ink: var(--analysis-error-ink);
+  --color-placeholder-ink: var(--placeholder-ink);
+  --color-input-hover-strong: var(--input-hover-strong);
+  --color-avatar-summary: var(--avatar-summary);
+  --color-avatar-summary-ink: var(--avatar-summary-ink);
+  --color-avatar-message: var(--avatar-message);
+  --color-avatar-message-ink: var(--avatar-message-ink);
+  --color-skeleton-base: var(--skeleton-base);
+  --color-skeleton-shine: var(--skeleton-shine);
+  --font-sans:
+    var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
-* {
-  box-sizing: border-box;
-}
+/* Tailwind preflight already applies `box-sizing: border-box` to `*`,
+   `::before` and `::after`, so no duplicate reset lives here. */
 
 html {
   scrollbar-gutter: stable;
@@ -103,6 +321,20 @@ input:focus-visible {
 @keyframes request-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* The AI analysis skeleton is the only remaining business animation. Tailwind
+   cannot express a `background-position` keyframe as a utility, so the shared
+   keyframes stay next to the spinner; the skeleton itself opts out under
+   `prefers-reduced-motion` with `motion-reduce:animate-none`. */
+@keyframes analysis-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
   }
 }
 
