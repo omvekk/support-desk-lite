@@ -70,8 +70,10 @@ original-locator failure that justifies keeping the `main article p` narrowing.
 ## Reproduce
 
 ```sh
-# from apps/web, with the isolated services up and a 4410 build
-CAPTURE_EVIDENCE=1 EVIDENCE_OUT=/tmp/review-fixes \
+# from apps/web, with the isolated services up and a 4410 build.
+# EVIDENCE_OUT must stay inside .scratch/web-style-system/evidence/ and must not
+# resolve into the frozen before/ set (symlinks included); use a fresh directory.
+CAPTURE_EVIDENCE=1 EVIDENCE_OUT=review-fixes/recapture \
   TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   flock /tmp/opencode/web-style-system/e2e.lock -c \
   'corepack pnpm exec playwright test e2e/evidence/capture.spec.ts'

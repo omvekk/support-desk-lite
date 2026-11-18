@@ -1,5 +1,5 @@
 {
-  "label": "after",
+  "origin": "http://localhost:3401",
   "login": {
     "selectedIdle": {
       "background": "rgb(231, 242, 238)",

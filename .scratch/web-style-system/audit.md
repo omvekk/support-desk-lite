@@ -900,3 +900,13 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 - `before` 与 `after` 都用 **production standalone**，避免 Next dev 指示器/编译差异污染对照；API 使用独立 `4001` 端口与 `WEB_ORIGIN=http://localhost:3401`，开发库经 `db:migrate` + `seed:demo` 重建。
 - 退出登录提交中首次采集有 127 px 差异，来源是 spinner 旋转相位；改用 `reducedMotion: "reduce"`（基线同样尊重）后为 0。动态区域不应以静态截图互相比较，后续采集保留该设置。
 - 新增回归断言位于 `apps/web/e2e/ticket-select-focus-state.spec.ts`：登录选中账号 `hover` 灰底/灰边与三个按钮的 `pointer` 光标、深色偏好下控件保持浅色、鼠标选择下拉后细边框、键盘 focus 单环、选中标签 hover 保持 ink。
+
+## 20. 终审第三轮修复（2026-11-18）
+
+| # | 评审项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 符号链接可绕过冻结基线保护 | `output-dir.ts` 在 `mkdir` **前后**都解析真实路径（对不存在的尾段使用最近存在祖先的 `realpath` 再拼接），并据此判断是否在证据根内、是否落入 `evidence/before/`；显式 `..`、绝对路径、指向 before 的链接、指向根外的链接（含“链接目录/子路径”）全部拒绝 | 临时目录实测：`link-before`、`link-out`、`link-out-dir/nested` 均被拒绝；正常路径通过；符号链接已清理 |
+| 2 | [P3] bbox 混用精确/超阈值口径 | `bbox` 只覆盖超阈值像素；新增 `exactBbox` 覆盖任何通道差异；diff 图仍对精确差异着色 | 已知 AA 对 `--tolerance 255`：`overTolerancePixels=0`、`bbox=null`，同时 `exactDifferingPixels=79`、`maxChannelDelta=7`、`exactBbox` 有值 |
+| 3 | [P2] 17 对补采无法按交接复跑 | 提交 `apps/web/e2e/evidence/capture-addendum.spec.ts` 与专用 `addendum.config.ts`（不启动普通 E2E webServer、不重播种）；`final-addendum/README.md` 补齐服务、迁移、seed、API 4001、两个版本的构建/启动、两次采集与逐对比对的完整命令；`review-fixes/README.md` 的 `/tmp` 示例改为证据根内的新目录 | 用提交的 spec 对当前版本重新采集到 `verify/`：17 对中 16 对逐像素一致，登录 1440 与详情 1025 为 1–2 px/Δ1 的 AA 抖动；`measurements.json` 统一为新 spec 的输出格式；`verify/` 已删除 |
+
+说明：AA 计数每次运行会有 1–2 px 抖动（字形光栅化），已写入 `final-addendum/README.md`；两轮重算均落在既有 AA 结论内，冻结基线与 `after/` 未重写。

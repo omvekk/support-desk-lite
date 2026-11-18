@@ -354,3 +354,14 @@ Ticket 07 交接后，用户按页面验收指出下拉框 focus 边框、状态
 - 复跑：`lint` 0 error/15 既有 warning；`typecheck`；`test`；`build`（`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410`）；`ticket-select-focus-state.spec.ts` 生产构建下通过。
 
 验收状态：本文件不声称暂缓结论已撤销；最终接受仍取决于用户复核。
+
+
+### 13.9 第三轮终审修复
+
+第三轮复核保留暂缓，提出 3 项（Standards 2、Spec 1）。处置见 `audit.md` §20：
+
+- **符号链接写保护**：`output-dir.ts` 现在对真实路径做校验，并在创建目录后再次校验；指向 `before/`、根外目录以及“链接目录 + 子路径”的输入均被拒绝。冻结 152 张 SHA-256 未变。
+- **像素工具口径**：`bbox` 仅描述超阈值像素，新增 `exactBbox`；tolerance 255 下仍输出 79 px、Δ7 与精确 bbox。
+- **补采可复现**：新增并提交 `apps/web/e2e/evidence/capture-addendum.spec.ts` + `addendum.config.ts`；`evidence/final-addendum/README.md` 现在包含从零复现两个版本的完整命令（服务、迁移、seed、API、两次构建/启动、两次采集、逐对比对），旧 `review-fixes` 示例已改为证据根内的路径。用提交的 spec 复采得到 16/17 逐像素一致，剩余为 1–2 px/Δ1 的 AA 抖动。
+
+验收状态：本文件仍不声称暂缓结论已撤销；需由用户复核上述三项后决定。

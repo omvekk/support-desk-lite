@@ -1,5 +1,5 @@
-import { mkdirSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const evidenceRoot = resolve(
   process.cwd(),
@@ -7,18 +7,47 @@ const evidenceRoot = resolve(
 );
 const frozenBefore = resolve(evidenceRoot, "before");
 
+function isInside(parent: string, child: string) {
+  const rel = relative(parent, child);
+  return (
+    rel === "" ||
+    (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel))
+  );
+}
+
+/**
+ * Resolve a path through the filesystem so symlinks cannot redirect an output
+ * directory outside the evidence root (or into the frozen baseline). Missing
+ * trailing segments are appended to the real path of the deepest existing
+ * ancestor.
+ */
+function realPathOf(target: string) {
+  const segments: string[] = [];
+  let current = target;
+  while (!existsSync(current)) {
+    const parent = dirname(current);
+    if (parent === current) break;
+    segments.unshift(current.slice(parent.length + 1));
+    current = parent;
+  }
+  const real = realpathSync(current);
+  return resolve(real, ...segments);
+}
+
 /**
  * Resolve an evidence output directory and protect the frozen baseline.
  *
  * The pre-migration screenshots in `evidence/before/` are the immutable visual
  * contract for this migration. A capture run must never be able to rewrite
- * them by omission, so:
+ * them by omission, by an explicit relative path, by escaping with `..`, or by
+ * a symlink. Therefore:
  *
  * - `EVIDENCE_OUT` is mandatory when the default target is the frozen set;
- * - any path that resolves inside `evidence/before/` is refused unless the
- *   operator explicitly sets `CONFIRM_BEFORE_OVERWRITE=1` (only for a
- *   deliberate re-baseline, which must be documented separately);
- * - output must stay inside the evidence root.
+ * - the resolved real path must stay inside the evidence root;
+ * - it must not resolve inside `evidence/before/` unless the operator sets
+ *   `CONFIRM_BEFORE_OVERWRITE=1` (only for a documented re-baseline);
+ * - the directory is created and the real path is checked again afterwards,
+ *   so a pre-existing symlink cannot slip through validation.
  */
 export function resolveEvidenceOut(defaultRelative: string) {
   // The normal `test:e2e` run imports these specs (they self-skip) but must not
@@ -35,15 +64,17 @@ export function resolveEvidenceOut(defaultRelative: string) {
   }
 
   const target = resolve(evidenceRoot, requested ?? defaultRelative);
-  const rootRelative = relative(evidenceRoot, target);
-  if (rootRelative.startsWith("..") || rootRelative.includes(":")) {
+  const realRoot = realpathSync(evidenceRoot);
+  const realTarget = realPathOf(target);
+  const realBefore = realPathOf(frozenBefore);
+
+  if (!isInside(realRoot, realTarget)) {
     throw new Error(
-      `EVIDENCE_OUT must resolve inside ${evidenceRoot}; received ${target}.`,
+      `EVIDENCE_OUT must resolve inside ${realRoot}; resolved to ${realTarget}.`,
     );
   }
-
   if (
-    (target === frozenBefore || target.startsWith(`${frozenBefore}/`)) &&
+    isInside(realBefore, realTarget) &&
     process.env.CONFIRM_BEFORE_OVERWRITE !== "1"
   ) {
     throw new Error(
@@ -51,6 +82,21 @@ export function resolveEvidenceOut(defaultRelative: string) {
     );
   }
 
-  mkdirSync(target, { recursive: true });
-  return target;
+  mkdirSync(realTarget, { recursive: true });
+
+  const created = realpathSync(realTarget);
+  if (!isInside(realRoot, created)) {
+    throw new Error(
+      `Evidence output escaped the evidence root after creation: ${created}.`,
+    );
+  }
+  if (
+    isInside(realBefore, created) &&
+    process.env.CONFIRM_BEFORE_OVERWRITE !== "1"
+  ) {
+    throw new Error(
+      "Refusing to write into the frozen evidence/before/ baseline.",
+    );
+  }
+  return created;
 }
