@@ -928,3 +928,10 @@ Ticket 07 的冻结基线覆盖了默认/空/错误/弹层等状态，但 **hove
 | 1 | [P2] 采集脚本仍可覆盖存档：注释示例写 `final-addendum/before`，省略 `EVIDENCE_OUT` 默认写 `final-addendum/after` | `resolveEvidenceOut` 现在支持“无默认值”调用：`capture-addendum.spec.ts` 不提供默认目录，缺少 `EVIDENCE_OUT` 直接报错；守卫新增存档目录列表（`final-addendum/before`、`final-addendum/after`），无论显式/默认/符号链接解析后落入都拒绝；脚本头注释改为 `rerun-<timestamp>` 示例。 | 实测：省略 `EVIDENCE_OUT` 拒绝；`final-addendum/before`/`after` 拒绝；指向存档的符号链接拒绝；`final-addendum/rerun-test/before` 允许（测试目录已删除） |
 | 2 | [P2] 交接命令无法直接执行：`BETTER_AUTH_SECRET=<…>` 非法、`RUN` 不跨终端 | README 复跑流程改为**同一终端**的完整脚本：用 Node 生成 32 字节十六进制本地密钥；`RUN`/密钥/URL 全部 `export`；API 后台启动并轮询健康检查；基线与当前版本分别构建、启动、采集、结束；最后只比较 `$RUN` 内输出；补充工作树清理与端口占用提示。 | 代码块通过 `bash -n`（exit 0）；命令均为可执行的单 shell 流程，不再依赖“另开终端”继承变量 |
 | 3 | 独立复核需继续分开记录 | `RERUNS.md` 追加第四轮复跑（`d554e88` vs `916952c`，14/17 一致，其余 3 对与上轮相同；首次误用 4410 构建的说明）。 | 与存档批次分离；未改动存档与冻结基线 |
+
+## 23. 终审第六轮修复（版本切换与原子输出，2026-11-18）
+
+| # | 评审项 | 处置 | 验证 |
+| --- | --- | --- | --- |
+| 1 | [P2] 切换版本时 `$!` 只是包装进程，旧 Web 仍占用 3401，after 可能采到基线 | README 的复跑流程改为直接 `exec node .next/standalone/apps/web/scripts/start-server.mjs` 启动，`$!` 即实际监听进程；新增 `start_web`/`stop_web`：启动后轮询 `ss -ltnp 'sport = :3401'` 确认**监听 PID 等于 `$!`**；停止后等待进程退出并轮询端口释放，任一条件不满足即中止，不会继续采集。流程要求 `ss`（iproute2）。 | 实测：启动后端口归属为 `$!`；停止后 `/login` 变为 connection refused；再次启动由新 PID 占有端口。旧版 200/EADDRINUSE 的竞态被关闭 |
+| 2 | [P3] 已存在目录中的文件符号链接可沿链接写回存档 | `resolveEvidenceOut(..., { fresh: true })` 对 addendum 采集**独占创建**批次叶目录：目录已存在直接拒绝（`measurements.json` 指向存档的符号链接场景因此不可达）；父目录允许递归创建，随后 `realpath` 复核。 | 实测：预置 `attack-test/measurements.json -> 存档` 被拒绝；全新目录首次允许、第二次拒绝；测试目录已删除 |

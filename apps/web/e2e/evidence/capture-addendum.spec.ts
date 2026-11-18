@@ -15,8 +15,10 @@ import { resolveEvidenceOut } from "./output-dir";
  *     corepack pnpm exec playwright test \
  *       --config e2e/evidence/addendum.config.ts
  *
- * EVIDENCE_OUT is mandatory: the committed `final-addendum/before` and
- * `final-addendum/after` batches are archival and rejected by the guard.
+ * EVIDENCE_OUT is mandatory and must name a NEW directory each run: the
+ * committed `final-addendum/before` and `final-addendum/after` batches are
+ * archival and rejected, and the leaf is created exclusively so pre-existing
+ * file symlinks cannot redirect later writes into the archives.
  *
  * See `evidence/final-addendum/README.md` for the full two-revision recipe.
  */
@@ -26,7 +28,7 @@ test.skip(
 );
 
 const origin = process.env.ADDENDUM_ORIGIN ?? "http://localhost:3401";
-const outputDir = resolveEvidenceOut();
+const outputDir = resolveEvidenceOut(undefined, { fresh: true });
 const admin = { email: "su.rui@supportdesk.example", password: "support-demo" };
 const localeCookie = "support-desk-locale";
 

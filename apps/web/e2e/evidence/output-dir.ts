@@ -58,7 +58,10 @@ function realPathOf(target: string) {
  * - the directory is created and the real path is checked again afterwards,
  *   so a pre-existing symlink cannot slip through validation.
  */
-export function resolveEvidenceOut(defaultRelative?: string) {
+export function resolveEvidenceOut(
+  defaultRelative?: string,
+  options: { fresh?: boolean } = {},
+) {
   // The normal `test:e2e` run imports these specs (they self-skip) but must not
   // require capture configuration or touch the evidence tree.
   if (process.env.CAPTURE_EVIDENCE !== "1") {
@@ -103,7 +106,26 @@ export function resolveEvidenceOut(defaultRelative?: string) {
     );
   }
 
-  mkdirSync(realTarget, { recursive: true });
+  if (options.fresh) {
+    // Atomic batch creation: the leaf must not exist, so a pre-existing file
+    // symlink (for example a hostile `measurements.json`) cannot be followed
+    // by a later write. Only the parents may be created recursively.
+    if (existsSync(realTarget)) {
+      throw new Error(
+        `Refusing to write into existing evidence directory ${realTarget}. Choose a new batch directory.`,
+      );
+    }
+    mkdirSync(dirname(realTarget), { recursive: true });
+    try {
+      mkdirSync(realTarget);
+    } catch (error) {
+      throw new Error(
+        `Could not create a fresh evidence directory ${realTarget}: ${(error as Error).message}`,
+      );
+    }
+  } else {
+    mkdirSync(realTarget, { recursive: true });
+  }
 
   const created = realpathSync(realTarget);
   if (!isInside(realRoot, created)) {
