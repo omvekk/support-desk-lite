@@ -1,6 +1,6 @@
 import { promises as dns } from 'node:dns';
 import { request as httpsRequest } from 'node:https';
-import type { LookupFunction } from 'node:net';
+import { isIP, type LookupFunction } from 'node:net';
 import { isPublicIpAddress, validatePublicHttpsUrl } from './public-https-url.js';
 
 export type ResolvedAddress = { address: string; family: number };
@@ -34,6 +34,7 @@ export type NonPublicDestinationReason =
   | 'credentials'
   | 'query_or_fragment'
   | 'localhost'
+  | 'non_public_host'
   | 'non_public_address'
   | 'resolution'
   | 'redirect';
@@ -136,6 +137,28 @@ export async function resolvePublicAddresses(
   return addresses.map(({ address, family }) => ({ address, family }));
 }
 
+function unbracketIpv6(hostname: string): string {
+  return hostname.startsWith('[') && hostname.endsWith(']') ? hostname.slice(1, -1) : hostname;
+}
+
+/**
+ * Resolves a public outbound hostname. IP literals bypass DNS entirely and are
+ * validated directly; `URL.hostname` keeps IPv6 literals bracketed, so the
+ * brackets are stripped before classification and pinning.
+ */
+export async function resolvePublicDestination(
+  hostname: string,
+  lookup: PublicOutboundLookup,
+): Promise<ResolvedAddress[]> {
+  const literal = unbracketIpv6(hostname);
+  const family = isIP(literal);
+  if (family !== 0) {
+    if (!isPublicIpAddress(literal)) throw new NonPublicDestinationError('non_public_address');
+    return [{ address: literal, family }];
+  }
+  return resolvePublicAddresses(hostname, lookup);
+}
+
 /**
  * Builds a connection lookup that only returns validated addresses. Node uses
  * this at connect time, so a DNS answer cannot change after validation.
@@ -188,7 +211,7 @@ export function createPublicOutboundFetch(
     const validation = validatePublicHttpsUrl(rawUrl);
     if (!validation.ok) throw new NonPublicDestinationError(validation.reason);
 
-    const addresses = await resolvePublicAddresses(validation.url.hostname, lookup);
+    const addresses = await resolvePublicDestination(validation.url.hostname, lookup);
     const pinnedLookup = createPinnedLookup(addresses);
     const method = init.method ?? request?.method ?? 'GET';
     const headers = init.headers ?? request?.headers;

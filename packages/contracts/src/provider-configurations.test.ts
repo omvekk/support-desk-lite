@@ -7,6 +7,8 @@ import {
   providerConfigurationSchema,
   providerConfigurationUpdateRequestSchema,
   providerDefaultSchema,
+  providerDisplayNameMaxLength,
+  providerModelIdMaxLength,
 } from './provider-configurations.js';
 
 const id = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
@@ -86,6 +88,38 @@ describe('provider configuration contracts', () => {
         baseUrl,
       ).toBe(false);
     }
+  });
+
+  it('keeps display name and model limits in one shared contract', () => {
+    const base = {
+      providerType: 'analysis',
+      baseUrl: 'https://api.example.com/v1',
+      apiKey: 'sk-secret',
+    };
+
+    expect(providerDisplayNameMaxLength).toBe(80);
+    expect(providerModelIdMaxLength).toBe(200);
+    expect(
+      providerConfigurationCreateRequestSchema.safeParse({
+        ...base,
+        displayName: 'a'.repeat(providerDisplayNameMaxLength),
+        modelId: 'm'.repeat(providerModelIdMaxLength),
+      }).success,
+    ).toBe(true);
+    expect(
+      providerConfigurationCreateRequestSchema.safeParse({
+        ...base,
+        displayName: 'a'.repeat(providerDisplayNameMaxLength + 1),
+        modelId: 'model',
+      }).success,
+    ).toBe(false);
+    expect(
+      providerConfigurationCreateRequestSchema.safeParse({
+        ...base,
+        displayName: 'Valid name',
+        modelId: 'm'.repeat(providerModelIdMaxLength + 1),
+      }).success,
+    ).toBe(false);
   });
 
   it('accepts 1024-dimensional requests only for embedding configurations', () => {

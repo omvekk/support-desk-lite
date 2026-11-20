@@ -310,9 +310,15 @@ if (!testDatabaseUrl || !testRedisUrl) {
 
       const repeated = await activate(configuration.id);
       expect(repeated.data.changed).toBe(false);
-      expect(repeated.data.embeddingRebuild?.activationId).toBe(
-        activation.data.embeddingRebuild?.activationId,
-      );
+      expect(repeated.data.embeddingRebuild).toMatchObject({
+        activationId: activation.data.embeddingRebuild?.activationId,
+        providerConfigurationId: configuration.id,
+        status: 'empty',
+        totalArticles: 0,
+        completedArticles: 0,
+        failedArticles: 0,
+        eligibleArticleCount: 0,
+      });
       expect((await queue.getJobCounts('wait', 'active', 'delayed')).wait).toBe(0);
 
       await startWorker(staticResolver());

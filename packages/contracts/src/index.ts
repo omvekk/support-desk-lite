@@ -70,7 +70,6 @@ export type {
   EmbeddingRebuildSummarySuccessResponse,
   ProviderConfiguration,
   ProviderConfigurationActivation,
-  ProviderConfigurationActivationRequest,
   ProviderConfigurationActivationSuccessResponse,
   ProviderConfigurationCreateRequest,
   ProviderConfigurationIdParams,
@@ -86,7 +85,6 @@ export {
   embeddingRebuildSummarySchema,
   embeddingRebuildSummarySuccessResponseSchema,
   providerBaseUrlSchema,
-  providerConfigurationActivationRequestSchema,
   providerConfigurationActivationSchema,
   providerConfigurationActivationSuccessResponseSchema,
   providerConfigurationCreateRequestSchema,
@@ -97,6 +95,8 @@ export {
   providerConfigurationSuccessResponseSchema,
   providerConfigurationUpdateRequestSchema,
   providerDefaultSchema,
+  providerDisplayNameMaxLength,
+  providerModelIdMaxLength,
   providerTypeSchema,
 } from './provider-configurations.js';
 export type {

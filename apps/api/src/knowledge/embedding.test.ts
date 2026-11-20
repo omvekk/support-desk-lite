@@ -175,6 +175,33 @@ describe('knowledge embedding protocol', () => {
     await expect(embed(['hello'])).rejects.toMatchObject({ failureReason: 'invalid_response' });
   });
 
+  it.each([
+    ['malformed JSON', 'not-json'],
+    ['schema mismatch', JSON.stringify({ data: [{ embedding: 'not-a-vector' }] })],
+  ])('classifies an SDK %s response as invalid_response', async (_label, body) => {
+    const fetchImpl = (async () =>
+      new Response(body, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch;
+    const embed = createEmbedder(fetchImpl, false);
+
+    await expect(embed(['hello'])).rejects.toMatchObject({
+      failureReason: 'invalid_response',
+    });
+  });
+
+  it('does not classify an arbitrary provider error by matching its message text', async () => {
+    const fetchImpl = (async () => {
+      throw new Error('Expected 1 embeddings, but received 0.');
+    }) as typeof fetch;
+    const embed = createEmbedder(fetchImpl, false);
+
+    await expect(embed(['hello'])).rejects.toMatchObject({
+      failureReason: 'provider_unavailable',
+    });
+  });
+
   it('returns an empty array for empty input without calling the provider', async () => {
     const { calls, fetch } = createFetch({});
     const embed = createEmbedder(fetch, false);

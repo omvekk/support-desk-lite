@@ -19,6 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
 import { createApiKeyCipher } from './api-key-cipher.js';
+import { updateProviderConfiguration } from './update-provider-configuration.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const webOrigin = 'http://localhost:3410';
@@ -359,6 +360,8 @@ if (!testDatabaseUrl) {
         'https://api.example.com/v1#fragment',
         'https://localhost/v1',
         'https://api.localhost/v1',
+        'https://api.local/v1',
+        'https://api.internal/v1',
         'https://127.0.0.1/v1',
         'https://[::1]/v1',
         'https://169.254.169.254/latest/meta-data',
@@ -384,6 +387,11 @@ if (!testDatabaseUrl) {
         baseUrl: 'https://8.8.8.8/v1/',
       });
       expect(publicLiteral.configuration.baseUrl).toBe('https://8.8.8.8/v1');
+
+      const publicIpv6Literal = await createConfiguration('analysis', {
+        baseUrl: 'https://[2606:4700:4700::1111]/v1/',
+      });
+      expect(publicIpv6Literal.configuration.baseUrl).toBe('https://[2606:4700:4700::1111]/v1');
     });
 
     it('locks every edit on the current default and keeps the new default after switching', async () => {
@@ -470,6 +478,29 @@ if (!testDatabaseUrl) {
       expect(embeddingActivationBody.data.embeddingRebuild?.activationId).toBeTruthy();
       expect(embeddingActivationBody.data.embeddingRebuild?.providerConfigurationId).toBe(
         embedding.configuration.id,
+      );
+    });
+
+    it('applies the CASL provider resource condition inside the update command', async () => {
+      const { configuration } = await createConfiguration('analysis');
+      const agent = fixtures.find((fixture) => fixture.id === agentId);
+      if (!agent) throw new Error('Agent fixture was not found');
+
+      // The HTTP handler rejects Agents first; calling the command directly
+      // proves the write boundary itself applies the resource condition.
+      const result = await updateProviderConfiguration(
+        database.db,
+        configuration.id,
+        agent,
+        { displayName: 'Agent must not rename' },
+        cipher,
+        true,
+      );
+
+      expect(result).toEqual({ status: 'default_locked' });
+      const list = await listConfigurations();
+      expect(list.data.items.find((item) => item.id === configuration.id)?.displayName).toBe(
+        configuration.displayName,
       );
     });
 

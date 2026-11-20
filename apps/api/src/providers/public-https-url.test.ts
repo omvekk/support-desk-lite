@@ -24,6 +24,8 @@ describe('public HTTPS Base URL validation', () => {
     ['https://localhost/v1', 'localhost'],
     ['https://api.localhost/v1', 'localhost'],
     ['https://LOCALHOST./v1', 'localhost'],
+    ['https://api.local/v1', 'non_public_host'],
+    ['https://API.INTERNAL./v1', 'non_public_host'],
     ['https://127.0.0.1/v1', 'non_public_address'],
     ['https://[::1]/v1', 'non_public_address'],
     ['https://169.254.169.254/latest/meta-data', 'non_public_address'],

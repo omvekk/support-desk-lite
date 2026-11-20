@@ -5,17 +5,24 @@ export const providerTypeSchema = z
   .enum(['analysis', 'embedding'])
   .describe('AI Assistant function that owns independent provider defaults.');
 
+export const providerDisplayNameMaxLength = 80;
+export const providerModelIdMaxLength = 200;
+const providerBaseUrlMaxLength = 2048;
+
 const providerDisplayNameSchema = z
   .string()
   .trim()
   .min(1, 'Display name is required')
-  .max(80, 'Display name must be at most 80 characters');
+  .max(
+    providerDisplayNameMaxLength,
+    `Display name must be at most ${providerDisplayNameMaxLength} characters`,
+  );
 
 const providerModelIdSchema = z
   .string()
   .trim()
   .min(1, 'Model ID is required')
-  .max(200, 'Model ID must be at most 200 characters');
+  .max(providerModelIdMaxLength, `Model ID must be at most ${providerModelIdMaxLength} characters`);
 
 const providerApiKeySchema = z
   .string()
@@ -32,7 +39,7 @@ export const providerBaseUrlSchema = z
   .string()
   .trim()
   .min(1, 'Base URL is required')
-  .max(2048, 'Base URL must be at most 2048 characters')
+  .max(providerBaseUrlMaxLength, `Base URL must be at most ${providerBaseUrlMaxLength} characters`)
   .refine((value) => {
     try {
       const url = new URL(value);
@@ -53,9 +60,9 @@ export const providerConfigurationSchema = z
   .object({
     id: z.uuid(),
     providerType: providerTypeSchema,
-    displayName: z.string().min(1).max(80),
-    baseUrl: z.string().min(1).max(2048),
-    modelId: z.string().min(1).max(200),
+    displayName: z.string().min(1).max(providerDisplayNameMaxLength),
+    baseUrl: z.string().min(1).max(providerBaseUrlMaxLength),
+    modelId: z.string().min(1).max(providerModelIdMaxLength),
     requestDimensions: z.boolean(),
     isDefault: z.boolean(),
     createdAt: z.iso.datetime({ offset: false }),
@@ -132,9 +139,6 @@ export const providerConfigurationUpdateRequestSchema = z
     { message: 'At least one provider configuration field must be submitted' },
   );
 
-/** Activation selects the configuration for use; no configuration fields are submitted. */
-export const providerConfigurationActivationRequestSchema = z.object({}).strict();
-
 export const embeddingRebuildStatusSchema = z
   .enum(['not_configured', 'empty', 'rebuilding', 'completed', 'completed_with_failures'])
   .describe(
@@ -203,9 +207,6 @@ export type ProviderConfigurationCreateRequest = z.infer<
 >;
 export type ProviderConfigurationUpdateRequest = z.infer<
   typeof providerConfigurationUpdateRequestSchema
->;
-export type ProviderConfigurationActivationRequest = z.infer<
-  typeof providerConfigurationActivationRequestSchema
 >;
 export type EmbeddingRebuildStatus = z.infer<typeof embeddingRebuildStatusSchema>;
 export type EmbeddingRebuildSummary = z.infer<typeof embeddingRebuildSummarySchema>;

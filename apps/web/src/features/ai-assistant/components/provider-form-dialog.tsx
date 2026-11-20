@@ -25,7 +25,10 @@ import type {
   ProviderFormAlert,
   ProviderFormField,
 } from "@/features/ai-assistant/errors";
-import { mapProviderApiError } from "@/features/ai-assistant/errors";
+import {
+  createProviderErrorCopy,
+  mapProviderApiError,
+} from "@/features/ai-assistant/errors";
 import {
   aiAssistantDialogClass,
   aiAssistantFieldInputClass,
@@ -141,23 +144,7 @@ export function ProviderFormDialog({
     }
   }, [form, isEdit, keyMode, open]);
 
-  const copy = {
-    readOnly: t("errors.readOnly"),
-    sessionExpired: t("errors.sessionExpired"),
-    forbidden: t("errors.forbidden"),
-    notFound: t("errors.notFound"),
-    defaultLockedTitle: t("errors.defaultLockedTitle"),
-    defaultLockedBody: t("errors.defaultLockedBody"),
-    conflict: t("errors.conflict"),
-    unprocessable: t("errors.unprocessable"),
-    validation: t("errors.validation"),
-    network: t("errors.network"),
-    generic: t("errors.generic"),
-    fieldDisplayName: t("validation.displayName"),
-    fieldBaseUrl: t("validation.baseUrlHttps"),
-    fieldModelId: t("validation.modelId"),
-    fieldApiKey: t("validation.apiKey"),
-  };
+  const copy = createProviderErrorCopy(t);
 
   async function submit(values: ProviderFormValues) {
     setAlert(null);

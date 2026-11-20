@@ -3,10 +3,10 @@ import type {
   ProviderConfiguration,
   ProviderConfigurationCreateRequest,
 } from '@repo/contracts';
-import { type DatabaseClient, providerConfiguration, user } from '@repo/db';
-import { and, eq } from 'drizzle-orm';
+import { type DatabaseClient, providerConfiguration } from '@repo/db';
 import type { ApiKeyCipher } from './api-key-cipher.js';
 import { mapProviderConfigurationRow } from './provider-configuration-mapper.js';
+import { checkProviderWriteAccess } from './write-access.js';
 
 export type CreateProviderConfigurationResult =
   | { status: 'inactive_user' }
@@ -21,20 +21,8 @@ export async function createProviderConfiguration(
   businessWritesAllowed: boolean,
 ): Promise<CreateProviderConfigurationResult> {
   return database.transaction(async (transaction) => {
-    const [activeUser] = await transaction
-      .select({ id: user.id })
-      .from(user)
-      .where(
-        and(
-          eq(user.id, currentUser.id),
-          eq(user.role, currentUser.role),
-          eq(user.status, 'active'),
-        ),
-      )
-      .for('share')
-      .limit(1);
-    if (!activeUser) return { status: 'inactive_user' };
-    if (!businessWritesAllowed) return { status: 'read_only' };
+    const access = await checkProviderWriteAccess(transaction, currentUser, businessWritesAllowed);
+    if (access) return access;
 
     const now = new Date();
     const [created] = await transaction

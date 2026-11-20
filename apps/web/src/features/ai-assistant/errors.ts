@@ -39,6 +39,52 @@ export type ProviderApiErrorResult = {
   refetchList?: boolean;
 };
 
+const providerErrorCopyKeys = [
+  "errors.readOnly",
+  "errors.sessionExpired",
+  "errors.forbidden",
+  "errors.notFound",
+  "errors.defaultLockedTitle",
+  "errors.defaultLockedBody",
+  "errors.conflict",
+  "errors.unprocessable",
+  "errors.validation",
+  "errors.network",
+  "errors.generic",
+  "validation.displayName",
+  "validation.baseUrlHttps",
+  "validation.modelId",
+  "validation.apiKey",
+] as const;
+
+type ProviderErrorCopyKey = (typeof providerErrorCopyKeys)[number];
+
+/**
+ * Shared copy contract for the AI Assistant settings workspaces and the
+ * provider form dialog. Every key belongs to the `aiAssistant` namespace.
+ */
+export function createProviderErrorCopy(
+  t: (key: ProviderErrorCopyKey) => string,
+): ProviderErrorCopy {
+  return {
+    readOnly: t("errors.readOnly"),
+    sessionExpired: t("errors.sessionExpired"),
+    forbidden: t("errors.forbidden"),
+    notFound: t("errors.notFound"),
+    defaultLockedTitle: t("errors.defaultLockedTitle"),
+    defaultLockedBody: t("errors.defaultLockedBody"),
+    conflict: t("errors.conflict"),
+    unprocessable: t("errors.unprocessable"),
+    validation: t("errors.validation"),
+    network: t("errors.network"),
+    generic: t("errors.generic"),
+    fieldDisplayName: t("validation.displayName"),
+    fieldBaseUrl: t("validation.baseUrlHttps"),
+    fieldModelId: t("validation.modelId"),
+    fieldApiKey: t("validation.apiKey"),
+  };
+}
+
 const formFields: readonly ProviderFormField[] = [
   "displayName",
   "baseUrl",
