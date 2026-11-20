@@ -3,210 +3,153 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>工单 SD-1031 · Support Desk Lite</title>
+  <title>工单 SD-1042 · Support Desk Lite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body class="portal-body" data-page="portal-detail">
-  <div class="portal-shell">
-    <header class="portal-nav">
-      <div class="portal-nav__inner">
-        <a class="brand" href="portal-tickets.html" aria-label="Support Desk Lite 客户门户">
-          <span class="brand__mark" aria-hidden="true">S</span>
-          <span class="brand__text">Support Desk Lite<small>Customer portal</small></span>
-        </a>
-        <nav class="portal-nav__links" aria-label="客户门户导航">
-          <a href="portal-tickets.html" aria-current="page">我的工单</a>
-        </nav>
-        <div class="portal-nav__spacer"></div>
-        <div class="portal-user">
-          <span class="avatar avatar--customer" aria-hidden="true">林</span>
-          <span class="portal-user__name">林知夏</span>
-          <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
-            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-          </a>
-        </div>
-        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
-          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-        </div>
-      </div>
-    </header>
+<body data-shell="portal" data-page="portal-detail" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="flex min-h-screen flex-col">
+    <header id="app-topbar" class="border-b border-[var(--line)] bg-[var(--surface)]"></header>
 
-    <div class="readonly-banner" data-readonly-banner hidden>
-      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-      <span><strong>公开只读演示。</strong>你可以查看公开对话与工单状态，但回复与确认解决不可用。登录、退出与演示账号切换不受影响。 <a href="index.html#modes-title">查看说明</a></span>
-    </div>
+    <main class="mx-auto w-full max-w-none flex-1 px-6 pt-7 pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
+      <div class="mx-auto grid w-full max-w-[940px] grid-cols-[minmax(0,1fr)_264px] items-start gap-5 max-[1024px]:grid-cols-1">
+        <div class="min-w-0">
+      <a href="portal-tickets.html" class="mb-1.5 inline-flex items-center gap-1 text-[12.5px] text-[var(--muted)] no-underline transition-colors hover:text-[var(--ink)]">
+        <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-arrow-left"></use></svg>返回我的工单
+      </a>
 
-    <main class="portal-main" data-portal-detail>
-      <div class="portal-detail">
-        <p class="muted" style="font-size:12.5px;margin-bottom:10px">
-          <a href="portal-tickets.html" style="text-decoration:none;color:var(--muted)">← 返回我的工单</a>
-        </p>
-
-        <div class="ticket-head">
-          <div class="ticket-eyebrow">
-            <span class="mono" id="portal-ticket-id">SD-1031</span>
+      <header class="px-0.5 pt-0.5 pb-[17px]">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-[12.5px] text-[var(--muted)]">
+            <span class="font-mono tabular-nums text-[var(--ink-2)]">SD-1042</span>
             <span aria-hidden="true">·</span>
-            <span id="portal-category">账单与支付</span>
+            <span>技术故障</span>
           </div>
-          <h1 id="portal-subject" data-i18n-skip>发票下载链接失效</h1>
-          <div class="ticket-submeta">
-            <span data-portal-created>创建于 10月29日 14:08</span>
-            <span id="portal-state-line">客服于今天 10:42 标记为已解决</span>
+          <h1 class="mt-[7px] text-[clamp(22px,2.2vw,27px)] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--ink)]" data-i18n-skip>导出报表时提示 504 超时</h1>
+          <div class="mt-2 flex flex-wrap gap-[5px_12px] text-[12px] text-[var(--muted)]">
+            <span>创建于 10月30日 10:42</span>
           </div>
-          <div class="head-actions">
-            <span class="badge badge--resolved" id="portal-status"><span class="dot"></span>已解决</span>
-            <button class="btn btn--primary btn--sm" id="confirm-resolve" type="button" data-write>
-              <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-              确认已解决
-            </button>
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="inline-flex min-h-[25px] items-center gap-[5px] rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 text-[11.5px] font-[550] whitespace-nowrap text-[var(--accent-ink)]"><span class="size-1.5 rounded-full bg-current"></span>进行中</span>
           </div>
         </div>
+      </header>
 
-        <div class="portal-detail-grid">
-          <section>
-            <div class="notice notice--accent" id="portal-resolved-notice" style="margin-bottom:12px">
-              <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-              <span><strong>客服已将问题标记为已解决。</strong>如果问题确实解决了，确认后工单会关闭并进入只读；如果仍有问题，也可以直接回复，工单会重新进入处理中。</span>
+          <section class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+            <header class="flex min-h-12 items-center gap-[9px] border-b border-[var(--line-soft)] px-4 text-[var(--muted)]">
+              <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-message"></use></svg>
+              <h2 class="m-0 text-[13.5px] font-semibold text-[var(--ink)]">公开对话</h2>
+              <span class="ml-auto"></span>
+              <button type="button" data-soon="演示版本不刷新消息" class="inline-flex h-[30px] items-center gap-1.5 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-2 text-[11.5px] font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><svg class="icon text-[12px]" aria-hidden="true"><use href="#i-refresh"></use></svg>刷新</button>
+            </header>
+
+            <ol id="conversation-thread" class="m-0 grid list-none px-0 py-1">
+              <li class="flex gap-2.5 px-[18px] py-[15px] max-[620px]:gap-2 max-[620px]:px-3 max-[620px]:py-[13px]">
+                <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-customer-soft)] text-[11px] font-semibold text-[var(--role-customer-chip-ink)]">林</span>
+                <div class="min-w-0 flex-1">
+                  <div class="my-0 mt-px mb-2 flex flex-wrap items-center gap-[4px_8px]">
+                    <strong class="text-[12.5px] font-semibold text-[var(--ink)]">林知夏</strong>
+                    <span class="text-[11px] text-[var(--muted)]">你</span>
+                    <span class="ml-auto text-[12px] text-[var(--muted-2)]">10月30日 10:42</span>
+                  </div>
+                  <p class="m-0 whitespace-pre-wrap text-[13.5px] leading-[1.7] text-[var(--ink-2)] [overflow-wrap:anywhere]" data-i18n-skip>我们财务在导出 Q3 报表时一直卡住，大约 30 秒后返回 504。数据量比上季度大一些，大概 6000 行左右。
+
+另外导出的 CSV 里似乎缺少「税额」和「币种」两列，麻烦一起看下。</p>
+                </div>
+              </li>
+
+              <li class="flex gap-2.5 border-t border-t-[var(--line-soft)] px-[18px] py-[15px] max-[620px]:gap-2 max-[620px]:px-3 max-[620px]:py-[13px]">
+                <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--avatar-message)] text-[11px] font-semibold text-[var(--avatar-message-ink)]">陈</span>
+                <div class="min-w-0 flex-1">
+                  <div class="my-0 mt-px mb-2 flex flex-wrap items-center gap-[4px_8px]">
+                    <strong class="text-[12.5px] font-semibold text-[var(--ink)]">陈牧</strong>
+                    <span class="text-[11px] text-[var(--muted)]">客服</span>
+                    <span class="ml-auto text-[12px] text-[var(--muted-2)]">10月30日 10:58</span>
+                  </div>
+                  <p class="m-0 whitespace-pre-wrap text-[13.5px] leading-[1.7] text-[var(--ink-2)] [overflow-wrap:anywhere]" data-i18n-skip>您好，已收到反馈。方便确认一下导出时选择的时间范围是「本季度」还是「自定义」吗？我们正在按 5000 行以上场景复现。</p>
+                </div>
+              </li>
+
+              <li class="flex gap-2.5 border-t border-t-[var(--line-soft)] px-[18px] py-[15px] max-[620px]:gap-2 max-[620px]:px-3 max-[620px]:py-[13px]">
+                <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-customer-soft)] text-[11px] font-semibold text-[var(--role-customer-chip-ink)]">林</span>
+                <div class="min-w-0 flex-1">
+                  <div class="my-0 mt-px mb-2 flex flex-wrap items-center gap-[4px_8px]">
+                    <strong class="text-[12.5px] font-semibold text-[var(--ink)]">林知夏</strong>
+                    <span class="text-[11px] text-[var(--muted)]">你</span>
+                    <span class="ml-auto text-[12px] text-[var(--muted-2)]">10月30日 11:20</span>
+                  </div>
+                  <p class="m-0 whitespace-pre-wrap text-[13.5px] leading-[1.7] text-[var(--ink-2)] [overflow-wrap:anywhere]" data-i18n-skip>是「本季度」。我试了 3000 行可以导出，5000 行以上就失败。缺列的问题在小数据量下也存在。</p>
+                </div>
+              </li>
+
+              <li class="flex items-center gap-2 py-2 pr-[18px] pl-[54px] text-[11.5px] leading-[1.4] text-[var(--muted)] max-[620px]:items-start max-[620px]:px-3">
+                <svg class="icon flex-none text-[13px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-clock"></use></svg>
+                <span>状态从待处理变更为进行中</span>
+                <span class="ml-auto font-mono text-[10.5px] whitespace-nowrap text-[var(--muted-2)]">11:20</span>
+              </li>
+            </ol>
+
+            <div class="grid gap-2 border-t border-[var(--line)] bg-[var(--surface-composer)] px-5 pt-[14px] pb-4">
+              <div class="overflow-visible rounded-[9px] border border-[var(--line-strong)] bg-[var(--surface)] transition-[border-color,box-shadow] focus-within:border-[var(--accent)] focus-within:shadow-[var(--shadow-field-focus)]">
+                <textarea id="composer-text" rows="3" placeholder="回复客服，继续沟通。" class="block min-h-[104px] w-full resize-y rounded-none border-0 bg-transparent px-[13px] py-3 text-[13.5px] leading-[1.65] text-[var(--ink)] placeholder:text-[var(--muted-2)] focus:outline-none"></textarea>
+                <div class="flex flex-wrap items-center gap-[9px] rounded-b-[8px] border-t border-[var(--line-soft)] bg-[var(--surface-actions)] px-2.5 py-2">
+                  <span class="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--muted)]"><svg class="icon text-[12px]" aria-hidden="true"><use href="#i-shield"></use></svg>公开回复</span>
+                  <span id="composer-count" class="ml-auto font-mono text-[11px] whitespace-nowrap tabular-nums text-[var(--muted-2)]">0 / 4000</span>
+                  <button type="button" id="composer-send" class="inline-flex min-h-8 items-center justify-center gap-[7px] rounded-[7px] border border-transparent bg-[var(--accent)] px-3 text-[13px] font-[550] whitespace-nowrap text-white transition-colors duration-[140ms] hover:bg-[var(--accent-strong)]">
+                    <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-send"></use></svg>发送回复
+                  </button>
+                </div>
+              </div>
             </div>
+          </section>
+        </div>
 
-            <section class="card timeline-card" aria-labelledby="portal-timeline-title">
-              <div class="timeline-head">
-                <h2 id="portal-timeline-title">公开对话</h2>
-                <span class="meta">只有你和客服能看到这里的消息</span>
+        <aside class="grid gap-3.5">
+          <section class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+            <header class="flex min-h-12 items-center gap-[9px] border-b border-[var(--line-soft)] px-4 text-[var(--muted)]">
+              <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-tag"></use></svg>
+              <h2 class="m-0 text-[13.5px] font-semibold text-[var(--ink)]">工单信息</h2>
+            </header>
+            <div class="m-0 grid gap-3 px-4 py-[15px]">
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">编号</span>
+                <span class="font-mono text-[12px] tabular-nums text-[var(--ink-2)]">SD-1042</span>
               </div>
-              <ol class="timeline" id="portal-timeline">
-                <li class="msg msg--customer">
-                  <span class="avatar avatar--customer" aria-hidden="true">林</span>
-                  <div class="msg__body">
-                    <div class="msg__meta">
-                      <span class="msg__name">林知夏</span>
-                      <span class="msg__role">Customer</span>
-                      <span class="msg__time">10月29日 14:08</span>
-                    </div>
-                    <p class="msg__text" data-first-message data-i18n-skip>你好，10 月账单的发票下载链接打不开了，页面提示链接已过期。我需要在今天下班前把发票交给财务，麻烦帮忙重新发一份，谢谢。</p>
-                  </div>
-                </li>
-                <li class="event">
-                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-                  <span>陈牧将状态更新为进行中</span>
-                  <span class="mono">14:20</span>
-                </li>
-                <li class="msg msg--agent">
-                  <span class="avatar avatar--agent" aria-hidden="true">陈</span>
-                  <div class="msg__body">
-                    <div class="msg__meta">
-                      <span class="msg__name">陈牧</span>
-                      <span class="msg__role">Agent</span>
-                      <span class="msg__time">10月29日 14:31</span>
-                    </div>
-                    <p class="msg__text" data-i18n-skip>你好，链接有效期是 7 天，10 月发票的链接确实已经过期。我已经重新生成了一份，并在你的账单页「发票」中同步更新。请确认现在可以下载。</p>
-                  </div>
-                </li>
-                <li class="msg msg--customer">
-                  <span class="avatar avatar--customer" aria-hidden="true">林</span>
-                  <div class="msg__body">
-                    <div class="msg__meta">
-                      <span class="msg__name">林知夏</span>
-                      <span class="msg__role">Customer</span>
-                      <span class="msg__time">10月29日 15:02</span>
-                    </div>
-                    <p class="msg__text" data-i18n-skip>可以下载了，谢谢！</p>
-                  </div>
-                </li>
-                <li class="event">
-                  <svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg>
-                  <span>陈牧将状态更新为已解决</span>
-                  <span class="mono">15:05</span>
-                </li>
-              </ol>
-
-              <form class="composer" id="portal-reply-form" data-composer>
-                <div class="composer__tabs">
-                  <span class="composer-tab" aria-selected="true">
-                    <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
-                    公开回复
-                  </span>
-                </div>
-                <div class="composer__box">
-                  <label class="sr-only" for="portal-reply">回复内容</label>
-                  <textarea id="portal-reply" maxlength="4000" placeholder="还有问题？回复客服，工单会重新进入处理中。" data-write></textarea>
-                  <div class="composer__foot">
-                    <span class="composer__hint">
-                      <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-                      仅公开回复，客户与客服均可见
-                    </span>
-                    <span class="composer__count" id="portal-reply-count">0 / 4000</span>
-                    <div class="composer__actions">
-                      <button class="btn btn--accent btn--sm" type="submit" data-write>
-                        <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
-                        发送回复
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <p class="field-error" id="portal-reply-error" hidden style="margin-top:8px">
-                  <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
-                  请先输入回复内容。
-                </p>
-              </form>
-
-              <div class="readonly-composer" id="portal-closed-note" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-                <div><strong>这张工单已关闭。</strong>已关闭是终态，无法继续回复或重新打开。如果遇到新问题，请创建一张新工单。</div>
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">状态</span>
+                <span class="inline-flex w-fit min-h-[25px] items-center gap-[5px] rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 text-[11.5px] font-[550] whitespace-nowrap text-[var(--accent-ink)]"><span class="size-1.5 rounded-full bg-current"></span>进行中</span>
               </div>
-
-              <div class="readonly-composer" data-readonly-note hidden>
-                <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-                <div><strong>公开只读演示：回复与确认已停用。</strong>你仍然可以查看公开对话与工单状态；登录、退出与账号切换保持可用。</div>
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">分类</span>
+                <span class="text-[12.5px] text-[var(--ink-2)]">技术故障</span>
               </div>
-            </section>
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">负责人</span>
+                <span class="flex min-w-0 items-center gap-1.5 text-[12.5px] text-[var(--ink-2)]"><span class="grid size-[22px] flex-none place-items-center rounded-full bg-[var(--accent-soft)] text-[9.5px] font-semibold text-[var(--accent-ink)]">陈</span>陈牧</span>
+              </div>
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">创建时间</span>
+                <span class="text-[12.5px] text-[var(--ink-2)]">10月30日 10:42</span>
+              </div>
+              <div class="grid gap-[3px]">
+                <span class="text-[11.5px] text-[var(--muted)]">最近更新</span>
+                <span class="text-[12.5px] text-[var(--ink-2)]">10月30日 11:20</span>
+              </div>
+            </div>
           </section>
 
-          <aside class="portal-side" aria-label="工单信息">
-            <section class="card panel">
-              <div class="panel__head">
-                <svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>
-                <h2>工单信息</h2>
-              </div>
-              <div class="panel__body">
-                <dl class="od-stack" style="margin:0;--od-gap:11px">
-                  <div class="prop-row"><dt>编号</dt><dd class="mono" data-side-id>SD-1031</dd></div>
-                  <div class="prop-row"><dt>状态</dt><dd data-side-status><span class="badge badge--resolved" style="height:21px;font-size:10.5px"><span class="dot"></span>已解决</span></dd></div>
-                  <div class="prop-row"><dt>分类</dt><dd data-side-category>账单与支付</dd></div>
-                  <div class="prop-row"><dt>负责人</dt><dd data-side-assignee><span class="person" style="display:flex;align-items:center;gap:6px"><span class="avatar avatar--agent" style="width:21px;height:21px;font-size:9px">陈</span>陈牧</span></dd></div>
-                  <div class="prop-row"><dt>创建时间</dt><dd data-side-created>10月29日 14:08</dd></div>
-                  <div class="prop-row"><dt>最近更新</dt><dd data-side-updated>10月29日 15:05</dd></div>
-                </dl>
-              </div>
-            </section>
-            <div class="notice">
-              <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-              <span>你只能看到自己的工单与公开回复。内部备注和 AI 分析不会出现在客户门户。</span>
-            </div>
-          </aside>
-        </div>
+        </aside>
+      </div>
       </div>
     </main>
   </div>
 
-  <dialog class="dialog" id="resolve-dialog" aria-labelledby="resolve-title">
-    <div class="dialog__body">
-      <span class="dialog__icon"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"></use></svg></span>
-      <h2 id="resolve-title">确认问题已解决？</h2>
-      <p>确认后，工单会进入 <strong>已关闭</strong> 终态并变为只读。这个操作不能撤销；如果以后遇到新问题，需要创建新的工单。</p>
-    </div>
-    <div class="dialog__actions">
-      <button class="btn btn--secondary" type="button" data-close-dialog>再想想</button>
-      <button class="btn btn--primary" type="button" data-confirm-close>确认关闭</button>
-    </div>
-  </dialog>
-
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>

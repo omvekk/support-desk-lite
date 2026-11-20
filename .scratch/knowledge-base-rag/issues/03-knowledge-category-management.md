@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Category management](../../../prototypes/knowledge-categories.html) and [Agent restriction](../../../prototypes/knowledge-categories.html?role=agent), with the mapped shared resources. Compare the actual management interaction in Chinese/English and representative wide/narrow layouts.
+**Design and prototypes:** Use [category management](../../../prototypes/knowledge-categories.html) for the Admin layout and simulated actions. Verify Agent restrictions and actual management interactions in the application test environment. Compare both languages and representative desktop and narrow layouts.
 
 **Existing baseline:** [MVP 02 identity/access](../../support-desk-mvp/issues/02-demo-identity-and-access.md) and API-local CASL conventions.
 

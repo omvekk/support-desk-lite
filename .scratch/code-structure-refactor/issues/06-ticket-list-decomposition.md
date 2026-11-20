@@ -10,7 +10,7 @@
 
 **Required reading:** [MVP product specification](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [glossary](../../../GLOSSARY.md), [response-contract ADR](../../../docs/adr/0001-unified-api-response-contract.md), and [CASL ADR](../../../docs/adr/0002-api-local-casl-authorization.md).
 
-**Design context:** [DESIGN.md](../../../DESIGN.md), [prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map), [shared styles](../../../prototypes/assets/app.css), [interaction script](../../../prototypes/assets/app.js), and [translations](../../../prototypes/assets/i18n.js).
+**Design context:** [DESIGN.md](../../../DESIGN.md#当前原型与验收) and the [MVP prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map).
 
 **Mapped pages:** [Customer list](../../../prototypes/portal-tickets.html) and [staff list](../../../prototypes/desk-tickets.html); use the prototype map for the corresponding empty, read-only, and narrow states.
 

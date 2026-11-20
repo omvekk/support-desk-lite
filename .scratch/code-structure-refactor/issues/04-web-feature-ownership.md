@@ -6,13 +6,13 @@
 
 **Status:** resolved
 
-**Source:** [Code Structure Refactor Spec](../spec.md)'s Web organization and Testing Decisions; User Stories 1, 4–5, 15–18, 21–28. Read the MVP product specification, engineering rules, architecture, glossary, ADRs, DESIGN.md, and the Spec prototype map with its linked pages/shared assets. Overview has no dedicated prototype; preserve its delivered behavior and approved shared desk vocabulary.
+**Source:** [Code Structure Refactor Spec](../spec.md), Web organization and Testing Decisions, User Stories 1, 4–5, 15–18, 21–28. Read the MVP Spec, engineering rules, architecture, glossary, and relevant ADRs.
 
 **Required reading:** [MVP product specification](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [glossary](../../../GLOSSARY.md), [response-contract ADR](../../../docs/adr/0001-unified-api-response-contract.md), and [CASL ADR](../../../docs/adr/0002-api-local-casl-authorization.md).
 
-**Design context:** [DESIGN.md](../../../DESIGN.md), [prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map), [shared styles](../../../prototypes/assets/app.css), [interaction script](../../../prototypes/assets/app.js), and [translations](../../../prototypes/assets/i18n.js).
+**Design context:** [DESIGN.md](../../../DESIGN.md#当前原型与验收) and the [MVP prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map).
 
-**Mapped pages:** [login](../../../prototypes/login.html), [Customer creation](../../../prototypes/portal-ticket-new.html), [Customer list](../../../prototypes/portal-tickets.html), [staff list](../../../prototypes/desk-tickets.html), [Customer detail](../../../prototypes/portal-ticket-detail.html), and [staff detail](../../../prototypes/desk-ticket-detail.html). Overview has no dedicated prototype; preserve its delivered behavior and shared desk vocabulary.
+**Mapped pages:** [login](../../../prototypes/login.html), [Customer creation](../../../prototypes/portal-ticket-new.html), [Customer list](../../../prototypes/portal-tickets.html), [staff list](../../../prototypes/desk-tickets.html), [Customer detail](../../../prototypes/portal-ticket-detail.html), [staff detail](../../../prototypes/desk-ticket-detail.html), and [Overview](../../../prototypes/desk-overview.html). Preserve the delivered layouts and behavior.
 
 - [x] Separate reusable HTTP transport/response decoding/error types from authentication, ticket, and overview requests, preserving the existing Hono RPC transport, runtime schemas, credentials, cancellation signals, address selection, and request policies.
 - [x] Group all existing business requests, query definitions, interaction schemas, and business views under their owning features. Keep generic UI primitives and the workspace shell separate. Migrate every affected production/test consumer in this slice; do not leave required import cleanup to later tickets.

@@ -1,6 +1,6 @@
 # 架构说明
 
-实施入口为 [AGENTS.md](../AGENTS.md)、[Final Spec](../.scratch/support-desk-mvp/spec.md)与[已发布票据](../.scratch/support-desk-mvp/issues/)。页面与交互还必须读取 [DESIGN.md](../DESIGN.md)，按 [Spec 原型映射](../.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)查看具体 HTML 与共享资源；[原型评审入口](../prototypes/index.html)只作导航。原型的模拟数据、查询参数和本地存储不替代本文及 Spec 的正式运行边界。
+实施入口为 [AGENTS.md](../AGENTS.md)、[Final Spec](../.scratch/support-desk-mvp/spec.md)与[已发布票据](../.scratch/support-desk-mvp/issues/)。页面与交互按 [DESIGN.md](../DESIGN.md#当前原型与验收)查阅当前 HTML、共享资源和状态验收方式。正式运行边界以本文及对应 Spec 为准。
 
 ## 依赖关系
 

@@ -12,7 +12,7 @@
 
 **Required reading:** [AGENTS.md](../../../AGENTS.md), the complete [Final Spec](../spec.md), predecessor completion records above, [architecture](../../../docs/architecture.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/).
 
-**Design and prototypes:** Read the [prototype map](../spec.md#prototype-and-ticket-map), [login](../../../prototypes/login.html), [read-only login](../../../prototypes/login.html?mode=readonly), and shared [CSS](../../../prototypes/assets/app.css), [interaction script](../../../prototypes/assets/app.js), and [translation script](../../../prototypes/assets/i18n.js). The HTML has no authenticated-session simulation; its staff destination remains a desk-list placeholder because no Overview HTML exists. Neither that destination nor the 700ms fixture delay overrides the confirmed production flow. Use existing desk prototypes only for shared visual vocabulary; do not create a new dashboard design.
+**Design and prototypes:** Use [login](../../../prototypes/login.html) and [Overview](../../../prototypes/desk-overview.html) for the restored login flow and staff destination. Verify read-only, authenticated-session detection, API failures, and navigation completion in the application test environment. [Shared resources and verification guidance](../../../DESIGN.md#当前原型与验收).
 
 ## Acceptance criteria
 

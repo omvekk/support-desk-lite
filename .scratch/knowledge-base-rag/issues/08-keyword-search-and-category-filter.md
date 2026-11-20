@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Knowledge list](../../../prototypes/knowledge-list.html), [Agent view](../../../prototypes/knowledge-list.html?role=agent), [loading](../../../prototypes/knowledge-list.html?state=loading), [empty](../../../prototypes/knowledge-list.html?state=empty), and [read error](../../../prototypes/knowledge-list.html?state=error). Use an unmatched keyword for the no-results state; inspect shared resources and representative bilingual wide/narrow layouts.
+**Design and prototypes:** Use [knowledge list](../../../prototypes/knowledge-list.html) for category and keyword filters and enter an unmatched keyword for the no-results state. Verify Agent, loading, empty, and read-error states in the application test environment. Compare both languages and relevant desktop and narrow layouts.
 
 **Existing baseline:** 05 supplies scoped published list/detail and basic pagination; no vector-index dependency is needed for literal staff search.
 

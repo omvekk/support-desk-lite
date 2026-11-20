@@ -3,132 +3,81 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>知识文章 · Support Desk Lite</title>
+  <title>CSV 导出中文乱码（UTF-8）排查 · Support Desk Lite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
-  <link rel="stylesheet" href="assets/knowledge.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body data-page="kb-article">
-  <div class="desk-shell">
-    <aside class="sidebar" data-sidebar aria-label="工作台导航">
-      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
-        <span class="brand__mark" aria-hidden="true">S</span>
-        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
-      </a>
-      <div class="workspace-chip">
-        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
-        <span>Northwind 支持中心</span>
-        <span class="dot-live" title="演示数据"></span>
-      </div>
-      <div class="nav-label">工作台</div>
-      <nav class="nav">
-        <a class="nav-item" href="desk-tickets.html">
-          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
-          <span>工单</span>
-          <span class="nav-count" data-nav-count>10</span>
-        </a>
-        <div class="nav-group" data-kb-nav>
-          <a class="nav-item" href="knowledge-list.html" aria-current="page">
-            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
-            <span>知识库</span>
-          </a>
-          <div class="nav-sub" role="group" aria-label="知识库导航">
-            <a class="nav-item nav-item--sub" href="knowledge-list.html" aria-current="page">
-              <span>文章</span>
-            </a>
-            <a class="nav-item nav-item--sub" href="knowledge-categories.html" data-kb-admin>
-              <span>分类管理</span>
-            </a>
-          </div>
-        </div>
-        <a class="nav-item" href="#overview" data-soon>
-          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
-          <span>概览</span>
-          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
-        </a>
-      </nav>
-      <div class="sidebar__spacer"></div>
-      <div class="sidebar-note">
-        <strong>虚构演示数据</strong>
-        工单、客户与知识内容仅用于设计评审，不代表真实业务数据。
-      </div>
-      <div class="user-card">
-        <span class="avatar" data-user-avatar>苏</span>
-        <div class="user-card__meta">
-          <div class="user-card__name" data-user-name>苏芮</div>
-          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
-        </div>
-        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
-          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-        </a>
-      </div>
-    </aside>
+<body data-shell="desk" data-page="kb-article" data-role="admin" data-crumb="CSV 导出中文乱码（UTF-8）排查" data-crumb-trail="知识库|knowledge-list.html;;文章|knowledge-list.html" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[1024px]:grid-cols-1">
+    <aside id="app-sidebar" aria-label="工作台导航" class="sticky top-0 z-40 flex h-screen flex-col border-r border-[var(--sidebar-line)] bg-[var(--sidebar)] px-3 pb-3.5 pt-4 text-[var(--sidebar-ink)] max-[1024px]:fixed max-[1024px]:left-0 max-[1024px]:-translate-x-[102%] max-[1024px]:w-[260px] max-[1024px]:shadow-[var(--shadow-3)] max-[1024px]:transition-transform max-[1024px]:duration-200"></aside>
 
-    <div class="desk-main">
-      <header class="topbar">
-        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
-          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
-        </button>
-        <nav class="breadcrumb" aria-label="面包屑">
-          <a href="knowledge-list.html">知识库</a>
-          <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-          <span class="current">文章</span>
-        </nav>
-        <div class="topbar__spacer"></div>
-        <span class="tag" data-kb-role-tag>Admin · 可管理</span>
-        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
-          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-        </div>
-      </header>
+    <div class="flex min-w-0 flex-col">
+      <header id="app-topbar" class="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b border-[var(--line)] bg-[var(--topbar-surface)] px-6 backdrop-blur-[10px] max-[820px]:px-4"></header>
 
-      <main class="kb-main">
-        <div class="page-head" style="margin-bottom:14px">
-          <a class="btn btn--ghost btn--sm" href="knowledge-list.html">
-            <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg>返回知识库
+      <main class="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pb-14 pt-[26px] max-[820px]:px-4 max-[820px]:pb-[44px] max-[820px]:pt-5">
+        <div class="mb-3.5 flex flex-wrap items-center gap-2.5">
+          <a href="knowledge-list.html" class="inline-flex h-7 items-center gap-1 rounded-[7px] px-2.5 text-[12.8px] font-medium text-[var(--ink-2)] no-underline transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+            <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-arrow-left"></use></svg>返回知识库
           </a>
-          <div class="spacer"></div>
-          <a class="btn btn--secondary btn--sm" href="knowledge-editor.html?id=KB-101" data-kb-admin>
-            <svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>编辑文章
+          <span class="flex-1"></span>
+          <a href="knowledge-editor.html" class="inline-flex h-9 items-center gap-1.5 rounded-[7px] bg-[var(--ink)] px-3 text-[13px] font-semibold text-white no-underline transition-colors hover:bg-[color-mix(in_srgb,var(--ink)_85%,transparent)]">
+            <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-pencil"></use></svg>编辑文章
           </a>
         </div>
 
-        <article class="card kb-article-card" id="kb-article-card">
-          <header class="kb-article-head">
-            <h1 id="kb-title">加载中…</h1>
-            <div class="kb-article-meta">
-              <span class="tag tag--accent" id="kb-cat">—</span>
-              <span id="kb-vis"></span>
-              <span class="mono" id="kb-id"></span>
-              <span>·</span>
-              <span>更新于 <span id="kb-updated"></span></span>
+        <article class="w-full max-w-[780px] rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-8 py-7 shadow-[var(--shadow-1)] max-[640px]:px-[18px] max-[640px]:py-5">
+          <header class="mb-[18px] grid gap-2.5 border-b border-[var(--line-soft)] pb-4">
+            <h1 class="m-0 text-2xl font-bold leading-[1.35] break-words" data-i18n-skip>CSV 导出中文乱码（UTF-8）排查</h1>
+            <div class="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
+              <span class="inline-flex h-5 items-center rounded-[5px] bg-[var(--accent-soft)] px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-[var(--accent-ink)]">报表与导出</span>
+              <span class="text-[13px]">Public · 可引用</span>
+              <span class="font-mono tabular-nums">kb-1001</span>
+              <span class="whitespace-nowrap"><span>更新于</span> <span data-i18n-skip>2026-10-30 09:12</span></span>
             </div>
-            <div class="kb-index-line" data-kb-admin>
-              <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+            <div class="flex flex-wrap items-center gap-2 text-[13px] text-[var(--muted)]">
+              <svg class="icon text-[14px] text-[var(--accent)]" aria-hidden="true"><use href="#i-sparkles"></use></svg>
               <span>AI 检索索引：</span>
-              <span id="kb-index-note"></span>
-              <span class="hint">· 索引状态不影响你阅读已发布内容</span>
+              <span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-[var(--success-line)] bg-[var(--success-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--success)]"><svg class="icon text-[12px]" aria-hidden="true"><use href="#i-check-circle"></use></svg>已发布 · 可用于检索</span>
+              <span>索引状态不影响你阅读已发布内容</span>
             </div>
           </header>
-          <div class="kb-md" id="kb-body"></div>
-        </article>
 
-        <div class="card kb-state-card" id="kb-restricted" hidden>
-          <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
-          <h3>无权查看此文章</h3>
-          <p>这篇文章尚未发布或已归档。仅 Admin 可以查看草稿与归档内容。</p>
-          <a class="btn btn--secondary btn--sm" href="knowledge-list.html">返回知识库</a>
-        </div>
+          <div class="markdown text-[15px] leading-[1.75] text-[var(--ink-2)]" data-i18n-skip>
+            <p class="mb-3">当客户用 Excel 直接打开导出的 CSV 时，中文可能显示为乱码。这通常不是数据损坏，而是 Excel 对 UTF-8 编码的识别方式导致的。本文给出确认步骤与对客户的标准回复。</p>
+
+            <div class="rounded-[9px] border border-[var(--info-line)] bg-[var(--info-soft)] px-3.5 py-3 text-[13px] leading-[1.65] text-[var(--info)]">
+              <strong class="mb-1 block font-semibold">结论先行</strong>
+              导出文件使用 UTF-8 无 BOM 编码。Windows 版 Excel 默认按本地编码解析，因此需要手动选择 UTF-8，或改用「数据 → 从文本/CSV」导入。
+            </div>
+
+            <h2 class="mb-2 mt-[22px] text-[18px] font-[650] leading-[1.35] text-[var(--ink)]">确认是否为编码问题</h2>
+            <ol class="mb-3 grid list-decimal gap-1 pl-[22px]">
+              <li class="mb-1">用文本编辑器（VS Code、Notepad++）打开同一文件，确认中文正常。</li>
+              <li class="mb-1">检查文件是否包含 BOM：十六进制开头为 <code class="rounded-[5px] bg-[var(--surface-3)] px-1 py-px font-mono text-[13px] text-[var(--ink)]">EF BB BF</code>。</li>
+              <li class="mb-1">在 Excel 中改用「数据 → 从文本/CSV」，文件原始格式选择 <code class="rounded-[5px] bg-[var(--surface-3)] px-1 py-px font-mono text-[13px] text-[var(--ink)]">65001: Unicode (UTF-8)</code>。</li>
+            </ol>
+
+            <h2 class="mb-2 mt-[22px] text-[18px] font-[650] leading-[1.35] text-[var(--ink)]">给客户的标准回复</h2>
+            <blockquote class="mb-3 border-l-2 border-[var(--line)] pl-3 text-[var(--muted)]">
+              您好，导出文件为 UTF-8 编码，数据本身没有损坏。用 Excel 打开时请在「数据」选项卡选择「从文本/CSV」，并将文件原始格式设为 UTF-8（65001），中文即可正常显示。如果希望我们默认导出带 BOM 的版本，也可以告诉我们。
+            </blockquote>
+
+            <h2 class="mb-2 mt-[22px] text-[18px] font-[650] leading-[1.35] text-[var(--ink)]">仍然乱码时</h2>
+            <p class="mb-3">如果文本编辑器中也显示乱码，说明导出环节确实存在问题。请收集工单编号、导出时间范围与行数，升级到技术故障分类，并附上原始文件。</p>
+
+          </div>
+        </article>
       </main>
     </div>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
-  <script src="assets/knowledge.js"></script>
 </body>
 </html>

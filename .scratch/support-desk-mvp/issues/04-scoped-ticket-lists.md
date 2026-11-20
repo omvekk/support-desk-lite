@@ -12,7 +12,7 @@
 
 **Required reading:** [AGENTS.md](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read the [Spec prototype map and source precedence](../spec.md#prototype-and-ticket-map) before UI work; inspect its linked shared CSS, interaction script, and translation resources as well as the page HTML.
 
-**Design and prototypes:** [Customer list](../../../prototypes/portal-tickets.html), [Admin list](../../../prototypes/desk-tickets.html), and [Agent list](../../../prototypes/desk-tickets.html?role=agent). Prototype search/combined-filter controls do not make Ticket 16 scope part of this P0 ticket.
+**Design and prototypes:** Use [Customer list](../../../prototypes/portal-tickets.html) and [staff list](../../../prototypes/desk-tickets.html) for the list layouts. Verify the Agent view and data scope in the application test environment. Ticket 16 owns the P1 search and combined filters.
 
 - [x] Before implementing UI changes, inspect the linked prototype pages and shared resources. Compare the rendered result in a browser with those pages and DESIGN.md in both languages and relevant desktop/narrow layouts, including the applicable mapped states. Record and resolve differences against the scoped source authorities; tests passing alone do not demonstrate visual/interaction alignment.
 - [x] Implement list request/response schemas, typed Hono RPC use, appropriate SQL ordering/indexes, and core OpenAPI success/error definitions. Enforce pagination and filtering in Drizzle queries, including counts; never fetch all records and filter authorized rows in memory.

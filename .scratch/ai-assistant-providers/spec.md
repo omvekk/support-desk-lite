@@ -49,9 +49,9 @@ Baseline: [MVP Spec](../support-desk-mvp/spec.md), [Knowledge Base & RAG Spec](.
 
 ## Prototype and Ticket Map
 
-The two settings pages have no dedicated approved HTML prototype. Use the existing Knowledge navigation and category management as references for the sidebar hierarchy, list rows, form feedback, and responsive shell. Follow DESIGN.md for shared components and compare both languages at desktop and narrow widths during implementation. [Category management](../../prototypes/knowledge-categories.html), [Knowledge list](../../prototypes/knowledge-list.html), [shared CSS](../../prototypes/assets/app.css), [Knowledge CSS](../../prototypes/assets/knowledge.css), [shared script](../../prototypes/assets/app.js), [Knowledge script](../../prototypes/assets/knowledge.js), [translations](../../prototypes/assets/i18n.js).
+The two settings pages have no dedicated HTML prototype. Use the current Knowledge pages as references for the sidebar hierarchy, list rows, form feedback, and responsive shell. Follow DESIGN.md for shared components and compare both languages at desktop and narrow widths during implementation. [Category management](../../prototypes/knowledge-categories.html), [Knowledge list](../../prototypes/knowledge-list.html), [shared resources and verification guidance](../../DESIGN.md#当前原型与验收).
 
-Use the existing [Knowledge index failure view](../../prototypes/knowledge-editor.html?index=failed-now) and [ticket insufficient-knowledge view](../../prototypes/desk-ticket-detail.html?reply=insufficient) for reused downstream status feedback. Review the [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map) and [Knowledge prototype map](../knowledge-base-rag/spec.md#approved-prototype-map) before implementation.
+Use the current editor and ticket-detail prototypes for the placement of downstream feedback. Verify index failure/retry and Insufficient Knowledge in the application test environment. [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map), [Knowledge prototype map](../knowledge-base-rag/spec.md#current-prototype-map), [technical failure and retry](../../apps/web/e2e/knowledge-rag-technical-retry.spec.ts), [insufficient knowledge](../../apps/web/e2e/knowledge-rag-insufficient.spec.ts).
 
 | Ticket | Blocked by | Status |
 | --- | --- | --- |

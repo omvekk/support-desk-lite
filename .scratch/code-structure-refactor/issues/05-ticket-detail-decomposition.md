@@ -10,9 +10,9 @@
 
 **Required reading:** [MVP product specification](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [glossary](../../../GLOSSARY.md), [response-contract ADR](../../../docs/adr/0001-unified-api-response-contract.md), and [CASL ADR](../../../docs/adr/0002-api-local-casl-authorization.md).
 
-**Design context:** [DESIGN.md](../../../DESIGN.md), [prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map), [shared styles](../../../prototypes/assets/app.css), [interaction script](../../../prototypes/assets/app.js), and [translations](../../../prototypes/assets/i18n.js).
+**Design context:** [DESIGN.md](../../../DESIGN.md#当前原型与验收) and the [MVP prototype map](../../support-desk-mvp/spec.md#prototype-and-ticket-map).
 
-**Mapped pages:** [Customer detail](../../../prototypes/portal-ticket-detail.html), [staff detail](../../../prototypes/desk-ticket-detail.html), [pending analysis](../../../prototypes/desk-ticket-detail.html?ai=pending), [failed analysis](../../../prototypes/desk-ticket-detail.html?ai=failed), and [read-only detail](../../../prototypes/desk-ticket-detail.html?mode=readonly).
+**Mapped pages:** [Customer detail](../../../prototypes/portal-ticket-detail.html) and [staff detail](../../../prototypes/desk-ticket-detail.html). Verify pending and failed analysis and read-only behavior in the application test environment. [Scenario verification](../../support-desk-mvp/spec.md#scenario-verification).
 
 - [x] Separate detail/query coordination, timeline/information rendering, and lifecycle/field/Assignee operations at meaningful seams. Extract stateful hooks only where they hide real coordination; do not replace the large view with an equally large hook or forwarding-only layers.
 - [x] Use the completed feature-owned requests, query keys, and refresh interface. Preserve loading, polling, error/retry, older-message pagination, mutation results, and refresh behavior without changing API contracts or server authorization.
