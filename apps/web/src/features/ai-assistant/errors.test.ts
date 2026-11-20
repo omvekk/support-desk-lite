@@ -18,6 +18,7 @@ const copy = {
   fieldBaseUrl: "field-base-url",
   fieldModelId: "field-model-id",
   fieldApiKey: "field-api-key",
+  fieldApiKeyForBaseUrlChange: "field-api-key-for-base-url-change",
 };
 
 describe("provider error copy", () => {
@@ -44,8 +45,9 @@ describe("provider error copy", () => {
       fieldBaseUrl: "validation.baseUrlHttps",
       fieldModelId: "validation.modelId",
       fieldApiKey: "validation.apiKey",
+      fieldApiKeyForBaseUrlChange: "validation.apiKeyForBaseUrlChange",
     });
-    expect(keys).toHaveLength(15);
+    expect(keys).toHaveLength(16);
   });
 });
 
@@ -57,6 +59,23 @@ describe("provider API error mapping", () => {
     );
     expect(result.alert.body).toBe("read-only");
     expect(result.fieldErrors).toBeUndefined();
+  });
+
+  it("maps a Base URL change without a replacement key to the key field", () => {
+    const result = mapProviderApiError(
+      new ApiHttpError(
+        400,
+        "API_KEY_REQUIRED_FOR_BASE_URL_CHANGE",
+        "raw",
+        undefined,
+        "r1",
+      ),
+      copy,
+    );
+    expect(result.alert.body).toBe("validation");
+    expect(result.fieldErrors).toEqual({
+      apiKey: "field-api-key-for-base-url-change",
+    });
   });
 
   it("maps the default edit lock and asks for a refetch", () => {

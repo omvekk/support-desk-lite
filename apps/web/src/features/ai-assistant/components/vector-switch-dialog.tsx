@@ -147,16 +147,11 @@ export function VectorSwitchDialog({
             </h3>
             <ul className="m-0 grid list-none gap-2 p-0 text-[13px] leading-[1.55] text-[var(--ink-2)]">
               <Bullet>{tVector("switchBulletBoth")}</Bullet>
-              {zero ? (
-                <Bullet>{tVector("switchBulletZero")}</Bullet>
-              ) : (
-                <>
-                  <Bullet>{tVector("switchBulletIndex")}</Bullet>
-                  <Bullet>{tVector("switchBulletCoverage")}</Bullet>
-                </>
-              )}
+              <Bullet>{tVector("switchBulletIndex")}</Bullet>
+              <Bullet>{tVector("switchBulletCoverage")}</Bullet>
+              {zero ? <Bullet>{tVector("switchBulletZero")}</Bullet> : null}
               <Bullet>{tVector("switchBulletReading")}</Bullet>
-              {zero ? null : <Bullet>{tVector("switchBulletRetry")}</Bullet>}
+              <Bullet>{tVector("switchBulletRetry")}</Bullet>
             </ul>
           </div>
 
@@ -202,7 +197,12 @@ export function VectorSwitchDialog({
           <Button
             aria-busy={pending}
             className="border border-foreground bg-foreground text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
-            disabled={!acknowledged || pending || eligibleArticleCount === null}
+            disabled={
+              !acknowledged ||
+              pending ||
+              summaryPending ||
+              eligibleArticleCount === null
+            }
             onClick={onConfirm}
             size="sm"
             type="button"

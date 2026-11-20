@@ -26,6 +26,7 @@ export type ProviderErrorCopy = {
   fieldBaseUrl: string;
   fieldModelId: string;
   fieldApiKey: string;
+  fieldApiKeyForBaseUrlChange: string;
 };
 
 export type ProviderFormAlert = {
@@ -55,6 +56,7 @@ const providerErrorCopyKeys = [
   "validation.baseUrlHttps",
   "validation.modelId",
   "validation.apiKey",
+  "validation.apiKeyForBaseUrlChange",
 ] as const;
 
 type ProviderErrorCopyKey = (typeof providerErrorCopyKeys)[number];
@@ -82,6 +84,7 @@ export function createProviderErrorCopy(
     fieldBaseUrl: t("validation.baseUrlHttps"),
     fieldModelId: t("validation.modelId"),
     fieldApiKey: t("validation.apiKey"),
+    fieldApiKeyForBaseUrlChange: t("validation.apiKeyForBaseUrlChange"),
   };
 }
 
@@ -120,6 +123,12 @@ export function mapProviderApiError(
   if (error instanceof ApiHttpError) {
     if (error.code === "READ_ONLY_MODE") {
       return { alert: { body: copy.readOnly } };
+    }
+    if (error.code === "API_KEY_REQUIRED_FOR_BASE_URL_CHANGE") {
+      return {
+        alert: { body: copy.validation },
+        fieldErrors: { apiKey: copy.fieldApiKeyForBaseUrlChange },
+      };
     }
     if (error.code === "VALIDATION_ERROR") {
       const fieldErrors: Partial<Record<ProviderFormField, string>> = {};

@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   apiErrorResponseSchema,
   embeddingRebuildSummarySuccessResponseSchema,
+  providerBaseUrlSchema,
   providerConfigurationActivationSuccessResponseSchema,
   providerConfigurationCreateRequestSchema,
   providerConfigurationIdParamsSchema,
@@ -35,7 +36,11 @@ export type ProvidersRouterOptions = {
 
 function normalizeSubmittedBaseUrl(baseUrl: string): string | undefined {
   const validation = validatePublicHttpsUrl(baseUrl);
-  return validation.ok ? normalizePublicHttpsBaseUrl(validation.url) : undefined;
+  if (!validation.ok) return undefined;
+  const normalized = normalizePublicHttpsBaseUrl(validation.url);
+  // URL serialization can percent-encode a raw value below the contract limit
+  // past it. Validate the value that will actually be stored and returned.
+  return providerBaseUrlSchema.safeParse(normalized).success ? normalized : undefined;
 }
 
 function providerSettingsDatabase(options: ProvidersRouterOptions): DatabaseClient['db'] {
@@ -192,7 +197,7 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
     tags: ['AI Providers'],
     summary: 'Update an inactive provider configuration',
     description:
-      'Admins may edit a configuration only while it is not the current default for its provider type. The write boundary re-reads the locked default, so display name, Base URL, model, dimensions, and replacement keys are all rejected for the current default. Omitting apiKey preserves the stored key.',
+      'Admins may edit a configuration only while it is not the current default for its provider type. The write boundary re-reads the locked default, so display name, Base URL, model, dimensions, and replacement keys are all rejected for the current default. Omitting apiKey preserves the stored key only when the normalized Base URL is unchanged; changing it requires a replacement apiKey in the same request.',
     middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
     request: {
       params: providerConfigurationIdParamsSchema,
@@ -282,6 +287,14 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
         409,
         'CONFLICT',
         'Set another configuration of this type as default before editing the current default',
+      );
+    }
+    if (result.status === 'api_key_required') {
+      return errorResponse(
+        context,
+        400,
+        'API_KEY_REQUIRED_FOR_BASE_URL_CHANGE',
+        'A replacement API key is required when changing the Base URL',
       );
     }
     if (result.status === 'invalid_dimensions') {

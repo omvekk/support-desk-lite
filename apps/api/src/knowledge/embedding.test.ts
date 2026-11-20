@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPublicOutboundFetch } from '../providers/public-outbound-fetch.js';
 import {
   createKnowledgeEmbedder,
   KnowledgeEmbeddingError,
@@ -154,6 +155,30 @@ describe('knowledge embedding protocol', () => {
       name: 'KnowledgeEmbeddingError',
       failureReason: 'timed_out',
     });
+  });
+
+  it('includes delayed DNS resolution in the provider timeout', async () => {
+    let transportCalled = false;
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: () => new Promise(() => {}),
+      transport: async () => {
+        transportCalled = true;
+        return new Response('{}');
+      },
+    });
+    const embed = createKnowledgeEmbedder({
+      apiKey: 'sk-protocol-test',
+      baseURL: 'https://embedding.example.test/v1',
+      model: 'test-embedding-model',
+      fetch: guardedFetch,
+      timeoutMs: 20,
+    });
+
+    await expect(embed(['hello'])).rejects.toMatchObject({
+      name: 'KnowledgeEmbeddingError',
+      failureReason: 'timed_out',
+    });
+    expect(transportCalled).toBe(false);
   });
 
   it('uses the production timeout by default', () => {

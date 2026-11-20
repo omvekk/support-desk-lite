@@ -1,11 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import type {
-  ProviderConfiguration,
-  ProviderConfigurationCreateRequest,
-  ProviderConfigurationUpdateRequest,
-  ProviderType,
+import {
+  type ProviderConfiguration,
+  type ProviderConfigurationCreateRequest,
+  type ProviderConfigurationUpdateRequest,
+  type ProviderType,
+  providerDisplayNameMaxLength,
 } from "@repo/contracts";
 import { Eye, EyeOff, Info, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -40,6 +41,7 @@ import {
 } from "@/features/ai-assistant/requests";
 import type { ProviderFormValues } from "@/features/ai-assistant/schemas";
 import {
+  normalizeProviderBaseUrl,
   providerFormErrorKeys,
   providerFormSchema,
 } from "@/features/ai-assistant/schemas";
@@ -74,6 +76,9 @@ function fieldErrorText(
   if (key === providerFormErrorKeys.apiKeyRequired) {
     return t("validation.apiKey");
   }
+  if (key === providerFormErrorKeys.apiKeyRequiredForBaseUrlChange) {
+    return t("validation.apiKeyForBaseUrlChange");
+  }
   return field === "baseUrl" ? t("validation.baseUrlHttps") : key;
 }
 
@@ -89,7 +94,10 @@ export function ProviderFormDialog({
   providerType: ProviderType;
   provider: ProviderConfiguration | null;
   onOpenChange: (open: boolean) => void;
-  onSaved: (provider: ProviderConfiguration, mode: DialogMode) => void;
+  onSaved: (
+    provider: ProviderConfiguration,
+    mode: DialogMode,
+  ) => void | Promise<void>;
   onRefreshList: () => Promise<void>;
 }) {
   const t = useTranslations("aiAssistant");
@@ -111,6 +119,7 @@ export function ProviderFormDialog({
       apiKey: "",
       keyMode: provider ? "keep" : "replace",
       requestDimensions: provider?.requestDimensions ?? false,
+      originalBaseUrl: provider?.baseUrl ?? "",
     },
   });
   const keyMode = form.watch("keyMode");
@@ -126,6 +135,7 @@ export function ProviderFormDialog({
       apiKey: "",
       keyMode: provider ? "keep" : "replace",
       requestDimensions: provider?.requestDimensions ?? false,
+      originalBaseUrl: provider?.baseUrl ?? "",
     });
     setAlert(null);
     setShowKey(false);
@@ -142,6 +152,9 @@ export function ProviderFormDialog({
     if (open && isEdit && keyMode === "keep") {
       form.setValue("apiKey", "");
     }
+    if (keyMode === "replace") {
+      form.clearErrors("apiKey");
+    }
   }, [form, isEdit, keyMode, open]);
 
   const copy = createProviderErrorCopy(t);
@@ -155,6 +168,18 @@ export function ProviderFormDialog({
         body: t("errors.defaultLockedBody"),
       });
       await onRefreshList();
+      return;
+    }
+    if (
+      provider &&
+      values.keyMode === "keep" &&
+      normalizeProviderBaseUrl(values.baseUrl) !==
+        normalizeProviderBaseUrl(provider.baseUrl)
+    ) {
+      form.setError("apiKey", {
+        message: providerFormErrorKeys.apiKeyRequiredForBaseUrlChange,
+      });
+      setAlert({ body: t("validation.apiKeyForBaseUrlChange") });
       return;
     }
 
@@ -179,7 +204,9 @@ export function ProviderFormDialog({
         form.setValue("apiKey", "");
         form.setValue("keyMode", "keep");
         setShowKey(false);
-        onSaved(saved, "edit");
+        // Keep the dialog and save button pending until the parent has
+        // refreshed the list and closed the dialog.
+        await onSaved(saved, "edit");
       } else {
         const body: ProviderConfigurationCreateRequest = {
           providerType,
@@ -196,7 +223,7 @@ export function ProviderFormDialog({
         form.setValue("apiKey", "");
         form.setValue("keyMode", "keep");
         setShowKey(false);
-        onSaved(saved, "add");
+        await onSaved(saved, "add");
       }
     } catch (error) {
       const mapped = mapProviderApiError(error, copy);
@@ -254,6 +281,7 @@ export function ProviderFormDialog({
           noValidate
           onSubmit={form.handleSubmit(submit)}
         >
+          <input type="hidden" {...form.register("originalBaseUrl")} />
           <header className="flex items-start gap-3 border-b border-[var(--line-soft)] px-5 py-4">
             <div className="min-w-0 flex-1">
               <DialogTitle>
@@ -315,7 +343,7 @@ export function ProviderFormDialog({
                 autoComplete="off"
                 className={aiAssistantFieldInputClass}
                 id="ai-provider-name"
-                maxLength={60}
+                maxLength={providerDisplayNameMaxLength}
                 placeholder={
                   isVector
                     ? t("displayNamePlaceholderVector")
@@ -465,6 +493,16 @@ export function ProviderFormDialog({
                   </span>
                 </label>
               </div>
+            ) : null}
+
+            {!showKeyInput && apiKeyError ? (
+              <p
+                className="m-0 text-[12.5px] leading-normal text-danger"
+                id="ai-provider-key-error"
+                role="alert"
+              >
+                {apiKeyError}
+              </p>
             ) : null}
 
             {showKeyInput ? (

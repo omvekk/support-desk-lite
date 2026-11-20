@@ -4,7 +4,10 @@ import { isIP, type LookupFunction } from 'node:net';
 import { isPublicIpAddress, validatePublicHttpsUrl } from './public-https-url.js';
 
 export type ResolvedAddress = { address: string; family: number };
-export type PublicOutboundLookup = (hostname: string) => Promise<readonly ResolvedAddress[]>;
+export type PublicOutboundLookup = (
+  hostname: string,
+  options?: { signal?: AbortSignal },
+) => Promise<readonly ResolvedAddress[]>;
 
 export type PublicOutboundRequestInit = {
   method?: string;
@@ -48,6 +51,40 @@ export class NonPublicDestinationError extends Error {
 
 async function defaultLookup(hostname: string): Promise<readonly ResolvedAddress[]> {
   return dns.lookup(hostname, { all: true, verbatim: true });
+}
+
+function abortReason(signal: AbortSignal): Error {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException('The operation was aborted.', 'AbortError');
+}
+
+/**
+ * Races DNS resolution with the caller's timeout/abort signal. `dns.lookup`
+ * has no signal support, so lookup time must be bounded explicitly; otherwise
+ * provider timeouts would start only after resolution.
+ */
+function raceWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortReason(signal));
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      signal.removeEventListener('abort', onAbort);
+      reject(abortReason(signal));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 function toNodeHeaders(headers: HeadersInit | undefined): Record<string, string> {
@@ -119,11 +156,13 @@ const httpsTransport: PublicOutboundTransport = (url, init) =>
 export async function resolvePublicAddresses(
   hostname: string,
   lookup: PublicOutboundLookup,
+  signal?: AbortSignal,
 ): Promise<ResolvedAddress[]> {
   let addresses: readonly ResolvedAddress[];
   try {
-    addresses = await lookup(hostname);
+    addresses = await raceWithSignal(lookup(hostname, signal ? { signal } : undefined), signal);
   } catch {
+    if (signal?.aborted) throw abortReason(signal);
     throw new NonPublicDestinationError('resolution');
   }
 
@@ -149,6 +188,7 @@ function unbracketIpv6(hostname: string): string {
 export async function resolvePublicDestination(
   hostname: string,
   lookup: PublicOutboundLookup,
+  signal?: AbortSignal,
 ): Promise<ResolvedAddress[]> {
   const literal = unbracketIpv6(hostname);
   const family = isIP(literal);
@@ -156,7 +196,7 @@ export async function resolvePublicDestination(
     if (!isPublicIpAddress(literal)) throw new NonPublicDestinationError('non_public_address');
     return [{ address: literal, family }];
   }
-  return resolvePublicAddresses(hostname, lookup);
+  return resolvePublicAddresses(hostname, lookup, signal);
 }
 
 /**
@@ -211,11 +251,11 @@ export function createPublicOutboundFetch(
     const validation = validatePublicHttpsUrl(rawUrl);
     if (!validation.ok) throw new NonPublicDestinationError(validation.reason);
 
-    const addresses = await resolvePublicDestination(validation.url.hostname, lookup);
+    const signal = init.signal ?? request?.signal;
+    const addresses = await resolvePublicDestination(validation.url.hostname, lookup, signal);
     const pinnedLookup = createPinnedLookup(addresses);
     const method = init.method ?? request?.method ?? 'GET';
     const headers = init.headers ?? request?.headers;
-    const signal = init.signal ?? request?.signal;
     let body = normalizeBody(init.body);
     if (body === undefined && request && method !== 'GET' && method !== 'HEAD') {
       const buffer = await request.arrayBuffer();

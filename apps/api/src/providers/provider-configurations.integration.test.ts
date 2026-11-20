@@ -504,6 +504,82 @@ if (!testDatabaseUrl) {
       );
     });
 
+    it('requires a replacement key when an edit changes the normalized Base URL', async () => {
+      const { configuration, apiKey } = await createConfiguration('analysis', {
+        baseUrl: 'https://api.example.com/v1/',
+      });
+      const originalCiphertext = await readCiphertext(configuration.id);
+
+      const sameUrl = await app.request(`/api/v1/providers/${configuration.id}`, {
+        method: 'PATCH',
+        headers: headers(adminId, true),
+        body: JSON.stringify({ baseUrl: 'https://api.example.com/v1' }),
+      });
+      const sameUrlBody = await parseSuccess(sameUrl, providerConfigurationSuccessResponseSchema);
+      expect(sameUrlBody.data.baseUrl).toBe('https://api.example.com/v1');
+      expect(await readCiphertext(configuration.id)).toBe(originalCiphertext);
+      expect(cipher.decrypt(originalCiphertext, 'analysis')).toBe(apiKey);
+
+      const changedWithoutKey = await app.request(`/api/v1/providers/${configuration.id}`, {
+        method: 'PATCH',
+        headers: headers(adminId, true),
+        body: JSON.stringify({ baseUrl: 'https://other.example.com/v1' }),
+      });
+      expect(changedWithoutKey.status).toBe(400);
+      expect((await parseError(changedWithoutKey)).error.code).toBe(
+        'API_KEY_REQUIRED_FOR_BASE_URL_CHANGE',
+      );
+
+      const [unchanged] = await database.db
+        .select({
+          baseUrl: providerConfiguration.baseUrl,
+          apiKeyEncrypted: providerConfiguration.apiKeyEncrypted,
+        })
+        .from(providerConfiguration)
+        .where(eq(providerConfiguration.id, configuration.id))
+        .limit(1);
+      expect(unchanged?.baseUrl).toBe('https://api.example.com/v1');
+      expect(unchanged?.apiKeyEncrypted).toBe(originalCiphertext);
+
+      const replacementKey = `sk-base-url-replacement-${crypto.randomUUID()}`;
+      const changedWithKey = await app.request(`/api/v1/providers/${configuration.id}`, {
+        method: 'PATCH',
+        headers: headers(adminId, true),
+        body: JSON.stringify({
+          baseUrl: 'https://other.example.com/v1/',
+          apiKey: replacementKey,
+        }),
+      });
+      const changedBody = await parseSuccess(
+        changedWithKey,
+        providerConfigurationSuccessResponseSchema,
+      );
+      expect(changedBody.data.baseUrl).toBe('https://other.example.com/v1');
+      const replacedCiphertext = await readCiphertext(configuration.id);
+      expect(replacedCiphertext).not.toBe(originalCiphertext);
+      expect(cipher.decrypt(replacedCiphertext, 'analysis')).toBe(replacementKey);
+    });
+
+    it('rejects a normalized Base URL that exceeds the response contract limit', async () => {
+      const rawBaseUrl = `https://api.example.com/${'é'.repeat(1024)}`;
+      expect(rawBaseUrl.length).toBeLessThan(2048);
+
+      const response = await app.request('/api/v1/providers', {
+        method: 'POST',
+        headers: headers(adminId, true),
+        body: JSON.stringify({
+          providerType: 'analysis',
+          displayName: `Oversized normalized URL ${crypto.randomUUID()}`,
+          baseUrl: rawBaseUrl,
+          modelId: 'analysis-model',
+          apiKey: 'sk-oversized-normalized-url',
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      expect((await parseError(response)).error.code).toBe('VALIDATION_ERROR');
+    });
+
     it('serializes concurrent activation so exactly one default remains per provider type', async () => {
       const first = await createConfiguration('analysis');
       const second = await createConfiguration('analysis');

@@ -17,6 +17,7 @@ export type UpdateProviderConfigurationResult =
   | { status: 'read_only' }
   | { status: 'default_locked' }
   | { status: 'invalid_dimensions' }
+  | { status: 'api_key_required' }
   | { status: 'updated'; configuration: ProviderConfiguration };
 
 export async function updateProviderConfiguration(
@@ -37,6 +38,7 @@ export async function updateProviderConfiguration(
       .select({
         id: providerConfiguration.id,
         providerType: providerConfiguration.providerType,
+        baseUrl: providerConfiguration.baseUrl,
       })
       .from(providerConfiguration)
       .where(eq(providerConfiguration.id, providerConfigurationId))
@@ -82,6 +84,15 @@ export async function updateProviderConfiguration(
     }
     if (target.providerType === 'analysis' && request.requestDimensions === true) {
       return { status: 'invalid_dimensions' };
+    }
+    // The stored Base URL is authoritative. A replacement key must accompany
+    // an actual normalized URL change; trailing-slash-only edits keep the key.
+    if (
+      request.baseUrl !== undefined &&
+      request.baseUrl !== target.baseUrl &&
+      request.apiKey === undefined
+    ) {
+      return { status: 'api_key_required' };
     }
 
     const [updated] = await transaction

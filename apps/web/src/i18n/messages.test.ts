@@ -23,7 +23,9 @@ function messageAt(tree: MessageTree, path: string): string {
 }
 
 function placeholders(value: string): string[] {
-  return [...value.matchAll(/\{(\w+)\}/g)]
+  // Capture the argument name in both simple `{name}` and ICU
+  // plural/select forms such as `{count, plural, ...}`.
+  return [...value.matchAll(/\{(\w+)(?=[,}])/g)]
     .map((match) => match[1] ?? "")
     .sort();
 }

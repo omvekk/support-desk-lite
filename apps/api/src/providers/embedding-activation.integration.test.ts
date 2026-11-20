@@ -36,6 +36,7 @@ import {
   loadActiveEmbeddingContext,
   loadEmbeddingContextForActivation,
 } from './embedding-context.js';
+import { loadEmbeddingRebuildSummary } from './embedding-rebuild-summary.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const testRedisUrl = readIsolatedTestRedisUrl(process.env.TEST_REDIS_URL);
@@ -753,6 +754,84 @@ if (!testDatabaseUrl || !testRedisUrl) {
         completedArticles: 3,
         failedArticles: 0,
       });
+    });
+
+    it('loads an explicit activation summary without mixing another activation counts', async () => {
+      const firstConfiguration = await createConfiguration({ label: 'explicit-first' });
+      const secondConfiguration = await createConfiguration({ label: 'explicit-second' });
+
+      const firstActivation = await activate(firstConfiguration.id);
+      const firstActivationId = firstActivation.data.embeddingRebuild?.activationId;
+      if (!firstActivationId) throw new Error('Expected the first activation summary');
+      expect(firstActivation.data.embeddingRebuild?.providerConfigurationId).toBe(
+        firstConfiguration.id,
+      );
+
+      const article = await createArticle({
+        title: 'Explicit activation article',
+        body: '# Explicit\n\nThis article belongs to the first activation.',
+      });
+      await publish(article.id, article.editVersion);
+
+      const firstSummary = await summary();
+      expect(firstSummary.data).toMatchObject({
+        activationId: firstActivationId,
+        providerConfigurationId: firstConfiguration.id,
+        status: 'rebuilding',
+        totalArticles: 1,
+      });
+
+      const secondActivation = await activate(secondConfiguration.id);
+      expect(secondActivation.data.embeddingRebuild?.providerConfigurationId).toBe(
+        secondConfiguration.id,
+      );
+      expect(secondActivation.data.embeddingRebuild?.activationId).not.toBe(firstActivationId);
+
+      const explicitFirst = await loadEmbeddingRebuildSummary(database.db, {
+        activationId: firstActivationId,
+      });
+      expect(explicitFirst).toMatchObject({
+        activationId: firstActivationId,
+        providerConfigurationId: firstConfiguration.id,
+        status: 'empty',
+        totalArticles: 0,
+        completedArticles: 0,
+        failedArticles: 0,
+      });
+      expect((await summary()).data).toMatchObject({
+        activationId: secondActivation.data.embeddingRebuild?.activationId,
+        providerConfigurationId: secondConfiguration.id,
+        status: 'rebuilding',
+        totalArticles: 1,
+      });
+    });
+
+    it('keeps concurrent embedding activation responses on their own activation', async () => {
+      const firstConfiguration = await createConfiguration({ label: 'concurrent-first' });
+      const secondConfiguration = await createConfiguration({ label: 'concurrent-second' });
+
+      const responses = await Promise.all(
+        [firstConfiguration.id, secondConfiguration.id].map((configurationId) =>
+          app.request(`/api/v1/providers/${configurationId}/default`, {
+            method: 'POST',
+            headers: headers(),
+          }),
+        ),
+      );
+      const bodies = await Promise.all(
+        responses.map(async (response) => {
+          expect(response.status).toBe(200);
+          return providerConfigurationActivationSuccessResponseSchema.parse(await response.json());
+        }),
+      );
+
+      for (const body of bodies) {
+        expect(body.data.embeddingRebuild?.providerConfigurationId).toBe(
+          body.data.default.providerConfigurationId,
+        );
+        expect(body.data.embeddingRebuild?.activationId).toBeTruthy();
+      }
+      expect(new Set(bodies.map((body) => body.data.embeddingRebuild?.activationId)).size).toBe(2);
     });
 
     it('rejects read-only activation without DB or queue changes while keeping the summary readable', async () => {

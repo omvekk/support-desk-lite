@@ -9,14 +9,14 @@ export type RetrievedPublicKnowledgeChunk = {
 
 export const publicKnowledgeRetrievalMaxResults = 5;
 /**
- * Cosine-distance ceiling for public Knowledge retrieval.
+ * Tentative cosine-distance ceiling for public Knowledge retrieval.
  *
- * Calibrated only against `qwen3.7-text-embedding` (1024 dimensions) in the
- * Knowledge RAG Ticket 10 live calibration. Distance distributions are
- * model-specific: activating a different Embedding model requires a separately
- * authorized live calibration before production use. No code-level guarantee
- * ties this value to the active model, and the API does not infer or override
- * it per model. Adjust only with recorded evidence.
+ * This is the default pending separately authorized live calibration. Knowledge
+ * RAG Ticket 10 records the threshold as awaiting live distance data; it is not
+ * a calibrated value for the current model or any other Embedding model.
+ * Distance distributions are model-specific, no code-level guarantee ties this
+ * value to the active model, and the API does not infer or override it per
+ * model. Adjust only with recorded evidence.
  */
 export const publicKnowledgeRetrievalMaxCosineDistance = 0.45;
 

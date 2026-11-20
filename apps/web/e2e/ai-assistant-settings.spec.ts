@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import type { ProviderConfiguration } from "@repo/contracts";
 import { expectNoHorizontalOverflow } from "./layout-helpers";
 
 const apiOrigin = "http://127.0.0.1:4410";
@@ -207,7 +208,7 @@ test.describe("AI assistant settings", () => {
     ).toBeLessThan(20);
     await addDialog.getByRole("button", { name: "Save provider" }).click();
     await expect(
-      addDialog.getByText("Enter a display name up to 60 characters."),
+      addDialog.getByText("Enter a display name up to 80 characters."),
     ).toBeVisible();
     await expect(addDialog.getByText("Enter the API Base URL.")).toBeVisible();
     await expect(addDialog.getByText("Enter a model ID.")).toBeVisible();
@@ -465,6 +466,108 @@ test.describe("AI assistant settings", () => {
     ).toContainText("Current default");
   });
 
+  test("Provider edit requires a replacement key on Base URL change and waits for the refreshed list", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await page.waitForTimeout(10_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page, demoAdmin.email, demoAdmin.password);
+
+    const provider: ProviderConfiguration = {
+      ...mockProvider,
+      id: mockCandidateId,
+      displayName: "Mock edit provider",
+      requestDimensions: false,
+      isDefault: false,
+    };
+    let patchCount = 0;
+    let holdNextList = false;
+    let listHeld = false;
+    let releaseList: (() => void) | undefined;
+
+    await page.route("**/api/v1/providers", async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.continue();
+        return;
+      }
+      if (holdNextList) {
+        holdNextList = false;
+        listHeld = true;
+        await new Promise<void>((resolve) => {
+          releaseList = resolve;
+        });
+      }
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          apiSuccess({
+            items: [provider],
+            defaults: { analysis: null, embedding: null },
+          }),
+        ),
+      });
+    });
+    await page.route("**/api/v1/providers/*", async (route) => {
+      if (route.request().method() !== "PATCH") {
+        await route.continue();
+        return;
+      }
+      patchCount += 1;
+      const body = route.request().postDataJSON() as {
+        displayName: string;
+        baseUrl: string;
+      };
+      provider.displayName = body.displayName;
+      provider.baseUrl = body.baseUrl;
+      holdNextList = true;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          apiSuccess({
+            ...provider,
+            updatedAt: "2026-11-20T01:00:00.000Z",
+          }),
+        ),
+      });
+    });
+
+    await page.goto("/desk/ai/vector");
+    await providerRow(page, "Mock edit provider")
+      .getByRole("button", { name: /Edit/ })
+      .click();
+    const dialog = openProviderDialog(page, /Edit vector provider/);
+    await expect(dialog.getByLabel(/Keep current key/)).toBeChecked();
+
+    await dialog
+      .getByLabel(/API Base URL/)
+      .fill("https://changed.example.com/v1");
+    await dialog.getByRole("button", { name: "Save provider" }).click();
+    await expect(
+      dialog.getByText(
+        "Enter a replacement API key when changing the API Base URL.",
+      ),
+    ).toBeVisible();
+    expect(patchCount).toBe(0);
+
+    await dialog.getByLabel("Replace key").check();
+    await dialog.getByLabel(/New API key/).fill("sk-replacement-key");
+    await dialog.getByRole("button", { name: "Save provider" }).click();
+    await expect.poll(() => listHeld).toBe(true);
+    expect(patchCount).toBe(1);
+    const saveButton = dialog.getByRole("button", { name: /Saving/ });
+    await expect(saveButton).toBeDisabled();
+    await expect(dialog).toBeVisible();
+    await saveButton.evaluate((button) =>
+      (button as HTMLButtonElement).click(),
+    );
+    expect(patchCount).toBe(1);
+
+    releaseList?.();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("Provider updated")).toBeVisible();
+  });
+
   test("Vector activation confirmation, zero-article variant, and rebuild summary states", async ({
     page,
   }) => {
@@ -531,6 +634,7 @@ test.describe("AI assistant settings", () => {
       const previousId = defaultId;
       defaultId = targetId;
       summaryStatus = eligibleArticleCount > 0 ? "rebuilding" : "empty";
+      const failedArticles = summaryStatus === "rebuilding" ? 1 : 0;
       await route.fulfill({
         contentType: "application/json",
         body: JSON.stringify(
@@ -542,7 +646,16 @@ test.describe("AI assistant settings", () => {
             },
             changed: true,
             previousProviderConfigurationId: previousId,
-            embeddingRebuild: null,
+            embeddingRebuild: {
+              activationId: "55555555-5555-4555-8555-555555555555",
+              providerConfigurationId: targetId,
+              status: summaryStatus,
+              totalArticles: eligibleArticleCount,
+              completedArticles: 0,
+              failedArticles,
+              eligibleArticleCount,
+              activatedAt: "2026-11-20T00:00:00.000Z",
+            },
           }),
         ),
       });
@@ -569,7 +682,7 @@ test.describe("AI assistant settings", () => {
         summaryStatus === "empty" || !configured
           ? 0
           : summaryStatus === "rebuilding"
-            ? 5
+            ? eligibleArticleCount
             : 5;
       const completed =
         summaryStatus === "completed"
@@ -577,13 +690,13 @@ test.describe("AI assistant settings", () => {
           : summaryStatus === "completed_with_failures"
             ? 3
             : summaryStatus === "rebuilding"
-              ? 3
+              ? Math.max(total - 2, 0)
               : 0;
       const failed =
         summaryStatus === "completed_with_failures"
           ? 2
           : summaryStatus === "rebuilding"
-            ? 1
+            ? Math.min(1, total)
             : 0;
       await route.fulfill({
         contentType: "application/json",
@@ -648,7 +761,10 @@ test.describe("AI assistant settings", () => {
     await expect(switchDialog).toHaveCount(0);
     await expect(page.getByText("Default changed")).toBeVisible();
     await expect(
-      page.getByText(/The index is rebuilding in the background/),
+      page.getByText(/The server reports 5 affected published Public article/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/the index is rebuilding in the background/),
     ).toBeVisible();
     await expect(providerRow(page, "Mock candidate embedding")).toContainText(
       "Current default",
@@ -671,10 +787,13 @@ test.describe("AI assistant settings", () => {
       name: "Confirm vector provider switch",
     });
     await expect(zeroDialog).toContainText(
-      "Switching the default takes effect immediately. There are no published Public articles to rebuild.",
+      "The current count is 0, but published Public articles—including ones published before the switch completes—may still be sent to the new service to rebuild document vectors, and knowledge coverage may drop until the rebuild finishes.",
     );
     await expect(zeroDialog).toContainText(
-      "There are no published Public articles; switching does not trigger an index rebuild.",
+      "Published Public knowledge will be sent to the new service to rebuild document vectors; ticket retrieval query vectors will also switch to the new service.",
+    );
+    await expect(zeroDialog).toContainText(
+      "Until the rebuild finishes, knowledge coverage may drop temporarily and some retrieval may return “Insufficient knowledge”.",
     );
     const zeroConfirm = zeroDialog.getByRole("button", {
       name: "Switch default",
@@ -682,7 +801,7 @@ test.describe("AI assistant settings", () => {
     await expect(zeroConfirm).toBeDisabled();
     await zeroDialog
       .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service; there are no published Public articles to rebuild.",
+        "I understand that published Public knowledge may be sent to the new service—including articles published before this switch completes—and that knowledge coverage may drop until any rebuild finishes.",
       )
       .check();
     await expect(zeroConfirm).toBeEnabled();
@@ -690,6 +809,45 @@ test.describe("AI assistant settings", () => {
     await expect(page.getByText("Default changed")).toBeVisible();
     await expect(
       page.getByText(/There are no published Public articles to rebuild/),
+    ).toBeVisible();
+
+    // Cached count is zero, but an article is published before the switch
+    // completes. Opening the dialog refetches the summary and the confirmation
+    // must still warn about data sending and coverage.
+    summaryStatus = "empty";
+    eligibleArticleCount = 0;
+    await page.reload();
+    await expect(summaryPanel).toHaveAttribute("data-status", "empty");
+    summaryStatus = "rebuilding";
+    eligibleArticleCount = 1;
+    await providerRow(page, "Mock candidate embedding")
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    const freshDialog = page.getByRole("dialog", {
+      name: "Confirm vector provider switch",
+    });
+    await expect(freshDialog).toContainText(
+      "1 published Public article will be rebuilt after switching.",
+    );
+    await expect(freshDialog).toContainText(
+      "Published Public knowledge will be sent to the new service to rebuild document vectors; ticket retrieval query vectors will also switch to the new service.",
+    );
+    await expect(freshDialog).toContainText(
+      "Until the rebuild finishes, knowledge coverage may drop temporarily and some retrieval may return “Insufficient knowledge”.",
+    );
+    await freshDialog
+      .getByLabel(
+        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      )
+      .check();
+    await freshDialog
+      .getByRole("button", { name: "Switch and rebuild" })
+      .click();
+    await expect(
+      page.getByText(/The server reports 1 affected published Public article/),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/the index is rebuilding in the background/),
     ).toBeVisible();
 
     summaryStatus = "completed_with_failures";
