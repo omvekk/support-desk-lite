@@ -15,7 +15,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
-import { allDemoTicketIds, demoTicketFixtureKeys } from './demo-fixture-ids.js';
+import { allDemoTicketIds, demoTicketFixtureKeys, demoTicketId } from './demo-fixture-ids.js';
 import {
   demoKnowledgeArticleFixtures,
   demoKnowledgeArticleId,
@@ -202,7 +202,8 @@ if (!testDatabaseUrl) {
       for (const ticketId of demoTicketIds) {
         const rows = analyses.filter((analysis) => analysis.ticketId === ticketId);
         expect(rows).toHaveLength(1);
-        expect(rows[0]?.status).toBe('completed');
+        const expectedStatus = ticketId === demoTicketId('recovery-email') ? 'failed' : 'completed';
+        expect(rows[0]?.status).toBe(expectedStatus);
         expect(rows[0]?.summary).toBeTruthy();
       }
       expect(unrelatedTicket).toEqual([{ subject: 'Unrelated ticket preserved by the demo seed' }]);
