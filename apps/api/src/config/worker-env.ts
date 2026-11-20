@@ -79,22 +79,20 @@ export const qwenEmbeddingProviderEnvSchema = z
   .object({ QWEN_EMBEDDING_API_KEY: z.string().trim().min(1) })
   .extend(qwenEmbeddingEndpointEnvSchema.shape);
 
-export const workerEnvSchema = z
-  .object({
-    BUSINESS_READ_ONLY: z.literal('false'),
-    DATABASE_URL: databaseUrlSchema,
-    REDIS_URL: redisUrlSchema,
-    AI_PROVIDER_ENCRYPTION_KEY: z
-      .string()
-      .refine(
-        isApiKeyEncryptionKey,
-        'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
-      ),
-    QWEN_EMBEDDING_API_KEY: z.string().trim().min(1),
-    QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
-    QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,
-  })
-  .extend(opendesignProviderEnvSchema.shape);
+export const workerEnvSchema = z.object({
+  BUSINESS_READ_ONLY: z.literal('false'),
+  DATABASE_URL: databaseUrlSchema,
+  REDIS_URL: redisUrlSchema,
+  AI_PROVIDER_ENCRYPTION_KEY: z
+    .string()
+    .refine(
+      isApiKeyEncryptionKey,
+      'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
+    ),
+  QWEN_EMBEDDING_API_KEY: z.string().trim().min(1),
+  QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
+  QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,
+});
 
 export function parseWorkerEnv(input: Record<string, string | undefined>) {
   const result = workerEnvSchema.safeParse(input);
