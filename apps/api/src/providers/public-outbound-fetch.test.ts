@@ -1,0 +1,155 @@
+import type { LookupAddress } from 'node:dns';
+import { describe, expect, it } from 'vitest';
+import {
+  createPublicOutboundFetch,
+  NonPublicDestinationError,
+  type PublicOutboundTransport,
+} from './public-outbound-fetch.js';
+
+type TransportCall = {
+  url: URL;
+  init: Parameters<PublicOutboundTransport>[1];
+};
+
+function createTransport(response: () => Response) {
+  const calls: TransportCall[] = [];
+  const transport: PublicOutboundTransport = async (url, init) => {
+    calls.push({ url, init });
+    return response();
+  };
+  return { calls, transport };
+}
+
+function publicLookup(calls: string[] = []) {
+  return async (hostname: string) => {
+    calls.push(hostname);
+    return [{ address: '93.184.216.34', family: 4 }];
+  };
+}
+
+describe('public outbound fetch guard', () => {
+  it('rejects a hostname that resolves to a private address before any request', async () => {
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: async () => [{ address: '10.0.0.5', family: 4 }],
+      transport,
+    });
+
+    await expect(guardedFetch('https://api.example.com/v1/chat/completions')).rejects.toThrow(
+      NonPublicDestinationError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it('rejects an IPv4-mapped IPv6 address', async () => {
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: async () => [{ address: '::ffff:127.0.0.1', family: 6 }],
+      transport: createTransport(() => new Response('{}')).transport,
+    });
+
+    await expect(guardedFetch('https://api.example.com/v1')).rejects.toThrow(
+      NonPublicDestinationError,
+    );
+  });
+
+  it('rejects a response that tries to redirect the outbound request', async () => {
+    const { calls, transport } = createTransport(
+      () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://127.0.0.1/latest/meta-data' },
+        }),
+    );
+    const guardedFetch = createPublicOutboundFetch({ lookup: publicLookup(), transport });
+
+    await expect(guardedFetch('https://api.example.com/v1')).rejects.toMatchObject({
+      name: 'NonPublicDestinationError',
+      reason: 'redirect',
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('validates the URL before resolving or requesting', async () => {
+    const lookedUp: string[] = [];
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: publicLookup(lookedUp),
+      transport,
+    });
+
+    await expect(guardedFetch('http://api.example.com/v1')).rejects.toMatchObject({
+      reason: 'insecure_protocol',
+    });
+    await expect(guardedFetch('https://127.0.0.1/v1')).rejects.toMatchObject({
+      reason: 'non_public_address',
+    });
+    expect(lookedUp).toHaveLength(0);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('pins the validated addresses at connect time without re-resolving DNS', async () => {
+    const lookedUp: string[] = [];
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: publicLookup(lookedUp),
+      transport,
+    });
+
+    const response = await guardedFetch('https://api.example.com/v1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+
+    expect(response.status).toBe(200);
+    expect(lookedUp).toEqual(['api.example.com']);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.init.method).toBe('POST');
+    expect(calls[0]?.init.body).toBe('{}');
+
+    const pinnedLookup = calls[0]?.init.lookup;
+    if (!pinnedLookup) throw new Error('Expected a pinned lookup');
+
+    const resolved = await new Promise<{
+      address: string | LookupAddress[];
+      family: number | undefined;
+    }>((resolve, reject) => {
+      pinnedLookup('api.example.com', { all: true, family: 0 }, (error, address, family) => {
+        if (error) reject(error);
+        else resolve({ address, family });
+      });
+    });
+
+    expect(resolved.address).toEqual([{ address: '93.184.216.34', family: 4 }]);
+    expect(lookedUp).toEqual(['api.example.com']);
+  });
+
+  it('accepts a Request input and preserves its method, headers, and body', async () => {
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({ lookup: publicLookup(), transport });
+    const request = new Request('https://api.example.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"model":"example"}',
+    });
+
+    await guardedFetch(request);
+
+    const sentBody = calls[0]?.init.body;
+    expect(calls[0]?.init.method).toBe('POST');
+    expect(new Headers(calls[0]?.init.headers).get('content-type')).toBe('application/json');
+    expect(typeof sentBody === 'string' ? sentBody : new TextDecoder().decode(sentBody)).toBe(
+      '{"model":"example"}',
+    );
+  });
+
+  it('passes an abort signal through to the transport', async () => {
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({ lookup: publicLookup(), transport });
+    const controller = new AbortController();
+
+    await guardedFetch('https://api.example.com/v1', { signal: controller.signal });
+
+    expect(calls[0]?.init.signal).toBe(controller.signal);
+  });
+});

@@ -17,13 +17,19 @@ export type BusinessAction =
   | 'assign'
   | 'updateFields'
   | 'resubmitAnalysis'
-  | 'close';
+  | 'close'
+  | 'activate';
 
 export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
 export type KnowledgeCategorySubject = ForcedSubject<'KnowledgeCategory'> & { id: string };
 export type KnowledgeArticleSubject = ForcedSubject<'KnowledgeArticle'> & {
   id: string;
   publicationState: 'draft' | 'published' | 'archived';
+};
+export type ProviderConfigurationSubject = ForcedSubject<'ProviderConfiguration'> & {
+  id: string;
+  providerType: 'analysis' | 'embedding';
+  isDefault: boolean;
 };
 export type TicketSubject = ForcedSubject<'Ticket'> & {
   id: string;
@@ -46,6 +52,8 @@ export type BusinessSubject =
   | KnowledgeCategorySubject
   | 'KnowledgeArticle'
   | KnowledgeArticleSubject
+  | 'ProviderConfiguration'
+  | ProviderConfigurationSubject
   | 'Ticket'
   | TicketSubject
   | 'TicketMessage'
@@ -85,6 +93,10 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('read', 'KnowledgeArticle');
       can('create', 'KnowledgeArticle');
       can('update', 'KnowledgeArticle');
+      can('read', 'ProviderConfiguration');
+      can('create', 'ProviderConfiguration');
+      can('update', 'ProviderConfiguration');
+      can('activate', 'ProviderConfiguration');
       can('read', 'Ticket');
       can('reply', 'Ticket');
       can('addInternalNote', 'Ticket');
@@ -100,6 +112,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
   cannot('changeStatus', 'Ticket', { status: 'closed' });
   cannot('updateFields', 'Ticket', { status: 'closed' });
   cannot('resubmitAnalysis', 'Ticket', { status: 'closed' });
+  cannot('update', 'ProviderConfiguration', { isDefault: true });
 
   return build();
 }

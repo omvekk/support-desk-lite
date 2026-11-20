@@ -87,4 +87,23 @@ describe('API environment contract', () => {
       }
     },
   );
+  it('keeps the provider encryption key optional for read-only startup', () => {
+    expect(parseApiEnv(valid).AI_PROVIDER_ENCRYPTION_KEY).toBeUndefined();
+    const key = Buffer.alloc(32, 3).toString('base64');
+    expect(
+      parseApiEnv({ ...valid, AI_PROVIDER_ENCRYPTION_KEY: key }).AI_PROVIDER_ENCRYPTION_KEY,
+    ).toBe(key);
+  });
+  it.each(['not-base64!', Buffer.alloc(16, 3).toString('base64')])(
+    'rejects an invalid provider encryption key without echoing it',
+    (AI_PROVIDER_ENCRYPTION_KEY) => {
+      try {
+        parseApiEnv({ ...valid, AI_PROVIDER_ENCRYPTION_KEY });
+        throw new Error('expected rejection');
+      } catch (error) {
+        expect(String(error)).toContain('AI_PROVIDER_ENCRYPTION_KEY');
+        expect(String(error)).not.toContain(AI_PROVIDER_ENCRYPTION_KEY);
+      }
+    },
+  );
 });

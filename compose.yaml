@@ -17,6 +17,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in 1Panel}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in 1Panel}
       BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
+      # Required by a writable API; may stay empty for public read-only mode.
+      AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
     networks:
       - app
       - system
@@ -59,6 +61,8 @@ services:
       BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in 1Panel}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in 1Panel}
+      # Shared with the API; required by a writable Worker at startup.
+      AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
       # Optional at Compose parse time; required by a writable Worker at startup.
       OPENDESIGN_API_KEY: ${OPENDESIGN_API_KEY:-}
       OPENDESIGN_API_BASE_URL: ${OPENDESIGN_API_BASE_URL:-}

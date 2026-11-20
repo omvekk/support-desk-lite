@@ -5,6 +5,7 @@ const valid = {
   BUSINESS_READ_ONLY: 'false',
   DATABASE_URL: 'postgresql://worker:worker@localhost:5432/support_desk',
   REDIS_URL: 'redis://localhost:6379/0',
+  AI_PROVIDER_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'),
   OPENDESIGN_API_KEY: 'server-only-test-key',
   OPENDESIGN_API_BASE_URL: 'https://amr-link.open-design.ai/v1',
   OPENDESIGN_MODEL: 'deepseek-v4.1-flash',
@@ -40,21 +41,35 @@ describe('Worker environment contract', () => {
     },
   );
 
-  it.each(['OPENDESIGN_API_KEY', 'OPENDESIGN_API_BASE_URL', 'OPENDESIGN_MODEL'] as const)(
-    'requires %s and does not echo configured secrets',
-    (key) => {
-      const input: Record<string, string | undefined> = { ...valid };
-      delete input[key];
+  it.each([
+    'AI_PROVIDER_ENCRYPTION_KEY',
+    'OPENDESIGN_API_KEY',
+    'OPENDESIGN_API_BASE_URL',
+    'OPENDESIGN_MODEL',
+  ] as const)('requires %s and does not echo configured secrets', (key) => {
+    const input: Record<string, string | undefined> = { ...valid };
+    delete input[key];
 
-      try {
-        parseWorkerEnv(input);
-        throw new Error('expected rejection');
-      } catch (error) {
-        expect(String(error)).toContain(key);
-        expect(String(error)).not.toContain(valid.OPENDESIGN_API_KEY);
-      }
-    },
-  );
+    try {
+      parseWorkerEnv(input);
+      throw new Error('expected rejection');
+    } catch (error) {
+      expect(String(error)).toContain(key);
+      expect(String(error)).not.toContain(valid.OPENDESIGN_API_KEY);
+    }
+  });
+
+  it('requires a valid base64 32-byte provider encryption key without echoing it', () => {
+    const invalid = 'not-a-valid-encryption-key';
+
+    try {
+      parseWorkerEnv({ ...valid, AI_PROVIDER_ENCRYPTION_KEY: invalid });
+      throw new Error('expected rejection');
+    } catch (error) {
+      expect(String(error)).toContain('AI_PROVIDER_ENCRYPTION_KEY');
+      expect(String(error)).not.toContain(invalid);
+    }
+  });
 
   it('rejects a model ID outside the account-supported model without echoing it', () => {
     const model = 'not-the-configured-model';

@@ -1,0 +1,183 @@
+import { z } from 'zod';
+import { apiSuccessResponseSchema } from './schemas.js';
+
+export const providerTypeSchema = z
+  .enum(['analysis', 'embedding'])
+  .describe('AI Assistant function that owns independent provider defaults.');
+
+const providerDisplayNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Display name is required')
+  .max(80, 'Display name must be at most 80 characters');
+
+const providerModelIdSchema = z
+  .string()
+  .trim()
+  .min(1, 'Model ID is required')
+  .max(200, 'Model ID must be at most 200 characters');
+
+const providerApiKeySchema = z
+  .string()
+  .trim()
+  .min(1, 'API key is required')
+  .max(4096, 'API key is too long');
+
+/**
+ * Validates the public shape of an OpenAI-compatible Base URL. Runtime
+ * destination safety (localhost, private IP literals, DNS resolution) is a
+ * server-only concern and stays in the API/Worker modules.
+ */
+export const providerBaseUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'Base URL is required')
+  .max(2048, 'Base URL must be at most 2048 characters')
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        url.protocol === 'https:' &&
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash &&
+        Boolean(url.hostname)
+      );
+    } catch {
+      return false;
+    }
+  }, 'Expected a HTTPS Base URL without credentials, query or fragment');
+
+export const providerConfigurationSchema = z
+  .object({
+    id: z.uuid(),
+    providerType: providerTypeSchema,
+    displayName: z.string().min(1).max(80),
+    baseUrl: z.string().min(1).max(2048),
+    modelId: z.string().min(1).max(200),
+    requestDimensions: z.boolean(),
+    isDefault: z.boolean(),
+    createdAt: z.iso.datetime({ offset: false }),
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict()
+  .describe(
+    'Provider metadata without API keys or ciphertext. The current default is reported through isDefault.',
+  );
+
+export const providerDefaultSchema = z
+  .object({
+    providerType: providerTypeSchema,
+    providerConfigurationId: z.uuid(),
+    updatedAt: z.iso.datetime({ offset: false }),
+  })
+  .strict()
+  .describe('The configuration currently selected as default for one AI Assistant function.');
+
+export const providerConfigurationListSchema = z
+  .object({
+    items: z.array(providerConfigurationSchema),
+    defaults: z
+      .object({
+        analysis: providerDefaultSchema.nullable(),
+        embedding: providerDefaultSchema.nullable(),
+      })
+      .strict(),
+  })
+  .strict();
+
+export const providerConfigurationIdParamsSchema = z.object({
+  providerConfigurationId: z.uuid(),
+});
+
+export const providerConfigurationCreateRequestSchema = z
+  .object({
+    providerType: providerTypeSchema,
+    displayName: providerDisplayNameSchema,
+    baseUrl: providerBaseUrlSchema,
+    modelId: providerModelIdSchema,
+    apiKey: providerApiKeySchema.describe('Write-only API key. It is never returned by the API.'),
+    requestDimensions: z.boolean().optional().default(false),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.providerType === 'analysis' && value.requestDimensions) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Only embedding configurations can request 1024 dimensions',
+        path: ['requestDimensions'],
+      });
+    }
+  });
+
+export const providerConfigurationUpdateRequestSchema = z
+  .object({
+    displayName: providerDisplayNameSchema.optional(),
+    baseUrl: providerBaseUrlSchema.optional(),
+    modelId: providerModelIdSchema.optional(),
+    apiKey: providerApiKeySchema
+      .describe('Optional replacement API key. Omit it to keep the stored key.')
+      .optional(),
+    requestDimensions: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.displayName !== undefined ||
+      value.baseUrl !== undefined ||
+      value.modelId !== undefined ||
+      value.apiKey !== undefined ||
+      value.requestDimensions !== undefined,
+    { message: 'At least one provider configuration field must be submitted' },
+  );
+
+/** Activation selects the configuration for use; no configuration fields are submitted. */
+export const providerConfigurationActivationRequestSchema = z.object({}).strict();
+
+export const providerConfigurationActivationSchema = z
+  .object({
+    default: providerDefaultSchema,
+    changed: z
+      .boolean()
+      .describe('False when the requested configuration was already the current default.'),
+    previousProviderConfigurationId: z.uuid().nullable(),
+  })
+  .strict();
+
+export const providerConfigurationSuccessResponseSchema = apiSuccessResponseSchema(
+  providerConfigurationSchema,
+);
+
+export const providerConfigurationListSuccessResponseSchema = apiSuccessResponseSchema(
+  providerConfigurationListSchema,
+);
+
+export const providerConfigurationActivationSuccessResponseSchema = apiSuccessResponseSchema(
+  providerConfigurationActivationSchema,
+);
+
+export type ProviderType = z.infer<typeof providerTypeSchema>;
+export type ProviderConfiguration = z.infer<typeof providerConfigurationSchema>;
+export type ProviderDefault = z.infer<typeof providerDefaultSchema>;
+export type ProviderConfigurationList = z.infer<typeof providerConfigurationListSchema>;
+export type ProviderConfigurationIdParams = z.infer<typeof providerConfigurationIdParamsSchema>;
+export type ProviderConfigurationCreateRequest = z.infer<
+  typeof providerConfigurationCreateRequestSchema
+>;
+export type ProviderConfigurationUpdateRequest = z.infer<
+  typeof providerConfigurationUpdateRequestSchema
+>;
+export type ProviderConfigurationActivationRequest = z.infer<
+  typeof providerConfigurationActivationRequestSchema
+>;
+export type ProviderConfigurationActivation = z.infer<typeof providerConfigurationActivationSchema>;
+export type ProviderConfigurationSuccessResponse = z.infer<
+  typeof providerConfigurationSuccessResponseSchema
+>;
+export type ProviderConfigurationListSuccessResponse = z.infer<
+  typeof providerConfigurationListSuccessResponseSchema
+>;
+export type ProviderConfigurationActivationSuccessResponse = z.infer<
+  typeof providerConfigurationActivationSuccessResponseSchema
+>;

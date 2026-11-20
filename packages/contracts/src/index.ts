@@ -65,6 +65,35 @@ export {
   knowledgeCategoryUpdateRequestSchema,
 } from './knowledge-categories.js';
 export type {
+  ProviderConfiguration,
+  ProviderConfigurationActivation,
+  ProviderConfigurationActivationRequest,
+  ProviderConfigurationActivationSuccessResponse,
+  ProviderConfigurationCreateRequest,
+  ProviderConfigurationIdParams,
+  ProviderConfigurationList,
+  ProviderConfigurationListSuccessResponse,
+  ProviderConfigurationSuccessResponse,
+  ProviderConfigurationUpdateRequest,
+  ProviderDefault,
+  ProviderType,
+} from './provider-configurations.js';
+export {
+  providerBaseUrlSchema,
+  providerConfigurationActivationRequestSchema,
+  providerConfigurationActivationSchema,
+  providerConfigurationActivationSuccessResponseSchema,
+  providerConfigurationCreateRequestSchema,
+  providerConfigurationIdParamsSchema,
+  providerConfigurationListSchema,
+  providerConfigurationListSuccessResponseSchema,
+  providerConfigurationSchema,
+  providerConfigurationSuccessResponseSchema,
+  providerConfigurationUpdateRequestSchema,
+  providerDefaultSchema,
+  providerTypeSchema,
+} from './provider-configurations.js';
+export type {
   ApiError,
   ApiErrorCode,
   ApiErrorResponse,

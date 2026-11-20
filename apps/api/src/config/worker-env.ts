@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
 
 const databaseUrlSchema = z.string().refine((value) => {
   try {
@@ -83,6 +84,12 @@ export const workerEnvSchema = z
     BUSINESS_READ_ONLY: z.literal('false'),
     DATABASE_URL: databaseUrlSchema,
     REDIS_URL: redisUrlSchema,
+    AI_PROVIDER_ENCRYPTION_KEY: z
+      .string()
+      .refine(
+        isApiKeyEncryptionKey,
+        'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
+      ),
     QWEN_EMBEDDING_API_KEY: z.string().trim().min(1),
     QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
     QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,

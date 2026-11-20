@@ -6,10 +6,17 @@ import { createCurrentUserResolver } from './auth/identity.js';
 import { createAuth } from './auth/index.js';
 import { apiEnv } from './env.js';
 import { createKnowledgeIndexQueue } from './knowledge/index-queue.js';
+import { createApiKeyCipher, decodeApiKeyEncryptionKey } from './providers/api-key-cipher.js';
 
 if (!apiEnv.BUSINESS_READ_ONLY && !apiEnv.REDIS_URL) {
   throw new Error('REDIS_URL is required when business writes are enabled');
 }
+if (!apiEnv.BUSINESS_READ_ONLY && !apiEnv.AI_PROVIDER_ENCRYPTION_KEY) {
+  throw new Error('AI_PROVIDER_ENCRYPTION_KEY is required when business writes are enabled');
+}
+const apiKeyCipher = apiEnv.AI_PROVIDER_ENCRYPTION_KEY
+  ? createApiKeyCipher(decodeApiKeyEncryptionKey(apiEnv.AI_PROVIDER_ENCRYPTION_KEY))
+  : undefined;
 const analysisQueue =
   !apiEnv.BUSINESS_READ_ONLY && apiEnv.REDIS_URL
     ? createTicketAnalysisQueue(apiEnv.REDIS_URL)
@@ -29,6 +36,7 @@ const app = createApp(
     businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY,
     ...(analysisQueue ? { analysisQueue } : {}),
     ...(knowledgeIndexQueue ? { knowledgeIndexQueue } : {}),
+    ...(apiKeyCipher ? { apiKeyCipher } : {}),
   },
 );
 const server = serve({ fetch: app.fetch, hostname: apiEnv.HOST, port: apiEnv.PORT }, (info) =>
