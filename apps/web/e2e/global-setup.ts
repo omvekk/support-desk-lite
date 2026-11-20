@@ -2,7 +2,11 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2eAuthSecret, getTestDatabaseUrl } from "./auth-fixture";
+import {
+  e2eAuthSecret,
+  e2eProviderEncryptionKey,
+  getTestDatabaseUrl,
+} from "./auth-fixture";
 
 const e2eRoot = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = resolve(e2eRoot, "../../..");
@@ -16,6 +20,7 @@ function startE2eWorker() {
       cwd: repoRoot,
       env: {
         ...process.env,
+        AI_PROVIDER_ENCRYPTION_KEY: e2eProviderEncryptionKey,
         DATABASE_URL: testDatabaseUrl,
         REDIS_URL: "redis://127.0.0.1:56379/0",
       },
@@ -61,6 +66,7 @@ export default async function globalSetup() {
   execFileSync("corepack", ["pnpm", "--filter", "@repo/api", "seed:demo"], {
     env: {
       ...isolatedDatabaseEnv,
+      AI_PROVIDER_ENCRYPTION_KEY: e2eProviderEncryptionKey,
       BETTER_AUTH_SECRET: e2eAuthSecret,
       BETTER_AUTH_URL: "http://127.0.0.1:4410",
       DATABASE_URL: testDatabaseUrl,
@@ -91,6 +97,18 @@ export default async function globalSetup() {
       "exec",
       "tsx",
       "scripts/e2e-reset-demo-ticket-analysis.ts",
+    ],
+    { env: isolatedDatabaseEnv, stdio: "inherit" },
+  );
+  execFileSync(
+    "corepack",
+    [
+      "pnpm",
+      "--filter",
+      "@repo/api",
+      "exec",
+      "tsx",
+      "scripts/e2e-reset-demo-providers.ts",
     ],
     { env: isolatedDatabaseEnv, stdio: "inherit" },
   );
