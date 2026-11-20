@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
-import { mapProviderApiError } from "./errors";
+import { createProviderErrorCopy, mapProviderApiError } from "./errors";
 
 const copy = {
   readOnly: "read-only",
@@ -19,6 +19,35 @@ const copy = {
   fieldModelId: "field-model-id",
   fieldApiKey: "field-api-key",
 };
+
+describe("provider error copy", () => {
+  it("builds the shared copy contract from the aiAssistant translator", () => {
+    const keys: string[] = [];
+    const copy = createProviderErrorCopy((key) => {
+      keys.push(key);
+      return key;
+    });
+
+    expect(copy).toEqual({
+      readOnly: "errors.readOnly",
+      sessionExpired: "errors.sessionExpired",
+      forbidden: "errors.forbidden",
+      notFound: "errors.notFound",
+      defaultLockedTitle: "errors.defaultLockedTitle",
+      defaultLockedBody: "errors.defaultLockedBody",
+      conflict: "errors.conflict",
+      unprocessable: "errors.unprocessable",
+      validation: "errors.validation",
+      network: "errors.network",
+      generic: "errors.generic",
+      fieldDisplayName: "validation.displayName",
+      fieldBaseUrl: "validation.baseUrlHttps",
+      fieldModelId: "validation.modelId",
+      fieldApiKey: "validation.apiKey",
+    });
+    expect(keys).toHaveLength(15);
+  });
+});
 
 describe("provider API error mapping", () => {
   it("maps read-only mode without field errors", () => {

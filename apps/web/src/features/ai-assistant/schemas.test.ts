@@ -1,3 +1,4 @@
+import { providerBaseUrlSchema } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import {
   providerBaseUrlError,
@@ -67,11 +68,36 @@ describe("provider form schema", () => {
     ).toBe(true);
   });
 
-  it("rejects a display name longer than 60 characters", () => {
+  it("accepts a display name at the shared contract limit and rejects one over it", () => {
+    expect(
+      providerFormSchema.safeParse({
+        ...validValues,
+        displayName: "a".repeat(80),
+      }).success,
+    ).toBe(true);
     const result = providerFormSchema.safeParse({
       ...validValues,
-      displayName: "a".repeat(61),
+      displayName: "a".repeat(81),
     });
     expect(result.success).toBe(false);
+  });
+
+  it("matches the shared Base URL shape decision", () => {
+    const urls = [
+      "https://api.example.com/v1",
+      "https://api.example.com/v1/",
+      "http://api.example.com/v1",
+      "https://user:secret@api.example.com/v1",
+      "https://api.example.com/v1?token=x",
+      "https://api.example.com/v1#fragment",
+      "not-a-url",
+      `https://api.example.com/${"a".repeat(2048)}`,
+      "",
+    ];
+    for (const url of urls) {
+      const shared = providerBaseUrlSchema.safeParse(url).success;
+      const web = providerBaseUrlError(url) === null;
+      expect(web, url).toBe(shared);
+    }
   });
 });

@@ -10,7 +10,6 @@ import {
   knowledgeArticle,
   providerConfiguration,
   providerDefault,
-  user,
 } from '@repo/db';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { KnowledgeIndexQueue } from '../knowledge/enqueue-knowledge-index.js';
@@ -19,6 +18,7 @@ import type { ApiKeyCipher } from './api-key-cipher.js';
 import { lockEmbeddingDefaultForUpdate } from './embedding-activation-lock.js';
 import { loadEmbeddingRebuildSummary } from './embedding-rebuild-summary.js';
 import { mapProviderDefaultRow } from './provider-configuration-mapper.js';
+import { checkProviderWriteAccess } from './write-access.js';
 
 export type ActivateProviderConfigurationOptions = {
   businessWritesAllowed: boolean;
@@ -27,19 +27,21 @@ export type ActivateProviderConfigurationOptions = {
   knowledgeIndexQueue?: KnowledgeIndexQueue;
 };
 
+type ActivationSuccess = {
+  status: 'activated' | 'unchanged';
+  default: ProviderDefault;
+  changed: boolean;
+  previousProviderConfigurationId: string | null;
+  embeddingRebuild: EmbeddingRebuildSummary | null;
+};
+
 export type ActivateProviderConfigurationResult =
   | { status: 'not_found' }
   | { status: 'inactive_user' }
   | { status: 'read_only' }
   | { status: 'unsupported_type' }
   | { status: 'unavailable' }
-  | {
-      status: 'activated' | 'unchanged';
-      default: ProviderDefault;
-      changed: boolean;
-      previousProviderConfigurationId: string | null;
-      embeddingRebuild: EmbeddingRebuildSummary | null;
-    };
+  | ActivationSuccess;
 
 type RebuildArticle = {
   articleId: string;
@@ -47,29 +49,43 @@ type RebuildArticle = {
   indexSubmissionId: string;
 };
 
+/**
+ * Internal transaction result. Only Embedding activation carries the new or
+ * current activation identity and the rebuild submissions; the exported
+ * result strips these fields so callers cannot depend on transaction-only
+ * state.
+ */
+type ActivationTransactionSuccess = {
+  default: ProviderDefault;
+  changed: boolean;
+  previousProviderConfigurationId: string | null;
+  embeddingActivationId: string | null;
+  rebuildArticles: RebuildArticle[];
+} & ({ status: 'activated' } | { status: 'unchanged' });
+
+type ActivationTransactionResult =
+  | { status: 'not_found' }
+  | { status: 'inactive_user' }
+  | { status: 'read_only' }
+  | { status: 'unsupported_type' }
+  | { status: 'unavailable' }
+  | ActivationTransactionSuccess;
+
 export async function activateProviderConfiguration(
   database: DatabaseClient['db'],
   providerConfigurationId: string,
   currentUser: CurrentUser,
   options: ActivateProviderConfigurationOptions,
 ): Promise<ActivateProviderConfigurationResult> {
-  const result = await database.transaction(async (transaction) => {
+  const result: ActivationTransactionResult = await database.transaction(async (transaction) => {
     const now = new Date();
 
-    const [activeUser] = await transaction
-      .select({ id: user.id })
-      .from(user)
-      .where(
-        and(
-          eq(user.id, currentUser.id),
-          eq(user.role, currentUser.role),
-          eq(user.status, 'active'),
-        ),
-      )
-      .for('share')
-      .limit(1);
-    if (!activeUser) return { status: 'inactive_user' as const };
-    if (!options.businessWritesAllowed) return { status: 'read_only' as const };
+    const access = await checkProviderWriteAccess(
+      transaction,
+      currentUser,
+      options.businessWritesAllowed,
+    );
+    if (access) return access;
 
     const [target] = await transaction
       .select({
@@ -110,7 +126,8 @@ export async function activateProviderConfiguration(
           }),
           changed: false,
           previousProviderConfigurationId: target.id,
-          embeddingRebuild: null,
+          embeddingActivationId: null,
+          rebuildArticles: [],
         };
       }
 
@@ -143,7 +160,8 @@ export async function activateProviderConfiguration(
         }),
         changed: true,
         previousProviderConfigurationId: currentDefault?.providerConfigurationId ?? null,
-        embeddingRebuild: null,
+        embeddingActivationId: null,
+        rebuildArticles: [],
       };
     }
 
@@ -171,9 +189,8 @@ export async function activateProviderConfiguration(
           }),
           changed: false,
           previousProviderConfigurationId: target.id,
-          embeddingRebuild: null,
           embeddingActivationId: currentActivation.id,
-          rebuildArticles: [] as RebuildArticle[],
+          rebuildArticles: [],
         };
       }
     }
@@ -266,27 +283,37 @@ export async function activateProviderConfiguration(
       }),
       changed: true,
       previousProviderConfigurationId: currentDefault.providerConfigurationId,
-      embeddingRebuild: null,
       embeddingActivationId: activation.id,
       rebuildArticles,
     };
   });
 
-  if (!('embeddingActivationId' in result) || !result.embeddingActivationId) return result;
+  if (result.status !== 'activated' && result.status !== 'unchanged') {
+    return result;
+  }
 
-  for (const article of result.rebuildArticles) {
-    await enqueueKnowledgeIndex({
-      database,
-      knowledgeIndexQueue: options.knowledgeIndexQueue,
-      articleId: article.articleId,
-      publishedRevision: article.publishedRevision,
-      indexSubmissionId: article.indexSubmissionId,
-      activationId: result.embeddingActivationId,
-    });
+  let embeddingRebuild: EmbeddingRebuildSummary | null = null;
+  if (result.embeddingActivationId) {
+    const activationId = result.embeddingActivationId;
+    for (const article of result.rebuildArticles) {
+      await enqueueKnowledgeIndex({
+        database,
+        knowledgeIndexQueue: options.knowledgeIndexQueue,
+        articleId: article.articleId,
+        publishedRevision: article.publishedRevision,
+        indexSubmissionId: article.indexSubmissionId,
+        activationId,
+      });
+    }
+    // Re-selecting the current default still reports the current rebuild.
+    embeddingRebuild = await loadEmbeddingRebuildSummary(database);
   }
 
   return {
-    ...result,
-    embeddingRebuild: await loadEmbeddingRebuildSummary(database),
+    status: result.status,
+    default: result.default,
+    changed: result.changed,
+    previousProviderConfigurationId: result.previousProviderConfigurationId,
+    embeddingRebuild,
   };
 }

@@ -1,12 +1,15 @@
+import { subject } from '@casl/ability';
 import type {
   CurrentUser,
   ProviderConfiguration,
   ProviderConfigurationUpdateRequest,
 } from '@repo/contracts';
-import { type DatabaseClient, providerConfiguration, providerDefault, user } from '@repo/db';
-import { and, eq } from 'drizzle-orm';
+import { type DatabaseClient, providerConfiguration, providerDefault } from '@repo/db';
+import { eq } from 'drizzle-orm';
+import { defineBusinessAbility } from '../authorization/ability.js';
 import type { ApiKeyCipher } from './api-key-cipher.js';
 import { mapProviderConfigurationRow } from './provider-configuration-mapper.js';
+import { checkProviderWriteAccess } from './write-access.js';
 
 export type UpdateProviderConfigurationResult =
   | { status: 'not_found' }
@@ -27,20 +30,8 @@ export async function updateProviderConfiguration(
   return database.transaction(async (transaction) => {
     const now = new Date();
 
-    const [activeUser] = await transaction
-      .select({ id: user.id })
-      .from(user)
-      .where(
-        and(
-          eq(user.id, currentUser.id),
-          eq(user.role, currentUser.role),
-          eq(user.status, 'active'),
-        ),
-      )
-      .for('share')
-      .limit(1);
-    if (!activeUser) return { status: 'inactive_user' };
-    if (!businessWritesAllowed) return { status: 'read_only' };
+    const access = await checkProviderWriteAccess(transaction, currentUser, businessWritesAllowed);
+    if (access) return access;
 
     const [target] = await transaction
       .select({
@@ -72,8 +63,21 @@ export async function updateProviderConfiguration(
     if (!currentDefault) throw new Error('Provider default row was not available');
 
     // The locked default row is authoritative, so a stale form cannot edit a
-    // configuration that became the default after it was opened.
-    if (currentDefault.providerConfigurationId === target.id) {
+    // configuration that became the default after it was opened. Apply the
+    // resource condition too, so the CASL rule and the write boundary cannot
+    // drift apart.
+    const isDefault = currentDefault.providerConfigurationId === target.id;
+    if (
+      isDefault ||
+      !defineBusinessAbility(currentUser).can(
+        'update',
+        subject('ProviderConfiguration', {
+          id: target.id,
+          providerType: target.providerType,
+          isDefault,
+        }),
+      )
+    ) {
       return { status: 'default_locked' };
     }
     if (target.providerType === 'analysis' && request.requestDimensions === true) {

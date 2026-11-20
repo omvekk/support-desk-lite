@@ -6,6 +6,7 @@ export type PublicHttpsUrlFailure =
   | 'credentials'
   | 'query_or_fragment'
   | 'localhost'
+  | 'non_public_host'
   | 'non_public_address';
 
 export type PublicHttpsUrlResult =
@@ -178,6 +179,9 @@ export function validatePublicHttpsUrl(value: string): PublicHttpsUrlResult {
   const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
   if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
     return { ok: false, reason: 'localhost' };
+  }
+  if (hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+    return { ok: false, reason: 'non_public_host' };
   }
 
   const address =

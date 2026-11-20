@@ -1,5 +1,11 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { embedMany } from 'ai';
+import {
+  APICallError,
+  embedMany,
+  InvalidResponseDataError,
+  JSONParseError,
+  TypeValidationError,
+} from 'ai';
 
 export const knowledgeEmbeddingDimensions = 1024;
 export const knowledgeEmbeddingBatchSize = 20;
@@ -24,22 +30,33 @@ export class KnowledgeEmbeddingError extends Error {
 
 export type KnowledgeEmbedder = (inputs: string[]) => Promise<number[][]>;
 
+function isInvalidResponseError(error: unknown): boolean {
+  if (
+    InvalidResponseDataError.isInstance(error) ||
+    JSONParseError.isInstance(error) ||
+    TypeValidationError.isInstance(error)
+  ) {
+    return true;
+  }
+
+  // The OpenAI-compatible response handler wraps response decoding failures
+  // in APICallError with the parse/type error as their cause. HTTP failures
+  // keep the same class but must remain provider_unavailable.
+  return (
+    APICallError.isInstance(error) &&
+    (JSONParseError.isInstance(error.cause) || TypeValidationError.isInstance(error.cause))
+  );
+}
+
 function failureReason(error: unknown): KnowledgeArticleIndexFailure {
   if (error instanceof KnowledgeEmbeddingError) return error.failureReason;
   if (error instanceof Error && /timeout|timed out|abort/i.test(`${error.name} ${error.message}`)) {
     return 'timed_out';
   }
   // The SDK rejects a response whose vectors do not match its numeric schema
-  // before our own validation sees them. That is still an invalid provider
-  // response, not an unavailable provider.
-  if (
-    error instanceof Error &&
-    /invalid json response|invalid response|expected \d+ embeddings/i.test(
-      `${error.name} ${error.message}`,
-    )
-  ) {
-    return 'invalid_response';
-  }
+  // or expected count before our own validation sees it. That is still an
+  // invalid provider response, not an unavailable provider.
+  if (isInvalidResponseError(error)) return 'invalid_response';
   return 'provider_unavailable';
 }
 

@@ -61,13 +61,17 @@ export const apiEnvSchema = z.object({
       return false;
     }
   }, 'Expected postgres:// or postgresql:// URL with host and database'),
-  AI_PROVIDER_ENCRYPTION_KEY: z
-    .string()
-    .refine(
-      isApiKeyEncryptionKey,
-      'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
-    )
-    .optional(),
+  AI_PROVIDER_ENCRYPTION_KEY: z.preprocess(
+    // Compose passes an empty string when the optional key is not configured.
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z
+      .string()
+      .refine(
+        isApiKeyEncryptionKey,
+        'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
+      )
+      .optional(),
+  ),
 });
 
 export function parseApiEnv(input: Record<string, string | undefined>) {

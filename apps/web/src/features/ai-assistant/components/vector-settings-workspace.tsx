@@ -26,6 +26,7 @@ import {
 } from "@/features/ai-assistant/components/settings-page-header";
 import { VectorSwitchDialog } from "@/features/ai-assistant/components/vector-switch-dialog";
 import {
+  createProviderErrorCopy,
   mapProviderApiError,
   mapProviderLoadError,
 } from "@/features/ai-assistant/errors";
@@ -134,23 +135,7 @@ export function VectorSettingsWorkspace() {
       window.setTimeout(() => focusTarget?.focus(), 0);
     },
     onError: (error) => {
-      const mapped = mapProviderApiError(error, {
-        readOnly: t("errors.readOnly"),
-        sessionExpired: t("errors.sessionExpired"),
-        forbidden: t("errors.forbidden"),
-        notFound: t("errors.notFound"),
-        defaultLockedTitle: t("errors.defaultLockedTitle"),
-        defaultLockedBody: t("errors.defaultLockedBody"),
-        conflict: t("errors.conflict"),
-        unprocessable: t("errors.unprocessable"),
-        validation: t("errors.validation"),
-        network: t("errors.network"),
-        generic: t("errors.generic"),
-        fieldDisplayName: t("validation.displayName"),
-        fieldBaseUrl: t("validation.baseUrlHttps"),
-        fieldModelId: t("validation.modelId"),
-        fieldApiKey: t("validation.apiKey"),
-      });
+      const mapped = mapProviderApiError(error, createProviderErrorCopy(t));
       setSwitchError(
         mapped.alert.title
           ? `${mapped.alert.title}: ${mapped.alert.body}`

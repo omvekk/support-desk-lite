@@ -69,6 +69,56 @@ describe('public outbound fetch guard', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('pins a public IPv6 literal without resolving DNS', async () => {
+    const lookedUp: string[] = [];
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: publicLookup(lookedUp),
+      transport,
+    });
+
+    const response = await guardedFetch('https://[2606:4700:4700::1111]/v1');
+
+    expect(response.status).toBe(200);
+    expect(lookedUp).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url.hostname).toBe('[2606:4700:4700::1111]');
+
+    const pinnedLookup = calls[0]?.init.lookup;
+    if (!pinnedLookup) throw new Error('Expected a pinned lookup');
+    const resolved = await new Promise<{
+      address: string | LookupAddress[];
+      family: number | undefined;
+    }>((resolve, reject) => {
+      pinnedLookup('[2606:4700:4700::1111]', { all: true, family: 6 }, (error, address, family) => {
+        if (error) reject(error);
+        else resolve({ address, family });
+      });
+    });
+
+    expect(resolved.address).toEqual([{ address: '2606:4700:4700::1111', family: 6 }]);
+    expect(lookedUp).toEqual([]);
+  });
+
+  it.each(['https://[::1]/v1', 'https://[fd12:3456::1]/v1', 'https://[fe80::1]/v1'])(
+    'rejects a non-public IPv6 literal %s before resolving or requesting',
+    async (url) => {
+      const lookedUp: string[] = [];
+      const { calls, transport } = createTransport(() => new Response('{}'));
+      const guardedFetch = createPublicOutboundFetch({
+        lookup: publicLookup(lookedUp),
+        transport,
+      });
+
+      await expect(guardedFetch(url)).rejects.toMatchObject({
+        name: 'NonPublicDestinationError',
+        reason: 'non_public_address',
+      });
+      expect(lookedUp).toEqual([]);
+      expect(calls).toEqual([]);
+    },
+  );
+
   it('validates the URL before resolving or requesting', async () => {
     const lookedUp: string[] = [];
     const { calls, transport } = createTransport(() => new Response('{}'));

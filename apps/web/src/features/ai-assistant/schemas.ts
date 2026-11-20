@@ -1,3 +1,8 @@
+import {
+  providerBaseUrlSchema,
+  providerDisplayNameMaxLength,
+  providerModelIdMaxLength,
+} from "@repo/contracts";
 import { z } from "zod";
 
 export const providerFormErrorKeys = {
@@ -70,25 +75,12 @@ export function providerBaseUrlError(
   | typeof providerFormErrorKeys.baseUrlHttps
   | typeof providerFormErrorKeys.baseUrlPublic
   | null {
-  let url: URL;
-  try {
-    url = new URL(value.trim());
-  } catch {
+  const parsed = providerBaseUrlSchema.safeParse(value);
+  if (!parsed.success) {
     return providerFormErrorKeys.baseUrlHttps;
   }
 
-  if (
-    url.protocol !== "https:" ||
-    url.username ||
-    url.password ||
-    url.search ||
-    url.hash ||
-    !url.hostname
-  ) {
-    return providerFormErrorKeys.baseUrlHttps;
-  }
-
-  if (isNonPublicHostname(url.hostname)) {
+  if (isNonPublicHostname(new URL(parsed.data).hostname)) {
     return providerFormErrorKeys.baseUrlPublic;
   }
 
@@ -101,13 +93,16 @@ export const providerFormSchema = z
       .string()
       .trim()
       .min(1, providerFormErrorKeys.displayNameRequired)
-      .max(60, providerFormErrorKeys.displayNameRequired),
+      .max(
+        providerDisplayNameMaxLength,
+        providerFormErrorKeys.displayNameRequired,
+      ),
     baseUrl: z.string(),
     modelId: z
       .string()
       .trim()
       .min(1, providerFormErrorKeys.modelIdRequired)
-      .max(200, providerFormErrorKeys.modelIdRequired),
+      .max(providerModelIdMaxLength, providerFormErrorKeys.modelIdRequired),
     apiKey: z.string(),
     keyMode: z.enum(["keep", "replace"]),
     requestDimensions: z.boolean(),
