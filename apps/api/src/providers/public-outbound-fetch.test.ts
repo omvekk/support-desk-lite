@@ -4,6 +4,7 @@ import {
   createPublicOutboundFetch,
   NonPublicDestinationError,
   type PublicOutboundTransport,
+  type ResolvedAddress,
 } from './public-outbound-fetch.js';
 
 type TransportCall = {
@@ -201,5 +202,42 @@ describe('public outbound fetch guard', () => {
     await guardedFetch('https://api.example.com/v1', { signal: controller.signal });
 
     expect(calls[0]?.init.signal).toBe(controller.signal);
+  });
+
+  it('passes the caller abort signal to the DNS lookup', async () => {
+    const controller = new AbortController();
+    let receivedSignal: AbortSignal | undefined;
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: async (_hostname, options) => {
+        receivedSignal = options?.signal;
+        return [{ address: '93.184.216.34', family: 4 }];
+      },
+      transport: createTransport(() => new Response('{}')).transport,
+    });
+
+    await guardedFetch('https://api.example.com/v1', { signal: controller.signal });
+
+    expect(receivedSignal).toBe(controller.signal);
+  });
+
+  it('aborts a delayed DNS lookup without calling the transport', async () => {
+    let settleLookup: ((addresses: ResolvedAddress[]) => void) | undefined;
+    const { calls, transport } = createTransport(() => new Response('{}'));
+    const guardedFetch = createPublicOutboundFetch({
+      lookup: () =>
+        new Promise<ResolvedAddress[]>((resolve) => {
+          settleLookup = resolve;
+        }),
+      transport,
+    });
+    const startedAt = Date.now();
+
+    await expect(
+      guardedFetch('https://api.example.com/v1', { signal: AbortSignal.timeout(20) }),
+    ).rejects.toMatchObject({ name: 'TimeoutError' });
+
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+    expect(calls).toHaveLength(0);
+    settleLookup?.([]);
   });
 });

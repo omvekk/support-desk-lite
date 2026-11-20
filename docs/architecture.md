@@ -109,7 +109,7 @@ Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `
 
 知识索引 Worker 通过同一 OpenAI-compatible `POST /embeddings` 形态调用管理员选定的默认 Embedding 配置，并要求 1024 维向量；工单分析与知识索引都不再从环境变量读取模型。文档索引与工单查询共用同一激活配置，索引数据按 `embedding_activation` 身份隔离。首次受管激活在后台重建当前已发布 Public 知识；重建期间阅读与关键词搜索保持可用，旧版或旧激活空间的分块不参与检索，因此新检索可能暂时返回 Insufficient Knowledge。`verify:knowledge --preflight` 只在无网络下校验 `QWEN_EMBEDDING_*`/`OPENDESIGN_*` 开发者 CLI 输入并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
 
-管理员在「AI 助手」管理两类供应商并手动选定各自默认项，AI Analysis 与 Embedding 运行时均已接入业务 Worker。Embedding 激活、向量隔离、失败重试和部署迁移已交付；详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。运行时模板只向 API/Worker 注入共享加密密钥，Provider 端点和写后不可见的密钥保存在 PostgreSQL。公开检索的 `0.45` 余弦距离阈值只针对当前 `qwen3.7-text-embedding` 校准；切换其他 Embedding 模型不会自动重算阈值，生产使用前必须单独授权并记录 live 校准证据，代码层没有按模型保证。该限制记录见 [Ticket 05](../.scratch/ai-assistant-providers/issues/05-upgrade-and-acceptance.md)。
+管理员在「AI 助手」管理两类供应商并手动选定各自默认项，AI Analysis 与 Embedding 运行时均已接入业务 Worker。Embedding 激活、向量隔离、失败重试和部署迁移已交付；详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。运行时模板只向 API/Worker 注入共享加密密钥，Provider 端点和写后不可见的密钥保存在 PostgreSQL。公开检索的 `0.45` 余弦距离阈值是暂定默认值，尚待针对当前 `qwen3.7-text-embedding` 单独授权的 live 校准；Knowledge RAG Ticket 10 仍将其记录为等待 live 距离数据。切换其他 Embedding 模型不会自动重算阈值，生产使用前必须单独授权并记录 live 校准证据，代码层没有按模型保证。该限制记录见 [Ticket 05](../.scratch/ai-assistant-providers/issues/05-upgrade-and-acceptance.md)。
 
 ### 分析提交归属
 

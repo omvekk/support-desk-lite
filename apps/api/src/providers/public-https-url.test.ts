@@ -78,6 +78,43 @@ describe('public IP classification', () => {
     expect(isPublicIpAddress(address)).toBe(false);
   });
 
+  it.each([
+    '::ffff:8.8.8.8',
+    '64:ff9b::8.8.8.8',
+    '2002:0808:0808::1',
+    '2001:4860:4860::8888',
+    '2606:4700:4700::1111',
+    '3fff:1000::1',
+  ])('accepts global public IPv6 address %s', (address) => {
+    expect(isPublicIpAddress(address)).toBe(true);
+  });
+
+  it.each([
+    '::',
+    '::1',
+    '::ffff:192.0.2.1',
+    '::ffff:10.0.0.1',
+    '::ffff:169.254.169.254',
+    '64:ff9b::10.0.0.1',
+    '64:ff9b:1::8.8.8.8',
+    '100::1',
+    '2001::1',
+    '2001:2::1',
+    '2001:3::1',
+    '2001:10::1',
+    '2001:20::1',
+    '2001:db8::1',
+    '2002:0a00:0001::1',
+    '3fff::1',
+    '3fff:0fff::1',
+    'fc00::1',
+    'fd12:3456::1',
+    'fe80::1',
+    'ff02::1',
+  ])('rejects non-global or special IPv6 address %s', (address) => {
+    expect(isPublicIpAddress(address)).toBe(false);
+  });
+
   it('rejects values that are not IP addresses', () => {
     expect(isPublicIpAddress('api.example.com')).toBe(false);
     expect(isPublicIpAddress('999.1.1.1')).toBe(false);

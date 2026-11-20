@@ -118,22 +118,28 @@ function isPublicIpv6(address: string): boolean {
   }
   if (groupsAreZero(groups, 0, 6)) return false;
 
-  // Well-known NAT64 and 6to4 prefixes embed an IPv4 destination.
+  // Well-known NAT64 embeds an IPv4 destination and inherits IPv4 policy.
+  // NAT64 local-use (64:ff9b:1::/48) and other non-global forms are denied.
   if (first === 0x0064 && second === 0xff9b && groupsAreZero(groups, 2, 6)) {
     return isPublicIpv4(ipv4FromGroups(groups[6] ?? 0, groups[7] ?? 0));
   }
+  // 6to4 embeds an IPv4 destination and inherits IPv4 policy.
   if (first === 0x2002) {
     return isPublicIpv4(ipv4FromGroups(second, groups[2] ?? 0));
   }
 
-  // Unique local, link-local, multicast, documentation, and transition ranges.
-  if ((first & 0xfe00) === 0xfc00) return false;
-  if ((first & 0xffc0) === 0xfe80) return false;
-  if ((first & 0xff00) === 0xff00) return false;
+  // Default-deny: only global unicast 2000::/3 may be public. This excludes
+  // ULA, link-local, multicast, loopback, unspecified, NAT64 local-use,
+  // discard-only, and other non-global ranges.
+  if ((first & 0xe000) !== 0x2000) return false;
+
+  // IANA special-purpose ranges inside global unicast.
+  // 2001::/23 IETF protocol assignments (Teredo, benchmarking, ORCHID, etc.).
+  if (first === 0x2001 && (second & 0xfe00) === 0x0000) return false;
+  // 2001:db8::/32 documentation.
   if (first === 0x2001 && second === 0x0db8) return false;
-  if (first === 0x2001 && second === 0x0000) return false;
-  if (first === 0x2001 && second === 0x0002) return false;
-  if (first === 0x0064 && second === 0xff9b) return false;
+  // 3fff::/20 documentation.
+  if (first === 0x3fff && (second & 0xf000) === 0x0000) return false;
 
   return true;
 }

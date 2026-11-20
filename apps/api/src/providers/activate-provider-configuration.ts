@@ -305,8 +305,9 @@ export async function activateProviderConfiguration(
         activationId,
       });
     }
-    // Re-selecting the current default still reports the current rebuild.
-    embeddingRebuild = await loadEmbeddingRebuildSummary(database);
+    // Report this activation explicitly so a concurrent switch cannot pair its
+    // identity with another activation's article counts.
+    embeddingRebuild = await loadEmbeddingRebuildSummary(database, { activationId });
   }
 
   return {

@@ -7,7 +7,7 @@ import {
   providerConfiguration,
   providerDefault,
 } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
 import { createApiKeyCipher, decodeApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';
@@ -67,22 +67,36 @@ export async function seedDemoKnowledge(
       })
       .onConflictDoNothing();
 
-    await transaction
-      .insert(providerDefault)
-      .values({
-        providerType: 'embedding',
-        providerConfigurationId: demoEmbeddingProviderConfigurationId,
-        embeddingActivationId: demoEmbeddingActivationId,
-        updatedAt: seededAt,
-      })
-      .onConflictDoUpdate({
-        target: providerDefault.providerType,
-        set: {
+    const [existingEmbeddingDefault] = await transaction
+      .select({ providerConfigurationId: providerDefault.providerConfigurationId })
+      .from(providerDefault)
+      .where(eq(providerDefault.providerType, 'embedding'))
+      .for('update')
+      .limit(1);
+    // Admin selections are authoritative. The demo default is only installed
+    // when no default exists yet or the demo configuration is already selected.
+    if (
+      !existingEmbeddingDefault ||
+      existingEmbeddingDefault.providerConfigurationId === null ||
+      existingEmbeddingDefault.providerConfigurationId === demoEmbeddingProviderConfigurationId
+    ) {
+      await transaction
+        .insert(providerDefault)
+        .values({
+          providerType: 'embedding',
           providerConfigurationId: demoEmbeddingProviderConfigurationId,
           embeddingActivationId: demoEmbeddingActivationId,
           updatedAt: seededAt,
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: providerDefault.providerType,
+          set: {
+            providerConfigurationId: demoEmbeddingProviderConfigurationId,
+            embeddingActivationId: demoEmbeddingActivationId,
+            updatedAt: seededAt,
+          },
+        });
+    }
 
     await transaction
       .insert(knowledgeCategory)

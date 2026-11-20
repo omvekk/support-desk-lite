@@ -7,6 +7,7 @@ import { z } from "zod";
 
 export const providerFormErrorKeys = {
   apiKeyRequired: "apiKeyRequired",
+  apiKeyRequiredForBaseUrlChange: "apiKeyRequiredForBaseUrlChange",
   baseUrlHttps: "baseUrlHttps",
   baseUrlPublic: "baseUrlPublic",
   baseUrlRequired: "baseUrlRequired",
@@ -87,6 +88,14 @@ export function providerBaseUrlError(
   return null;
 }
 
+export function normalizeProviderBaseUrl(value: string): string {
+  try {
+    return new URL(value.trim()).toString().replace(/\/+$/, "");
+  } catch {
+    return value.trim();
+  }
+}
+
 export const providerFormSchema = z
   .object({
     displayName: z
@@ -106,6 +115,7 @@ export const providerFormSchema = z
     apiKey: z.string(),
     keyMode: z.enum(["keep", "replace"]),
     requestDimensions: z.boolean(),
+    originalBaseUrl: z.string().optional(),
   })
   .superRefine((value, context) => {
     if (!value.baseUrl.trim()) {
@@ -129,6 +139,19 @@ export const providerFormSchema = z
       context.addIssue({
         code: "custom",
         message: providerFormErrorKeys.apiKeyRequired,
+        path: ["apiKey"],
+      });
+    }
+
+    if (
+      value.keyMode === "keep" &&
+      value.originalBaseUrl?.trim() &&
+      normalizeProviderBaseUrl(value.baseUrl) !==
+        normalizeProviderBaseUrl(value.originalBaseUrl)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: providerFormErrorKeys.apiKeyRequiredForBaseUrlChange,
         path: ["apiKey"],
       });
     }

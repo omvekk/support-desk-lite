@@ -2,9 +2,12 @@ import { ticketIdParamsSchema } from '@repo/contracts';
 import {
   account,
   createDbClient,
+  embeddingActivation,
   knowledgeArticle,
   knowledgeCategory,
   knowledgeChunk,
+  providerConfiguration,
+  providerDefault,
   ticket,
   ticketAnalysis,
   ticketEvent,
@@ -14,6 +17,8 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApiKeyCipher } from '../providers/api-key-cipher.js';
+import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { allDemoTicketIds, demoTicketFixtureKeys, demoTicketId } from './demo-fixture-ids.js';
 import {
@@ -267,6 +272,78 @@ if (!testDatabaseUrl) {
       expect(new Set(replyStates.map((entry) => entry.replyStatus))).toEqual(
         new Set(['ready', 'not_started', 'insufficient_knowledge', 'failed']),
       );
+    });
+
+    it('preserves an Admin-selected Embedding default when the demo seed runs again', async () => {
+      await seedDemoData(database.db, seedSecret);
+      const adminConfigurationId = crypto.randomUUID();
+      const adminActivationId = crypto.randomUUID();
+      const cipher = createApiKeyCipher(Buffer.alloc(32, 17));
+      const seededAt = new Date(Date.UTC(2026, 10, 20, 8, 0));
+
+      try {
+        await database.db.insert(providerConfiguration).values({
+          id: adminConfigurationId,
+          providerType: 'embedding',
+          displayName: 'Admin selected embedding',
+          baseUrl: 'https://admin-embedding.example.test/v1',
+          modelId: 'admin-embedding-model',
+          apiKeyEncrypted: cipher.encrypt('sk-admin-embedding', 'embedding'),
+          requestDimensions: false,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        await database.db.insert(embeddingActivation).values({
+          id: adminActivationId,
+          providerConfigurationId: adminConfigurationId,
+          modelId: 'admin-embedding-model',
+          baseUrl: 'https://admin-embedding.example.test/v1',
+          requestDimensions: false,
+          activatedAt: seededAt,
+        });
+        await database.db
+          .update(providerDefault)
+          .set({
+            providerConfigurationId: adminConfigurationId,
+            embeddingActivationId: adminActivationId,
+            updatedAt: seededAt,
+          })
+          .where(eq(providerDefault.providerType, 'embedding'));
+
+        await seedDemoData(database.db, seedSecret);
+
+        const [embeddingDefault] = await database.db
+          .select({
+            providerConfigurationId: providerDefault.providerConfigurationId,
+            embeddingActivationId: providerDefault.embeddingActivationId,
+          })
+          .from(providerDefault)
+          .where(eq(providerDefault.providerType, 'embedding'))
+          .limit(1);
+        expect(embeddingDefault).toEqual({
+          providerConfigurationId: adminConfigurationId,
+          embeddingActivationId: adminActivationId,
+        });
+
+        const rebuild = await loadEmbeddingRebuildSummary(database.db);
+        expect(rebuild).toMatchObject({
+          activationId: adminActivationId,
+          providerConfigurationId: adminConfigurationId,
+          status: 'empty',
+          totalArticles: 0,
+        });
+      } finally {
+        await database.db
+          .update(providerDefault)
+          .set({ providerConfigurationId: null, embeddingActivationId: null })
+          .where(eq(providerDefault.providerType, 'embedding'));
+        await database.db
+          .delete(embeddingActivation)
+          .where(eq(embeddingActivation.id, adminActivationId));
+        await database.db
+          .delete(providerConfiguration)
+          .where(eq(providerConfiguration.id, adminConfigurationId));
+      }
     });
   });
 }

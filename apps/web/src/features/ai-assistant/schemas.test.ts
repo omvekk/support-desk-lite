@@ -68,6 +68,34 @@ describe("provider form schema", () => {
     ).toBe(true);
   });
 
+  it("requires a replacement key when keeping the key and changing the Base URL", () => {
+    const editValues = {
+      ...validValues,
+      apiKey: "",
+      keyMode: "keep" as const,
+      originalBaseUrl: "https://api.example.com/v1",
+    };
+
+    expect(providerFormSchema.safeParse(editValues).success).toBe(true);
+    expect(
+      providerFormSchema.safeParse({
+        ...editValues,
+        baseUrl: "https://api.example.com/v1/",
+      }).success,
+    ).toBe(true);
+
+    const result = providerFormSchema.safeParse({
+      ...editValues,
+      baseUrl: "https://other.example.com/v1",
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    expect(result.error.issues[0]?.path).toEqual(["apiKey"]);
+    expect(result.error.issues[0]?.message).toBe(
+      providerFormErrorKeys.apiKeyRequiredForBaseUrlChange,
+    );
+  });
+
   it("accepts a display name at the shared contract limit and rejects one over it", () => {
     expect(
       providerFormSchema.safeParse({

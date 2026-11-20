@@ -102,7 +102,10 @@ export function VectorSettingsWorkspace() {
       const previous = providers.find(
         (item) => item.id === result.previousProviderConfigurationId,
       );
-      const rebuildExpected = (eligibleArticleCount ?? 0) > 0;
+      // The activation response is authoritative. A cached pre-switch count
+      // can miss an article published before activation.
+      const rebuildCount = result.embeddingRebuild?.totalArticles ?? 0;
+      const rebuildExpected = rebuildCount > 0;
       await Promise.all([refreshList(), refreshSummary()]);
       setSwitchTargetId(null);
       setSwitchError(null);
@@ -114,9 +117,11 @@ export function VectorSettingsWorkspace() {
             ? t("defaultChangedVectorRebuildBody", {
                 target: provider.displayName,
                 previous: previous.displayName,
+                n: rebuildCount,
               })
             : t("defaultChangedVectorRebuildNoPreviousBody", {
                 target: provider.displayName,
+                n: rebuildCount,
               })
           : previous
             ? t("defaultChangedVectorEmptyBody", {
@@ -310,6 +315,9 @@ export function VectorSettingsWorkspace() {
               if (readOnly || provider.isDefault) return;
               setSwitchError(null);
               setSwitchTargetId(provider.id);
+              // The confirmation must not rely on a cached impact count:
+              // articles can be published between page load and the switch.
+              void summaryQuery.refetch();
             }}
             providerType="embedding"
             providers={providers}
@@ -378,7 +386,7 @@ export function VectorSettingsWorkspace() {
         open={switchTarget !== null}
         pending={activation.isPending}
         summaryError={summaryQuery.isError}
-        summaryPending={summaryQuery.isPending}
+        summaryPending={summaryQuery.isPending || summaryQuery.isFetching}
         target={switchTarget}
       />
     </main>
