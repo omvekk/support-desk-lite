@@ -1,6 +1,5 @@
 import './config/load-env.js';
 import { createDbClient } from '@repo/db';
-import { createTicketBasicAnalyzer, createTicketReplyAnalyzer } from './analysis/analyzer.js';
 import {
   createDefaultTicketAnalysisRuntime,
   createTicketAnalysisWorker,
@@ -8,6 +7,9 @@ import {
 import { parseWorkerEnv } from './config/worker-env.js';
 import { createKnowledgeEmbedder } from './knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from './knowledge/index-worker.js';
+import { createApiKeyCipher, decodeApiKeyEncryptionKey } from './providers/api-key-cipher.js';
+import { createPublicOutboundFetch } from './providers/public-outbound-fetch.js';
+import { createAnalysisProviderResolver } from './providers/resolve-analysis-provider.js';
 
 if (process.env.BUSINESS_READ_ONLY !== 'false') {
   console.log(
@@ -16,15 +18,13 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
 } else {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);
-  const analyzeBasic = createTicketBasicAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
-  });
-  const analyzeReply = createTicketReplyAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
+  const apiKeyCipher = createApiKeyCipher(
+    decodeApiKeyEncryptionKey(workerEnv.AI_PROVIDER_ENCRYPTION_KEY),
+  );
+  const outboundFetch = createPublicOutboundFetch();
+  const resolveAnalysisProvider = createAnalysisProviderResolver({
+    database: database.db,
+    cipher: apiKeyCipher,
   });
   const embed = createKnowledgeEmbedder({
     apiKey: workerEnv.QWEN_EMBEDDING_API_KEY,
@@ -33,8 +33,8 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
   });
   const ticketAnalysisRuntime = createDefaultTicketAnalysisRuntime({
     database,
-    analyzeBasic,
-    analyzeReply,
+    resolveAnalysisProvider,
+    fetch: outboundFetch,
     embed,
   });
   const ticketAnalysisWorker = createTicketAnalysisWorker({

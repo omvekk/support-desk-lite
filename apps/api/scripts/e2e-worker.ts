@@ -21,16 +21,23 @@ const knowledgeIndexWorker = createKnowledgeIndexWorker({
   embed: createDeterministicKnowledgeEmbedder(),
   workerOptions,
 });
+const deterministicAnalysisProvider = {
+  analyzeBasic: async () => ({
+    category: 'other' as const,
+    priority: 'medium' as const,
+    summary: 'E2E deterministic summary.',
+  }),
+  analyzeReply: async () => ({
+    outcome: 'supported' as const,
+    suggestedReply: 'Deterministic grounded reply.',
+  }),
+};
 const ticketAnalysisWorker = createTicketAnalysisWorker({
   database: database.db,
   redisUrl,
   businessWritesAllowed: true,
   runtime: createTicketAnalysisTestRuntime({
-    basic: {
-      category: 'other',
-      priority: 'medium',
-      summary: 'E2E deterministic summary.',
-    },
+    loadAnalysisProvider: async () => deterministicAnalysisProvider,
   }),
   workerOptions,
 });
