@@ -22,6 +22,7 @@
     var admin = role === "admin";
     var page = document.body.dataset.page || "";
     var onKb = page.indexOf("kb-") === 0;
+    var onAi = page.indexOf("ai-") === 0;
     return (
       '<div class="flex min-h-0 flex-1 flex-col overflow-y-auto thin-scroll">' +
         '<a href="desk-tickets.html" class="flex w-fit items-center gap-[9px] px-2 pb-0 pt-0.5 text-[var(--sidebar-brand-ink)] no-underline" aria-label="Support Desk Lite 工作台">' +
@@ -54,6 +55,23 @@
                 : "") +
             "</div>" +
           "</div>" +
+          (admin
+            ? '<div class="mt-0.5" data-ai-nav>' +
+                '<button type="button" data-ai-toggle aria-expanded="' + (onAi ? "true" : "false") + '" aria-controls="desk-ai-subnav" class="flex h-9 w-full items-center gap-[9px] rounded-[7px] px-[9px] text-[13.5px] font-medium text-[var(--sidebar-link)] transition-colors">' +
+                  I("sparkles", "text-[16px] text-[var(--sidebar-icon)]") +
+                  '<span class="flex min-w-0 items-center">AI 助手</span>' +
+                  I("chevron-down", "ml-auto text-[14px] text-[var(--sidebar-link)] transition-transform duration-150" + (onAi ? " rotate-180" : "")) +
+                "</button>" +
+                '<div id="desk-ai-subnav" class="mb-1 ml-[25px] mt-0.5 grid gap-0.5 border-l border-white/10 pl-2.5" role="group" aria-label="AI 助手导航"' + (onAi ? "" : " hidden") + ">" +
+                  '<a href="ai-analysis-settings.html" class="flex h-[30px] items-center rounded-[7px] py-0 pr-[9px] pl-2.5 text-[13px] no-underline transition-colors ' +
+                    (page === "ai-analysis" ? "bg-[var(--sidebar-active)] text-white" : "text-[var(--sidebar-link)]") +
+                  '"' + (page === "ai-analysis" ? ' aria-current="page"' : "") + '>AI 分析</a>' +
+                  '<a href="vector-processing-settings.html" class="flex h-[30px] items-center rounded-[7px] py-0 pr-[9px] pl-2.5 text-[13px] no-underline transition-colors ' +
+                    (page === "ai-vector" ? "bg-[var(--sidebar-active)] text-white" : "text-[var(--sidebar-link)]") +
+                  '"' + (page === "ai-vector" ? ' aria-current="page"' : "") + '>向量数据处理</a>' +
+                "</div>" +
+              "</div>"
+            : "") +
         "</nav>" +
       "</div>" +
       '<div class="mx-1 mb-3 mt-2.5 rounded-[8px] border border-[var(--sidebar-line)] p-2.5 text-[11.5px] leading-[1.5] text-[var(--sidebar-muted)]">' +
@@ -79,7 +97,8 @@
     var ancestors = trail
       ? trail.split(";;").filter(Boolean).map(function (part) {
           var fields = part.split("|");
-          return '<a href="' + (fields[1] || "#") + '" class="text-[var(--muted)] no-underline transition-colors hover:text-[var(--ink)]">' + fields[0] + "</a>";
+          if (!fields[1]) return '<span class="text-[var(--muted)]">' + fields[0] + "</span>";
+          return '<a href="' + fields[1] + '" class="text-[var(--muted)] no-underline transition-colors hover:text-[var(--ink)]">' + fields[0] + "</a>";
         })
       : parent
         ? ['<a href="' + href + '" class="text-[var(--muted)] no-underline transition-colors hover:text-[var(--ink)]">' + parent + "</a>"]
@@ -131,12 +150,13 @@
     var shell = document.body.getAttribute("data-shell") || "desk";
     if (shell === "none") return;
     var role = document.body.getAttribute("data-role") || "admin";
+    var roleLabel = document.body.dataset.roleLabel || "";
     var user =
       shell === "portal"
-        ? { name: "林知夏", initial: "林", roleLabel: "客户 · Northwind" }
+        ? { name: "林知夏", initial: "林", roleLabel: roleLabel || "客户 · Northwind" }
         : role === "agent"
-          ? { name: "陈牧", initial: "陈", roleLabel: "Agent · 我的工单" }
-          : { name: "苏芮", initial: "苏", roleLabel: "Admin · 完整模式" };
+          ? { name: "陈牧", initial: "陈", roleLabel: roleLabel || "Agent · 我的工单" }
+          : { name: "苏芮", initial: "苏", roleLabel: roleLabel || "Admin · 完整模式" };
 
     var aside = document.getElementById("app-sidebar");
     var bar = document.getElementById("app-topbar");
@@ -185,18 +205,22 @@
       if (button) button.setAttribute("aria-expanded", "false");
     }
 
-    var kbToggle = document.querySelector("[data-kb-toggle]");
-    if (kbToggle) {
-      kbToggle.addEventListener("click", function () {
-        var panel = document.getElementById("desk-knowledge-subnav");
-        var open = kbToggle.getAttribute("aria-expanded") === "true";
-        kbToggle.setAttribute("aria-expanded", String(!open));
+    function bindSubnav(toggleSelector, panelId) {
+      var toggle = document.querySelector(toggleSelector);
+      if (!toggle) return;
+      toggle.addEventListener("click", function () {
+        var panel = document.getElementById(panelId);
+        var open = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", String(!open));
         if (panel) panel.hidden = open;
-        var icons = kbToggle.querySelectorAll(".icon");
+        var icons = toggle.querySelectorAll(".icon");
         var chevron = icons[icons.length - 1];
         if (chevron) chevron.classList.toggle("rotate-180", !open);
       });
     }
+
+    bindSubnav("[data-kb-toggle]", "desk-knowledge-subnav");
+    bindSubnav("[data-ai-toggle]", "desk-ai-subnav");
 
     document.querySelectorAll("#app-sidebar a[href]").forEach(function (link) {
       link.addEventListener("click", function () {

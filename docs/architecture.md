@@ -109,7 +109,7 @@ MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模�
 
 知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`），工单回复阶段仍复用上述 DeepSeek 配置。`verify:knowledge --preflight` 在无网络下校验两类服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
 
-后续规划由管理员在「AI 助手」管理两类供应商并手动选定各自默认项。向量供应商切换后后台重建已发布公开知识索引。配置切换、向量隔离和部署迁移均待实施，详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md)。
+后续规划由管理员在「AI 助手」管理两类供应商并手动选定各自默认项。配置切换、向量隔离和部署迁移均待实施。详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。
 
 ### 分析提交归属
 
