@@ -6,7 +6,7 @@
 
 **Blocked by:** None.
 
-**Status:** done
+**Status:** resolved
 
 **Source:** [AI Assistant Spec](../spec.md#admin-management-and-navigation) and [persistence design](../spec.md#persistence-and-activation).
 
