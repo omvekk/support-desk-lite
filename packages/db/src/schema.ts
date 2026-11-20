@@ -1,5 +1,6 @@
 import {
   boolean,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -7,6 +8,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   vector,
 } from 'drizzle-orm/pg-core';
@@ -297,6 +299,49 @@ export const knowledgeChunk = pgTable(
       table.indexSubmissionId,
       table.ordinal,
     ),
+  ],
+);
+
+export const providerTypeEnum = pgEnum('provider_type', ['analysis', 'embedding']);
+
+export const providerConfiguration = pgTable(
+  'provider_configuration',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerType: providerTypeEnum('provider_type').notNull(),
+    displayName: text('display_name').notNull(),
+    baseUrl: text('base_url').notNull(),
+    modelId: text('model_id').notNull(),
+    // Versioned AES-256-GCM envelope. This column never contains a plaintext key.
+    apiKeyEncrypted: text('api_key_encrypted').notNull(),
+    // Embedding-only; analysis configurations always store false.
+    requestDimensions: boolean('request_dimensions').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('provider_configuration_type_created_idx').on(
+      table.providerType,
+      table.createdAt,
+      table.id,
+    ),
+    uniqueIndex('provider_configuration_type_id_idx').on(table.providerType, table.id),
+  ],
+);
+
+export const providerDefault = pgTable(
+  'provider_default',
+  {
+    providerType: providerTypeEnum('provider_type').primaryKey(),
+    providerConfigurationId: uuid('provider_configuration_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.providerType, table.providerConfigurationId],
+      foreignColumns: [providerConfiguration.providerType, providerConfiguration.id],
+      name: 'provider_default_configuration_fk',
+    }).onDelete('restrict'),
   ],
 );
 

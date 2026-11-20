@@ -128,6 +128,7 @@ describe('Scalar OpenAPI presentation', () => {
       'Lifecycle',
       'Analysis',
       'Knowledge',
+      'AI Providers',
     ]);
     expect(JSON.stringify(document.components?.securitySchemes ?? {})).not.toContain('bearer');
     expect(document.paths).not.toHaveProperty('/api/auth/sign-in/email');
