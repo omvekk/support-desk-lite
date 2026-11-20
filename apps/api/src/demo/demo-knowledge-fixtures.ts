@@ -34,6 +34,16 @@ export function demoKnowledgeArticleId(key: DemoKnowledgeArticleKey): string {
   return demoFixtureUuid(`knowledge/article/${key}`);
 }
 
+export const demoEmbeddingProviderConfigurationId = demoFixtureUuid(
+  'knowledge/embedding/provider-configuration',
+);
+export const demoEmbeddingActivationId = demoFixtureUuid('knowledge/embedding/activation');
+export const demoEmbeddingModelId = 'demo-deterministic-embedding';
+export const demoEmbeddingBaseUrl = 'https://embedding.demo.example/v1';
+export const demoEmbeddingApiKey = 'demo-embedding-api-key';
+/** Demo-only key used when the seed runs without deployment encryption material. */
+export const demoEmbeddingEncryptionKeyBase64 = Buffer.alloc(32, 3).toString('base64');
+
 export type DemoKnowledgeCategoryFixture = {
   key: DemoKnowledgeCategoryKey;
   name: string;

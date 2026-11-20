@@ -3,12 +3,12 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketMessage } from '@repo/db';
 import { type Job, Worker, type WorkerOptions } from 'bullmq';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import type { KnowledgeEmbedder } from '../knowledge/embedding.js';
 import {
   buildTicketRetrievalQueryText,
   type RetrievedPublicKnowledgeChunk,
   retrieveEligiblePublicKnowledgeChunks,
 } from '../knowledge/retrieve-public-knowledge-chunks.js';
+import type { ActiveEmbeddingContext } from '../providers/embedding-context.js';
 import {
   TicketAnalysisError,
   type TicketBasicAnalysisOutput,
@@ -24,11 +24,21 @@ import {
   ticketAnalysisQueueName,
 } from './queue.js';
 
+export type TicketAnalysisRetrievalContext = {
+  activationId: string;
+  embedTicketInput: (input: { subject: string; description: string }) => Promise<number[]>;
+  retrievePublicChunks: (embedding: number[]) => Promise<RetrievedPublicKnowledgeChunk[]>;
+};
+
 export type TicketAnalysisRuntime = {
   analyzeBasic: TicketBasicAnalyzer;
   analyzeReply: TicketReplyAnalyzer;
-  embedTicketInput: (input: { subject: string; description: string }) => Promise<number[]>;
-  retrievePublicChunks: (embedding: number[]) => Promise<RetrievedPublicKnowledgeChunk[]>;
+  /**
+   * Captures one active Embedding configuration and activation for this reply
+   * boundary. Query embedding and retrieval SQL must use the same activation;
+   * the resolver is never consulted again during the attempt.
+   */
+  loadRetrievalContext: () => Promise<TicketAnalysisRetrievalContext | null>;
 };
 
 function failureReason(error: unknown): TicketAnalysisFailure {
@@ -265,18 +275,25 @@ export function createDefaultTicketAnalysisRuntime(options: {
   database: DatabaseClient;
   analyzeBasic: TicketBasicAnalyzer;
   analyzeReply: TicketReplyAnalyzer;
-  embed: KnowledgeEmbedder;
+  loadActiveEmbeddingContext: () => Promise<ActiveEmbeddingContext | null>;
 }): TicketAnalysisRuntime {
   return {
     analyzeBasic: options.analyzeBasic,
     analyzeReply: options.analyzeReply,
-    embedTicketInput: async (input) => {
-      const [embedding] = await options.embed([buildTicketRetrievalQueryText(input)]);
-      if (!embedding) throw new TicketAnalysisError('invalid_response');
-      return embedding;
+    loadRetrievalContext: async () => {
+      const context = await options.loadActiveEmbeddingContext();
+      if (!context) return null;
+      return {
+        activationId: context.activationId,
+        embedTicketInput: async (input) => {
+          const [embedding] = await context.embed([buildTicketRetrievalQueryText(input)]);
+          if (!embedding) throw new TicketAnalysisError('invalid_response');
+          return embedding;
+        },
+        retrievePublicChunks: (embedding) =>
+          retrieveEligiblePublicKnowledgeChunks(options.database, context.activationId, embedding),
+      };
     },
-    retrievePublicChunks: (embedding) =>
-      retrieveEligiblePublicKnowledgeChunks(options.database, embedding),
   };
 }
 
@@ -367,8 +384,10 @@ async function processTicketAnalysis(
   let queryEmbedding: number[];
   let chunks: RetrievedPublicKnowledgeChunk[];
   try {
-    queryEmbedding = await runtime.embedTicketInput(input);
-    chunks = await runtime.retrievePublicChunks(queryEmbedding);
+    const retrieval = await runtime.loadRetrievalContext();
+    if (!retrieval) throw new TicketAnalysisError('provider_unavailable');
+    queryEmbedding = await retrieval.embedTicketInput(input);
+    chunks = await retrieval.retrievePublicChunks(queryEmbedding);
   } catch (error) {
     const reason = failureReason(error);
     if (isFinalAttempt) await markReplyFailed(database, ticketId, submissionId, reason);

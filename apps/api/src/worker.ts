@@ -6,8 +6,13 @@ import {
   createTicketAnalysisWorker,
 } from './analysis/worker.js';
 import { parseWorkerEnv } from './config/worker-env.js';
-import { createKnowledgeEmbedder } from './knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from './knowledge/index-worker.js';
+import { createApiKeyCipher, decodeApiKeyEncryptionKey } from './providers/api-key-cipher.js';
+import {
+  loadActiveEmbeddingContext,
+  loadEmbeddingContextForActivation,
+} from './providers/embedding-context.js';
+import { createPublicOutboundFetch } from './providers/public-outbound-fetch.js';
 
 if (process.env.BUSINESS_READ_ONLY !== 'false') {
   console.log(
@@ -26,16 +31,23 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
     baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
     model: workerEnv.OPENDESIGN_MODEL,
   });
-  const embed = createKnowledgeEmbedder({
-    apiKey: workerEnv.QWEN_EMBEDDING_API_KEY,
-    baseURL: workerEnv.QWEN_EMBEDDING_BASE_URL,
-    model: workerEnv.QWEN_EMBEDDING_MODEL,
-  });
+  const apiKeyCipher = createApiKeyCipher(
+    decodeApiKeyEncryptionKey(workerEnv.AI_PROVIDER_ENCRYPTION_KEY),
+  );
+  const outboundFetch = createPublicOutboundFetch();
+  const embeddingContextDependencies = {
+    database: database.db,
+    apiKeyCipher,
+    fetch: outboundFetch,
+  };
   const ticketAnalysisRuntime = createDefaultTicketAnalysisRuntime({
     database,
     analyzeBasic,
     analyzeReply,
-    embed,
+    loadActiveEmbeddingContext: async () => {
+      const resolution = await loadActiveEmbeddingContext(embeddingContextDependencies);
+      return resolution.status === 'ready' ? resolution.context : null;
+    },
   });
   const ticketAnalysisWorker = createTicketAnalysisWorker({
     database: database.db,
@@ -47,7 +59,16 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
     database: database.db,
     redisUrl: workerEnv.REDIS_URL,
     businessWritesAllowed: true,
-    embed,
+    resolveEmbedding: async (activationId) => {
+      const resolution = await loadEmbeddingContextForActivation(
+        embeddingContextDependencies,
+        activationId,
+      );
+      if (resolution.status === 'ready') {
+        return { status: 'ready' as const, embed: resolution.context.embed };
+      }
+      return { status: resolution.status };
+    },
   });
 
   if (!ticketAnalysisWorker)

@@ -23,6 +23,9 @@ describe('public knowledge retrieval helpers', () => {
     );
     expect(formatPgvectorLiteral(vector)).toBe(`[${vector.join(',')}]`);
     expect(() => formatPgvectorLiteral([1, 2, 3])).toThrow(/dimensions/);
+    expect(() =>
+      formatPgvectorLiteral(Array.from({ length: knowledgeEmbeddingDimensions }, () => Number.NaN)),
+    ).toThrow(/dimensions/);
   });
 
   it('caps qualifying chunk count at five', () => {

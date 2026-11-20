@@ -9,9 +9,6 @@ const valid = {
   OPENDESIGN_API_KEY: 'server-only-test-key',
   OPENDESIGN_API_BASE_URL: 'https://amr-link.open-design.ai/v1',
   OPENDESIGN_MODEL: 'deepseek-v4.1-flash',
-  QWEN_EMBEDDING_API_KEY: 'server-only-embedding-key',
-  QWEN_EMBEDDING_BASE_URL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-  QWEN_EMBEDDING_MODEL: 'qwen3.7-text-embedding',
 };
 
 describe('Worker environment contract', () => {
@@ -57,6 +54,18 @@ describe('Worker environment contract', () => {
       expect(String(error)).toContain(key);
       expect(String(error)).not.toContain(valid.OPENDESIGN_API_KEY);
     }
+  });
+
+  it('loads Embedding providers from the database instead of QWEN_EMBEDDING_*', () => {
+    const config = parseWorkerEnv(valid);
+    expect('QWEN_EMBEDDING_API_KEY' in config).toBe(false);
+    expect(() =>
+      parseWorkerEnv({
+        ...valid,
+        QWEN_EMBEDDING_API_KEY: 'obsolete-key',
+        QWEN_EMBEDDING_MODEL: 'obsolete-model',
+      }),
+    ).not.toThrow();
   });
 
   it('requires a valid base64 32-byte provider encryption key without echoing it', () => {

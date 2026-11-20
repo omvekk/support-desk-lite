@@ -29,6 +29,17 @@ function failureReason(error: unknown): KnowledgeArticleIndexFailure {
   if (error instanceof Error && /timeout|timed out|abort/i.test(`${error.name} ${error.message}`)) {
     return 'timed_out';
   }
+  // The SDK rejects a response whose vectors do not match its numeric schema
+  // before our own validation sees them. That is still an invalid provider
+  // response, not an unavailable provider.
+  if (
+    error instanceof Error &&
+    /invalid json response|invalid response|expected \d+ embeddings/i.test(
+      `${error.name} ${error.message}`,
+    )
+  ) {
+    return 'invalid_response';
+  }
   return 'provider_unavailable';
 }
 
@@ -42,11 +53,21 @@ export function createDeterministicKnowledgeEmbedder(): KnowledgeEmbedder {
     );
 }
 
+function isValidKnowledgeVector(vector: unknown): vector is number[] {
+  return (
+    Array.isArray(vector) &&
+    vector.length === knowledgeEmbeddingDimensions &&
+    vector.every((value) => typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
 export function createKnowledgeEmbedder(options: {
   apiKey: string;
   baseURL?: string;
   model?: string;
+  requestDimensions?: boolean;
   fetch?: typeof fetch;
+  timeoutMs?: number;
 }): KnowledgeEmbedder {
   const provider = createOpenAICompatible({
     name: 'qwen-embedding',
@@ -55,6 +76,8 @@ export function createKnowledgeEmbedder(options: {
     ...(options.fetch ? { fetch: options.fetch } : {}),
   });
   const model = options.model ?? defaultQwenEmbeddingModel;
+  const requestDimensions = options.requestDimensions ?? false;
+  const timeoutMs = options.timeoutMs ?? knowledgeEmbeddingTimeoutMs;
 
   return async (inputs: string[]) => {
     if (inputs.length === 0) return [];
@@ -80,19 +103,25 @@ export function createKnowledgeEmbedder(options: {
               model: provider.embeddingModel(model),
               values: batch,
               maxRetries: knowledgeEmbeddingSdkMaxRetries,
-              abortSignal: AbortSignal.timeout(knowledgeEmbeddingTimeoutMs),
+              abortSignal: AbortSignal.timeout(timeoutMs),
+              // The property must be absent, not undefined, when the
+              // configuration does not explicitly request 1024 dimensions.
+              ...(requestDimensions ? { dimensions: knowledgeEmbeddingDimensions } : {}),
             });
             return result.embeddings;
           }),
         );
         for (const result of batchResults) {
           for (const vector of result) {
-            if (!Array.isArray(vector) || vector.length !== knowledgeEmbeddingDimensions) {
+            if (!isValidKnowledgeVector(vector)) {
               throw new KnowledgeEmbeddingError('invalid_response');
             }
             embeddings.push(vector);
           }
         }
+      }
+      if (embeddings.length !== inputs.length) {
+        throw new KnowledgeEmbeddingError('invalid_response');
       }
       return embeddings;
     } catch (error) {

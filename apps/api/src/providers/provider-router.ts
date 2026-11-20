@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   apiErrorResponseSchema,
+  embeddingRebuildSummarySuccessResponseSchema,
   providerConfigurationActivationSuccessResponseSchema,
   providerConfigurationCreateRequestSchema,
   providerConfigurationIdParamsSchema,
@@ -15,9 +16,11 @@ import { defineBusinessAbility } from '../authorization/ability.js';
 import { readOnlyBusinessWriteResponse } from '../http/business-write.js';
 import { type ApiEnv, createdResponse, errorResponse, successResponse } from '../http/responses.js';
 import { apiValidationHook } from '../http/validation.js';
+import type { KnowledgeIndexQueue } from '../knowledge/enqueue-knowledge-index.js';
 import { activateProviderConfiguration } from './activate-provider-configuration.js';
 import type { ApiKeyCipher } from './api-key-cipher.js';
 import { createProviderConfiguration } from './create-provider-configuration.js';
+import { loadEmbeddingRebuildSummary } from './embedding-rebuild-summary.js';
 import { listProviderConfigurations } from './list-provider-configurations.js';
 import { normalizePublicHttpsBaseUrl, validatePublicHttpsUrl } from './public-https-url.js';
 import { updateProviderConfiguration } from './update-provider-configuration.js';
@@ -27,6 +30,7 @@ export type ProvidersRouterOptions = {
   businessWritesAllowed: boolean;
   resolveCurrentUser: CurrentUserResolver;
   apiKeyCipher?: ApiKeyCipher;
+  knowledgeIndexQueue?: KnowledgeIndexQueue;
 };
 
 function normalizeSubmittedBaseUrl(baseUrl: string): string | undefined {
@@ -295,6 +299,46 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
     );
   });
 
+  const embeddingRebuildRoute = createRoute({
+    method: 'get',
+    path: '/providers/embedding-rebuild',
+    operationId: 'getEmbeddingRebuildSummary',
+    tags: ['AI Providers'],
+    summary: 'Read the current Embedding rebuild summary',
+    description:
+      'Admins read aggregate coverage for the active Embedding activation: rebuild status, affected article counts, and the number of published Public articles a new activation would rebuild. Per-article status and retry stay in the Knowledge workflow. Reads remain available in read-only mode.',
+    middleware: requireActiveUser(resolveCurrentUser),
+    responses: {
+      200: {
+        content: {
+          'application/json': { schema: embeddingRebuildSummarySuccessResponseSchema },
+        },
+        description: 'The current Embedding rebuild summary.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins can read provider settings.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The API could not handle the request.',
+      },
+    },
+  });
+
+  const embeddingRebuildApp = updateApp.openapi(embeddingRebuildRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('read', 'ProviderConfiguration')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    const summary = await loadEmbeddingRebuildSummary(providerSettingsDatabase(options));
+    return successResponse(context, summary, embeddingRebuildSummarySuccessResponseSchema);
+  });
+
   const activateRouteDef = createRoute({
     method: 'post',
     path: '/providers/{providerConfigurationId}/default',
@@ -302,7 +346,7 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
     tags: ['AI Providers'],
     summary: 'Set a provider configuration as the explicit default',
     description:
-      'Admins explicitly select the configuration used by one AI Assistant function. Repeating the current default is idempotent. Analysis activation is available in this release; Vector Processing activation becomes available with the knowledge rebuild workflow. There is no automatic selection or fallback.',
+      'Admins explicitly select the configuration used by one AI Assistant function. Repeating the current default is idempotent. Activating an Embedding configuration creates a new vector-space activation and rebuilds currently published Public Knowledge in the background; switching back to a previous configuration is a new activation and rebuild. There is no automatic selection or fallback.',
     middleware: [requireActiveUser(resolveCurrentUser), requireWritableBusinessMode],
     request: { params: providerConfigurationIdParamsSchema },
     responses: {
@@ -326,7 +370,8 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
       },
       422: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'The provider type is not activatable in this release.',
+        description:
+          'The provider type is not activatable, or the Embedding configuration cannot be used.',
       },
       500: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -335,24 +380,26 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
     },
   });
 
-  return updateApp.openapi(activateRouteDef, async (context) => {
+  return embeddingRebuildApp.openapi(activateRouteDef, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('activate', 'ProviderConfiguration')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
     }
     const database = providerSettingsDatabase(options);
+    const apiKeyCipher = providerSettingsCipher(options);
     const { providerConfigurationId } = context.req.valid('param');
 
-    // Ticket 03 adds the embedding rebuild and activation semantics. The
-    // persistence function already supports embedding so only this policy and
-    // the after-commit rebuild wiring change.
     const result = await activateProviderConfiguration(
       database,
       providerConfigurationId,
       currentUser,
       {
         businessWritesAllowed: options.businessWritesAllowed,
-        supportedProviderTypes: ['analysis'],
+        supportedProviderTypes: ['analysis', 'embedding'],
+        apiKeyCipher,
+        ...(options.knowledgeIndexQueue
+          ? { knowledgeIndexQueue: options.knowledgeIndexQueue }
+          : {}),
       },
     );
     if (result.status === 'not_found') {
@@ -374,7 +421,15 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
         context,
         422,
         'UNPROCESSABLE_ENTITY',
-        'Vector Processing activation is available after the rebuild workflow lands',
+        'The provider type is not activatable',
+      );
+    }
+    if (result.status === 'unavailable') {
+      return errorResponse(
+        context,
+        422,
+        'UNPROCESSABLE_ENTITY',
+        'The provider configuration cannot be activated',
       );
     }
 
@@ -384,6 +439,7 @@ export function createProvidersRouter(options: ProvidersRouterOptions) {
         default: result.default,
         changed: result.changed,
         previousProviderConfigurationId: result.previousProviderConfigurationId,
+        embeddingRebuild: result.embeddingRebuild,
       },
       providerConfigurationActivationSuccessResponseSchema,
     );

@@ -14,9 +14,15 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import {
+  createTestEmbeddingActivation,
+  deleteTestEmbeddingActivation,
+  type TestEmbeddingActivation,
+} from '../testing/embedding-activation-fixture.js';
+import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { createStaticEmbeddingResolver } from '../testing/knowledge-embedding-resolver.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { createDeterministicKnowledgeEmbedder, KnowledgeEmbeddingError } from './embedding.js';
 import { createKnowledgeIndexQueue } from './index-queue.js';
@@ -35,6 +41,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
     const adminId = `kb-06-admin-${suffix}`;
     const createdCategoryIds: string[] = [];
     const createdArticleIds: string[] = [];
+    let activation: TestEmbeddingActivation;
     let worker: NonNullable<ReturnType<typeof createKnowledgeIndexWorker>>;
 
     const currentUserResolver = async (request: Request): Promise<CurrentUser | null> => {
@@ -83,11 +90,14 @@ if (!testDatabaseUrl || !testRedisUrl) {
         status: 'active',
         emailVerified: true,
       });
+      activation = await createTestEmbeddingActivation(database.db, {
+        label: `kb06-${suffix.slice(0, 8)}`,
+      });
       const startedWorker = createKnowledgeIndexWorker({
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        embed: createDeterministicKnowledgeEmbedder(),
+        resolveEmbedding: createStaticEmbeddingResolver(createDeterministicKnowledgeEmbedder()),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!startedWorker) throw new Error('Worker failed to start');
@@ -112,6 +122,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           .where(inArray(knowledgeCategory.id, createdCategoryIds));
       }
       await database.db.delete(user).where(eq(user.id, adminId));
+      if (activation) await deleteTestEmbeddingActivation(database.db, activation);
       await database.pool.end();
     });
 
@@ -229,9 +240,9 @@ if (!testDatabaseUrl || !testRedisUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        embed: async () => {
+        resolveEmbedding: createStaticEmbeddingResolver(async () => {
           throw new KnowledgeEmbeddingError('provider_unavailable');
-        },
+        }),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!failingWorker) throw new Error('Failing worker did not start');
@@ -261,7 +272,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        embed: createDeterministicKnowledgeEmbedder(),
+        resolveEmbedding: createStaticEmbeddingResolver(createDeterministicKnowledgeEmbedder()),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!restartedWorker) throw new Error('Worker failed to restart');

@@ -1,6 +1,7 @@
 import type { KnowledgeArticleIndexRetryRequest } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle, knowledgeChunk } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
+import { lockEmbeddingDefaultForShare } from '../providers/embedding-activation-lock.js';
 import {
   type DetectedKnowledgeIndexEnqueueFailure,
   enqueueKnowledgeIndex,
@@ -48,11 +49,17 @@ export async function retryKnowledgeIndex(
   const indexSubmissionId = crypto.randomUUID();
   const now = new Date();
 
-  const [row] = await database.transaction(async (transaction) => {
+  const committed = await database.transaction(async (transaction) => {
+    // Lock order: Embedding default row first, then the article row.
+    const activeDefault = await lockEmbeddingDefaultForShare(transaction);
+    const activeActivationId = activeDefault?.embeddingActivationId ?? null;
+    if (!activeActivationId) return null;
+
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
         indexSubmissionId,
+        indexActivationId: activeActivationId,
         indexState: 'pending',
         indexFailureReason: null,
         editVersion: body.expectedEditVersion + 1,
@@ -67,24 +74,25 @@ export async function retryKnowledgeIndex(
         ),
       )
       .returning();
-    if (!updated) return [];
+    if (!updated) return null;
     await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
-    return [updated];
+    return { row: updated, activeActivationId };
   });
 
-  if (!row) return { status: 'not_retryable' };
+  if (!committed) return { status: 'not_retryable' };
 
   const detectedIndexEnqueueFailure = await enqueueKnowledgeIndex({
     database,
     knowledgeIndexQueue: options.knowledgeIndexQueue,
     articleId,
-    publishedRevision: row.publishedRevision ?? existing.publishedRevision,
+    publishedRevision: committed.row.publishedRevision ?? existing.publishedRevision,
     indexSubmissionId,
+    activationId: committed.activeActivationId,
   });
 
   return {
     status: 'retried',
-    article: mapKnowledgeArticleManagement(row),
+    article: mapKnowledgeArticleManagement(committed.row),
     detectedIndexEnqueueFailure,
   };
 }
