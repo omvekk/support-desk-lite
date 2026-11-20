@@ -9,7 +9,9 @@ import {
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
+import type { ApiKeyCipher } from '../providers/api-key-cipher.js';
 import { createApiKeyCipher, decodeApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
+import { lockEmbeddingDefaultForUpdate } from '../providers/embedding-activation-lock.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';
 import {
   demoEmbeddingActivationId,
@@ -24,9 +26,19 @@ import {
   demoKnowledgeCategoryId,
 } from './demo-knowledge-fixtures.js';
 
+export type DemoKnowledgeSeedOptions = {
+  apiKeyCipher?: ApiKeyCipher;
+  /**
+   * Test seam for the first-Admin-activation race. It runs after seed's
+   * transaction starts but before it creates or locks the embedding default
+   * row, mirroring the window in which another transaction can create it.
+   */
+  beforeEmbeddingDefaultWrite?: () => Promise<void> | void;
+};
+
 export async function seedDemoKnowledge(
   database: DatabaseClient['db'],
-  options: { apiKeyCipher?: ReturnType<typeof createApiKeyCipher> } = {},
+  options: DemoKnowledgeSeedOptions = {},
 ): Promise<void> {
   const apiKeyCipher =
     options.apiKeyCipher ??
@@ -40,6 +52,18 @@ export async function seedDemoKnowledge(
   const seededAt = new Date(Date.UTC(2026, 9, 15, 8, 0));
 
   await database.transaction(async (transaction) => {
+    await options.beforeEmbeddingDefaultWrite?.();
+    // Create the singleton row before taking the row lock. Without this step
+    // `SELECT ... FOR UPDATE` would lock nothing when no Admin has selected a
+    // default yet, and a concurrent first activation could slip between the
+    // select and seed's write. Both writers insert this row before locking, so
+    // the insert/conflict serializes them: whichever reaches it first wins.
+    await transaction
+      .insert(providerDefault)
+      .values({ providerType: 'embedding', updatedAt: seededAt })
+      .onConflictDoNothing({ target: providerDefault.providerType });
+    const existingEmbeddingDefault = await lockEmbeddingDefaultForUpdate(transaction, seededAt);
+
     await transaction
       .insert(providerConfiguration)
       .values({
@@ -67,35 +91,22 @@ export async function seedDemoKnowledge(
       })
       .onConflictDoNothing();
 
-    const [existingEmbeddingDefault] = await transaction
-      .select({ providerConfigurationId: providerDefault.providerConfigurationId })
-      .from(providerDefault)
-      .where(eq(providerDefault.providerType, 'embedding'))
-      .for('update')
-      .limit(1);
     // Admin selections are authoritative. The demo default is only installed
     // when no default exists yet or the demo configuration is already selected.
+    // The lock is held until commit, so whichever of seed and an Admin
+    // activation acquires it first wins and seed never overwrites Admin state.
     if (
-      !existingEmbeddingDefault ||
       existingEmbeddingDefault.providerConfigurationId === null ||
       existingEmbeddingDefault.providerConfigurationId === demoEmbeddingProviderConfigurationId
     ) {
       await transaction
-        .insert(providerDefault)
-        .values({
-          providerType: 'embedding',
+        .update(providerDefault)
+        .set({
           providerConfigurationId: demoEmbeddingProviderConfigurationId,
           embeddingActivationId: demoEmbeddingActivationId,
           updatedAt: seededAt,
         })
-        .onConflictDoUpdate({
-          target: providerDefault.providerType,
-          set: {
-            providerConfigurationId: demoEmbeddingProviderConfigurationId,
-            embeddingActivationId: demoEmbeddingActivationId,
-            updatedAt: seededAt,
-          },
-        });
+        .where(eq(providerDefault.providerType, 'embedding'));
     }
 
     await transaction

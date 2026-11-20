@@ -124,8 +124,10 @@ export const providerConfigurationUpdateRequestSchema = z
     baseUrl: providerBaseUrlSchema.optional(),
     modelId: providerModelIdSchema.optional(),
     apiKey: providerApiKeySchema
-      .describe('Optional replacement API key. Omit it to keep the stored key.')
-      .optional(),
+      .optional()
+      .describe(
+        'Optional replacement API key. Omit it to keep the stored key only when the normalized Base URL is unchanged; changing the Base URL requires a replacement key.',
+      ),
     requestDimensions: z.boolean().optional(),
   })
   .strict()
@@ -158,6 +160,11 @@ export const embeddingRebuildSummarySchema = z
     totalArticles: z.number().int().min(0),
     completedArticles: z.number().int().min(0),
     failedArticles: z.number().int().min(0),
+    superseded: z
+      .boolean()
+      .describe(
+        'True when this activation was superseded before its activation response summary was read; counts then describe the captured activation instead of the live default.',
+      ),
     eligibleArticleCount: z
       .number()
       .int()

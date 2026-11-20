@@ -48,6 +48,7 @@ export async function loadEmbeddingRebuildSummary(
               activationId: embeddingActivation.id,
               providerConfigurationId: embeddingActivation.providerConfigurationId,
               activatedAt: embeddingActivation.activatedAt,
+              supersededAt: embeddingActivation.supersededAt,
             })
             .from(embeddingActivation)
             .where(eq(embeddingActivation.id, options.activationId))
@@ -57,6 +58,7 @@ export async function loadEmbeddingRebuildSummary(
               activationId: embeddingActivation.id,
               providerConfigurationId: embeddingActivation.providerConfigurationId,
               activatedAt: embeddingActivation.activatedAt,
+              supersededAt: embeddingActivation.supersededAt,
             })
             .from(providerDefault)
             .innerJoin(
@@ -91,6 +93,7 @@ export async function loadEmbeddingRebuildSummary(
           totalArticles: 0,
           completedArticles: 0,
           failedArticles: 0,
+          superseded: false,
           eligibleArticleCount,
           activatedAt: null,
         };
@@ -116,6 +119,7 @@ export async function loadEmbeddingRebuildSummary(
         totalArticles,
         completedArticles,
         failedArticles,
+        superseded: active.supersededAt !== null,
         eligibleArticleCount,
         activatedAt: active.activatedAt.toISOString(),
       };

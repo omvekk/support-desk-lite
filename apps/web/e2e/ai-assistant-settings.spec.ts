@@ -653,6 +653,7 @@ test.describe("AI assistant settings", () => {
               totalArticles: eligibleArticleCount,
               completedArticles: 0,
               failedArticles,
+              superseded: false,
               eligibleArticleCount,
               activatedAt: "2026-11-20T00:00:00.000Z",
             },
@@ -710,6 +711,7 @@ test.describe("AI assistant settings", () => {
             totalArticles: total,
             completedArticles: completed,
             failedArticles: failed,
+            superseded: false,
             eligibleArticleCount,
             activatedAt: configured ? "2026-11-20T00:00:00.000Z" : null,
           }),
@@ -849,6 +851,34 @@ test.describe("AI assistant settings", () => {
     await expect(
       page.getByText(/the index is rebuilding in the background/),
     ).toBeVisible();
+
+    // A failed summary refresh leaves a stale cached count. The dialog must
+    // show the unavailable state and keep confirmation disabled until a
+    // successful refresh, even when that old count is non-zero.
+    summaryStatus = "rebuilding";
+    eligibleArticleCount = 5;
+    await page.reload();
+    await expect(summaryPanel).toHaveAttribute("data-status", "rebuilding");
+    summaryStatus = "error";
+    await providerRow(page, "Mock default embedding")
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    const unavailableDialog = page.getByRole("dialog", {
+      name: "Confirm vector provider switch",
+    });
+    await expect(
+      unavailableDialog.getByText("Index status is temporarily unavailable."),
+    ).toBeVisible({ timeout: 15_000 });
+    const unavailableConfirm = unavailableDialog.getByRole("button", {
+      name: "Switch and rebuild",
+    });
+    await unavailableDialog
+      .getByLabel(
+        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      )
+      .check();
+    await expect(unavailableConfirm).toBeDisabled();
+    await unavailableDialog.getByRole("button", { name: "Cancel" }).click();
 
     summaryStatus = "completed_with_failures";
     eligibleArticleCount = 5;
@@ -1031,6 +1061,7 @@ test.describe("AI assistant settings", () => {
             totalArticles: 0,
             completedArticles: 0,
             failedArticles: 0,
+            superseded: false,
             eligibleArticleCount: 0,
             activatedAt: null,
           }),

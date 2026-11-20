@@ -66,11 +66,18 @@ function abortReason(signal: AbortSignal): Error {
  */
 function raceWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(abortReason(signal));
+  if (signal.aborted) {
+    // The caller already opted out before the race began; handle any late
+    // rejection so a still-running source cannot surface as unhandled.
+    promise.catch(() => undefined);
+    return Promise.reject(abortReason(signal));
+  }
 
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => {
       signal.removeEventListener('abort', onAbort);
+      // Abort wins the race, but the source promise may still reject later.
+      promise.catch(() => undefined);
       reject(abortReason(signal));
     };
     signal.addEventListener('abort', onAbort, { once: true });
@@ -158,6 +165,10 @@ export async function resolvePublicAddresses(
   lookup: PublicOutboundLookup,
   signal?: AbortSignal,
 ): Promise<ResolvedAddress[]> {
+  // Do not start DNS for a request that was already cancelled. `raceWithSignal`
+  // alone would still invoke lookup before rejecting.
+  if (signal?.aborted) throw abortReason(signal);
+
   let addresses: readonly ResolvedAddress[];
   try {
     addresses = await raceWithSignal(lookup(hostname, signal ? { signal } : undefined), signal);
