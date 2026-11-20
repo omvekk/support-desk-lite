@@ -1,6 +1,6 @@
 # Support Desk Lite — AI Assistant Provider Settings
 
-Status: Requirements clarified and implementation tickets published. The user confirmed manual Embedding activation with a background rebuild, the three verification entry points, and the four decisions from the OpenDesign prototype review on 2026-11-20. Prototype revisions and production implementation are pending.
+Status: Delivered on `feature/ai-assistant-providers`; tickets 01–05 are resolved and the final code review findings are fixed. Deterministic/mock acceptance is recorded in the tickets and their linked tests. Live provider compatibility, account access, and retrieval relevance remain separately authorized checks.
 
 Baseline: [MVP Spec](../support-desk-mvp/spec.md), [Knowledge Base & RAG Spec](../knowledge-base-rag/spec.md), [engineering rules](../../AGENTS.md), [architecture](../../docs/architecture.md), [environment contract](../../docs/environment.md), [domain glossary](../../GLOSSARY.md), and [visual design](../../DESIGN.md). This follow-up supersedes the fixed runtime provider and model choices upon delivery. The [Embedding activation ADR](../../docs/adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md) follows the existing [two-stage analysis](../../docs/adr/0003-separate-basic-analysis-and-knowledge-replies.md) and [retrieval-time eligibility](../../docs/adr/0004-knowledge-validity-at-retrieval-time.md) decisions.
 
@@ -58,11 +58,11 @@ Use the current editor and ticket-detail prototypes for the placement of downstr
 
 | Ticket | Blocked by | Status |
 | --- | --- | --- |
-| [01: Manage provider entries and defaults through the Admin API](issues/01-admin-provider-settings.md) | None | ready-for-agent |
-| [02: Run ticket analysis with the selected Chat Completions provider](issues/02-chat-completions-runtime.md) | 01 | ready-for-agent |
-| [03: Activate Embedding providers and rebuild Public Knowledge indexes](issues/03-embedding-activation-and-rebuild.md) | 01 | ready-for-agent |
-| [04: Add the AI Assistant settings pages](issues/04-ai-assistant-settings-pages.md) | 01, 03 | ready-for-agent |
-| [05: Verify upgrade and deployment](issues/05-upgrade-and-acceptance.md) | 02, 03, 04 | ready-for-agent |
+| [01: Manage provider entries and defaults through the Admin API](issues/01-admin-provider-settings.md) | None | resolved |
+| [02: Run ticket analysis with the selected Chat Completions provider](issues/02-chat-completions-runtime.md) | 01 | resolved |
+| [03: Activate Embedding providers and rebuild Public Knowledge indexes](issues/03-embedding-activation-and-rebuild.md) | 01 | resolved |
+| [04: Add the AI Assistant settings pages](issues/04-ai-assistant-settings-pages.md) | 01, 03 | resolved |
+| [05: Verify upgrade and deployment](issues/05-upgrade-and-acceptance.md) | 02, 03, 04 | resolved |
 
 ## Verification Entry Points
 
