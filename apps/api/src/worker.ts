@@ -1,6 +1,5 @@
 import './config/load-env.js';
 import { createDbClient } from '@repo/db';
-import { createTicketBasicAnalyzer, createTicketReplyAnalyzer } from './analysis/analyzer.js';
 import {
   createDefaultTicketAnalysisRuntime,
   createTicketAnalysisWorker,
@@ -13,6 +12,7 @@ import {
   loadEmbeddingContextForActivation,
 } from './providers/embedding-context.js';
 import { createPublicOutboundFetch } from './providers/public-outbound-fetch.js';
+import { createAnalysisProviderResolver } from './providers/resolve-analysis-provider.js';
 
 if (process.env.BUSINESS_READ_ONLY !== 'false') {
   console.log(
@@ -21,20 +21,14 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
 } else {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);
-  const analyzeBasic = createTicketBasicAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
-  });
-  const analyzeReply = createTicketReplyAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
-  });
   const apiKeyCipher = createApiKeyCipher(
     decodeApiKeyEncryptionKey(workerEnv.AI_PROVIDER_ENCRYPTION_KEY),
   );
   const outboundFetch = createPublicOutboundFetch();
+  const resolveAnalysisProvider = createAnalysisProviderResolver({
+    database: database.db,
+    cipher: apiKeyCipher,
+  });
   const embeddingContextDependencies = {
     database: database.db,
     apiKeyCipher,
@@ -42,8 +36,8 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
   };
   const ticketAnalysisRuntime = createDefaultTicketAnalysisRuntime({
     database,
-    analyzeBasic,
-    analyzeReply,
+    resolveAnalysisProvider,
+    fetch: outboundFetch,
     loadActiveEmbeddingContext: async () => {
       const resolution = await loadActiveEmbeddingContext(embeddingContextDependencies);
       return resolution.status === 'ready' ? resolution.context : null;

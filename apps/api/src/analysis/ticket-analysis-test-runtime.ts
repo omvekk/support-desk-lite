@@ -1,7 +1,11 @@
 import { knowledgeEmbeddingDimensions } from '../knowledge/embedding.js';
 import type { RetrievedPublicKnowledgeChunk } from '../knowledge/retrieve-public-knowledge-chunks.js';
 import type { TicketBasicAnalysisOutput, TicketReplyAnalysisOutput } from './analyzer.js';
-import type { TicketAnalysisRetrievalContext, TicketAnalysisRuntime } from './worker.js';
+import type {
+  TicketAnalysisProvider,
+  TicketAnalysisRetrievalContext,
+  TicketAnalysisRuntime,
+} from './worker.js';
 
 const defaultChunks: RetrievedPublicKnowledgeChunk[] = [
   { content: 'Deterministic knowledge chunk for tests.', sectionContext: 'Testing', distance: 0 },
@@ -22,9 +26,10 @@ const defaultReply: TicketReplyAnalysisOutput = {
 
 export function createTicketAnalysisTestRuntime(options: {
   basic?: TicketBasicAnalysisOutput;
-  basicFn?: TicketAnalysisRuntime['analyzeBasic'];
+  basicFn?: TicketAnalysisProvider['analyzeBasic'];
   reply?: TicketReplyAnalysisOutput;
-  replyFn?: TicketAnalysisRuntime['analyzeReply'];
+  replyFn?: TicketAnalysisProvider['analyzeReply'];
+  loadAnalysisProvider?: TicketAnalysisRuntime['loadAnalysisProvider'];
   chunks?: RetrievedPublicKnowledgeChunk[];
   embedTicketInput?: TicketAnalysisRetrievalContext['embedTicketInput'];
   retrievalContext?: TicketAnalysisRetrievalContext | null;
@@ -33,8 +38,8 @@ export function createTicketAnalysisTestRuntime(options: {
   const analyzeReply = options.replyFn ?? (async () => options.reply ?? defaultReply);
 
   return {
-    analyzeBasic,
-    analyzeReply,
+    loadAnalysisProvider:
+      options.loadAnalysisProvider ?? (async () => ({ analyzeBasic, analyzeReply })),
     loadRetrievalContext: async () => {
       if (options.retrievalContext === null) return null;
       return (

@@ -101,15 +101,15 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 ## AI 调用方案
 
-Worker 的一次性工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，通过 OpenDesign Cloud 账户提供的 Chat Completions Base URL 调用 DeepSeek V4.1 Flash。当前账户的 Base URL 为 `https://amr-link.open-design.ai/v1`，模型 ID 为 `deepseek-v4.1-flash`；Worker 从 `OPENDESIGN_API_BASE_URL` 与 `OPENDESIGN_MODEL` 读取这些值，并在启动时验证其精确匹配。API Key 通过服务端 `OPENDESIGN_API_KEY` 读取，不向 Web 或浏览器暴露。
+Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，只调用 OpenAI-compatible Chat Completions。每次 BullMQ attempt 通过数据库解析器读取当前 AI Analysis 默认配置（`provider_default` join `provider_configuration`），验证 Provider 类型并用共享的服务端密钥解密 API Key；同一 attempt 的 basic analysis 与 grounded reply 共用该不可变快照。默认配置变更从下一次 attempt 或下一个任务开始生效，无需重启 Worker。API Key 不向 Web 或浏览器暴露。`OPENDESIGN_*` 仅保留给显式 `verify:opendesign` 开发者 CLI，不再是业务 Worker 的运行时依赖。
 
-使用 `generateText` + `Output.object` + Zod，在一次调用中生成并校验分类、优先级、问题摘要和建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验四字段，不假定 OpenDesign Cloud 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送未经账户文档确认的 reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
+使用 `generateText` + `Output.object` + Zod，basic 阶段生成并校验分类、优先级与问题摘要，grounded reply 阶段在检索到的 Public Knowledge 上生成并校验建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验各阶段字段，不假定 Provider 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送 provider-specific reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用成功 basic 输出复用、最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
 
-MVP 只接入该账户的 OpenDesign Cloud endpoint 和 DeepSeek V4.1 Flash 模型，不建设多供应商管理、多模型路由、自动回退或通用 Provider 框架。`verify:opendesign --preflight` 校验服务端端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
+工单分析只支持 OpenAI-compatible Chat Completions、JSON 输出与应用侧 Zod 校验，不建设 Responses/Messages 原生协议适配、自动选择、回退、负载均衡或通用 Provider 框架。`verify:opendesign --preflight` 继续校验 OpenDesign 开发者端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
 
-知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`），工单回复阶段仍复用上述 DeepSeek 配置。`verify:knowledge --preflight` 在无网络下校验两类服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
+知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`）；工单分析各阶段的生成模型由当前 AI Analysis 默认配置决定。`verify:knowledge --preflight` 在无网络下校验两类开发者服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
 
-后续规划由管理员在「AI 助手」管理两类供应商并手动选定各自默认项。配置切换、向量隔离和部署迁移均待实施。详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。
+管理员在「AI 助手」管理两类供应商并手动选定各自默认项。AI Analysis 的默认配置已接入业务 Worker；Embedding 激活、向量隔离与部署迁移仍待后续票据实施。详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。
 
 ### 分析提交归属
 

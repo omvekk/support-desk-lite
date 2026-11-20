@@ -1,60 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { parseWorkerEnv } from './worker-env.js';
+import {
+  opendesignApiBaseURL,
+  opendesignEndpointEnvSchema,
+  opendesignModelId,
+  opendesignProviderEnvSchema,
+  parseWorkerEnv,
+} from './worker-env.js';
 
 const valid = {
   BUSINESS_READ_ONLY: 'false',
   DATABASE_URL: 'postgresql://worker:worker@localhost:5432/support_desk',
   REDIS_URL: 'redis://localhost:6379/0',
   AI_PROVIDER_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'),
-  OPENDESIGN_API_KEY: 'server-only-test-key',
-  OPENDESIGN_API_BASE_URL: 'https://amr-link.open-design.ai/v1',
-  OPENDESIGN_MODEL: 'deepseek-v4.1-flash',
 };
 
 describe('Worker environment contract', () => {
-  it('uses the configured OpenDesign endpoint and model ID without substituting defaults', () => {
+  it('parses writable Worker infrastructure without task-level provider variables', () => {
     const config = parseWorkerEnv(valid);
 
-    expect(config.OPENDESIGN_API_BASE_URL).toBe('https://amr-link.open-design.ai/v1');
-    expect(config.OPENDESIGN_MODEL).toBe('deepseek-v4.1-flash');
+    expect(config.DATABASE_URL).toBe(valid.DATABASE_URL);
+    expect(config.REDIS_URL).toBe(valid.REDIS_URL);
+    expect(config).not.toHaveProperty('OPENDESIGN_API_KEY');
+    expect(config).not.toHaveProperty('OPENDESIGN_API_BASE_URL');
+    expect(config).not.toHaveProperty('OPENDESIGN_MODEL');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_API_KEY');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_BASE_URL');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_MODEL');
   });
 
-  it.each([
-    'ftp://amr-link.open-design.ai/v1',
-    'https://user:password@amr-link.open-design.ai/v1',
-    'https://amr-link.open-design.ai/v1?token=secret',
-    'https://amr-link.open-design.ai/v1#fragment',
-    'not-a-url',
-  ])(
-    'rejects a Chat Completions Base URL outside the account configuration without echoing it',
-    (baseURL) => {
+  it.each(['AI_PROVIDER_ENCRYPTION_KEY', 'DATABASE_URL', 'REDIS_URL'] as const)(
+    'requires %s and does not echo configured secrets',
+    (key) => {
+      const input: Record<string, string | undefined> = { ...valid };
+      delete input[key];
+
       try {
-        parseWorkerEnv({ ...valid, OPENDESIGN_API_BASE_URL: baseURL });
+        parseWorkerEnv(input);
         throw new Error('expected rejection');
       } catch (error) {
-        expect(String(error)).toContain('OPENDESIGN_API_BASE_URL');
-        expect(String(error)).not.toContain(baseURL);
+        expect(String(error)).toContain(key);
+        expect(String(error)).not.toContain(valid.AI_PROVIDER_ENCRYPTION_KEY);
       }
     },
   );
-
-  it.each([
-    'AI_PROVIDER_ENCRYPTION_KEY',
-    'OPENDESIGN_API_KEY',
-    'OPENDESIGN_API_BASE_URL',
-    'OPENDESIGN_MODEL',
-  ] as const)('requires %s and does not echo configured secrets', (key) => {
-    const input: Record<string, string | undefined> = { ...valid };
-    delete input[key];
-
-    try {
-      parseWorkerEnv(input);
-      throw new Error('expected rejection');
-    } catch (error) {
-      expect(String(error)).toContain(key);
-      expect(String(error)).not.toContain(valid.OPENDESIGN_API_KEY);
-    }
-  });
 
   it('loads Embedding providers from the database instead of QWEN_EMBEDDING_*', () => {
     const config = parseWorkerEnv(valid);
@@ -80,11 +68,52 @@ describe('Worker environment contract', () => {
     }
   });
 
-  it('rejects a model ID outside the account-supported model without echoing it', () => {
+  it('keeps the explicit OpenDesign developer verification schemas working', () => {
+    const endpoint = opendesignEndpointEnvSchema.parse({
+      OPENDESIGN_API_BASE_URL: opendesignApiBaseURL,
+      OPENDESIGN_MODEL: opendesignModelId,
+    });
+    expect(endpoint.OPENDESIGN_API_BASE_URL).toBe('https://amr-link.open-design.ai/v1');
+    expect(endpoint.OPENDESIGN_MODEL).toBe('deepseek-v4.1-flash');
+
+    expect(
+      opendesignProviderEnvSchema.parse({
+        ...endpoint,
+        OPENDESIGN_API_KEY: 'server-only-test-key',
+      }).OPENDESIGN_API_KEY,
+    ).toBe('server-only-test-key');
+  });
+
+  it.each([
+    'ftp://amr-link.open-design.ai/v1',
+    'https://user:password@amr-link.open-design.ai/v1',
+    'https://amr-link.open-design.ai/v1?token=secret',
+    'https://amr-link.open-design.ai/v1#fragment',
+    'not-a-url',
+  ])(
+    'rejects a developer Chat Completions Base URL outside the account configuration without echoing it',
+    (baseURL) => {
+      try {
+        opendesignEndpointEnvSchema.parse({
+          OPENDESIGN_API_BASE_URL: baseURL,
+          OPENDESIGN_MODEL: opendesignModelId,
+        });
+        throw new Error('expected rejection');
+      } catch (error) {
+        expect(String(error)).toContain('OPENDESIGN_API_BASE_URL');
+        expect(String(error)).not.toContain(baseURL);
+      }
+    },
+  );
+
+  it('rejects a developer model ID outside the account-supported model without echoing it', () => {
     const model = 'not-the-configured-model';
 
     try {
-      parseWorkerEnv({ ...valid, OPENDESIGN_MODEL: model });
+      opendesignEndpointEnvSchema.parse({
+        OPENDESIGN_API_BASE_URL: opendesignApiBaseURL,
+        OPENDESIGN_MODEL: model,
+      });
       throw new Error('expected rejection');
     } catch (error) {
       expect(String(error)).toContain('OPENDESIGN_MODEL');
