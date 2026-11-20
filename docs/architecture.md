@@ -101,15 +101,15 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 ## AI 调用方案
 
-Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，只调用 OpenAI-compatible Chat Completions。每次 BullMQ attempt 通过数据库解析器读取当前 AI Analysis 默认配置（`provider_default` join `provider_configuration`），验证 Provider 类型并用共享的服务端密钥解密 API Key；同一 attempt 的 basic analysis 与 grounded reply 共用该不可变快照。默认配置变更从下一次 attempt 或下一个任务开始生效，无需重启 Worker。API Key 不向 Web 或浏览器暴露。`OPENDESIGN_*` 仅保留给显式 `verify:opendesign` 开发者 CLI，不再是业务 Worker 的运行时依赖。
+Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，只调用 OpenAI-compatible Chat Completions。每次 BullMQ attempt 通过数据库解析器读取当前 AI Analysis 默认配置（`provider_default` join `provider_configuration`），验证 Provider 类型并用共享的服务端密钥 `AI_PROVIDER_ENCRYPTION_KEY` 解密 API Key；同一 attempt 的 basic analysis 与 grounded reply 共用该不可变快照。默认配置变更从下一次 attempt 或下一个任务开始生效，无需重启 Worker。API Key 不向 Web 或浏览器暴露，可写 API/Worker 启动时必须提供同一加密密钥，只读启动可省略。`OPENDESIGN_*` 仅保留给显式 `verify:opendesign` 开发者 CLI，不再是业务 Worker 的运行时依赖；Compose 也不再注入它。
 
 使用 `generateText` + `Output.object` + Zod，basic 阶段生成并校验分类、优先级与问题摘要，grounded reply 阶段在检索到的 Public Knowledge 上生成并校验建议回复。AI SDK OpenAI-compatible provider 将 JSON 输出请求映射到 Chat Completions JSON mode；应用侧仍以 Zod 校验各阶段字段，不假定 Provider 强制 JSON Schema。请求只使用已确认的标准 Chat Completions 字段，不发送 provider-specific reasoning 参数。空白响应、JSON 解析失败、截断及 Zod 校验失败均视为本次分析失败。每次模型调用超时为 30 秒，SDK 显式设置 `maxRetries: 0`；自动重试统一由 BullMQ 以 `attempts: 2`、固定 3000ms backoff 执行。沿用成功 basic 输出复用、最终失败处理与最小幂等规则，不添加输出修复调用循环、聊天、Agent 或工具调用能力。
 
 工单分析只支持 OpenAI-compatible Chat Completions、JSON 输出与应用侧 Zod 校验，不建设 Responses/Messages 原生协议适配、自动选择、回退、负载均衡或通用 Provider 框架。`verify:opendesign --preflight` 继续校验 OpenDesign 开发者端点和模型设置，可在密钥配置前运行，不发送请求，并只报告密钥是否存在；仅显式 `--live` 且密钥已配置时才使用三个虚构样例执行兼容性验证。实际模型调用兼容性和语言遵循情况仍由 Ticket 13 的 live 验证记录；依赖版本与请求映射通过 deterministic tests 和 workspace 类型检查验证。详见 [Spec](../.scratch/support-desk-mvp/spec.md) 与 [Ticket 13](../.scratch/support-desk-mvp/issues/13-live-opendesign-validation.md)。
 
-知识索引 Worker 通过同一 OpenAI-compatible 形态调用北京区域 qwen Embedding（1024 维，`QWEN_EMBEDDING_*`）；工单分析各阶段的生成模型由当前 AI Analysis 默认配置决定。`verify:knowledge --preflight` 在无网络下校验两类开发者服务端配置并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
+知识索引 Worker 通过同一 OpenAI-compatible `POST /embeddings` 形态调用管理员选定的默认 Embedding 配置，并要求 1024 维向量；工单分析与知识索引都不再从环境变量读取模型。文档索引与工单查询共用同一激活配置，索引数据按 `embedding_activation` 身份隔离。首次受管激活在后台重建当前已发布 Public 知识；重建期间阅读与关键词搜索保持可用，旧版或旧激活空间的分块不参与检索，因此新检索可能暂时返回 Insufficient Knowledge。`verify:knowledge --preflight` 只在无网络下校验 `QWEN_EMBEDDING_*`/`OPENDESIGN_*` 开发者 CLI 输入并报告密钥是否已配置；`KNOWLEDGE_LIVE_VALIDATION=1` 与 `--live` 才用固定虚构语料测量嵌入批次、检索距离阈值与两阶段结构化输出，证据记录在 [Ticket 10](../.scratch/knowledge-base-rag/issues/10-provider-and-retrieval-validation.md)。
 
-管理员在「AI 助手」管理两类供应商并手动选定各自默认项。AI Analysis 的默认配置已接入业务 Worker；Embedding 激活、向量隔离与部署迁移仍待后续票据实施。详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。
+管理员在「AI 助手」管理两类供应商并手动选定各自默认项，AI Analysis 与 Embedding 运行时均已接入业务 Worker。Embedding 激活、向量隔离、失败重试和部署迁移已交付；详见 [AI Assistant Provider Settings Spec](../.scratch/ai-assistant-providers/spec.md) 和[向量启用与索引重建 ADR](adr/0005-rebuild-knowledge-indexes-after-embedding-activation.md)。运行时模板只向 API/Worker 注入共享加密密钥，Provider 端点和写后不可见的密钥保存在 PostgreSQL。
 
 ### 分析提交归属
 

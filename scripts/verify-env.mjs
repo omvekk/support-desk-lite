@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const base = { ...process.env, NODE_ENV: 'production' };
+const encryptionKey = Buffer.alloc(32, 7).toString('base64');
+const base = {
+  ...process.env,
+  NODE_ENV: 'production',
+  BETTER_AUTH_URL: 'http://localhost:4410',
+  BETTER_AUTH_SECRET: 'verify-env-server-secret-with-at-least-32-characters',
+  REDIS_URL: 'redis://127.0.0.1:6379/0',
+  AI_PROVIDER_ENCRYPTION_KEY: encryptionKey,
+};
 for (const key of ['WEB_ORIGIN', 'DATABASE_URL', 'NEXT_PUBLIC_API_URL', 'API_INTERNAL_URL'])
   delete base[key];
 const children = [];
@@ -59,17 +67,27 @@ try {
   );
   const api = run('node', ['apps/api/dist/server.js'], {
     WEB_ORIGIN: 'http://localhost:3310',
+    DATABASE_URL: 'postgresql://verify_env:test-password@127.0.0.1:5432/verify_env',
     PORT: '4410',
     HOST: '127.0.0.1',
   });
   await ready(api, 'http://127.0.0.1:4410/health');
+  const readOnlyApi = run('node', ['apps/api/dist/server.js'], {
+    WEB_ORIGIN: 'http://localhost:3310',
+    DATABASE_URL: 'postgresql://verify_env:test-password@127.0.0.1:5432/verify_env',
+    BUSINESS_READ_ONLY: 'true',
+    AI_PROVIDER_ENCRYPTION_KEY: undefined,
+    PORT: '4411',
+    HOST: '127.0.0.1',
+  });
+  await ready(readOnlyApi, 'http://127.0.0.1:4411/health');
   const web = run('node', ['apps/web/.next/standalone/apps/web/scripts/start-server.mjs'], {
     PORT: '3310',
     HOSTNAME: '127.0.0.1',
     API_INTERNAL_URL: 'http://127.0.0.1:4410',
   });
-  const page = await ready(web, 'http://127.0.0.1:3310');
-  assert.match(await page.text(), /ok \(v1\)/);
+  const page = await ready(web, 'http://127.0.0.1:3310/login');
+  assert.match(await page.text(), /Sign in|登录/);
   for (const [query, status] of [
     ['', 200],
     ['?verbose=invalid', 400],
@@ -87,7 +105,7 @@ try {
     }
   }
   console.log(
-    'PASS: build rejection, API startup rejection, standalone startup rejection, Server Component, success/400, CORS and requestId',
+    'PASS: build rejection, API startup rejection, read-only API without encryption key, standalone startup rejection, server-rendered login, success/400, CORS and requestId',
   );
 } finally {
   for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');
