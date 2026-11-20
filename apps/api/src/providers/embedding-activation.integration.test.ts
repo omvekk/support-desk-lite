@@ -319,6 +319,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         completedArticles: 0,
         failedArticles: 0,
         eligibleArticleCount: 0,
+        superseded: false,
       });
       expect((await queue.getJobCounts('wait', 'active', 'delayed')).wait).toBe(0);
 
@@ -766,6 +767,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
       expect(firstActivation.data.embeddingRebuild?.providerConfigurationId).toBe(
         firstConfiguration.id,
       );
+      expect(firstActivation.data.embeddingRebuild?.superseded).toBe(false);
 
       const article = await createArticle({
         title: 'Explicit activation article',
@@ -797,12 +799,14 @@ if (!testDatabaseUrl || !testRedisUrl) {
         totalArticles: 0,
         completedArticles: 0,
         failedArticles: 0,
+        superseded: true,
       });
       expect((await summary()).data).toMatchObject({
         activationId: secondActivation.data.embeddingRebuild?.activationId,
         providerConfigurationId: secondConfiguration.id,
         status: 'rebuilding',
         totalArticles: 1,
+        superseded: false,
       });
     });
 
@@ -832,6 +836,97 @@ if (!testDatabaseUrl || !testRedisUrl) {
         expect(body.data.embeddingRebuild?.activationId).toBeTruthy();
       }
       expect(new Set(bodies.map((body) => body.data.embeddingRebuild?.activationId)).size).toBe(2);
+    });
+
+    it('reports a superseded activation response with its transaction-captured count', async () => {
+      const firstConfiguration = await createConfiguration({ label: 'superseded-response-a' });
+      const secondConfiguration = await createConfiguration({ label: 'superseded-response-b' });
+      const article = await createArticle({
+        title: 'Superseded response article',
+        body: '# Superseded response\n\nThe first switch captured this affected article.',
+      });
+      await publish(article.id, article.editVersion);
+
+      let releaseFirstJob!: () => void;
+      let markFirstJobBlocked!: () => void;
+      const firstJobBlocked = new Promise<void>((resolve) => {
+        markFirstJobBlocked = resolve;
+      });
+      const firstJobGate = new Promise<void>((resolve) => {
+        releaseFirstJob = resolve;
+      });
+      let blocked = false;
+      const gatedQueue = {
+        add: async (
+          name: Parameters<typeof queue.add>[0],
+          data: Parameters<typeof queue.add>[1],
+          options: Parameters<typeof queue.add>[2],
+        ) => {
+          if (!blocked) {
+            blocked = true;
+            markFirstJobBlocked();
+            await firstJobGate;
+          }
+          return queue.add(name, data, options);
+        },
+      };
+      const gatedApp = createApp(
+        'http://localhost:3410',
+        async () => new Response(null, { status: 404 }),
+        currentUserResolver,
+        {
+          database: database.db,
+          businessWritesAllowed: true,
+          apiKeyCipher: cipher,
+          knowledgeIndexQueue: gatedQueue,
+        },
+      );
+
+      const firstResponse = gatedApp.request(`/api/v1/providers/${firstConfiguration.id}/default`, {
+        method: 'POST',
+        headers: headers(),
+      });
+      await firstJobBlocked;
+
+      const secondResponse = await gatedApp.request(
+        `/api/v1/providers/${secondConfiguration.id}/default`,
+        {
+          method: 'POST',
+          headers: headers(),
+        },
+      );
+      const secondBody = await parseSuccess(
+        secondResponse,
+        providerConfigurationActivationSuccessResponseSchema,
+      );
+      expect(secondBody.data.embeddingRebuild).toMatchObject({
+        providerConfigurationId: secondConfiguration.id,
+        status: 'rebuilding',
+        totalArticles: 1,
+        superseded: false,
+      });
+
+      releaseFirstJob();
+      const firstBody = await parseSuccess(
+        await firstResponse,
+        providerConfigurationActivationSuccessResponseSchema,
+      );
+      expect(firstBody.data.embeddingRebuild).toMatchObject({
+        activationId: firstBody.data.embeddingRebuild?.activationId,
+        providerConfigurationId: firstConfiguration.id,
+        status: 'rebuilding',
+        totalArticles: 1,
+        completedArticles: 0,
+        failedArticles: 0,
+        superseded: true,
+      });
+      expect((await summary()).data).toMatchObject({
+        activationId: secondBody.data.embeddingRebuild?.activationId,
+        providerConfigurationId: secondConfiguration.id,
+        status: 'rebuilding',
+        totalArticles: 1,
+        superseded: false,
+      });
     });
 
     it('rejects read-only activation without DB or queue changes while keeping the summary readable', async () => {

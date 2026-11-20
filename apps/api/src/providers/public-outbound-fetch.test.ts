@@ -1,5 +1,5 @@
 import type { LookupAddress } from 'node:dns';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createPublicOutboundFetch,
   NonPublicDestinationError,
@@ -239,5 +239,63 @@ describe('public outbound fetch guard', () => {
     expect(Date.now() - startedAt).toBeLessThan(1_000);
     expect(calls).toHaveLength(0);
     settleLookup?.([]);
+  });
+
+  it('does not start DNS when the signal is already aborted', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const lookup = vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+      const { calls, transport } = createTransport(() => new Response('{}'));
+      const guardedFetch = createPublicOutboundFetch({ lookup, transport });
+      const controller = new AbortController();
+      const reason = new Error('cancelled before resolution');
+      controller.abort(reason);
+
+      await expect(
+        guardedFetch('https://api.example.com/v1', { signal: controller.signal }),
+      ).rejects.toBe(reason);
+
+      expect(lookup).not.toHaveBeenCalled();
+      expect(calls).toHaveLength(0);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('does not emit an unhandled rejection when an aborted lookup fails later', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      let rejectLookup: ((reason: unknown) => void) | undefined;
+      const { calls, transport } = createTransport(() => new Response('{}'));
+      const guardedFetch = createPublicOutboundFetch({
+        lookup: () =>
+          new Promise<ResolvedAddress[]>((_resolve, reject) => {
+            rejectLookup = reject;
+          }),
+        transport,
+      });
+      const controller = new AbortController();
+      const request = guardedFetch('https://api.example.com/v1', {
+        signal: controller.signal,
+      });
+
+      await vi.waitFor(() => expect(rejectLookup).toBeTypeOf('function'));
+      controller.abort();
+
+      await expect(request).rejects.toMatchObject({ name: 'AbortError' });
+      rejectLookup?.(new Error('DNS failed after cancellation'));
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(calls).toHaveLength(0);
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
   });
 });

@@ -201,6 +201,7 @@ export function VectorSwitchDialog({
               !acknowledged ||
               pending ||
               summaryPending ||
+              summaryError ||
               eligibleArticleCount === null
             }
             onClick={onConfirm}

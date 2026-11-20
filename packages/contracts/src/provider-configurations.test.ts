@@ -145,7 +145,13 @@ describe('provider configuration contracts', () => {
     ).toBe(false);
   });
 
-  it('keeps the API key optional when updating so an omitted key preserves the stored one', () => {
+  it('keeps the API key optional on update and documents the Base URL replacement rule', () => {
+    expect(providerConfigurationUpdateRequestSchema.shape.apiKey.description).toContain(
+      'normalized Base URL is unchanged',
+    );
+    expect(providerConfigurationUpdateRequestSchema.shape.apiKey.description).toContain(
+      'changing the Base URL requires a replacement key',
+    );
     expect(
       providerConfigurationUpdateRequestSchema.parse({ displayName: 'Renamed analysis' }),
     ).toEqual({ displayName: 'Renamed analysis' });
@@ -200,10 +206,12 @@ describe('provider configuration contracts', () => {
       totalArticles: 3,
       completedArticles: 1,
       failedArticles: 1,
+      superseded: false,
       eligibleArticleCount: 4,
       activatedAt: timestamp,
     });
     expect(summary.status).toBe('rebuilding');
+    expect(summary.superseded).toBe(false);
     expect(
       embeddingRebuildSummarySchema.safeParse({
         ...summary,
@@ -224,6 +232,7 @@ describe('provider configuration contracts', () => {
         totalArticles: 0,
         completedArticles: 0,
         failedArticles: 0,
+        superseded: false,
         eligibleArticleCount: 0,
         activatedAt: null,
       }).success,

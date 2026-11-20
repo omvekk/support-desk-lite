@@ -306,8 +306,21 @@ export async function activateProviderConfiguration(
       });
     }
     // Report this activation explicitly so a concurrent switch cannot pair its
-    // identity with another activation's article counts.
+    // identity with another activation's article counts. If it was superseded
+    // before this read, the live counts belong to the newer activation, so use
+    // the count captured by the activation transaction instead.
     embeddingRebuild = await loadEmbeddingRebuildSummary(database, { activationId });
+    if (result.status === 'activated' && embeddingRebuild.superseded) {
+      const capturedArticleCount = result.rebuildArticles.length;
+      embeddingRebuild = {
+        ...embeddingRebuild,
+        status: capturedArticleCount > 0 ? 'rebuilding' : 'empty',
+        totalArticles: capturedArticleCount,
+        completedArticles: 0,
+        failedArticles: 0,
+        superseded: true,
+      };
+    }
   }
 
   return {

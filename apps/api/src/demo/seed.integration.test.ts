@@ -1,4 +1,4 @@
-import { ticketIdParamsSchema } from '@repo/contracts';
+import { type CurrentUser, ticketIdParamsSchema } from '@repo/contracts';
 import {
   account,
   createDbClient,
@@ -17,6 +17,7 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { activateProviderConfiguration } from '../providers/activate-provider-configuration.js';
 import { createApiKeyCipher } from '../providers/api-key-cipher.js';
 import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
@@ -66,7 +67,7 @@ const privateCustomerId = 'demo-customer-isolation';
 if (!testDatabaseUrl) {
   describe.skip('demo identity seed integration', () => {});
 } else {
-  describe('demo identity seed integration', () => {
+  describe('demo identity seed integration', { timeout: 40_000 }, () => {
     const database = createDbClient(testDatabaseUrl);
 
     beforeAll(async () => {
@@ -340,6 +341,117 @@ if (!testDatabaseUrl) {
         await database.db
           .delete(embeddingActivation)
           .where(eq(embeddingActivation.id, adminActivationId));
+        await database.db
+          .delete(providerConfiguration)
+          .where(eq(providerConfiguration.id, adminConfigurationId));
+      }
+    });
+
+    it('serializes the demo default against a concurrent first Admin activation', async () => {
+      await seedDemoData(database.db, seedSecret);
+      // Start the race from the state the finding describes: the default row
+      // itself does not exist yet, so seed must create it before locking.
+      await database.db
+        .delete(providerDefault)
+        .where(eq(providerDefault.providerType, 'embedding'));
+
+      const adminConfigurationId = crypto.randomUUID();
+      const cipher = createApiKeyCipher(Buffer.alloc(32, 19));
+      const seededAt = new Date(Date.UTC(2026, 10, 21, 8, 0));
+      const admin: CurrentUser = {
+        id: 'demo-admin',
+        name: '苏芮',
+        email: 'su.rui@supportdesk.example',
+        role: 'admin',
+        status: 'active',
+      };
+      let releaseSeed!: () => void;
+      let markSeedPaused!: () => void;
+      let adminActivationId: string | undefined;
+      const seedPaused = new Promise<void>((resolve) => {
+        markSeedPaused = resolve;
+      });
+      const seedGate = new Promise<void>((resolve) => {
+        releaseSeed = resolve;
+      });
+
+      try {
+        await database.db.insert(providerConfiguration).values({
+          id: adminConfigurationId,
+          providerType: 'embedding',
+          displayName: 'Race Admin embedding',
+          baseUrl: 'https://race-admin-embedding.example.test/v1',
+          modelId: 'race-admin-embedding-model',
+          apiKeyEncrypted: cipher.encrypt('sk-race-admin-embedding', 'embedding'),
+          requestDimensions: false,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+
+        const seedRun = seedDemoData(database.db, seedSecret, {
+          beforeEmbeddingDefaultWrite: async () => {
+            markSeedPaused();
+            await seedGate;
+          },
+        });
+        await seedPaused;
+
+        const activation = await activateProviderConfiguration(
+          database.db,
+          adminConfigurationId,
+          admin,
+          {
+            businessWritesAllowed: true,
+            supportedProviderTypes: ['analysis', 'embedding'],
+            apiKeyCipher: cipher,
+            knowledgeIndexQueue: { add: async () => undefined },
+          },
+        );
+        expect(activation.status).toBe('activated');
+        if (activation.status !== 'activated') throw new Error('Expected an Admin activation');
+        adminActivationId = activation.embeddingRebuild?.activationId ?? undefined;
+        if (!adminActivationId) throw new Error('Expected the Admin activation summary');
+
+        releaseSeed();
+        await seedRun;
+
+        const [embeddingDefault] = await database.db
+          .select({
+            providerConfigurationId: providerDefault.providerConfigurationId,
+            embeddingActivationId: providerDefault.embeddingActivationId,
+          })
+          .from(providerDefault)
+          .where(eq(providerDefault.providerType, 'embedding'))
+          .limit(1);
+        expect(embeddingDefault).toEqual({
+          providerConfigurationId: adminConfigurationId,
+          embeddingActivationId: adminActivationId,
+        });
+
+        const rebuild = await loadEmbeddingRebuildSummary(database.db);
+        expect(rebuild).toMatchObject({
+          activationId: adminActivationId,
+          providerConfigurationId: adminConfigurationId,
+          status: 'rebuilding',
+          totalArticles: activation.embeddingRebuild?.totalArticles,
+          superseded: false,
+        });
+        expect(rebuild.totalArticles).toBeGreaterThan(0);
+      } finally {
+        releaseSeed();
+        await database.db
+          .update(providerDefault)
+          .set({ providerConfigurationId: null, embeddingActivationId: null })
+          .where(eq(providerDefault.providerType, 'embedding'));
+        if (adminActivationId) {
+          await database.db
+            .update(knowledgeArticle)
+            .set({ indexActivationId: null })
+            .where(eq(knowledgeArticle.indexActivationId, adminActivationId));
+          await database.db
+            .delete(embeddingActivation)
+            .where(eq(embeddingActivation.id, adminActivationId));
+        }
         await database.db
           .delete(providerConfiguration)
           .where(eq(providerConfiguration.id, adminConfigurationId));

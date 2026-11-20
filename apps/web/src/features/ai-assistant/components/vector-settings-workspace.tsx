@@ -372,7 +372,15 @@ export function VectorSettingsWorkspace() {
         eligibleArticleCount={eligibleArticleCount}
         errorMessage={switchError}
         onConfirm={() => {
-          if (!switchTarget || eligibleArticleCount === null) return;
+          if (
+            !switchTarget ||
+            summaryQuery.isError ||
+            summaryQuery.isPending ||
+            summaryQuery.isFetching ||
+            eligibleArticleCount === null
+          ) {
+            return;
+          }
           setSwitchError(null);
           activation.mutate(switchTarget);
         }}
