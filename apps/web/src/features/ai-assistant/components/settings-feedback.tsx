@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Lock,
+  Shield,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -81,7 +88,7 @@ export function ReadOnlyBanner() {
       className="mb-3.5 flex items-start gap-2.5 rounded-[10px] border border-warning-line bg-warning-soft px-3.5 py-3 text-[13.5px] leading-[1.55] text-warning"
       role="status"
     >
-      <Info aria-hidden className="mt-0.5 shrink-0" size={16} />
+      <Lock aria-hidden className="mt-0.5 shrink-0" size={16} />
       <div>
         <strong className="block font-semibold">{t("readOnlyTitle")}</strong>
         <p className="m-0">{t("readOnlyBody")}</p>
@@ -95,7 +102,7 @@ export function NoAccessPanel({ children }: { children?: ReactNode }) {
   return (
     <div className="grid justify-items-start gap-2.5 rounded-[14px] border border-border bg-card px-5 py-6 shadow-1">
       <span className="grid size-10 place-items-center rounded-[10px] bg-[var(--surface-3)] text-[var(--ink-2)]">
-        <Info aria-hidden size={20} />
+        <Shield aria-hidden size={20} />
       </span>
       <div>
         <h2 className="m-0 text-[15px] font-semibold">{t("noAccessTitle")}</h2>
