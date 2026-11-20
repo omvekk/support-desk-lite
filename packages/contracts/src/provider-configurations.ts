@@ -135,6 +135,35 @@ export const providerConfigurationUpdateRequestSchema = z
 /** Activation selects the configuration for use; no configuration fields are submitted. */
 export const providerConfigurationActivationRequestSchema = z.object({}).strict();
 
+export const embeddingRebuildStatusSchema = z
+  .enum(['not_configured', 'empty', 'rebuilding', 'completed', 'completed_with_failures'])
+  .describe(
+    'Current rebuild coverage for the active Embedding activation. Empty means no affected articles; completed_with_failures means work stopped with failed articles.',
+  );
+
+/**
+ * Aggregate rebuild state for the active Embedding activation. Per-article
+ * status and retry stay in the Knowledge workflow; this summary only contains
+ * counts and the pre-confirmation impact count.
+ */
+export const embeddingRebuildSummarySchema = z
+  .object({
+    activationId: z.uuid().nullable(),
+    providerConfigurationId: z.uuid().nullable(),
+    status: embeddingRebuildStatusSchema,
+    totalArticles: z.number().int().min(0),
+    completedArticles: z.number().int().min(0),
+    failedArticles: z.number().int().min(0),
+    eligibleArticleCount: z
+      .number()
+      .int()
+      .min(0)
+      .describe('Currently published Public articles that a new activation would rebuild.'),
+    activatedAt: z.iso.datetime({ offset: false }).nullable(),
+  })
+  .strict()
+  .describe('Aggregate state of the current Embedding vector rebuild.');
+
 export const providerConfigurationActivationSchema = z
   .object({
     default: providerDefaultSchema,
@@ -142,6 +171,9 @@ export const providerConfigurationActivationSchema = z
       .boolean()
       .describe('False when the requested configuration was already the current default.'),
     previousProviderConfigurationId: z.uuid().nullable(),
+    embeddingRebuild: embeddingRebuildSummarySchema
+      .nullable()
+      .describe('Present for Embedding activation; null for AI Analysis activation.'),
   })
   .strict();
 
@@ -155,6 +187,10 @@ export const providerConfigurationListSuccessResponseSchema = apiSuccessResponse
 
 export const providerConfigurationActivationSuccessResponseSchema = apiSuccessResponseSchema(
   providerConfigurationActivationSchema,
+);
+
+export const embeddingRebuildSummarySuccessResponseSchema = apiSuccessResponseSchema(
+  embeddingRebuildSummarySchema,
 );
 
 export type ProviderType = z.infer<typeof providerTypeSchema>;
@@ -171,6 +207,8 @@ export type ProviderConfigurationUpdateRequest = z.infer<
 export type ProviderConfigurationActivationRequest = z.infer<
   typeof providerConfigurationActivationRequestSchema
 >;
+export type EmbeddingRebuildStatus = z.infer<typeof embeddingRebuildStatusSchema>;
+export type EmbeddingRebuildSummary = z.infer<typeof embeddingRebuildSummarySchema>;
 export type ProviderConfigurationActivation = z.infer<typeof providerConfigurationActivationSchema>;
 export type ProviderConfigurationSuccessResponse = z.infer<
   typeof providerConfigurationSuccessResponseSchema
@@ -180,4 +218,7 @@ export type ProviderConfigurationListSuccessResponse = z.infer<
 >;
 export type ProviderConfigurationActivationSuccessResponse = z.infer<
   typeof providerConfigurationActivationSuccessResponseSchema
+>;
+export type EmbeddingRebuildSummarySuccessResponse = z.infer<
+  typeof embeddingRebuildSummarySuccessResponseSchema
 >;

@@ -217,6 +217,82 @@ export const roundRobinState = pgTable('round_robin_state', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const providerTypeEnum = pgEnum('provider_type', ['analysis', 'embedding']);
+
+export const providerConfiguration = pgTable(
+  'provider_configuration',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerType: providerTypeEnum('provider_type').notNull(),
+    displayName: text('display_name').notNull(),
+    baseUrl: text('base_url').notNull(),
+    modelId: text('model_id').notNull(),
+    // Versioned AES-256-GCM envelope. This column never contains a plaintext key.
+    apiKeyEncrypted: text('api_key_encrypted').notNull(),
+    // Embedding-only; analysis configurations always store false.
+    requestDimensions: boolean('request_dimensions').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('provider_configuration_type_created_idx').on(
+      table.providerType,
+      table.createdAt,
+      table.id,
+    ),
+    uniqueIndex('provider_configuration_type_id_idx').on(table.providerType, table.id),
+  ],
+);
+
+/**
+ * Immutable vector-space identity for one explicit Embedding activation. The
+ * provenance snapshot keeps the model, Base URL, and dimensions option that
+ * produced the vectors, without ever storing the API key.
+ */
+export const embeddingActivation = pgTable(
+  'embedding_activation',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    providerConfigurationId: uuid('provider_configuration_id')
+      .notNull()
+      .references(() => providerConfiguration.id, { onDelete: 'restrict' }),
+    modelId: text('model_id').notNull(),
+    baseUrl: text('base_url').notNull(),
+    requestDimensions: boolean('request_dimensions').notNull(),
+    activatedAt: timestamp('activated_at', { withTimezone: true }).defaultNow().notNull(),
+    supersededAt: timestamp('superseded_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('embedding_activation_configuration_idx').on(
+      table.providerConfigurationId,
+      table.activatedAt,
+    ),
+  ],
+);
+
+export const providerDefault = pgTable(
+  'provider_default',
+  {
+    providerType: providerTypeEnum('provider_type').primaryKey(),
+    providerConfigurationId: uuid('provider_configuration_id'),
+    embeddingActivationId: uuid('embedding_activation_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.providerType, table.providerConfigurationId],
+      foreignColumns: [providerConfiguration.providerType, providerConfiguration.id],
+      name: 'provider_default_configuration_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [table.embeddingActivationId],
+      foreignColumns: [embeddingActivation.id],
+      name: 'provider_default_embedding_activation_fk',
+    }).onDelete('restrict'),
+    index('provider_default_embedding_activation_idx').on(table.embeddingActivationId),
+  ],
+);
+
 export const knowledgePublicationStateEnum = pgEnum('knowledge_publication_state', [
   'draft',
   'published',
@@ -260,6 +336,9 @@ export const knowledgeArticle = pgTable(
     editVersion: integer('edit_version').default(1).notNull(),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     indexSubmissionId: uuid('index_submission_id'),
+    indexActivationId: uuid('index_activation_id').references(() => embeddingActivation.id, {
+      onDelete: 'restrict',
+    }),
     indexState: knowledgeIndexStateEnum('index_state'),
     indexFailureReason: ticketAnalysisFailureEnum('index_failure_reason'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -274,6 +353,7 @@ export const knowledgeArticle = pgTable(
       table.id,
     ),
     index('knowledge_article_index_submission_idx').on(table.indexSubmissionId),
+    index('knowledge_article_activation_state_idx').on(table.indexActivationId, table.indexState),
   ],
 );
 
@@ -286,6 +366,10 @@ export const knowledgeChunk = pgTable(
       .references(() => knowledgeArticle.id, { onDelete: 'cascade' }),
     publishedRevision: integer('published_revision').notNull(),
     indexSubmissionId: uuid('index_submission_id').notNull(),
+    // Legacy chunks keep NULL and stay permanently ineligible for retrieval.
+    activationId: uuid('activation_id').references(() => embeddingActivation.id, {
+      onDelete: 'restrict',
+    }),
     ordinal: integer('ordinal').notNull(),
     sectionContext: text('section_context').notNull(),
     content: text('content').notNull(),
@@ -299,49 +383,12 @@ export const knowledgeChunk = pgTable(
       table.indexSubmissionId,
       table.ordinal,
     ),
-  ],
-);
-
-export const providerTypeEnum = pgEnum('provider_type', ['analysis', 'embedding']);
-
-export const providerConfiguration = pgTable(
-  'provider_configuration',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    providerType: providerTypeEnum('provider_type').notNull(),
-    displayName: text('display_name').notNull(),
-    baseUrl: text('base_url').notNull(),
-    modelId: text('model_id').notNull(),
-    // Versioned AES-256-GCM envelope. This column never contains a plaintext key.
-    apiKeyEncrypted: text('api_key_encrypted').notNull(),
-    // Embedding-only; analysis configurations always store false.
-    requestDimensions: boolean('request_dimensions').default(false).notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index('provider_configuration_type_created_idx').on(
-      table.providerType,
-      table.createdAt,
-      table.id,
+    index('knowledge_chunk_activation_article_idx').on(table.activationId, table.articleId),
+    index('knowledge_chunk_activation_submission_idx').on(
+      table.activationId,
+      table.articleId,
+      table.indexSubmissionId,
     ),
-    uniqueIndex('provider_configuration_type_id_idx').on(table.providerType, table.id),
-  ],
-);
-
-export const providerDefault = pgTable(
-  'provider_default',
-  {
-    providerType: providerTypeEnum('provider_type').primaryKey(),
-    providerConfigurationId: uuid('provider_configuration_id'),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    foreignKey({
-      columns: [table.providerType, table.providerConfigurationId],
-      foreignColumns: [providerConfiguration.providerType, providerConfiguration.id],
-      name: 'provider_default_configuration_fk',
-    }).onDelete('restrict'),
   ],
 );
 

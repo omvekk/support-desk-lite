@@ -3,6 +3,7 @@ import { createTicketAnalysisTestRuntime } from '../src/analysis/ticket-analysis
 import { createTicketAnalysisWorker } from '../src/analysis/worker.js';
 import { createDeterministicKnowledgeEmbedder } from '../src/knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from '../src/knowledge/index-worker.js';
+import { createStaticEmbeddingResolver } from '../src/testing/knowledge-embedding-resolver.js';
 
 const databaseUrl = process.env.DATABASE_URL;
 const redisUrl = process.env.REDIS_URL;
@@ -18,7 +19,7 @@ const knowledgeIndexWorker = createKnowledgeIndexWorker({
   database: database.db,
   redisUrl,
   businessWritesAllowed: true,
-  embed: createDeterministicKnowledgeEmbedder(),
+  resolveEmbedding: createStaticEmbeddingResolver(createDeterministicKnowledgeEmbedder()),
   workerOptions,
 });
 const deterministicAnalysisProvider = {

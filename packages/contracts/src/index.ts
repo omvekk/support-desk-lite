@@ -65,6 +65,9 @@ export {
   knowledgeCategoryUpdateRequestSchema,
 } from './knowledge-categories.js';
 export type {
+  EmbeddingRebuildStatus,
+  EmbeddingRebuildSummary,
+  EmbeddingRebuildSummarySuccessResponse,
   ProviderConfiguration,
   ProviderConfigurationActivation,
   ProviderConfigurationActivationRequest,
@@ -79,6 +82,9 @@ export type {
   ProviderType,
 } from './provider-configurations.js';
 export {
+  embeddingRebuildStatusSchema,
+  embeddingRebuildSummarySchema,
+  embeddingRebuildSummarySuccessResponseSchema,
   providerBaseUrlSchema,
   providerConfigurationActivationRequestSchema,
   providerConfigurationActivationSchema,

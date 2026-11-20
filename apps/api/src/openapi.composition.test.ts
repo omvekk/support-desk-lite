@@ -243,6 +243,13 @@ const expectedOperations = [
     parameters: ['path:providerConfigurationId:true'],
   },
   {
+    method: 'get',
+    path: '/api/v1/providers/embedding-rebuild',
+    operationId: 'getEmbeddingRebuildSummary',
+    statuses: ['200', '401', '403', '500'],
+    parameters: [],
+  },
+  {
     method: 'post',
     path: '/api/v1/providers/{providerConfigurationId}/default',
     operationId: 'activateProviderConfiguration',
@@ -308,7 +315,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(31);
+    expect(operations).toHaveLength(32);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

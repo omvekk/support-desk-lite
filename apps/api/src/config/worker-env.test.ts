@@ -12,13 +12,10 @@ const valid = {
   DATABASE_URL: 'postgresql://worker:worker@localhost:5432/support_desk',
   REDIS_URL: 'redis://localhost:6379/0',
   AI_PROVIDER_ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'),
-  QWEN_EMBEDDING_API_KEY: 'server-only-embedding-key',
-  QWEN_EMBEDDING_BASE_URL: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-  QWEN_EMBEDDING_MODEL: 'qwen3.7-text-embedding',
 };
 
 describe('Worker environment contract', () => {
-  it('parses writable Worker infrastructure without OpenDesign runtime variables', () => {
+  it('parses writable Worker infrastructure without task-level provider variables', () => {
     const config = parseWorkerEnv(valid);
 
     expect(config.DATABASE_URL).toBe(valid.DATABASE_URL);
@@ -26,25 +23,37 @@ describe('Worker environment contract', () => {
     expect(config).not.toHaveProperty('OPENDESIGN_API_KEY');
     expect(config).not.toHaveProperty('OPENDESIGN_API_BASE_URL');
     expect(config).not.toHaveProperty('OPENDESIGN_MODEL');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_API_KEY');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_BASE_URL');
+    expect(config).not.toHaveProperty('QWEN_EMBEDDING_MODEL');
   });
 
-  it.each([
-    'AI_PROVIDER_ENCRYPTION_KEY',
-    'DATABASE_URL',
-    'REDIS_URL',
-    'QWEN_EMBEDDING_API_KEY',
-  ] as const)('requires %s and does not echo configured secrets', (key) => {
-    const input: Record<string, string | undefined> = { ...valid };
-    delete input[key];
+  it.each(['AI_PROVIDER_ENCRYPTION_KEY', 'DATABASE_URL', 'REDIS_URL'] as const)(
+    'requires %s and does not echo configured secrets',
+    (key) => {
+      const input: Record<string, string | undefined> = { ...valid };
+      delete input[key];
 
-    try {
-      parseWorkerEnv(input);
-      throw new Error('expected rejection');
-    } catch (error) {
-      expect(String(error)).toContain(key);
-      expect(String(error)).not.toContain(valid.AI_PROVIDER_ENCRYPTION_KEY);
-      expect(String(error)).not.toContain(valid.QWEN_EMBEDDING_API_KEY);
-    }
+      try {
+        parseWorkerEnv(input);
+        throw new Error('expected rejection');
+      } catch (error) {
+        expect(String(error)).toContain(key);
+        expect(String(error)).not.toContain(valid.AI_PROVIDER_ENCRYPTION_KEY);
+      }
+    },
+  );
+
+  it('loads Embedding providers from the database instead of QWEN_EMBEDDING_*', () => {
+    const config = parseWorkerEnv(valid);
+    expect('QWEN_EMBEDDING_API_KEY' in config).toBe(false);
+    expect(() =>
+      parseWorkerEnv({
+        ...valid,
+        QWEN_EMBEDDING_API_KEY: 'obsolete-key',
+        QWEN_EMBEDDING_MODEL: 'obsolete-model',
+      }),
+    ).not.toThrow();
   });
 
   it('requires a valid base64 32-byte provider encryption key without echoing it', () => {

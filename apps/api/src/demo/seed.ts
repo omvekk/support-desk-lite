@@ -18,6 +18,7 @@ import {
 } from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
+import type { ApiKeyCipher } from '../providers/api-key-cipher.js';
 import { demoFixtureUuid, demoTicketFixtureKeys } from './demo-fixture-ids.js';
 import { seedDemoKnowledge } from './seed-knowledge.js';
 
@@ -273,6 +274,7 @@ export async function seedDemoAccounts(
 export async function seedDemoData(
   database: DatabaseClient['db'],
   authSecret: string,
+  options: { apiKeyCipher?: ApiKeyCipher } = {},
 ): Promise<void> {
   await seedDemoAccounts(database, authSecret);
 
@@ -448,5 +450,5 @@ export async function seedDemoData(
       .onConflictDoNothing();
   });
 
-  await seedDemoKnowledge(database);
+  await seedDemoKnowledge(database, options);
 }

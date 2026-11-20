@@ -19,8 +19,11 @@ export function buildTicketRetrievalQueryText(input: {
 }
 
 export function formatPgvectorLiteral(embedding: number[]): string {
-  if (embedding.length !== knowledgeEmbeddingDimensions) {
-    throw new Error('Query embedding has unexpected dimensions');
+  if (
+    embedding.length !== knowledgeEmbeddingDimensions ||
+    !embedding.every((value) => typeof value === 'number' && Number.isFinite(value))
+  ) {
+    throw new Error('Query embedding has unexpected dimensions or values');
   }
   return `[${embedding.join(',')}]`;
 }
@@ -34,6 +37,7 @@ type RetrievalOptions = {
 
 export async function retrieveEligiblePublicKnowledgeChunks(
   database: RetrievalPool,
+  activeActivationId: string,
   queryEmbedding: number[],
   options: RetrievalOptions = {},
 ): Promise<RetrievedPublicKnowledgeChunk[]> {
@@ -57,12 +61,14 @@ export async function retrieveEligiblePublicKnowledgeChunks(
       AND ka.index_state = 'available'
       AND ka.published_revision IS NOT NULL
       AND ka.index_submission_id IS NOT NULL
+      AND ka.index_activation_id = $4
+      AND kc.activation_id = $4
       AND kc.published_revision = ka.published_revision
       AND kc.index_submission_id = ka.index_submission_id
       AND (kc.embedding <=> $1::vector) <= $2
     ORDER BY kc.embedding <=> $1::vector
     LIMIT $3`,
-    [vectorLiteral, maxDistance, limit],
+    [vectorLiteral, maxDistance, limit, activeActivationId],
   );
 
   return result.rows.map((row) => ({

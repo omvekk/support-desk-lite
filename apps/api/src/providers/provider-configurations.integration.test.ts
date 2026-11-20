@@ -7,7 +7,13 @@ import {
   providerConfigurationListSuccessResponseSchema,
   providerConfigurationSuccessResponseSchema,
 } from '@repo/contracts';
-import { createDbClient, providerConfiguration, providerDefault, user } from '@repo/db';
+import {
+  createDbClient,
+  embeddingActivation,
+  providerConfiguration,
+  providerDefault,
+  user,
+} from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -113,15 +119,20 @@ if (!testDatabaseUrl) {
           { providerType: 'embedding', providerConfigurationId: null },
         ])
         .onConflictDoNothing();
-      await database.db.update(providerDefault).set({ providerConfigurationId: null });
+      await database.db
+        .update(providerDefault)
+        .set({ providerConfigurationId: null, embeddingActivationId: null });
     });
 
     afterAll(async () => {
       if (createdConfigurationIds.length > 0) {
         await database.db
           .update(providerDefault)
-          .set({ providerConfigurationId: null })
+          .set({ providerConfigurationId: null, embeddingActivationId: null })
           .where(inArray(providerDefault.providerConfigurationId, createdConfigurationIds));
+        await database.db
+          .delete(embeddingActivation)
+          .where(inArray(embeddingActivation.providerConfigurationId, createdConfigurationIds));
         await database.db
           .delete(providerConfiguration)
           .where(inArray(providerConfiguration.id, createdConfigurationIds));
@@ -444,12 +455,22 @@ if (!testDatabaseUrl) {
       expect(activationOfCurrentDefault.data.changed).toBe(false);
 
       const embedding = await createConfiguration('embedding');
-      const embeddingActivation = await app.request(
+      const embeddingDefault = await app.request(
         `/api/v1/providers/${embedding.configuration.id}/default`,
         { method: 'POST', headers: headers(adminId) },
       );
-      expect(embeddingActivation.status).toBe(422);
-      expect((await parseError(embeddingActivation)).error.code).toBe('UNPROCESSABLE_ENTITY');
+      const embeddingActivationBody = await parseSuccess(
+        embeddingDefault,
+        providerConfigurationActivationSuccessResponseSchema,
+      );
+      expect(embeddingActivationBody.data.changed).toBe(true);
+      expect(embeddingActivationBody.data.default.providerConfigurationId).toBe(
+        embedding.configuration.id,
+      );
+      expect(embeddingActivationBody.data.embeddingRebuild?.activationId).toBeTruthy();
+      expect(embeddingActivationBody.data.embeddingRebuild?.providerConfigurationId).toBe(
+        embedding.configuration.id,
+      );
     });
 
     it('serializes concurrent activation so exactly one default remains per provider type', async () => {

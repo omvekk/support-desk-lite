@@ -12,6 +12,11 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { purgeDemoKnowledgeFixtures } from '../demo/purge-demo-knowledge-fixtures.js';
+import {
+  createTestEmbeddingActivation,
+  deleteTestEmbeddingActivation,
+  type TestEmbeddingActivation,
+} from '../testing/embedding-activation-fixture.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
@@ -70,6 +75,7 @@ if (!testDatabaseUrl) {
     ];
     const createdCategoryIds: string[] = [];
     const createdArticleIds: string[] = [];
+    let activation: TestEmbeddingActivation;
 
     const currentUserResolver = async (request: Request): Promise<CurrentUser | null> => {
       const id = request.headers.get('x-kb-04-user');
@@ -116,6 +122,9 @@ if (!testDatabaseUrl) {
     beforeAll(async () => {
       await purgeOversizedKnowledgeTestCategories(database.db);
       await purgeDemoKnowledgeFixtures(database.db);
+      activation = await createTestEmbeddingActivation(database.db, {
+        label: `kb04-${suffix.slice(0, 8)}`,
+      });
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
           id: fixture.id,
@@ -145,6 +154,7 @@ if (!testDatabaseUrl) {
           fixtures.map((fixture) => fixture.id),
         ),
       );
+      if (activation) await deleteTestEmbeddingActivation(database.db, activation);
     });
 
     async function parseSuccess<T>(response: Response, schema: { parse: (value: unknown) => T }) {

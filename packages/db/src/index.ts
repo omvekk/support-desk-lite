@@ -3,6 +3,7 @@ export { createDbClient } from './client.js';
 export {
   account,
   authSchema,
+  embeddingActivation,
   knowledgeArticle,
   knowledgeCategory,
   knowledgeChunk,

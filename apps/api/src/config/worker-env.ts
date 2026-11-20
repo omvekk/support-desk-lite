@@ -89,9 +89,6 @@ export const workerEnvSchema = z.object({
       isApiKeyEncryptionKey,
       'Expected a base64-encoded 32-byte key generated with `openssl rand -base64 32`',
     ),
-  QWEN_EMBEDDING_API_KEY: z.string().trim().min(1),
-  QWEN_EMBEDDING_BASE_URL: qwenEmbeddingBaseUrlSchema,
-  QWEN_EMBEDDING_MODEL: qwenEmbeddingModelSchema,
 });
 
 export function parseWorkerEnv(input: Record<string, string | undefined>) {

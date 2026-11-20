@@ -22,6 +22,7 @@ export async function enqueueKnowledgeIndex(options: {
   articleId: string;
   publishedRevision: number;
   indexSubmissionId: string;
+  activationId: string;
 }): Promise<DetectedKnowledgeIndexEnqueueFailure | null> {
   try {
     if (!options.knowledgeIndexQueue) throw new Error('Knowledge index queue is unavailable');
@@ -31,6 +32,7 @@ export async function enqueueKnowledgeIndex(options: {
         articleId: options.articleId,
         publishedRevision: options.publishedRevision,
         indexSubmissionId: options.indexSubmissionId,
+        activationId: options.activationId,
       },
       { jobId: options.indexSubmissionId },
     );
@@ -48,6 +50,7 @@ export async function enqueueKnowledgeIndex(options: {
           and(
             eq(knowledgeArticle.id, options.articleId),
             eq(knowledgeArticle.indexSubmissionId, options.indexSubmissionId),
+            eq(knowledgeArticle.indexActivationId, options.activationId),
             eq(knowledgeArticle.indexState, 'pending'),
           ),
         )

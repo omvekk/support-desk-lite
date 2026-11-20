@@ -7,7 +7,11 @@ import { createKnowledgeIndexQueue, knowledgeIndexJobName } from '../knowledge/i
 import { createKnowledgeIndexWorker } from '../knowledge/index-worker.js';
 import { readIsolatedTestRedisUrl } from '../testing/isolated-test-env.js';
 import { demoTicketId } from './demo-fixture-ids.js';
-import { demoKnowledgeArticleId, demoKnowledgeCategoryId } from './demo-knowledge-fixtures.js';
+import {
+  demoEmbeddingActivationId,
+  demoKnowledgeArticleId,
+  demoKnowledgeCategoryId,
+} from './demo-knowledge-fixtures.js';
 import { purgeDemoKnowledgeFixtures } from './purge-demo-knowledge-fixtures.js';
 import { purgeDemoTicketFixtures } from './purge-demo-ticket-fixtures.js';
 import { seedDemoData } from './seed.js';
@@ -173,7 +177,7 @@ if (!testDatabaseUrl) {
           database: database.db,
           redisUrl: testRedisUrl ?? 'redis://127.0.0.1:6379',
           businessWritesAllowed: false,
-          embed: async () => [],
+          resolveEmbedding: async () => ({ status: 'stale' }),
         }),
       ).toBeNull();
     });
@@ -195,6 +199,7 @@ if (!testDatabaseUrl) {
             articleId: pendingArticleId,
             publishedRevision: article.publishedRevision ?? 1,
             indexSubmissionId: article.indexSubmissionId,
+            activationId: article.indexActivationId ?? demoEmbeddingActivationId,
           },
           { jobId: article.indexSubmissionId, removeOnComplete: true, removeOnFail: true },
         );

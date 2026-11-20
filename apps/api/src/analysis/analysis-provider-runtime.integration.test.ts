@@ -242,12 +242,16 @@ if (!testDatabaseUrl || !testRedisUrl) {
           return resolver();
         },
         fetch: fetchImpl,
-        embed: async (inputs) =>
-          inputs.map(() => Array.from({ length: knowledgeEmbeddingDimensions }, () => 0)),
+        loadActiveEmbeddingContext: async () => null,
       });
       const runtime: TicketAnalysisRuntime = {
         ...productionRuntime,
-        retrievePublicChunks: async () => defaultChunks,
+        loadRetrievalContext: async () => ({
+          activationId: '00000000-0000-4000-8000-000000000003',
+          embedTicketInput: async () =>
+            Array.from({ length: knowledgeEmbeddingDimensions }, () => 0),
+          retrievePublicChunks: async () => defaultChunks,
+        }),
       };
       return { runtime, loadCount: () => loads };
     }

@@ -1,16 +1,36 @@
 import type { DatabaseClient } from '@repo/db';
-import { knowledgeArticle, knowledgeCategory, knowledgeChunk } from '@repo/db';
+import {
+  embeddingActivation,
+  knowledgeArticle,
+  knowledgeCategory,
+  knowledgeChunk,
+  providerConfiguration,
+  providerDefault,
+} from '@repo/db';
 import { inArray } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
+import { createApiKeyCipher, decodeApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';
 import {
+  demoEmbeddingActivationId,
+  demoEmbeddingApiKey,
+  demoEmbeddingBaseUrl,
+  demoEmbeddingEncryptionKeyBase64,
+  demoEmbeddingModelId,
+  demoEmbeddingProviderConfigurationId,
   demoKnowledgeArticleFixtures,
   demoKnowledgeArticleId,
   demoKnowledgeCategoryFixtures,
   demoKnowledgeCategoryId,
 } from './demo-knowledge-fixtures.js';
 
-export async function seedDemoKnowledge(database: DatabaseClient['db']): Promise<void> {
+export async function seedDemoKnowledge(
+  database: DatabaseClient['db'],
+  options: { apiKeyCipher?: ReturnType<typeof createApiKeyCipher> } = {},
+): Promise<void> {
+  const apiKeyCipher =
+    options.apiKeyCipher ??
+    createApiKeyCipher(decodeApiKeyEncryptionKey(demoEmbeddingEncryptionKeyBase64));
   const categoryIds = new Map(
     demoKnowledgeCategoryFixtures.map((category) => [
       category.key,
@@ -20,6 +40,50 @@ export async function seedDemoKnowledge(database: DatabaseClient['db']): Promise
   const seededAt = new Date(Date.UTC(2026, 9, 15, 8, 0));
 
   await database.transaction(async (transaction) => {
+    await transaction
+      .insert(providerConfiguration)
+      .values({
+        id: demoEmbeddingProviderConfigurationId,
+        providerType: 'embedding',
+        displayName: 'Demo deterministic embedding',
+        baseUrl: demoEmbeddingBaseUrl,
+        modelId: demoEmbeddingModelId,
+        apiKeyEncrypted: apiKeyCipher.encrypt(demoEmbeddingApiKey, 'embedding'),
+        requestDimensions: false,
+        createdAt: seededAt,
+        updatedAt: seededAt,
+      })
+      .onConflictDoNothing();
+
+    await transaction
+      .insert(embeddingActivation)
+      .values({
+        id: demoEmbeddingActivationId,
+        providerConfigurationId: demoEmbeddingProviderConfigurationId,
+        modelId: demoEmbeddingModelId,
+        baseUrl: demoEmbeddingBaseUrl,
+        requestDimensions: false,
+        activatedAt: seededAt,
+      })
+      .onConflictDoNothing();
+
+    await transaction
+      .insert(providerDefault)
+      .values({
+        providerType: 'embedding',
+        providerConfigurationId: demoEmbeddingProviderConfigurationId,
+        embeddingActivationId: demoEmbeddingActivationId,
+        updatedAt: seededAt,
+      })
+      .onConflictDoUpdate({
+        target: providerDefault.providerType,
+        set: {
+          providerConfigurationId: demoEmbeddingProviderConfigurationId,
+          embeddingActivationId: demoEmbeddingActivationId,
+          updatedAt: seededAt,
+        },
+      });
+
     await transaction
       .insert(knowledgeCategory)
       .values(
@@ -62,6 +126,8 @@ export async function seedDemoKnowledge(database: DatabaseClient['db']): Promise
             editVersion: article.publicationState === 'archived' ? 3 : 1,
             publishedAt,
             indexSubmissionId,
+            indexActivationId:
+              indexSubmissionId && article.indexState ? demoEmbeddingActivationId : null,
             indexState: article.indexState,
             indexFailureReason: article.indexFailureReason ?? null,
             createdAt: seededAt,
@@ -103,6 +169,7 @@ export async function seedDemoKnowledge(database: DatabaseClient['db']): Promise
         articleId,
         publishedRevision: revision,
         indexSubmissionId: submissionId,
+        activationId: demoEmbeddingActivationId,
         ordinal,
         sectionContext: section.sectionContext,
         content: section.content,

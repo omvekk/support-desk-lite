@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  embeddingRebuildSummarySchema,
   providerConfigurationActivationSchema,
   providerConfigurationCreateRequestSchema,
   providerConfigurationListSchema,
@@ -138,10 +139,12 @@ describe('provider configuration contracts', () => {
       },
       changed: true,
       previousProviderConfigurationId: id,
+      embeddingRebuild: null,
     });
 
     expect(activation.changed).toBe(true);
     expect(activation.previousProviderConfigurationId).toBe(id);
+    expect(activation.embeddingRebuild).toBeNull();
     expect(
       providerConfigurationActivationSchema.safeParse({
         ...activation,
@@ -153,6 +156,44 @@ describe('provider configuration contracts', () => {
         apiKey: 'sk-secret',
       }).success,
     ).toBe(false);
+  });
+
+  it('describes rebuild counts without per-article status', () => {
+    const summary = embeddingRebuildSummarySchema.parse({
+      activationId: id,
+      providerConfigurationId: anotherId,
+      status: 'rebuilding',
+      totalArticles: 3,
+      completedArticles: 1,
+      failedArticles: 1,
+      eligibleArticleCount: 4,
+      activatedAt: timestamp,
+    });
+    expect(summary.status).toBe('rebuilding');
+    expect(
+      embeddingRebuildSummarySchema.safeParse({
+        ...summary,
+        status: 'unknown',
+      }).success,
+    ).toBe(false);
+    expect(
+      embeddingRebuildSummarySchema.safeParse({
+        ...summary,
+        items: [{ articleId: id, status: 'failed' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      embeddingRebuildSummarySchema.safeParse({
+        activationId: null,
+        providerConfigurationId: null,
+        status: 'not_configured',
+        totalArticles: 0,
+        completedArticles: 0,
+        failedArticles: 0,
+        eligibleArticleCount: 0,
+        activatedAt: null,
+      }).success,
+    ).toBe(true);
   });
 
   it('keeps default metadata strict and type-addressable', () => {
