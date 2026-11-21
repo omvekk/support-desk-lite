@@ -117,22 +117,36 @@ export function VectorSettingsWorkspace() {
       if (superseded) {
         // Another switch became the default after this activation committed.
         // The refreshed server list, not the activation response's stale
-        // default, decides what the UI presents as current.
+        // default, decides what the UI presents as current. Only the Embedding
+        // default applies here; the list also carries the Analysis default.
         const refreshed = queryClient.getQueryData<ProviderConfigurationList>(
           providerConfigurationListQueryKeyFor(accountId),
         );
-        const current = refreshed?.items.find((item) => item.isDefault) ?? null;
+        const currentEmbeddingDefaultId =
+          refreshed?.defaults.embedding?.providerConfigurationId ?? null;
+        const current = currentEmbeddingDefaultId
+          ? (refreshed?.items.find(
+              (item) =>
+                item.providerType === "embedding" &&
+                item.id === currentEmbeddingDefaultId,
+            ) ?? null)
+          : null;
+        const targetIsCurrentAgain = current?.id === provider.id;
         setFeedback({
           tone: "success",
           title: t("defaultChangedSupersededTitle"),
-          message: current
-            ? t("defaultChangedSupersededBody", {
+          message: !current
+            ? t("defaultChangedSupersededUnknownCurrentBody", {
                 target: provider.displayName,
-                current: current.displayName,
               })
-            : t("defaultChangedSupersededUnknownCurrentBody", {
-                target: provider.displayName,
-              }),
+            : targetIsCurrentAgain
+              ? t("defaultChangedSupersededCurrentAgainBody", {
+                  current: current.displayName,
+                })
+              : t("defaultChangedSupersededBody", {
+                  target: provider.displayName,
+                  current: current.displayName,
+                }),
         });
         const focusTarget = current
           ? document.querySelector<HTMLElement>(

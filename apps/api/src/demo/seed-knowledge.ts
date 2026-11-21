@@ -9,6 +9,10 @@ import {
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
+import {
+  enqueueKnowledgeIndex,
+  type KnowledgeIndexQueue,
+} from '../knowledge/enqueue-knowledge-index.js';
 import type { ApiKeyCipher } from '../providers/api-key-cipher.js';
 import { createApiKeyCipher, decodeApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
 import { lockEmbeddingDefaultForUpdate } from '../providers/embedding-activation-lock.js';
@@ -28,6 +32,13 @@ import {
 
 export type DemoKnowledgeSeedOptions = {
   apiKeyCipher?: ApiKeyCipher;
+  /**
+   * Normal knowledge-index queue used when the active vector space belongs to
+   * an Admin activation on the demo configuration. Missing demo articles are
+   * then inserted as pending and indexed by the ordinary worker instead of
+   * receiving local deterministic vectors.
+   */
+  knowledgeIndexQueue?: KnowledgeIndexQueue;
   /**
    * Test-only seam for the seed/Admin-activation lock-order regression. It runs
    * after seed holds both the demo configuration row and the Embedding default
@@ -53,8 +64,9 @@ export async function seedDemoKnowledge(
   const seededAt = new Date(Date.UTC(2026, 9, 15, 8, 0));
 
   let contentActivationId = demoEmbeddingActivationId;
+  let adminVectorActivationId: string | null = null;
 
-  await database.transaction(async (transaction) => {
+  const insertedArticles = await database.transaction(async (transaction) => {
     // Lock order matches Admin activation: configuration row first, then the
     // Embedding default row. Reversing these in either writer lets seed and a
     // concurrent activation each hold one row and wait for the other (40P01).
@@ -121,8 +133,12 @@ export async function seedDemoKnowledge(
       lockedActivation !== null
     ) {
       // Keep newly seeded demo content in the active vector space when an Admin
-      // activated the demo configuration itself.
+      // activated the demo configuration itself. Its vectors must come from the
+      // Admin configuration, not the local deterministic embedder.
       contentActivationId = lockedActivation;
+      if (lockedActivation !== demoEmbeddingActivationId) {
+        adminVectorActivationId = lockedActivation;
+      }
     }
 
     await transaction
@@ -137,7 +153,7 @@ export async function seedDemoKnowledge(
       )
       .onConflictDoNothing();
 
-    await transaction
+    const insertedArticles = await transaction
       .insert(knowledgeArticle)
       .values(
         demoKnowledgeArticleFixtures.map((article, index) => {
@@ -148,8 +164,17 @@ export async function seedDemoKnowledge(
             article.publicationState === 'published' || article.publicationState === 'archived'
               ? new Date(seededAt.getTime() + index * 60 * 60 * 1000)
               : null;
-          const indexSubmissionId =
-            article.indexState && article.publishedVisibility === 'public'
+          // Published Public releases are eligible for any activation's rebuild.
+          // Re-creating one in an Admin vector space must hand it to the normal
+          // index worker with a fresh submission, never mark it available.
+          const eligibleForIndexing =
+            article.publicationState === 'published' &&
+            article.publishedVisibility === 'public' &&
+            article.publishedRevision !== undefined;
+          const useAdminIndexPath = adminVectorActivationId !== null && eligibleForIndexing;
+          const indexSubmissionId = useAdminIndexPath
+            ? crypto.randomUUID()
+            : article.indexState && article.publishedVisibility === 'public'
               ? demoFixtureUuid(`knowledge/index-submission/${article.key}`)
               : null;
           return {
@@ -167,16 +192,56 @@ export async function seedDemoKnowledge(
             editVersion: article.publicationState === 'archived' ? 3 : 1,
             publishedAt,
             indexSubmissionId,
-            indexActivationId: indexSubmissionId && article.indexState ? contentActivationId : null,
-            indexState: article.indexState,
-            indexFailureReason: article.indexFailureReason ?? null,
+            indexActivationId: useAdminIndexPath
+              ? adminVectorActivationId
+              : indexSubmissionId && article.indexState
+                ? contentActivationId
+                : null,
+            indexState: useAdminIndexPath ? 'pending' : article.indexState,
+            indexFailureReason: useAdminIndexPath ? null : (article.indexFailureReason ?? null),
             createdAt: seededAt,
             updatedAt: seededAt,
           };
         }),
       )
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({
+        id: knowledgeArticle.id,
+        publicationState: knowledgeArticle.publicationState,
+        publishedVisibility: knowledgeArticle.publishedVisibility,
+        publishedRevision: knowledgeArticle.publishedRevision,
+        indexSubmissionId: knowledgeArticle.indexSubmissionId,
+        indexActivationId: knowledgeArticle.indexActivationId,
+        indexState: knowledgeArticle.indexState,
+      });
+    return insertedArticles;
   });
+
+  if (adminVectorActivationId !== null) {
+    // Missing articles in the Admin vector space are pending until the normal
+    // Worker embeds them with the Admin configuration. Nothing local is written.
+    for (const article of insertedArticles) {
+      if (
+        article.indexState !== 'pending' ||
+        article.publicationState !== 'published' ||
+        article.publishedVisibility !== 'public' ||
+        article.publishedRevision === null ||
+        article.indexSubmissionId === null ||
+        article.indexActivationId !== adminVectorActivationId
+      ) {
+        continue;
+      }
+      await enqueueKnowledgeIndex({
+        database,
+        knowledgeIndexQueue: options.knowledgeIndexQueue,
+        articleId: article.id,
+        publishedRevision: article.publishedRevision,
+        indexSubmissionId: article.indexSubmissionId,
+        activationId: adminVectorActivationId,
+      });
+    }
+    return;
+  }
 
   const embed = createDeterministicKnowledgeEmbedder();
   const articlesNeedingChunks = demoKnowledgeArticleFixtures.filter(
