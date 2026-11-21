@@ -60,7 +60,13 @@ export function VectorSwitchDialog({
   const tVector = useTranslations("aiVectorSettings");
   const [acknowledged, setAcknowledged] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
-  const zero = eligibleArticleCount === 0;
+  // A cached zero is not evidence that the live summary is zero. Only treat it
+  // as the zero state when the summary refresh actually succeeded.
+  const zero =
+    !summaryPending &&
+    !summaryError &&
+    eligibleArticleCount !== null &&
+    eligibleArticleCount === 0;
 
   useEffect(() => {
     if (!open) return;

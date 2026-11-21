@@ -211,6 +211,9 @@
     "defaultChangedVectorRebuildNoPreviousBody": "Set “{target}” as the default. The server reports {n, plural, one {# affected published Public article} other {# affected published Public articles}}; the index is rebuilding in the background. Until it finishes, new retrieval may temporarily return “Insufficient knowledge”.",
     "defaultChangedVectorEmptyBody": "Set “{target}” as the default. There are no published Public articles to rebuild. The former default “{previous}” can now be edited; saving it will not make it the default again.",
     "defaultChangedVectorEmptyNoPreviousBody": "Set “{target}” as the default. There are no published Public articles to rebuild.",
+    "defaultChangedSupersededTitle": "A newer switch replaced this one",
+    "defaultChangedSupersededBody": "This switch was replaced by a newer default before it finished. “{target}” is not the current default and was not reported as rebuilding. The list now shows “{current}” as the current default; review its index status below.",
+    "defaultChangedSupersededUnknownCurrentBody": "This switch was replaced by a newer default before it finished. “{target}” is not the current default and was not reported as rebuilding. The list now shows the current default; review its index status below.",
     "notSet": "Not set"
   },
   "aiAnalysisSettings": {

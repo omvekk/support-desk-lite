@@ -880,6 +880,38 @@ test.describe("AI assistant settings", () => {
     await expect(unavailableConfirm).toBeDisabled();
     await unavailableDialog.getByRole("button", { name: "Cancel" }).click();
 
+    // A cached zero followed by a failed summary refresh must show only the
+    // unavailable state: no zero-specific copy, and confirmation stays disabled.
+    defaultId = mockDefaultId;
+    summaryStatus = "empty";
+    eligibleArticleCount = 0;
+    await page.reload();
+    await expect(summaryPanel).toHaveAttribute("data-status", "empty");
+    summaryStatus = "error";
+    await providerRow(page, "Mock candidate embedding")
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    const cachedZeroDialog = page.getByRole("dialog", {
+      name: "Confirm vector provider switch",
+    });
+    await expect(
+      cachedZeroDialog.getByText("Index status is temporarily unavailable."),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(cachedZeroDialog).not.toContainText("The current count is 0");
+    await expect(cachedZeroDialog).not.toContainText(
+      "The current count is 0. Articles published before the switch completes may still be included",
+    );
+    const cachedZeroConfirm = cachedZeroDialog.getByRole("button", {
+      name: "Switch and rebuild",
+    });
+    await cachedZeroDialog
+      .getByLabel(
+        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      )
+      .check();
+    await expect(cachedZeroConfirm).toBeDisabled();
+    await cachedZeroDialog.getByRole("button", { name: "Cancel" }).click();
+
     summaryStatus = "completed_with_failures";
     eligibleArticleCount = 5;
     await page.reload();
@@ -926,6 +958,153 @@ test.describe("AI assistant settings", () => {
     await expect(
       summaryPanel.getByRole("button", { name: "Try again" }),
     ).toBeVisible();
+  });
+
+  test("A superseded vector switch reports the newer default instead of success", async ({
+    page,
+  }) => {
+    test.setTimeout(150_000);
+    await page.waitForTimeout(10_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page, demoAdmin.email, demoAdmin.password);
+
+    let defaultId = mockDefaultId;
+    const providers = () => [
+      {
+        ...mockProvider,
+        id: mockDefaultId,
+        displayName: "Mock default embedding",
+        isDefault: defaultId === mockDefaultId,
+        requestDimensions: false,
+      },
+      {
+        ...mockProvider,
+        id: mockCandidateId,
+        displayName: "Mock candidate embedding",
+        isDefault: defaultId === mockCandidateId,
+      },
+      {
+        ...mockProvider,
+        id: mockFormerDefaultId,
+        displayName: "Mock newer default",
+        isDefault: defaultId === mockFormerDefaultId,
+      },
+    ];
+
+    await page.route("**/api/v1/providers", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          apiSuccess({
+            items: providers(),
+            defaults: {
+              analysis: null,
+              embedding: {
+                providerType: "embedding",
+                providerConfigurationId: defaultId,
+                updatedAt: "2026-11-20T00:00:00.000Z",
+              },
+            },
+          }),
+        ),
+      });
+    });
+
+    await page.route("**/api/v1/providers/embedding-rebuild", async (route) => {
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          apiSuccess({
+            activationId: "44444444-4444-4444-8444-444444444444",
+            providerConfigurationId: defaultId,
+            status: "rebuilding",
+            totalArticles: 2,
+            completedArticles: 0,
+            failedArticles: 0,
+            superseded: false,
+            eligibleArticleCount: 2,
+            activatedAt: "2026-11-20T00:00:00.000Z",
+          }),
+        ),
+      });
+    });
+
+    await page.route("**/api/v1/providers/*/default", async (route) => {
+      // Simulate a newer Admin switch winning after this activation committed.
+      defaultId = mockFormerDefaultId;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify(
+          apiSuccess({
+            default: {
+              providerType: "embedding",
+              providerConfigurationId: mockCandidateId,
+              updatedAt: "2026-11-20T00:00:00.000Z",
+            },
+            changed: true,
+            previousProviderConfigurationId: mockDefaultId,
+            embeddingRebuild: {
+              activationId: "55555555-5555-4555-8555-555555555555",
+              providerConfigurationId: mockCandidateId,
+              status: "rebuilding",
+              totalArticles: 2,
+              completedArticles: 0,
+              failedArticles: 0,
+              superseded: true,
+              eligibleArticleCount: 2,
+              activatedAt: "2026-11-20T00:00:00.000Z",
+            },
+          }),
+        ),
+      });
+    });
+
+    await page.goto("/desk/ai/vector");
+    await providerRow(page, "Mock candidate embedding")
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    const switchDialog = page.getByRole("dialog", {
+      name: "Confirm vector provider switch",
+    });
+    await switchDialog
+      .getByLabel(
+        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      )
+      .check();
+    await switchDialog
+      .getByRole("button", { name: "Switch and rebuild" })
+      .click();
+
+    await expect(switchDialog).toHaveCount(0);
+    await expect(
+      page.getByText("A newer switch replaced this one"),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "This switch was replaced by a newer default before it finished. “Mock candidate embedding” is not the current default and was not reported as rebuilding. The list now shows “Mock newer default” as the current default; review its index status below.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByText("Default changed")).toHaveCount(0);
+    await expect(
+      page.getByText(/Set “Mock candidate embedding” as the default/),
+    ).toHaveCount(0);
+
+    const candidateRow = providerRow(page, "Mock candidate embedding");
+    await expect(candidateRow).not.toContainText("Current default");
+    await expect(candidateRow).toContainText("Candidate");
+    await expect(providerRow(page, "Mock newer default")).toContainText(
+      "Current default",
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const focused = document.activeElement;
+          return focused instanceof HTMLElement
+            ? focused.dataset.providerId
+            : null;
+        }),
+      )
+      .toBe(mockFormerDefaultId);
   });
 
   test("Agents do not see AI navigation or provider data on direct URLs", async ({
