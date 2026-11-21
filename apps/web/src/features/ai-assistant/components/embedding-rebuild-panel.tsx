@@ -183,7 +183,7 @@ export function EmbeddingRebuildPanel({
         ) : null}
         {visual.link ? (
           <Link
-            className="inline-flex h-7 w-fit items-center gap-1 rounded-[6px] text-[12.5px] font-semibold text-accent-foreground no-underline transition-colors hover:text-accent"
+            className="inline-flex h-7 w-fit items-center gap-1 rounded-[6px] text-[12.5px] font-semibold text-accent-foreground no-underline transition-colors hover:text-primary-hover"
             href="/desk/knowledge/articles"
           >
             {t("indexLink")}
