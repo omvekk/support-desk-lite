@@ -178,9 +178,9 @@ node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
 node dist/demo/seed-cli.js
 ```
 
-为 Seed 容器提供与 API 相同的 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET`、`BUSINESS_READ_ONLY` 和 `REDIS_URL`，以满足 API 环境校验。它不调用在线 AI，`AI_PROVIDER_ENCRYPTION_KEY` 可省略；若提供该密钥，演示 Provider 配置会使用部署密钥加密，否则使用文档化的 demo-only 测试密钥。确认退出码为 `0` 后删除容器。
+为 Seed 容器提供与 API 相同的 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET` 和 `BUSINESS_READ_ONLY`，以满足 API 环境校验。Seed 是离线初始化，不需要 `REDIS_URL`、Redis 或运行中的 Worker。它不调用在线 AI，`AI_PROVIDER_ENCRYPTION_KEY` 可省略；若提供该密钥，演示 Provider 配置会使用部署密钥加密，否则使用文档化的 demo-only 测试密钥。确认退出码为 `0` 后删除容器。
 
-Seed 创建预设虚构账号、工单，以及覆盖草稿/发布/归档、公开/内部与索引状态的演示知识条目；仅为公开检索样例写入确定性分块向量，不调用在线 Embedding 或生成。重复执行不会清空现有业务数据或重复插入 fixture。它不是自定义生产账号管理工具；当前产品使用预设账号且不开放注册，不要将演示账号当作私有生产身份方案。Seed 是操作者显式执行的数据库维护操作，不会因 `BUSINESS_READ_ONLY=true` 自动禁止，因此不要将它配置成每次启动任务。
+Seed 创建预设虚构账号、工单，以及覆盖草稿/发布/归档、公开/内部与索引状态的演示知识条目；仅为固定 Demo activation 的公开检索样例写入确定性分块向量，不调用在线 Embedding 或生成。检测到已有管理员选择的默认项或 activation 时，Seed 跳过演示知识索引初始化，保留现有指针、提交和索引；管理员激活后由现有业务流程重建知识索引。重复执行不会清空现有业务数据或重复插入 fixture。它不是自定义生产账号管理工具；当前产品使用预设账号且不开放注册，不要将演示账号当作私有生产身份方案。Seed 是操作者显式执行的数据库维护操作，不会因 `BUSINESS_READ_ONLY=true` 自动禁止，因此不要将它配置成每次启动任务。
 
 ## 5. 配置 OpenResty 反向代理
 

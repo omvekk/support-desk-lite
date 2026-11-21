@@ -7,15 +7,10 @@ import {
   providerConfiguration,
   providerDefault,
 } from '@repo/db';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, ne } from 'drizzle-orm';
 import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
-import {
-  enqueueKnowledgeIndex,
-  type KnowledgeIndexQueue,
-} from '../knowledge/enqueue-knowledge-index.js';
 import type { ApiKeyCipher } from '../providers/api-key-cipher.js';
 import { createApiKeyCipher, decodeApiKeyEncryptionKey } from '../providers/api-key-cipher.js';
-import { lockEmbeddingDefaultForUpdate } from '../providers/embedding-activation-lock.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';
 import {
   demoEmbeddingActivationId,
@@ -32,22 +27,18 @@ import {
 
 export type DemoKnowledgeSeedOptions = {
   apiKeyCipher?: ApiKeyCipher;
-  /**
-   * Normal knowledge-index queue used when the active vector space belongs to
-   * an Admin activation on the demo configuration. Missing demo articles are
-   * then inserted as pending and indexed by the ordinary worker instead of
-   * receiving local deterministic vectors.
-   */
-  knowledgeIndexQueue?: KnowledgeIndexQueue;
-  /**
-   * Test-only seam for the seed/Admin-activation lock-order regression. It runs
-   * after seed holds both the demo configuration row and the Embedding default
-   * row, so a concurrent activation can be coordinated against the exact lock
-   * order used in production. It is a no-op when omitted.
-   */
-  afterEmbeddingDefaultLock?: () => Promise<void> | void;
 };
 
+/**
+ * Seeds offline demo knowledge.
+ *
+ * The fixed demo activation owns the deterministic demo vectors. When any
+ * Admin activation or Admin-selected default already exists, knowledge index
+ * initialization is skipped entirely: existing pointers, submissions, states,
+ * and chunks are left untouched, and missing demo articles are inserted
+ * without index identity. Admin activation later rebuilds knowledge through
+ * the normal index Worker.
+ */
 export async function seedDemoKnowledge(
   database: DatabaseClient['db'],
   options: DemoKnowledgeSeedOptions = {},
@@ -63,81 +54,103 @@ export async function seedDemoKnowledge(
   );
   const seededAt = new Date(Date.UTC(2026, 9, 15, 8, 0));
 
-  let contentActivationId = demoEmbeddingActivationId;
-  let adminVectorActivationId: string | null = null;
+  let initializeDemoIndex = false;
 
-  const insertedArticles = await database.transaction(async (transaction) => {
-    // Lock order matches Admin activation: configuration row first, then the
-    // Embedding default row. Reversing these in either writer lets seed and a
-    // concurrent activation each hold one row and wait for the other (40P01).
-    await transaction
-      .insert(providerConfiguration)
-      .values({
-        id: demoEmbeddingProviderConfigurationId,
-        providerType: 'embedding',
-        displayName: 'Demo deterministic embedding',
-        baseUrl: demoEmbeddingBaseUrl,
-        modelId: demoEmbeddingModelId,
-        apiKeyEncrypted: apiKeyCipher.encrypt(demoEmbeddingApiKey, 'embedding'),
-        requestDimensions: false,
-        createdAt: seededAt,
-        updatedAt: seededAt,
+  await database.transaction(async (transaction) => {
+    const [existingDefault] = await transaction
+      .select({
+        providerConfigurationId: providerDefault.providerConfigurationId,
+        embeddingActivationId: providerDefault.embeddingActivationId,
       })
-      .onConflictDoNothing();
-    const [demoConfiguration] = await transaction
-      .select({ id: providerConfiguration.id })
-      .from(providerConfiguration)
-      .where(eq(providerConfiguration.id, demoEmbeddingProviderConfigurationId))
-      .for('update')
+      .from(providerDefault)
+      .where(eq(providerDefault.providerType, 'embedding'))
       .limit(1);
-    if (!demoConfiguration) {
-      throw new Error('Demo embedding provider configuration was not available');
-    }
+    const [adminActivation] = await transaction
+      .select({ id: embeddingActivation.id })
+      .from(embeddingActivation)
+      .where(ne(embeddingActivation.id, demoEmbeddingActivationId))
+      .limit(1);
 
-    await transaction
-      .insert(embeddingActivation)
-      .values({
-        id: demoEmbeddingActivationId,
-        providerConfigurationId: demoEmbeddingProviderConfigurationId,
-        modelId: demoEmbeddingModelId,
-        baseUrl: demoEmbeddingBaseUrl,
-        requestDimensions: false,
-        activatedAt: seededAt,
-      })
-      .onConflictDoNothing();
+    const pointer = existingDefault?.providerConfigurationId ?? null;
+    const activation = existingDefault?.embeddingActivationId ?? null;
+    const canInitializeDemoIndex =
+      !adminActivation &&
+      (pointer === null ||
+        (pointer === demoEmbeddingProviderConfigurationId &&
+          (activation === null || activation === demoEmbeddingActivationId)));
 
-    const lockedEmbeddingDefault = await lockEmbeddingDefaultForUpdate(transaction, seededAt);
-    await options.afterEmbeddingDefaultLock?.();
-    const lockedPointer = lockedEmbeddingDefault.providerConfigurationId;
-    const lockedActivation = lockedEmbeddingDefault.embeddingActivationId;
-
-    // Admin selections are authoritative. The demo default is only installed
-    // when no default exists yet or the demo configuration is already selected
-    // without an Admin activation. A non-demo activation on the demo
-    // configuration is an Admin choice and must survive re-seeding.
-    const installDemoDefault =
-      lockedPointer === null ||
-      (lockedPointer === demoEmbeddingProviderConfigurationId &&
-        (lockedActivation === null || lockedActivation === demoEmbeddingActivationId));
-    if (installDemoDefault) {
+    if (canInitializeDemoIndex) {
       await transaction
-        .update(providerDefault)
-        .set({
+        .insert(providerConfiguration)
+        .values({
+          id: demoEmbeddingProviderConfigurationId,
+          providerType: 'embedding',
+          displayName: 'Demo deterministic embedding',
+          baseUrl: demoEmbeddingBaseUrl,
+          modelId: demoEmbeddingModelId,
+          apiKeyEncrypted: apiKeyCipher.encrypt(demoEmbeddingApiKey, 'embedding'),
+          requestDimensions: false,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        })
+        .onConflictDoNothing();
+
+      await transaction
+        .insert(embeddingActivation)
+        .values({
+          id: demoEmbeddingActivationId,
+          providerConfigurationId: demoEmbeddingProviderConfigurationId,
+          modelId: demoEmbeddingModelId,
+          baseUrl: demoEmbeddingBaseUrl,
+          requestDimensions: false,
+          activatedAt: seededAt,
+        })
+        .onConflictDoNothing();
+
+      await transaction
+        .insert(providerDefault)
+        .values({
+          providerType: 'embedding',
           providerConfigurationId: demoEmbeddingProviderConfigurationId,
           embeddingActivationId: demoEmbeddingActivationId,
           updatedAt: seededAt,
         })
-        .where(eq(providerDefault.providerType, 'embedding'));
-    } else if (
-      lockedPointer === demoEmbeddingProviderConfigurationId &&
-      lockedActivation !== null
-    ) {
-      // Keep newly seeded demo content in the active vector space when an Admin
-      // activated the demo configuration itself. Its vectors must come from the
-      // Admin configuration, not the local deterministic embedder.
-      contentActivationId = lockedActivation;
-      if (lockedActivation !== demoEmbeddingActivationId) {
-        adminVectorActivationId = lockedActivation;
+        .onConflictDoNothing({ target: providerDefault.providerType });
+
+      // Re-read under the default lock so a concurrent Admin activation that
+      // committed after the first check wins and seed leaves its index alone.
+      const [lockedDefault] = await transaction
+        .select({
+          providerConfigurationId: providerDefault.providerConfigurationId,
+          embeddingActivationId: providerDefault.embeddingActivationId,
+        })
+        .from(providerDefault)
+        .where(eq(providerDefault.providerType, 'embedding'))
+        .for('update')
+        .limit(1);
+      const [adminActivationAfterLock] = await transaction
+        .select({ id: embeddingActivation.id })
+        .from(embeddingActivation)
+        .where(ne(embeddingActivation.id, demoEmbeddingActivationId))
+        .limit(1);
+
+      const stillSafeToInstall =
+        !adminActivationAfterLock &&
+        (lockedDefault?.providerConfigurationId === null ||
+          (lockedDefault?.providerConfigurationId === demoEmbeddingProviderConfigurationId &&
+            (lockedDefault?.embeddingActivationId === null ||
+              lockedDefault?.embeddingActivationId === demoEmbeddingActivationId)));
+
+      if (stillSafeToInstall) {
+        await transaction
+          .update(providerDefault)
+          .set({
+            providerConfigurationId: demoEmbeddingProviderConfigurationId,
+            embeddingActivationId: demoEmbeddingActivationId,
+            updatedAt: seededAt,
+          })
+          .where(eq(providerDefault.providerType, 'embedding'));
+        initializeDemoIndex = true;
       }
     }
 
@@ -153,7 +166,7 @@ export async function seedDemoKnowledge(
       )
       .onConflictDoNothing();
 
-    const insertedArticles = await transaction
+    await transaction
       .insert(knowledgeArticle)
       .values(
         demoKnowledgeArticleFixtures.map((article, index) => {
@@ -164,17 +177,8 @@ export async function seedDemoKnowledge(
             article.publicationState === 'published' || article.publicationState === 'archived'
               ? new Date(seededAt.getTime() + index * 60 * 60 * 1000)
               : null;
-          // Published Public releases are eligible for any activation's rebuild.
-          // Re-creating one in an Admin vector space must hand it to the normal
-          // index worker with a fresh submission, never mark it available.
-          const eligibleForIndexing =
-            article.publicationState === 'published' &&
-            article.publishedVisibility === 'public' &&
-            article.publishedRevision !== undefined;
-          const useAdminIndexPath = adminVectorActivationId !== null && eligibleForIndexing;
-          const indexSubmissionId = useAdminIndexPath
-            ? crypto.randomUUID()
-            : article.indexState && article.publishedVisibility === 'public'
+          const indexSubmissionId =
+            initializeDemoIndex && article.indexState && article.publishedVisibility === 'public'
               ? demoFixtureUuid(`knowledge/index-submission/${article.key}`)
               : null;
           return {
@@ -192,56 +196,21 @@ export async function seedDemoKnowledge(
             editVersion: article.publicationState === 'archived' ? 3 : 1,
             publishedAt,
             indexSubmissionId,
-            indexActivationId: useAdminIndexPath
-              ? adminVectorActivationId
-              : indexSubmissionId && article.indexState
-                ? contentActivationId
+            indexActivationId:
+              initializeDemoIndex && indexSubmissionId && article.indexState
+                ? demoEmbeddingActivationId
                 : null,
-            indexState: useAdminIndexPath ? 'pending' : article.indexState,
-            indexFailureReason: useAdminIndexPath ? null : (article.indexFailureReason ?? null),
+            indexState: initializeDemoIndex ? article.indexState : null,
+            indexFailureReason: initializeDemoIndex ? (article.indexFailureReason ?? null) : null,
             createdAt: seededAt,
             updatedAt: seededAt,
           };
         }),
       )
-      .onConflictDoNothing()
-      .returning({
-        id: knowledgeArticle.id,
-        publicationState: knowledgeArticle.publicationState,
-        publishedVisibility: knowledgeArticle.publishedVisibility,
-        publishedRevision: knowledgeArticle.publishedRevision,
-        indexSubmissionId: knowledgeArticle.indexSubmissionId,
-        indexActivationId: knowledgeArticle.indexActivationId,
-        indexState: knowledgeArticle.indexState,
-      });
-    return insertedArticles;
+      .onConflictDoNothing();
   });
 
-  if (adminVectorActivationId !== null) {
-    // Missing articles in the Admin vector space are pending until the normal
-    // Worker embeds them with the Admin configuration. Nothing local is written.
-    for (const article of insertedArticles) {
-      if (
-        article.indexState !== 'pending' ||
-        article.publicationState !== 'published' ||
-        article.publishedVisibility !== 'public' ||
-        article.publishedRevision === null ||
-        article.indexSubmissionId === null ||
-        article.indexActivationId !== adminVectorActivationId
-      ) {
-        continue;
-      }
-      await enqueueKnowledgeIndex({
-        database,
-        knowledgeIndexQueue: options.knowledgeIndexQueue,
-        articleId: article.id,
-        publishedRevision: article.publishedRevision,
-        indexSubmissionId: article.indexSubmissionId,
-        activationId: adminVectorActivationId,
-      });
-    }
-    return;
-  }
+  if (!initializeDemoIndex) return;
 
   const embed = createDeterministicKnowledgeEmbedder();
   const articlesNeedingChunks = demoKnowledgeArticleFixtures.filter(
@@ -274,7 +243,7 @@ export async function seedDemoKnowledge(
         articleId,
         publishedRevision: revision,
         indexSubmissionId: submissionId,
-        activationId: contentActivationId,
+        activationId: demoEmbeddingActivationId,
         ordinal,
         sectionContext: section.sectionContext,
         content: section.content,

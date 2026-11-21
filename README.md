@@ -97,7 +97,7 @@ API runner、API maintenance 和 Web runner 使用相同的 release 版本构建
 3. 保持默认启动命令。它会执行 `drizzle-kit migrate`，迁移成功后容器正常退出；确认退出码为 `0` 后删除这个一次性容器。
 4. 再将 1Panel Compose 的 `API_IMAGE` 和 `WEB_IMAGE` 更新到本次 release 标签并重新部署应用。
 
-maintenance 镜像不会作为常驻服务加入默认 Compose，也不会在 API 启动时自动迁移。目标库由操作者通过 `DATABASE_URL` 明确选择；该镜像中的迁移文件与其 release 一致。首次部署若需要虚构演示账号、工单与知识库样例，另行使用 API 镜像显式运行 `node dist/demo/seed-cli.js`，并提供 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL` 和 `BETTER_AUTH_SECRET`；Seed 幂等，不会清空数据，不调用在线 Embedding/生成，只为演示公开检索预写确定性向量分块。
+maintenance 镜像不会作为常驻服务加入默认 Compose，也不会在 API 启动时自动迁移。目标库由操作者通过 `DATABASE_URL` 明确选择；该镜像中的迁移文件与其 release 一致。首次部署若需要虚构演示账号、工单与知识库样例，另行使用 API 镜像显式运行 `node dist/demo/seed-cli.js`，并提供 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL` 和 `BETTER_AUTH_SECRET`；Seed 是离线初始化，不需要 Redis 或 Worker。Seed 幂等，不会清空数据，不调用在线 Embedding/生成，只为固定 Demo activation 的公开检索预写确定性向量分块；检测到管理员默认项或 activation 时跳过演示索引初始化，保留现有索引。
 
 该文件将镜像名、Web/API 发布端口、网络名、数据库、Redis、认证和 Provider 加密密钥从 Compose 环境插值，并使用 `pull_policy: always` 拉取对应镜像。Provider 端点与密钥由管理员在正式页面写入数据库，不再来自运行时环境变量。镜像构建规则仍由各服务的 Dockerfile 定义。若部署公开只读演示，将 `BUSINESS_READ_ONLY` 设为 `true` 并停用 `analysis` profile；API 会拒绝工单与知识库业务写入及索引入队，Worker 不会运行，`AI_PROVIDER_ENCRYPTION_KEY` 可留空。
 
