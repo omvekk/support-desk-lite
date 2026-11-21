@@ -13,7 +13,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge.
+A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.
@@ -43,6 +43,12 @@ A preset user who is not permitted to log in or access protected business functi
 
 **AI Suggestion**:
 A proposed category, priority, or summary derived from a ticket's subject and original problem description, or a reply based on that input and supported by applicable Public Knowledge. Suggestions are distinct from the ticket's official fields and sent messages.
+
+**Provider Configuration**:
+A saved choice of model and connection settings for AI Analysis or Vector Processing. A provider can have multiple configurations.
+
+**Default Provider Configuration**:
+The Provider Configuration an Admin explicitly selects for use in one AI Assistant function. A function can have at most one default.
 
 **Manual Confirmation**:
 A support user's explicit submission of an official category or priority, including an unchanged value, which protects that individual field from subsequent AI changes.

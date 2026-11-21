@@ -16,9 +16,15 @@ import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import {
+  createTestEmbeddingActivation,
+  deleteTestEmbeddingActivation,
+  type TestEmbeddingActivation,
+} from '../testing/embedding-activation-fixture.js';
+import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { createStaticEmbeddingResolver } from '../testing/knowledge-embedding-resolver.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
 import { createDeterministicKnowledgeEmbedder } from './embedding.js';
 import { createKnowledgeIndexQueue } from './index-queue.js';
@@ -38,6 +44,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
     const agentId = `kb-07-agent-${suffix}`;
     const createdCategoryIds: string[] = [];
     const createdArticleIds: string[] = [];
+    let activation: TestEmbeddingActivation;
     let worker: NonNullable<ReturnType<typeof createKnowledgeIndexWorker>>;
 
     const currentUserResolver = async (request: Request): Promise<CurrentUser | null> => {
@@ -96,11 +103,14 @@ if (!testDatabaseUrl || !testRedisUrl) {
           emailVerified: true,
         },
       ]);
+      activation = await createTestEmbeddingActivation(database.db, {
+        label: `kb07-${suffix.slice(0, 8)}`,
+      });
       const startedWorker = createKnowledgeIndexWorker({
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        embed: createDeterministicKnowledgeEmbedder(),
+        resolveEmbedding: createStaticEmbeddingResolver(createDeterministicKnowledgeEmbedder()),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!startedWorker) throw new Error('Worker failed to start');
@@ -125,6 +135,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           .where(inArray(knowledgeCategory.id, createdCategoryIds));
       }
       await database.db.delete(user).where(inArray(user.id, [adminId, agentId]));
+      if (activation) await deleteTestEmbeddingActivation(database.db, activation);
       await database.pool.end();
     });
 
@@ -365,7 +376,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         database: database.db,
         redisUrl: testRedisUrl,
         businessWritesAllowed: true,
-        embed: createDeterministicKnowledgeEmbedder(),
+        resolveEmbedding: createStaticEmbeddingResolver(createDeterministicKnowledgeEmbedder()),
         workerOptions: { lockDuration: 1000, stalledInterval: 500 },
       });
       if (!replacementWorker) throw new Error('Worker failed to restart');

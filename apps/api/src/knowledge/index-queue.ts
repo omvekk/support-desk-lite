@@ -7,6 +7,7 @@ export type KnowledgeIndexJobData = {
   articleId: string;
   publishedRevision: number;
   indexSubmissionId: string;
+  activationId: string;
 };
 
 export const knowledgeIndexJobDefaults = {

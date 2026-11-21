@@ -19,7 +19,7 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
 import { demoFixtureUuid, demoTicketFixtureKeys } from './demo-fixture-ids.js';
-import { seedDemoKnowledge } from './seed-knowledge.js';
+import { type DemoKnowledgeSeedOptions, seedDemoKnowledge } from './seed-knowledge.js';
 
 type DemoIdentity = {
   id: string;
@@ -273,6 +273,7 @@ export async function seedDemoAccounts(
 export async function seedDemoData(
   database: DatabaseClient['db'],
   authSecret: string,
+  options: DemoKnowledgeSeedOptions = {},
 ): Promise<void> {
   await seedDemoAccounts(database, authSecret);
 
@@ -448,5 +449,5 @@ export async function seedDemoData(
       .onConflictDoNothing();
   });
 
-  await seedDemoKnowledge(database);
+  await seedDemoKnowledge(database, options);
 }

@@ -12,7 +12,7 @@
 
 **Required reading:** [AGENTS.md](../../../AGENTS.md), the complete [Final Spec](../spec.md), [architecture](../../../docs/architecture.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). For each touched UI, read its existing delivery ticket and inspect mapped HTML prototypes plus shared styles/scripts/translations according to the Spec prototype map.
 
-**Design and prototypes:** Reuse the established button, feedback, spinner, and disabled styles. Relevant references include the [Customer list](../../../prototypes/portal-tickets.html), [Support Desk list](../../../prototypes/desk-tickets.html), and [Support Desk detail](../../../prototypes/desk-ticket-detail.html) with their linked scenarios. The Overview has no dedicated approved HTML; use existing desk references only for visual vocabulary. Do not invent a new interaction or design system.
+**Design and prototypes:** Use [Customer list](../../../prototypes/portal-tickets.html), [staff list](../../../prototypes/desk-tickets.html), [staff detail](../../../prototypes/desk-ticket-detail.html), and [Overview](../../../prototypes/desk-overview.html) for the existing control styles. Verify pending, failure, and retry behavior in the application test environment.
 
 ## Acceptance criteria
 

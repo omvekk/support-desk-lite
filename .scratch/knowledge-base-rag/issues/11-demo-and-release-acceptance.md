@@ -8,11 +8,11 @@
 
 **Status:** done
 
-**Source:** [Demo and acceptance](../spec.md#demo-and-acceptance), [database rebuild](../spec.md#database-deployment-and-environment-rebuild), [existing-system impact](../spec.md#existing-system-impact), and [approved prototypes](../spec.md#approved-prototype-map).
+**Source:** [Demo and acceptance](../spec.md#demo-and-acceptance), [database rebuild](../spec.md#database-deployment-and-environment-rebuild), [existing-system impact](../spec.md#existing-system-impact), and [current prototype map](../spec.md#current-prototype-map).
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** Use the approved knowledge list/article/editor/category pages, mapped AI outcomes, and [read-only ticket detail](../../../prototypes/desk-ticket-detail.html?mode=readonly). Complete focused Chinese/English desktop/narrow end-to-end comparison; the review index is navigation, not a business page.
+**Design and prototypes:** Use the mapped Knowledge pages and staff AI panel. Verify read-only and AI outcomes in the application test environment. Compare both languages and relevant desktop and narrow layouts. [Knowledge prototype map](../spec.md#current-prototype-map).
 
 **Existing baseline:** [MVP 14 deployment acceptance](../../support-desk-mvp/issues/14-deployment-and-launch-acceptance.md), blockers' completion evidence, and the existing independent test/Demo configuration.
 

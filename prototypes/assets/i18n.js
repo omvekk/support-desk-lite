@@ -111,6 +111,9 @@
     "公开回复已发送给客户。": "Public reply sent to the customer.",
     "回复已发送，工单进入待客户回复。": "Reply sent. The ticket is now Waiting Customer.",
     "回复已发送，工单标记为已解决。": "Reply sent. The ticket is marked resolved.",
+    "发送回复并更新状态": "Send reply and update status",
+    "发送并标记为待客户回复": "Send and mark as Waiting Customer",
+    "发送并标记为已解决": "Send and mark as Resolved",
     "状态由 {from} 更新为 {to}": "Status changed from {from} to {to}",
     "工单状态已更新为 {status}。": "Ticket status updated to {status}.",
     "进入「待客户回复」前需要发送一条公开回复。": "A public reply is required before entering Waiting Customer.",
@@ -441,19 +444,134 @@
     "未被引用的分类已删除。": "Unreferenced category deleted.",
     "请输入分类名称。": "Enter a category name.",
     "分类已创建，可在文章编辑器中选择。": "Category created. You can select it in the article editor.",
+    "分类已创建。": "Category created.",
+    "分类已重命名。": "Category renamed.",
+    "分类已删除。": "Category deleted.",
     "回复已就绪": "Reply ready",
     "正在生成回复": "Generating reply",
     "知识不足": "Insufficient knowledge",
     "回复生成失败": "Reply generation failed",
     "知识回复建议": "Knowledge reply suggestion",
-    "知识不足，未生成回复": "Not enough knowledge; no reply generated"
+    "知识不足，未生成回复": "Not enough knowledge; no reply generated",
+    "工作台概览": "Overview",
+    "查看全局工单数量及尚未分配负责人的工单。": "See global ticket counts and tickets without an assignee.",
+    "查看分配给你的工单数量、最近更新和高优先级工单。": "See your assigned ticket counts, recent updates, and high-priority tickets.",
+    "未分配工单": "Unassigned tickets",
+    "高优先级工单": "High-priority tickets",
+    "目前没有未分配工单。": "There are no unassigned tickets.",
+    "你可以浏览当前授权范围内的工作台概览与工单详情；业务变更不可用。": "You can browse this authorized overview and ticket details; business changes are unavailable.",
+    "全部优先级": "All priorities",
+    "全部负责人": "All assignees",
+    "全部发布状态": "All publication states",
+    "搜索编号、标题或客户": "Search number, subject, or customer",
+    "按状态筛选": "Filter by status",
+    "按发布状态筛选": "Filter by publication state",
+    "已发布": "Published",
+    "草稿": "Draft",
+    "已归档": "Archived",
+    "重置筛选": "Reset filters",
+    "重置": "Reset",
+    "搜索标题或正文": "Search title or body",
+    "已发布的文章按分类浏览与搜索 · 仅显示你有权查看的范围": "Browse published articles by category and search · Only authorized content is shown",
+    "共 {n} 篇 · Admin 可见草稿与归档；员工只能阅读已发布内容。": "{n} articles · Admin can see drafts and archived; staff can only read published content.",
+    "全部页面": "All pages",
+    "登录、客服工作台、知识库与客户门户 · 共享导航、状态语义与组件形态": "Sign-in, support desk, knowledge base, and customer portal · Shared navigation, status semantics, and component forms",
+    "新增": "New",
+    "客服 · 工作台概览": "Support · Overview",
+    "Admin 视角的全局概览：待处理、进行中、待客户回复与已解决计数，以及尚未分配负责人的工单。": "Admin overview: open, in-progress, waiting-customer, and resolved counts, plus tickets without an assignee.",
+    "管理员视角的全局列表：负责人、分类、优先级下拉筛选，状态计数按钮、编号与标题搜索和一键重置。": "Admin list with assignee, category, and priority selects, status count buttons, number and subject search, and one-click reset.",
+    "试试调整筛选条件，或点击重置查看当前范围内的所有工单。": "Adjust the filters, or reset them to see every ticket in scope.",
+    "知识库": "Knowledge base",
+    "搜索": "Search",
+    "新建文章": "New article",
+    "重试": "Try again",
+    "AI 检索索引": "AI search index",
+    "共": "Total",
+    "篇 · Admin 可见草稿与归档；员工只能阅读已发布内容。": "articles · Admins can see drafts and archived; staff can only read published content.",
+    "返回知识库": "Back to knowledge base",
+    "编辑文章": "Edit article",
+    "加载中…": "Loading…",
+    "更新于": "Updated",
+    "AI 检索索引：": "AI search index:",
+    "· 索引状态不影响你阅读已发布内容": "· Index status does not affect your ability to read published content",
+    "无权查看此文章": "You cannot view this article",
+    "这篇文章尚未发布或已归档。仅 Admin 可以查看草稿与归档内容。": "This article is unpublished or archived. Only Admins can view drafts and archived content.",
+    "分类用于组织知识文章。仍被引用的分类不能删除。": "Categories organize knowledge articles. Categories still in use cannot be deleted.",
+    "只有 Admin 可以管理分类": "Only Admins can manage categories",
+    "你可以在知识库中阅读已发布的文章。": "You can read published articles in the knowledge base.",
+    "新分类名称": "New category name",
+    "新增分类": "Add category",
+    "重命名只改变显示名称，不改变文章归属，也不会触发重新索引。": "Renaming only changes the display name; it does not change article assignments or trigger reindexing.",
+    "KB-101 · 草稿与已发布内容分开保存 · 发布前必须先保存": "KB-101 · Drafts and published content are saved separately · Save before publishing",
+    "只有 Admin 可以编辑知识文章": "Only Admins can edit knowledge articles",
+    "文章内容": "Article content",
+    "编辑": "Edit",
+    "预览": "Preview",
+    "正文（Markdown）": "Body (Markdown)",
+    "支持标题、列表、代码块与加粗。不支持原始 HTML。": "Supports headings, lists, code blocks, and bold. Raw HTML is not supported.",
+    "预览只在本地渲染，不会保存、发布或调用模型。": "Preview renders locally only; it does not save, publish, or call a model.",
+    "保存草稿": "Save draft",
+    "保存只更新草稿，不改变员工正在阅读的已发布内容。": "Saving updates the draft only; it does not change the published content staff are reading.",
+    "分类与可见性": "Category and visibility",
+    "每篇文章只能属于一个分类。": "Each article belongs to exactly one category.",
+    "可见性": "Visibility",
+    "员工可阅读；发布后可用于 AI 回复建议检索。": "Staff can read; once published it can be retrieved for AI reply suggestions.",
+    "仅客服可见；不进入 Embedding 或 Public 回复检索。": "Staff-only; excluded from embeddings and public reply retrieval.",
+    "发布": "Publish",
+    "当前已发布版本：2026-11-02 09:12": "Current published version: 2026-11-02 09:12",
+    "有未保存的修改。请先保存草稿，再发布。": "There are unsaved changes. Save the draft before publishing.",
+    "有未保存的修改，请先保存草稿再发布。": "There are unsaved changes. Save the draft before publishing.",
+    "发布会让标题、正文、分类与可见性同时生效。发布不等待索引完成。": "Publishing applies the title, body, category, and visibility together. Publishing does not wait for indexing.",
+    "仅已发布的 Public 文章会建立索引。草稿、归档和 Internal 内容不参与 AI 检索。": "Only published Public articles are indexed. Drafts, archived, and Internal content are excluded from AI retrieval.",
+    "关键词匹配标题与正文，不做语义搜索": "Keyword matching on title and body, not semantic search",
+    "还没有已发布的知识文章": "No published knowledge articles yet",
+    "发布文章后，员工可以在这里阅读，并在 Public 文章索引完成后用于 AI 回复建议。": "After publishing, staff can read articles here, and completed Public indexing makes them available for AI reply suggestions.",
+    "没有匹配的文章": "No matching articles",
+    "换个关键词，或清除分类筛选。搜索只匹配标题与正文中的文字。": "Try another keyword or clear the category filter. Search only matches title and body text.",
+    "清除搜索与筛选": "Clear search and filters",
+    "知识库暂时无法加载": "The knowledge base cannot load right now",
+    "无法读取文章列表，请稍后重试。你输入的搜索词已保留。": "Could not load the article list. Try again later. Your search term is preserved.",
+    "基于已发布的 Public 文章生成，仅供参考，不会自动发送。": "Generated from published Public articles for reference only; it is not sent automatically.",
+    "正在检索已发布文章并生成回复…": "Searching published articles and generating a reply…",
+    "仅检索已发布的 Public 文章，草稿与 Internal 内容不参与。": "Only published Public articles are searched; drafts and Internal content are excluded.",
+    "已发布的文章中没有找到与该问题足够相关的内容。请人工回复，或在知识库中补充文章。": "No published article is relevant enough. Reply manually or add an article to the knowledge base.",
+    "不会基于猜测生成回复。": "No reply is generated from guesswork.",
+    "检索或生成过程出错，工单与知识库本身未受影响。可以稍后重试。": "Retrieval or generation failed; the ticket and knowledge base are unaffected. Try again later.",
+    "工单、客户与知识内容仅用于设计评审，不代表真实业务数据。": "Tickets, customers, and knowledge content are for design review only and do not represent real business data.",
+    "工作台概览 · Support Desk Lite": "Overview · Support Desk Lite",
+    "知识库 · Support Desk Lite": "Knowledge base · Support Desk Lite",
+    "编辑文章 · Support Desk Lite": "Edit article · Support Desk Lite",
+    "知识文章 · Support Desk Lite": "Knowledge article · Support Desk Lite",
+    "分类管理 · Support Desk Lite": "Categories · Support Desk Lite",
+    "知识库 · 文章 / 分类管理": "Knowledge base · Articles / Categories",
+    "知识库下设“文章”与“分类管理”二级菜单。员工可阅读与搜索已发布内容；分类管理仅 Admin 可见，Admin 另可管理文章草稿、发布、归档与索引状态。": "The knowledge base has Articles and Categories sub-navigation. Staff can read and search published content; Categories is Admin-only, and Admins can also manage drafts, publishing, archiving, and index status.",
+    "工单 · 知识回复建议": "Ticket · Knowledge reply suggestion",
+    "工单 AI 面板的知识回复状态：已就绪、处理中、知识不足与失败，建议不会自动发送。": "Knowledge reply states in the ticket AI panel: ready, processing, insufficient knowledge, and failed. Suggestions are never sent automatically.",
+    "知识库 · Agent 视角": "Knowledge base · Agent view",
+    "，仅阅读已发布内容，二级菜单不显示分类管理。": ", read published content only; Categories is hidden in the sub-navigation.",
+    "知识库 · 分类管理（Admin）": "Knowledge base · Categories (Admin)",
+    "，仅 Admin 可见；Agent 打开时显示无权限提示。": ", Admin-only; Agents see a no-permission notice."
   };
 
   var TEMPLATES = [
     [/^工单 (.+) · Support Desk Lite$/, "Ticket $1 · Support Desk Lite"],
     [/^共 (\d+) 张工单 · (\d+) 张等待处理 · 最近更新优先$/, "$1 tickets · $2 awaiting action · Most recently updated"],
     [/^(\d+) 条消息 · 含 (\d+) 条内部备注$/, "$1 messages · $2 internal notes"],
+    [/^已加载 (\d+) 条消息 · 含 (\d+) 条内部备注$/, "$1 messages loaded · $2 internal notes"],
+    [/^最近更新 (.+)$/, "Updated $1"],
+    [/^状态从(.+)变更为(.+)$/, "Status changed from $1 to $2"],
+    [/^分类：(.+)$/, "Category: $1"],
+    [/^优先级：(.+)$/, "Priority: $1"],
+    [/^显示第 (\d+)–(\d+) 张，共 (\d+) 张工单$/, "Showing $1–$2 of $3 tickets"],
+    [/^引用 (\d+) 篇文章（含草稿与归档）$/, "$1 articles use this category (including drafts and archived)"],
+    [/^当前已发布版本[：:](.+)$/, "Current published version: $1"],
+    [/^KB-(\d+) · 草稿与已发布内容分开保存 · 发布前必须先保存$/, "KB-$1 · Drafts and published content are saved separately · Save before publishing"],
     [/^(\d+) 张工单 · (\d+) 张等待你的回复$/, "$1 tickets · $2 waiting for your reply"],
+    [/^客户: (.+)$/, "Customer: $1"],
+    [/^负责人: (.+)$/, "Assignee: $1"],
+    [/^负责人：(.+)$/, "Assignee: $1"],
+    [/^客户：(.+)$/, "Customer: $1"],
+    [/^· (\d+) 篇文章$/, "· $1 articles"],
     [/^更新于 (.+)$/, "Updated $1"],
     [/^创建于 (.+)$/, "Created $1"],
     [/^关闭于 (.+)$/, "Closed $1"],
@@ -472,6 +590,9 @@
 
   function localizeDates(value) {
     return value
+      .replace(/(\d{4})年(\d{1,2})月(\d{1,2})日/g, function (_, year, month, day) {
+        return MONTHS[parseInt(month, 10) - 1] + " " + day + ", " + year;
+      })
       .replace(/(\d{1,2})月(\d{1,2})日/g, function (_, month, day) {
         return MONTHS[parseInt(month, 10) - 1] + " " + day;
       })
@@ -672,7 +793,16 @@
     });
   }
 
+  function mergeExtra() {
+    var extra = window.ODI18N_EXTRA;
+    if (!extra) return;
+    Object.keys(extra).forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(EN, key)) EN[key] = extra[key];
+    });
+  }
+
   function init() {
+    mergeExtra();
     state.lang = detectLanguage();
     state.title = document.title;
     collectText(document.body);

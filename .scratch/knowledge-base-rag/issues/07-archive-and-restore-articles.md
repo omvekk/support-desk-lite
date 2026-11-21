@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Archived article](../../../prototypes/knowledge-article.html?id=KB-090), [Admin list](../../../prototypes/knowledge-list.html), [Agent list](../../../prototypes/knowledge-list.html?role=agent), and [editor](../../../prototypes/knowledge-editor.html). Follow the approved presentation and use real business state instead of prototype IDs.
+**Design and prototypes:** Use [knowledge list](../../../prototypes/knowledge-list.html), [article](../../../prototypes/knowledge-article.html), and [editor](../../../prototypes/knowledge-editor.html) for the shared layouts. Verify Archived reading and restoration and Agent visibility in the application test environment.
 
 **Existing baseline:** Blockers supply current Public indexing and staff reading; 04/05 establish all draft/published category references.
 

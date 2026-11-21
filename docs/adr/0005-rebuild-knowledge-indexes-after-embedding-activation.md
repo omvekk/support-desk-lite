@@ -1,0 +1,3 @@
+# Rebuild knowledge indexes after Embedding activation
+
+An Admin explicitly activates an Embedding Provider Configuration, then the existing indexing queue rebuilds the currently published Public Knowledge in the background. Each completed article becomes eligible in the new activation's vector space, so an Admin can switch immediately while accepting temporarily reduced coverage instead of waiting for a prebuilt index. Activation identity keeps vectors from different models or activations separate even at the same dimension, while article reading and keyword search remain available. [Feature Spec](../../.scratch/ai-assistant-providers/spec.md#vector-processing).

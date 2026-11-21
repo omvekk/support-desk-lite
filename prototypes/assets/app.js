@@ -1,1464 +1,1030 @@
 (function () {
   "use strict";
 
-  function T(text, vars) {
-    if (window.ODI18N && window.ODI18N.t) return window.ODI18N.t(text, vars);
-    return text;
-  }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function icon(name, cls) { return window.SDICON ? window.SDICON(name, cls) : ""; }
+  function tr(text) { return window.ODI18N && window.ODI18N.t ? window.ODI18N.t(text) : text; }
 
-  var STATUS_LABELS = {
-    open: "待处理",
-    progress: "进行中",
-    waiting: "待客户回复",
-    resolved: "已解决",
-    closed: "已关闭"
-  };
-
-  function statusLabel(value) {
-    return T(STATUS_LABELS[value] || value);
-  }
-
-  var ICONS = {
-    ticket: '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5Z"/><path d="M13 6v2M13 11v2M13 16v2"/>',
-    chart: '<path d="M3 3v18h18"/><path d="m7 14 3.5-3.5 3 3L19 8"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
-    "chevron-right": '<path d="m9 5 7 7-7 7"/>',
-    "chevron-left": '<path d="m15 5-7 7 7 7"/>',
-    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
-    "arrow-right": '<path d="M4 12h16M14 6l6 6-6 6"/>',
-    "arrow-left": '<path d="M20 12H4M10 18l-6-6 6-6"/>',
-    "arrow-up-right": '<path d="M7 17 17 7M8 7h9v9"/>',
-    sparkles: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6.3 6.3 2.4 2.4M15.3 15.3l2.4 2.4M17.7 6.3l-2.4 2.4M8.7 15.3l-2.4 2.4"/>',
-    lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
-    check: '<path d="m4 12 5 5L20 6"/>',
-    "check-circle": '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16 9.2"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
-    "alert-triangle": '<path d="M10.3 4.3 2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
-    "alert-circle": '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6 6 0 0 0-3-5.2"/>',
-    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
-    "more-horizontal": '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
-    send: '<path d="m21 3-7 7M21 3l-7 18-4-8-8-4Z"/>',
-    inbox: '<path d="M3 12h4l2 3h6l2-3h4"/><path d="M5 5h14l2 12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
-    refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/>',
-    x: '<path d="m6 6 12 12M18 6 6 18"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    "external-link": '<path d="M14 4h6v6M20 4l-8 8"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
-    eye: '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
-    "eye-off": '<path d="m3 3 18 18"/><path d="M10.6 6.1A10.8 10.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.3 6.4C3.7 8.3 2 12 2 12s3.5 6 10 6a10.7 10.7 0 0 0 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
-    shield: '<path d="M12 3 4.5 6v6c0 4.5 3.1 7.6 7.5 9 4.4-1.4 7.5-4.5 7.5-9V6Z"/><path d="m9 12 2 2 4-4"/>',
-    zap: '<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12Z"/>',
-    "log-out": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
-    tag: '<path d="M3 11V4h7l10 10-7 7Z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
-    building: '<path d="M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/><path d="M15 9h4a1 1 0 0 1 1 1v11M8 7h3M8 11h3M8 15h3M2 21h20"/>',
-    filter: '<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>',
-    "message-square": '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>',
-    book: '<path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2Z"/><path d="M4 17h16"/>',
-    "life-buoy": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
-    "help-circle": '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5M12 17h.01"/>',
-    loader: '<path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/>',
-    "corner-down-right": '<path d="M4 4v7a3 3 0 0 0 3 3h13"/><path d="m15 9 5 5-5 5"/>',
-    "panel-left": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
-    "circle-dot": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>'
-  };
-
-  function injectSprite() {
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
-    var defs = "";
-    Object.keys(ICONS).forEach(function (name) {
-      defs += '<symbol id="i-' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + "</symbol>";
-    });
-    svg.innerHTML = defs;
-    document.body.insertBefore(svg, document.body.firstChild);
-  }
-
-  function icon(name) {
-    return '<svg class="icon" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
-  }
-
-  function toast(message, kind) {
-    var region = document.getElementById("toast-region");
+  function toast(message, tone) {
+    var region = $("#toast-region");
     if (!region) {
       region = document.createElement("div");
       region.id = "toast-region";
-      region.className = "toast-region";
+      region.className = "fixed bottom-5 right-5 z-[100] grid justify-items-end gap-2";
       region.setAttribute("aria-live", "polite");
       document.body.appendChild(region);
     }
-    var el = document.createElement("div");
-    el.className = "toast" + (kind ? " toast--" + kind : "");
-    el.setAttribute("role", "status");
-    el.innerHTML = icon(kind === "error" ? "alert-circle" : kind === "warn" ? "alert-triangle" : "check-circle");
-    var text = document.createElement("span");
-    text.textContent = message;
-    el.appendChild(text);
-    region.appendChild(el);
+    var item = document.createElement("div");
+    item.className = "anim-in flex items-center gap-2 rounded-[9px] px-3.5 py-2.5 text-[13px] font-medium text-white shadow-[var(--shadow-3)] " +
+      (tone === "error" ? "bg-[var(--danger)]" : tone === "accent" ? "bg-[var(--accent)]" : "bg-[var(--ink)]");
+    item.innerHTML = icon(tone === "error" ? "alert-triangle" : "check-circle", "text-[15px]") + "<span data-i18n-skip>" + message + "</span>";
+    region.appendChild(item);
     window.setTimeout(function () {
-      el.classList.add("is-leaving");
-      window.setTimeout(function () { el.remove(); }, 160);
-    }, 3600);
+      item.classList.add("opacity-0", "transition-opacity", "duration-200");
+      window.setTimeout(function () { item.remove(); }, 220);
+    }, 2600);
   }
 
-  var readonly = false;
-
-  function initReadOnly() {
-    if (!readonly) return;
-    document.body.classList.add("is-readonly");
-    document.querySelectorAll("[data-readonly-banner]").forEach(function (el) { el.hidden = false; });
-    document.querySelectorAll("[data-composer]").forEach(function (el) { el.hidden = true; });
-    document.querySelectorAll("[data-readonly-note]").forEach(function (el) { el.hidden = false; });
-    document.querySelectorAll("[data-write]").forEach(function (el) {
-      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") {
-        el.disabled = true;
-      } else {
-        el.setAttribute("aria-disabled", "true");
-        el.classList.add("requires-write");
-      }
-    });
-    document.addEventListener("click", function (event) {
-      var target = event.target.closest("[data-write]");
-      if (!target) return;
-      if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
-      event.preventDefault();
-      event.stopPropagation();
-      toast(T("公开只读演示：业务写入已被禁用。"), "warn");
-    }, true);
-    function readonlyHref(href) {
-      if (!href || href.charAt(0) === "#" || /^https?:/i.test(href) || !/\.html(\?|$)/.test(href)) return null;
-      try {
-        var url = new URL(href, location.href);
-        if (url.searchParams.get("mode")) return null;
-        url.searchParams.set("mode", "readonly");
-        return url.pathname.split("/").pop() + url.search + url.hash;
-      } catch (error) {
-        return null;
-      }
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { toast("复制失败，请手动复制", "error"); });
+      return;
     }
-    document.querySelectorAll("a[href]").forEach(function (link) {
-      var next = readonlyHref(link.getAttribute("href"));
-      if (next) link.setAttribute("href", next);
-    });
-    document.querySelectorAll("[data-href]").forEach(function (row) {
-      var next = readonlyHref(row.getAttribute("data-href"));
-      if (next) row.setAttribute("data-href", next);
+    var input = document.createElement("textarea");
+    input.value = text;
+    document.body.appendChild(input);
+    input.select();
+    try { document.execCommand("copy"); done(); } catch (error) { toast("复制失败，请手动复制", "error"); }
+    input.remove();
+  }
+
+  function bindCopy() {
+    $$("[data-copy-link]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        copyText(location.href, function () { toast("链接已复制到剪贴板"); });
+      });
     });
   }
 
-  function initSidebar() {
-    var sidebar = document.querySelector("[data-sidebar]");
-    if (!sidebar) return;
-    var toggle = document.querySelector("[data-sidebar-toggle]");
-    var scrim = null;
+  function bindSoon() {
+    $$("[data-soon]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        toast(button.getAttribute("data-soon") || "演示版本暂未开放此操作");
+      });
+    });
+  }
 
-    function open() {
-      sidebar.classList.add("is-open");
-      if (toggle) toggle.setAttribute("aria-expanded", "true");
-      scrim = document.createElement("div");
-      scrim.className = "sidebar-scrim";
-      scrim.setAttribute("data-sidebar-scrim", "");
-      document.body.appendChild(scrim);
-      scrim.addEventListener("click", close);
-      var first = sidebar.querySelector("a, button");
-      if (first) first.focus({ preventScroll: true });
+  function bindPasswordToggles() {
+    $$("[data-password-toggle]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var input = document.getElementById(button.getAttribute("data-password-toggle"));
+        if (!input) return;
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        button.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+      });
+    });
+  }
+
+  function bindLogin() {
+    var form = $("#login-form");
+    if (!form) return;
+    var email = $("#login-email");
+    var password = $("#login-password");
+    var error = $("#login-error");
+    var selectedRole = "admin";
+
+    $$("[data-demo-account]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        selectedRole = button.getAttribute("data-role") || "admin";
+        email.value = button.getAttribute("data-email") || "";
+        password.value = button.getAttribute("data-password") || "support-demo";
+        if (error) error.hidden = true;
+        $$("[data-demo-account]").forEach(function (other) {
+          other.setAttribute("aria-pressed", "false");
+          other.classList.remove("border-[var(--accent)]", "bg-[var(--accent-soft)]");
+          other.classList.add("border-[var(--line)]", "bg-[var(--surface)]");
+        });
+        button.setAttribute("aria-pressed", "true");
+        button.classList.remove("border-[var(--line)]", "bg-[var(--surface)]");
+        button.classList.add("border-[var(--accent)]", "bg-[var(--accent-soft)]");
+        password.focus();
+      });
+    });
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var value = (email.value || "").trim();
+      if (!value || !password.value) {
+        if (error) { error.hidden = false; error.textContent = "请输入邮箱和密码后再登录。"; }
+        return;
+      }
+      var role = selectedRole;
+      if (/lin\.zhixia/i.test(value)) role = "customer";
+      else if (/chen\.mu|xu\.zhiyuan/i.test(value)) role = "agent";
+      else if (/su\.rui/i.test(value)) role = "admin";
+      try {
+        localStorage.setItem("odk-session", JSON.stringify({ email: value, role: role }));
+      } catch (e) { /* ignore */ }
+      var button = $("button[type=submit]", form);
+      if (button) {
+        button.disabled = true;
+        button.innerHTML = icon("loader", "anim-spin text-[15px]") + "<span>正在登录…</span>";
+      }
+      window.setTimeout(function () {
+        location.href = role === "customer" ? "portal-tickets.html" : "desk-overview.html";
+      }, 450);
+    });
+  }
+
+  function bindTabs() {
+    $$("[data-tabs]").forEach(function (group) {
+      var buttons = $$("[data-tab]", group);
+      var scope = group.getAttribute("data-tabs") || "";
+      buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var value = button.getAttribute("data-tab");
+          buttons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
+          $$('[data-tab-panel]', scope ? document.querySelector('[data-tab-scope="' + scope + '"]') || document : document).forEach(function (panel) {
+            panel.hidden = panel.getAttribute("data-tab-panel") !== value;
+          });
+        });
+      });
+    });
+  }
+
+  var selectSeq = 0;
+  var selectSynchers = [];
+
+  function enhanceSelect(select) {
+    if (select.dataset.sdSelect || select.multiple) return;
+    select.dataset.sdSelect = "true";
+
+    var originalClass = select.className;
+    var wrap = document.createElement("div");
+    wrap.className = "relative" + (/(^|\s)w-full(\s|$)/.test(originalClass) ? " w-full" : "");
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+
+    select.hidden = true;
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+
+    var trigger = document.createElement("div");
+    trigger.className = originalClass + " flex cursor-pointer select-none items-center justify-between gap-2 pr-2 text-left";
+    trigger.setAttribute("role", "combobox");
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("tabindex", "0");
+    var ariaLabel = select.getAttribute("aria-label");
+    if (ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
+
+    var label = document.createElement("span");
+    label.className = "min-w-0 truncate";
+    var chevron = document.createElement("span");
+    chevron.className = "grid flex-none place-items-center text-[var(--muted-2)] transition-transform duration-150";
+    chevron.innerHTML = icon("chevron-down", "text-[14px]");
+    trigger.appendChild(label);
+    trigger.appendChild(chevron);
+
+    var menu = document.createElement("div");
+    menu.className = "absolute left-0 right-0 top-[calc(100%+4px)] z-[80] max-h-[280px] overflow-y-auto rounded-[10px] bg-[var(--surface)] p-1 shadow-[var(--shadow-menu)] ring-1 ring-[color-mix(in_srgb,var(--ink)_10%,transparent)] thin-scroll anim-panel";
+    menu.setAttribute("role", "listbox");
+    menu.setAttribute("aria-label", ariaLabel || "选项");
+    menu.hidden = true;
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    var items = [];
+    Array.prototype.forEach.call(select.options, function (option) {
+      var item = document.createElement("div");
+      item.id = "sd-option-" + (++selectSeq);
+      item.className = "relative flex w-full cursor-default select-none items-center gap-1.5 rounded-[6px] py-1 pl-1.5 pr-8 text-[14px] leading-[1.35] text-[var(--ink)]";
+      item.setAttribute("role", "option");
+      item.dataset.value = option.value;
+      if (option.disabled) {
+        item.classList.add("pointer-events-none", "opacity-45");
+        item.setAttribute("aria-disabled", "true");
+      }
+      var check = document.createElement("span");
+      check.className = "pointer-events-none absolute right-2 grid size-4 place-items-center";
+      if (option.selected) check.innerHTML = icon("check", "text-[14px]");
+      var text = document.createElement("span");
+      text.className = "min-w-0 flex-1 truncate";
+      text.textContent = option.text;
+      item.appendChild(check);
+      item.appendChild(text);
+      var count = option.getAttribute("data-count");
+      if (count) {
+        var countEl = document.createElement("span");
+        countEl.className = "shrink-0 font-mono text-[10.5px] opacity-70";
+        countEl.textContent = count;
+        item.appendChild(countEl);
+      }
+      menu.appendChild(item);
+      items.push({ el: item, check: check, text: text, option: option });
+    });
+
+    var activeIndex = Math.max(0, select.selectedIndex);
+    var open = false;
+
+    function sync() {
+      var selected = select.options[select.selectedIndex];
+      label.textContent = selected ? selected.text : "";
+      items.forEach(function (entry) {
+        var isSelected = entry.option.selected;
+        entry.text.textContent = entry.option.text;
+        entry.el.setAttribute("aria-selected", String(isSelected));
+        entry.el.classList.toggle("font-medium", isSelected);
+        entry.check.innerHTML = isSelected ? icon("check", "text-[14px]") : "";
+      });
+    }
+
+    function setActive(index) {
+      if (!items.length) return;
+      activeIndex = (index + items.length) % items.length;
+      items.forEach(function (entry, i) {
+        var active = i === activeIndex;
+        entry.el.classList.toggle("bg-[var(--accent-soft)]", active);
+        entry.el.classList.toggle("text-[var(--accent-ink)]", active);
+        entry.el.dataset.active = active ? "true" : "false";
+      });
+      var current = items[activeIndex].el;
+      trigger.setAttribute("aria-activedescendant", current.id);
+      if (open) current.scrollIntoView({ block: "nearest" });
+    }
+
+    function choose(index) {
+      if (index < 0 || index >= items.length) return;
+      var entry = items[index];
+      if (entry.option.disabled) return;
+      select.selectedIndex = index;
+      sync();
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      close();
+      trigger.focus();
     }
 
     function close() {
-      sidebar.classList.remove("is-open");
-      if (toggle) toggle.setAttribute("aria-expanded", "false");
-      if (scrim) { scrim.remove(); scrim = null; }
-      if (toggle) toggle.focus({ preventScroll: true });
+      if (!open) return;
+      open = false;
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.setAttribute("aria-activedescendant", "");
+      trigger.classList.remove("border-[var(--accent)]", "ring-[3px]", "ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]");
+      chevron.classList.remove("rotate-180");
+      document.removeEventListener("pointerdown", onOutside, true);
     }
 
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        if (sidebar.classList.contains("is-open")) close(); else open();
-      });
+    function onOutside(event) {
+      if (!wrap.contains(event.target)) close();
     }
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && sidebar.classList.contains("is-open")) close();
-    });
-  }
 
-  function initCopy() {
-    document.querySelectorAll("[data-copy-link]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var url = location.href;
-        var done = function () { toast(T("工单链接已复制到剪贴板。")); };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url).then(done, function () { toast(T("无法访问剪贴板，请手动复制地址栏链接。"), "warn"); });
-        } else {
-          toast(T("无法访问剪贴板，请手动复制地址栏链接。"), "warn");
-        }
+    function openMenu() {
+      if (open) return;
+      open = true;
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      trigger.classList.add("border-[var(--accent)]", "ring-[3px]", "ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]");
+      chevron.classList.add("rotate-180");
+      menu.style.top = "";
+      menu.style.bottom = "";
+      if (trigger.getBoundingClientRect().bottom + menu.offsetHeight + 8 > window.innerHeight) {
+        menu.style.top = "auto";
+        menu.style.bottom = "calc(100% + 4px)";
+      }
+      setActive(Math.max(0, select.selectedIndex));
+      document.addEventListener("pointerdown", onOutside, true);
+    }
+
+    trigger.addEventListener("click", function () {
+      if (open) close();
+      else openMenu();
+    });
+
+    trigger.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!open) { openMenu(); return; }
+        setActive(activeIndex + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (!open) openMenu();
+        else choose(activeIndex);
+      } else if (event.key === "Escape") {
+        if (open) { event.preventDefault(); close(); }
+      } else if (event.key === "Home" && open) {
+        event.preventDefault(); setActive(0);
+      } else if (event.key === "End" && open) {
+        event.preventDefault(); setActive(items.length - 1);
+      } else if (event.key === "Tab") {
+        close();
+      }
+    });
+
+    items.forEach(function (entry, index) {
+      entry.el.addEventListener("pointerdown", function (event) { event.preventDefault(); });
+      entry.el.addEventListener("click", function () { choose(index); });
+      entry.el.addEventListener("pointermove", function () {
+        if (open) setActive(index);
       });
     });
+
+    select.addEventListener("change", sync);
+    if (window.ODI18N && window.ODI18N.onChange) window.ODI18N.onChange(sync);
+    sync();
+    selectSynchers.push(sync);
   }
 
-  function initRowLinks() {
-    document.querySelectorAll("[data-href]").forEach(function (row) {
-      row.addEventListener("click", function (event) {
-        if (event.target.closest("a, button, input, select, textarea")) return;
-        location.href = row.getAttribute("data-href");
-      });
-    });
-  }
-
-  function deskRole() {
-    var params = new URLSearchParams(location.search);
-    var agent = params.get("role") === "agent";
-    var key = params.get("agent") === "xu" ? "xu" : "chen";
-    return {
-      agent: agent,
-      key: key,
-      name: key === "xu" ? "许知远" : "陈牧",
-      initial: key === "xu" ? "许" : "陈",
-      count: key === "xu" ? 5 : 4
+  function bindSelects() {
+    $$("select").forEach(enhanceSelect);
+    window.SD_SYNC_SELECTS = function () {
+      selectSynchers.forEach(function (sync) { sync(); });
     };
   }
 
-  function paintDeskUser(roleInfo) {
-    if (!roleInfo.agent) return;
-    var avatar = document.querySelector("[data-user-avatar]");
-    var name = document.querySelector("[data-user-name]");
-    var role = document.querySelector("[data-user-role]");
-    var navCount = document.querySelector("[data-nav-count]");
-    if (avatar) avatar.textContent = roleInfo.initial;
-    if (name) name.textContent = roleInfo.name;
-    if (role) role.textContent = T("Agent · 我的工单");
-    if (navCount) navCount.textContent = String(roleInfo.count);
-  }
+  function bindTicketFilters() {
+    var table = $("#tickets-table");
+    if (!table) return;
+    var rows = $$("[data-ticket-row]", table);
+    var chips = $$("[data-status-filter]");
+    var search = $("#ticket-search");
+    var assignee = $("#ticket-filter-assignee");
+    var category = $("#ticket-filter-category");
+    var priority = $("#ticket-filter-priority");
+    var reset = $("#reset-filters");
+    var empty = $("#list-empty");
+    var visible = $("#visible-count");
+    var status = "all";
 
-  function initDeskList() {
-    var rows = Array.prototype.slice.call(document.querySelectorAll("[data-ticket-row]"));
-    if (!rows.length) return;
-    var chips = Array.prototype.slice.call(document.querySelectorAll("[data-status-filter]"));
-    var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-view]"));
-    var search = document.getElementById("ticket-search");
-    var empty = document.getElementById("list-empty");
-    var table = document.getElementById("tickets-table");
-    var tableWrap = table ? table.closest(".table-wrap") : null;
-    var count = document.getElementById("visible-count");
-    var roleInfo = deskRole();
-    var state = { status: "all", view: roleInfo.agent ? roleInfo.key : "all", query: "" };
-
-    if (roleInfo.agent) {
-      paintDeskUser(roleInfo);
-      document.querySelectorAll("[data-admin-only]").forEach(function (el) { el.hidden = true; });
-      document.querySelectorAll("[data-agent-only]").forEach(function (el) { el.hidden = false; });
-      var roleTag = document.querySelector("[data-role-tag]");
-      if (roleTag) roleTag.textContent = T("Agent · 我的工单");
-      var listSub = document.querySelector("[data-list-sub]");
-      if (listSub) listSub.textContent = T("仅显示分配给你的 {n} 张工单 · 最近更新优先", { n: roleInfo.count });
-      if (window.ODI18N) {
-        ODI18N.onChange(function () {
-          paintDeskUser(roleInfo);
-          if (roleTag) roleTag.textContent = T("Agent · 我的工单");
-          if (listSub) listSub.textContent = T("仅显示分配给你的 {n} 张工单 · 最近更新优先", { n: roleInfo.count });
-        });
-      }
-      chips.forEach(function (chip) {
-        var statusKey = chip.getAttribute("data-status-filter");
-        var total = rows.filter(function (row) {
-          return row.getAttribute("data-assignee") === roleInfo.key &&
-            (statusKey === "all" || row.getAttribute("data-status") === statusKey);
-        }).length;
-        var counter = chip.querySelector(".count");
-        if (counter) counter.textContent = String(total);
-      });
-      var roleQuery = "?role=agent&agent=" + roleInfo.key + (readonly ? "&mode=readonly" : "");
-      rows.forEach(function (row) {
-        if (row.getAttribute("data-assignee") !== roleInfo.key) return;
-        row.setAttribute("data-href", "desk-ticket-detail.html" + roleQuery);
-        row.querySelectorAll('a[href^="desk-ticket-detail"]').forEach(function (link) {
-          link.setAttribute("href", "desk-ticket-detail.html" + roleQuery);
-        });
-      });
-      document.querySelectorAll('a[href^="desk-tickets.html"]').forEach(function (link) {
-        link.setAttribute("href", "desk-tickets.html" + roleQuery);
-      });
+    function match(row) {
+      if (status !== "all" && row.getAttribute("data-status") !== status) return false;
+      if (assignee && assignee.value !== "all" && row.getAttribute("data-assignee") !== assignee.value) return false;
+      if (category && category.value !== "all" && row.getAttribute("data-category") !== category.value) return false;
+      if (priority && priority.value !== "all" && row.getAttribute("data-priority") !== priority.value) return false;
+      var term = search ? search.value.trim().toLowerCase() : "";
+      if (!term) return true;
+      return (row.getAttribute("data-search") || "").indexOf(term) !== -1;
     }
 
     function apply() {
-      var visible = 0;
+      var shown = 0;
       rows.forEach(function (row) {
-        var statusOK = state.status === "all" || row.getAttribute("data-status") === state.status;
-        var assignee = row.getAttribute("data-assignee") || "none";
-        var viewOK = state.view === "all" || state.view === assignee;
-        var haystack = (row.getAttribute("data-search") || "").toLowerCase();
-        var queryOK = !state.query || haystack.indexOf(state.query) !== -1;
-        var show = statusOK && viewOK && queryOK;
-        row.hidden = !show;
-        if (show) visible += 1;
+        var ok = match(row);
+        row.hidden = !ok;
+        if (ok) shown += 1;
       });
-      if (empty) empty.hidden = visible !== 0;
-      if (tableWrap) tableWrap.hidden = visible === 0;
-      if (count) count.textContent = String(visible);
+      if (visible) visible.textContent = tr(shown ? "显示第 1–" + shown + " 张，共 " + shown + " 张工单" : "显示第 0–0 张，共 0 张工单");
+      if (empty) { empty.hidden = shown !== 0; empty.classList.toggle("hidden", shown !== 0); }
+      var wrap = table.parentElement;
+      if (wrap) { wrap.hidden = shown === 0; wrap.classList.toggle("hidden", shown === 0); }
+      if (reset) reset.disabled = status === "all" && (!search || !search.value) &&
+        (!assignee || assignee.value === "all") && (!category || category.value === "all") && (!priority || priority.value === "all");
     }
 
+    if (window.ODI18N && window.ODI18N.onChange) window.ODI18N.onChange(apply);
     chips.forEach(function (chip) {
       chip.addEventListener("click", function () {
-        state.status = chip.getAttribute("data-status-filter");
+        status = chip.getAttribute("data-status-filter");
         chips.forEach(function (other) { other.setAttribute("aria-pressed", String(other === chip)); });
         apply();
       });
     });
 
-    tabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        state.view = tab.getAttribute("data-view");
-        tabs.forEach(function (other) { other.setAttribute("aria-pressed", String(other === tab)); });
-        apply();
-      });
+    [search, assignee, category, priority].forEach(function (el) {
+      if (el) el.addEventListener("input", apply);
+      if (el) el.addEventListener("change", apply);
     });
 
-    if (search) {
-      search.addEventListener("input", function () {
-        state.query = search.value.trim().toLowerCase();
-        apply();
-      });
-    }
+    if (reset) reset.addEventListener("click", function () {
+      status = "all";
+      if (search) search.value = "";
+      if (assignee) assignee.value = "all";
+      if (category) category.value = "all";
+      if (priority) priority.value = "all";
+      chips.forEach(function (chip) { chip.setAttribute("aria-pressed", String(chip.getAttribute("data-status-filter") === "all")); });
+      if (window.SD_SYNC_SELECTS) window.SD_SYNC_SELECTS();
+      apply();
+    });
 
-    var clear = document.getElementById("clear-filters");
-    if (clear) {
-      clear.addEventListener("click", function () {
-        state = { status: "all", view: roleInfo.agent ? roleInfo.key : "all", query: "" };
-        if (search) search.value = "";
-        chips.forEach(function (chip) { chip.setAttribute("aria-pressed", String(chip.getAttribute("data-status-filter") === "all")); });
-        tabs.forEach(function (tab) { tab.setAttribute("aria-pressed", String(tab.getAttribute("data-view") === (roleInfo.agent ? roleInfo.key : "all"))); });
-        apply();
-        if (search) search.focus();
+    var clear = $("#clear-filters");
+    if (clear) clear.addEventListener("click", function () { if (reset) reset.click(); });
+
+    $$("[data-href]", table).forEach(function (row) {
+      row.addEventListener("click", function (event) {
+        if (event.target.closest("a, button, select, input")) return;
+        location.href = row.getAttribute("data-href");
       });
-    }
+    });
 
     apply();
   }
 
-  function initPortalList() {
-    var list = document.getElementById("portal-list");
-    var stored = null;
-    try { stored = sessionStorage.getItem("odk-new-ticket"); } catch (error) { stored = null; }
-    if (stored && list) {
-      try {
-        var created = JSON.parse(stored);
-        if (created && created.subject && !document.querySelector('[data-ticket-id="' + created.number + '"]')) {
-          var row = document.createElement("a");
-          row.className = "portal-ticket";
-          row.setAttribute("href", "portal-ticket-detail.html?new=1" + (readonly ? "&mode=readonly" : ""));
-          row.setAttribute("data-portal-row", "");
-          row.setAttribute("data-status", "open");
-          row.setAttribute("data-ticket-id", created.number);
-          row.innerHTML = '<div><div class="portal-ticket__top" data-i18n-skip><span class="portal-ticket__id"></span><span class="portal-ticket__subject"></span></div><div class="portal-ticket__meta"><span>' + T("刚刚提交，等待客服处理") + '</span><span class="dot" aria-hidden="true">·</span><span>' + T("更新于 刚刚") + '</span></div></div><div class="portal-ticket__right"><span class="badge badge--open"><span class="dot"></span>' + statusLabel("open") + '</span><span class="portal-ticket__time">' + T("刚刚") + '</span><svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>';
-          row.querySelector(".portal-ticket__id").textContent = created.number;
-          row.querySelector(".portal-ticket__subject").textContent = created.subject;
-          list.insertBefore(row, list.firstChild);
-          if (window.ODI18N) {
-            ODI18N.onChange(function () {
-              var metaSpans = row.querySelectorAll(".portal-ticket__meta > span:not(.dot)");
-              if (metaSpans[0]) metaSpans[0].textContent = T("刚刚提交，等待客服处理");
-              if (metaSpans[1]) metaSpans[1].textContent = T("更新于 刚刚");
-              var timeEl = row.querySelector(".portal-ticket__time");
-              if (timeEl) timeEl.textContent = T("刚刚");
-              var badge = row.querySelector(".badge");
-              if (badge) badge.innerHTML = '<span class="dot"></span>' + statusLabel("open");
-            });
-          }
-        }
-      } catch (error) { /* keep the seeded list */ }
-    }
-
-    var rows = Array.prototype.slice.call(document.querySelectorAll("[data-portal-row]"));
-    if (!rows.length) return;
-    var chips = Array.prototype.slice.call(document.querySelectorAll("[data-portal-filter]"));
-    var empty = document.getElementById("portal-empty");
-    var count = document.getElementById("portal-count");
-
-    chips.forEach(function (chip) {
-      var statusKey = chip.getAttribute("data-portal-filter");
-      var total = rows.filter(function (row) {
-        return statusKey === "all" || row.getAttribute("data-status") === statusKey;
-      }).length;
-      var counter = chip.querySelector(".count");
-      if (counter) counter.textContent = String(total);
-    });
-
-    function apply(status) {
-      var visible = 0;
-      rows.forEach(function (row) {
-        var show = status === "all" || row.getAttribute("data-status") === status;
-        row.hidden = !show;
-        if (show) visible += 1;
-      });
-      chips.forEach(function (other) {
-        other.setAttribute("aria-pressed", String(other.getAttribute("data-portal-filter") === status));
-      });
-      if (empty) empty.hidden = visible !== 0;
-      if (list) list.hidden = visible === 0;
-      if (count) count.textContent = String(rows.length);
-      var waitingCount = document.getElementById("portal-waiting");
-      if (waitingCount) {
-        waitingCount.textContent = String(rows.filter(function (row) {
-          return row.getAttribute("data-status") === "waiting";
-        }).length);
-      }
-    }
-
-    chips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        apply(chip.getAttribute("data-portal-filter"));
-      });
-    });
-
-    var clear = document.getElementById("portal-clear");
-    if (clear) {
-      clear.addEventListener("click", function () { apply("all"); });
-    }
-
-    apply("all");
-  }
-
-  function initLogin() {
-    var form = document.getElementById("login-form");
-    if (!form) return;
-    var accounts = [
-      { role: "customer", name: "林知夏", email: "lin.zhixia@northwind.example", initials: "林", redirect: "portal-tickets.html", label: "Customer" },
-      { role: "agent", name: "陈牧", email: "chen.mu@supportdesk.example", initials: "陈", redirect: "desk-tickets.html?role=agent&agent=chen", label: "Agent" },
-      { role: "agent", name: "许知远", email: "xu.zhiyuan@supportdesk.example", initials: "许", redirect: "desk-tickets.html?role=agent&agent=xu", label: "Agent" },
-      { role: "admin", name: "苏芮", email: "su.rui@supportdesk.example", initials: "苏", redirect: "desk-tickets.html", label: "Admin" }
-    ];
-    var email = document.getElementById("email");
-    var password = document.getElementById("password");
-    var submit = document.getElementById("login-submit");
-    var error = document.getElementById("login-error");
-    var errorText = document.getElementById("login-error-text");
-    var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-demo-account]"));
-    var selected = accounts[3];
-    var errorKey = "";
-
-    function showError(key) {
-      errorKey = key;
-      if (errorText) errorText.textContent = T(key);
-      if (error) error.hidden = false;
-    }
-
-    function select(account, button) {
-      selected = account;
-      email.value = account.email;
-      password.value = "support-demo";
-      email.classList.remove("is-invalid");
-      password.classList.remove("is-invalid");
-      if (error) error.hidden = true;
-      buttons.forEach(function (other) { other.setAttribute("aria-pressed", String(other === button)); });
-      email.focus({ preventScroll: true });
-    }
-
-    buttons.forEach(function (button) {
-      button.addEventListener("click", function () {
-        var emailValue = button.getAttribute("data-email");
-        var account = accounts.filter(function (item) { return item.email === emailValue; })[0];
-        if (account) select(account, button);
-      });
-    });
-
-    var initialButton = buttons.filter(function (button) {
-      return button.getAttribute("data-email") === selected.email;
-    })[0];
-    if (initialButton) {
-      email.value = selected.email;
-      password.value = "support-demo";
-      initialButton.setAttribute("aria-pressed", "true");
-    }
-
-    var toggle = document.getElementById("password-toggle");
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        var showing = password.type === "text";
-        password.type = showing ? "password" : "text";
-        toggle.setAttribute("aria-label", T(showing ? "显示密码" : "隐藏密码"));
-        toggle.innerHTML = "<svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-" + (showing ? "eye" : "eye-off") + "\"></use></svg>";
-      });
-    }
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var account = accounts.filter(function (item) { return item.email === email.value.trim().toLowerCase(); })[0];
-      if (!email.value.trim() || !password.value) {
-        showError("请输入邮箱和密码。");
-        if (!email.value.trim()) email.classList.add("is-invalid");
-        if (!password.value) password.classList.add("is-invalid");
-        email.focus();
-        return;
-      }
-      if (!account) {
-        showError("演示环境仅支持下方预置账号，请选择一个演示身份。");
-        email.classList.add("is-invalid");
-        email.focus();
-        return;
-      }
-      if (error) error.hidden = true;
-      submit.disabled = true;
-      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在登录…");
-      window.setTimeout(function () {
-        var target = account.redirect;
-        if (readonly) target += (target.indexOf("?") === -1 ? "?" : "&") + "mode=readonly";
-        location.href = target;
-      }, 700);
-    });
-
-    if (window.ODI18N) {
-      ODI18N.onChange(function () {
-        if (error && !error.hidden && errorKey) {
-          if (errorText) errorText.textContent = T(errorKey);
-        }
-        var toggle = document.getElementById("password-toggle");
-        if (toggle) toggle.setAttribute("aria-label", T(password.type === "text" ? "显示密码" : "隐藏密码"));
-        if (submit.disabled) {
-          submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在登录…");
-        }
-      });
-    }
-  }
-
-  function initNewTicket() {
-    var form = document.getElementById("new-ticket-form");
-    if (!form) return;
-    var subject = document.getElementById("subject");
-    var description = document.getElementById("description");
-    var subjectError = document.getElementById("subject-error");
-    var descriptionError = document.getElementById("description-error");
-    var summary = document.getElementById("form-summary");
-    var submit = document.getElementById("create-submit");
-    var card = document.getElementById("create-card");
-    var success = document.getElementById("create-success");
-    var numberEl = document.getElementById("created-number");
-    var subjectCount = document.getElementById("subject-count");
-    var descriptionCount = document.getElementById("description-count");
-
-    function setError(field, box, message) {
-      if (message) {
-        box.textContent = T(message);
-        box.hidden = false;
-        field.classList.add("is-invalid");
-        field.setAttribute("aria-invalid", "true");
-      } else {
-        box.hidden = true;
-        field.classList.remove("is-invalid");
-        field.removeAttribute("aria-invalid");
-      }
-    }
-
-    function validateSubject() {
-      var value = subject.value.trim();
-      if (!value) return "请填写问题标题。";
-      if (value.length < 4) return "标题至少需要 4 个字符，便于客服快速定位问题。";
-      return "";
-    }
-
-    function validateDescription() {
-      var value = description.value.trim();
-      if (!value) return "请描述你遇到的问题。";
-      if (value.length < 10) return "描述至少需要 10 个字符，请补充出现问题的步骤或提示。";
-      return "";
-    }
-
-    subject.addEventListener("blur", function () { setError(subject, subjectError, validateSubject()); });
-    description.addEventListener("blur", function () { setError(description, descriptionError, validateDescription()); });
-    subject.addEventListener("input", function () {
-      if (subjectCount) subjectCount.textContent = subject.value.length + " / 120";
-      if (!subjectError.hidden) setError(subject, subjectError, validateSubject());
-    });
-    description.addEventListener("input", function () {
-      if (descriptionCount) descriptionCount.textContent = description.value.length + " / 2000";
-      if (!descriptionError.hidden) setError(description, descriptionError, validateDescription());
-    });
-
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var subjectMessage = validateSubject();
-      var descriptionMessage = validateDescription();
-      setError(subject, subjectError, subjectMessage);
-      setError(description, descriptionError, descriptionMessage);
-      if (subjectMessage || descriptionMessage) {
-        if (summary) {
-          summary.hidden = false;
-          summary.querySelector("[data-summary-text]").textContent = T("还有 {n} 项需要检查。", { n: (subjectMessage ? 1 : 0) + (descriptionMessage ? 1 : 0) });
-        }
-        (subjectMessage ? subject : description).focus();
-        return;
-      }
-      if (summary) summary.hidden = true;
-      submit.disabled = true;
-      submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在创建…");
-      window.setTimeout(function () {
-        var created = {
-          number: "SD-1088",
-          subject: subject.value.trim(),
-          description: description.value.trim(),
-          time: new Date().toISOString()
-        };
-        try { sessionStorage.setItem("odk-new-ticket", JSON.stringify(created)); } catch (error) { /* local fallback only */ }
-        if (numberEl) numberEl.textContent = created.number;
-        var createGrid = document.getElementById("create-grid");
-        if (createGrid) createGrid.hidden = true;
-        if (card) card.hidden = true;
-        if (success) {
-          success.hidden = false;
-          success.querySelector("[data-success-subject]").textContent = created.subject;
-          success.querySelector("[data-success-link]").setAttribute("href", "portal-ticket-detail.html?new=1" + (readonly ? "&mode=readonly" : ""));
-        }
-        success.scrollIntoView({ behavior: "smooth", block: "center" });
-        toast(T("工单已创建，正在等待客服处理。"));
-      }, 850);
-    });
-
-    if (window.ODI18N) {
-      ODI18N.onChange(function () {
-        if (!subjectError.hidden) setError(subject, subjectError, validateSubject());
-        if (!descriptionError.hidden) setError(description, descriptionError, validateDescription());
-        if (!summary.hidden) {
-          var count = (subjectError.hidden ? 0 : 1) + (descriptionError.hidden ? 0 : 1);
-          summary.querySelector("[data-summary-text]").textContent = T("还有 {n} 项需要检查。", { n: count });
-        }
-        if (submit.disabled) {
-          submit.innerHTML = "<svg class=\"icon spin\" aria-hidden=\"true\"><use href=\"#i-loader\"></use></svg>" + T("正在创建…");
-        }
-      });
-    }
-  }
-
-  function initPortalDetail() {
-    var page = document.querySelector("[data-portal-detail]");
-    if (!page) return;
-    var params = new URLSearchParams(location.search);
-    var statusBadge = document.getElementById("portal-status");
-    var subjectEl = document.getElementById("portal-subject");
-    var ticketIdEl = document.getElementById("portal-ticket-id");
-    var categoryEl = document.getElementById("portal-category");
-    var replyForm = document.getElementById("portal-reply-form");
-    var closedNote = document.getElementById("portal-closed-note");
-    var resolvedNotice = document.getElementById("portal-resolved-notice");
-    var confirmButton = document.getElementById("confirm-resolve");
-    var dialog = document.getElementById("resolve-dialog");
-    var timeline = document.getElementById("portal-timeline");
-    var status = "resolved";
-    var stateLine = "客服已将问题标记为已解决，等待你确认";
-    var currentTicket = null;
-
-    var TICKETS = {
-      "SD-1042": {
-        subject: "导出报表时提示 504 超时", category: "技术故障", assignee: "陈牧",
-        created: "11月1日 09:24", updated: "12 分钟前", status: "progress",
-        items: [
-          { type: "customer", name: "林知夏", time: "11月1日 09:24", text: "你好，我们在导出 10 月账单报表时遇到问题：点击导出后等待大约 30 秒，页面提示 504 Gateway Timeout。行数少的时候可以成功，超过 5000 行就会失败。浏览器是 Chrome 129，账号 finance@northwind.example。" },
-          { type: "event", text: "工单已创建，自动分配给陈牧", time: "09:24" },
-          { type: "agent", name: "陈牧", time: "11月1日 10:02", text: "你好，已复现该问题。当前大数据量导出走的是同步通道，30 秒会触发网关超时。我们已经切换到异步导出的方案，预计今天下午上线。临时方案：把时间范围拆成两个月分别导出，文件可以正常生成。" },
-          { type: "customer", name: "林知夏", time: "今天 11:40", text: "临时方案已经生效，谢谢。不过导出的 CSV 少了最后两列（税额和总计），这个能一起看一下吗？" }
-        ]
-      },
-      "SD-1036": {
-        subject: "账单金额与套餐不符", category: "账单与支付", assignee: "陈牧",
-        created: "10月30日 09:12", updated: "10月30日 10:30", status: "waiting",
-        items: [
-          { type: "customer", name: "林知夏", time: "10月30日 09:12", text: "你好，9 月和 10 月账单都比我们购买的 20 席位套餐多了 3 个席位的费用。9 月我们以为是临时调整，但 10 月仍然出现。能帮忙确认这 3 个席位是从哪里来的吗？" },
-          { type: "event", text: "工单已创建，自动分配给陈牧", time: "09:12" },
-          { type: "agent", name: "陈牧", time: "10月30日 10:30", text: "你好，我查到 10 月账单包含 3 个按量计费席位，开通时间是 9 月 28 日，操作账号为 admin@northwind.example。请确认这 3 个席位是否由你们团队开通？如果是误操作，我可以协助关闭并从下个账期调整。" }
-        ]
-      },
-      "SD-1031": {
-        subject: "发票下载链接失效", category: "账单与支付", assignee: "陈牧",
-        created: "10月29日 14:08", updated: "10月29日 15:05", status: "resolved",
-        items: [
-          { type: "customer", name: "林知夏", time: "10月29日 14:08", text: "你好，10 月账单的发票下载链接打不开了，页面提示链接已过期。我需要在今天下班前把发票交给财务，麻烦帮忙重新发一份，谢谢。" },
-          { type: "event", text: "陈牧将状态更新为进行中", time: "14:20" },
-          { type: "agent", name: "陈牧", time: "10月29日 14:31", text: "你好，链接有效期是 7 天，10 月发票的链接确实已经过期。我已经重新生成了一份，并在你的账单页「发票」中同步更新。请确认现在可以下载。" },
-          { type: "customer", name: "林知夏", time: "10月29日 15:02", text: "可以下载了，谢谢！" },
-          { type: "event", text: "陈牧将状态更新为已解决", time: "15:05" }
-        ]
-      },
-      "SD-1028": {
-        subject: "想为团队增加只读成员", category: "功能使用", assignee: "许知远",
-        created: "10月27日 16:21", updated: "10月27日 16:21", status: "open",
-        items: [
-          { type: "customer", name: "林知夏", time: "10月27日 16:21", text: "你好，我想给财务同事开通只读权限，让她可以查看账单和发票，但不能修改任何配置。现在的成员管理里似乎只有管理员和普通成员两个角色，是否支持只读角色？" },
-          { type: "event", text: "工单已创建，自动分配给许知远", time: "16:21" }
-        ]
-      },
-      "SD-1024": {
-        subject: "CSV 文件中文编码异常", category: "技术故障", assignee: "陈牧",
-        created: "10月22日 11:04", updated: "10月24日 09:20", status: "closed",
-        items: [
-          { type: "customer", name: "林知夏", time: "10月22日 11:04", text: "导出的 CSV 在 Excel 里打开时中文全部是乱码，用 Numbers 打开正常。文件编码是 UTF-8 吗？" },
-          { type: "event", text: "工单已创建，自动分配给陈牧", time: "11:04" },
-          { type: "agent", name: "陈牧", time: "10月22日 11:36", text: "你好，已确认导出文件目前是带 BOM 的 UTF-8。部分 Excel 版本对无 BOM 文件识别不佳，我们会在下次更新中固定写入 BOM。你可以先用「数据 → 从文本/CSV」导入并手动选择 UTF-8。" },
-          { type: "customer", name: "林知夏", time: "10月24日 09:12", text: "按这个方法可以正常显示了，谢谢。" },
-          { type: "event", text: "客户确认解决，工单关闭", time: "10月24日 09:20" }
-        ]
-      },
-      "SD-1019": {
-        subject: "修改工作区名称", category: "账户与登录", assignee: "许知远",
-        created: "10月18日 10:02", updated: "10月18日 10:40", status: "closed",
-        items: [
-          { type: "customer", name: "林知夏", time: "10月18日 10:02", text: "你好，我们的工作区现在还叫「Northwind 测试」，能否改成「Northwind 财务」？" },
-          { type: "event", text: "工单已创建，自动分配给许知远", time: "10:02" },
-          { type: "agent", name: "许知远", time: "10月18日 10:22", text: "你好，已为你更新工作区名称，刷新页面即可看到。如果还需要调整成员可见范围，可以继续回复我。" },
-          { type: "customer", name: "林知夏", time: "10月18日 10:36", text: "看到了，谢谢！" },
-          { type: "event", text: "客户确认解决，工单关闭", time: "10:40" }
-        ]
-      }
+  function bindComposer() {
+    var tabs = $$("[data-composer-tab]");
+    var textarea = $("#composer-text");
+    var send = $("#composer-send");
+    var sendMenu = $("#composer-send-menu");
+    var sendIntents = $("#composer-send-intents");
+    var sendActions = $("#composer-send-actions");
+    var hint = $("#composer-hint");
+    var count = $("#composer-count");
+    var updateCount = function () {
+      if (count && textarea) count.textContent = textarea.value.length + " / 4000";
     };
-
-    function renderItems(items) {
-      if (!timeline) return;
-      timeline.innerHTML = "";
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        if (item.type === "event") {
-          li.className = "event";
-          li.innerHTML = icon("refresh") + "<span></span><span class=\"mono\"></span>";
-          li.querySelector("span").textContent = T(item.text);
-          li.querySelector(".mono").textContent = T(item.time || "");
-          timeline.appendChild(li);
-          return;
-        }
-        var agent = item.type === "agent";
-        li.className = "msg " + (agent ? "msg--agent" : "msg--customer");
-        li.innerHTML = '<span class="avatar ' + (agent ? "avatar--agent" : "avatar--customer") + '" aria-hidden="true">' + (item.name || "林").charAt(0) + '</span>' +
-          '<div class="msg__body"><div class="msg__meta"><span class="msg__name"></span><span class="msg__role">' + (agent ? "Agent" : "Customer") + '</span><span class="msg__time"></span></div><p class="msg__text"></p></div>';
-        li.querySelector(".msg__name").textContent = item.name;
-        li.querySelector(".msg__time").textContent = T(item.time);
-        li.querySelector(".msg__text").textContent = item.text;
-        timeline.appendChild(li);
-      });
+    if (textarea) {
+      updateCount();
+      textarea.addEventListener("input", updateCount);
     }
-
-    function refreshTicket() {
-      if (!currentTicket) return;
-      if (subjectEl) subjectEl.textContent = currentTicket.subject;
-      if (ticketIdEl) ticketIdEl.textContent = currentTicket.id || "";
-      if (categoryEl) categoryEl.textContent = T(currentTicket.category);
-      var createdEl = document.querySelector("[data-portal-created]");
-      if (createdEl) createdEl.textContent = T("创建于 {date}", { date: currentTicket.created });
-      setSide("data-side-id", currentTicket.id || "");
-      setSide("data-side-category", T(currentTicket.category));
-      setSide("data-side-created", T(currentTicket.created));
-      setSide("data-side-updated", T(currentTicket.updated));
-      var sideAssignee = document.querySelector("[data-side-assignee]");
-      if (sideAssignee) {
-        var assigneeName = currentTicket.assignee || T("未分配");
-        sideAssignee.innerHTML = '<span style="display:flex;align-items:center;gap:6px"><span class="avatar avatar--agent" style="width:21px;height:21px;font-size:9px">' + assigneeName.charAt(0) + "</span>" + assigneeName + "</span>";
-      }
-      renderItems(currentTicket.items || []);
-    }
-
-    function applyTicket(ticket) {
-      if (!ticket) return;
-      currentTicket = ticket;
-      status = ticket.status;
-      stateLine = ({ open: "已提交，等待客服处理", progress: "客服正在处理", waiting: "客服在等待你的回复", resolved: "客服已将问题标记为已解决，等待你确认", closed: "工单已关闭，只读" }[status] || "");
-      refreshTicket();
-    }
-
-    function setSide(name, value) {
-      var el = document.querySelector("[" + name + "]");
-      if (el && value) el.textContent = value;
-    }
-
-    function paint() {
-      if (!statusBadge) return;
-      statusBadge.className = "badge badge--" + status;
-      statusBadge.innerHTML = '<span class="dot"></span>' + statusLabel(status);
-      var closed = status === "closed";
-      if (confirmButton) confirmButton.hidden = status !== "resolved" || readonly;
-      if (replyForm) replyForm.hidden = closed || readonly;
-      if (closedNote) closedNote.hidden = !closed || readonly;
-      if (resolvedNotice) resolvedNotice.hidden = status !== "resolved" || readonly;
-      var replyArea = document.getElementById("portal-reply");
-      if (replyArea) {
-        replyArea.placeholder = T(status === "resolved" || status === "waiting"
-          ? "还有问题？回复客服，工单会重新进入处理中。"
-          : "回复客服，补充信息或继续沟通。");
-      }
-      var sideStatus = document.querySelector("[data-side-status]");
-      if (sideStatus) {
-        sideStatus.innerHTML = '<span class="badge badge--' + status + '" style="height:21px;font-size:10.5px"><span class="dot"></span>' + statusLabel(status) + "</span>";
-      }
-      var line = document.getElementById("portal-state-line");
-      if (line) line.textContent = T(stateLine);
-    }
-
-    var ticketKey = params.get("ticket");
-    if (!ticketKey && params.get("state") === "closed") ticketKey = "SD-1024";
-    if (ticketKey && TICKETS[ticketKey]) {
-      var item = TICKETS[ticketKey];
-      item.id = ticketKey;
-      applyTicket(item);
-    }
-    if (params.get("new") === "1") {
-      var raw = null;
-      try { raw = sessionStorage.getItem("odk-new-ticket"); } catch (error) { raw = null; }
-      if (raw) {
-        try {
-          var created = JSON.parse(raw);
-          if (created && created.subject) {
-            applyTicket({
-              id: created.number || "SD-1088",
-              subject: created.subject,
-              category: "其他",
-              assignee: "陈牧",
-              created: "刚刚",
-              updated: "刚刚",
-              status: "open",
-              items: [
-                { type: "customer", name: "林知夏", time: "刚刚", text: created.description || "（未填写问题描述）" },
-                { type: "event", text: "工单已创建，自动分配给陈牧", time: "刚刚" }
-              ]
-            });
+    if (tabs.length) {
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          tabs.forEach(function (other) { other.setAttribute("aria-pressed", String(other === tab)); });
+          var mode = tab.getAttribute("data-composer-tab");
+          $$("[data-composer-panel]").forEach(function (panel) { panel.hidden = panel.getAttribute("data-composer-panel") !== mode; });
+          var box = $("#composer-box");
+          if (box) {
+            box.classList.toggle("border-[var(--warning-line)]", mode === "note");
+            box.classList.toggle("bg-[var(--surface-note)]", mode === "note");
+            box.style.borderColor = mode === "note" ? "var(--warning-line)" : "";
           }
-        } catch (error) { /* keep the seeded ticket */ }
-      }
-    }
-    if (params.get("state") === "closed") {
-      if (status !== "closed") {
-        if (currentTicket) {
-          currentTicket.items = (currentTicket.items || []).concat([{ type: "event", text: "客户确认解决，工单关闭", time: "刚刚" }]);
-          renderItems(currentTicket.items);
-        } else if (timeline) {
-          var stateCloseEvent = document.createElement("li");
-          stateCloseEvent.className = "event";
-          stateCloseEvent.innerHTML = icon("check-circle") + '<span>' + T("客户确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
-          timeline.appendChild(stateCloseEvent);
-        }
-      }
-      status = "closed";
-      stateLine = "工单已关闭，只读";
-    }
-    if (status === "resolved") stateLine = "客服已将问题标记为已解决，等待你确认";
-    if (status === "closed") stateLine = "工单已关闭，只读";
-    document.title = T("工单 {id} · Support Desk Lite", { id: ticketIdEl ? ticketIdEl.textContent : "SD-1031" });
-
-    if (dialog) {
-      dialog.querySelectorAll("[data-close-dialog]").forEach(function (button) {
-        button.addEventListener("click", function () { dialog.close(); });
+          var foot = $("#composer-foot");
+          if (foot) {
+            foot.classList.toggle("bg-[var(--surface-note)]", mode === "note");
+            foot.classList.toggle("bg-[var(--surface-actions)]", mode !== "note");
+          }
+          if (send) {
+            send.innerHTML = icon("send", "text-[14px]") + "<span>" + tr(tab.getAttribute("data-send") || "发送回复") + "</span>";
+            send.classList.toggle("rounded-r-none", mode !== "note");
+            send.classList.toggle("rounded-[7px]", mode === "note");
+          }
+          if (sendMenu) sendMenu.hidden = mode === "note";
+          if (sendIntents) { sendIntents.hidden = true; if (sendMenu) sendMenu.setAttribute("aria-expanded", "false"); }
+          if (hint) {
+            hint.innerHTML = icon(mode === "note" ? "lock" : "shield", "text-[13px]") + tr(tab.getAttribute("data-hint") || "");
+          }
+          if (textarea) textarea.placeholder = tr(tab.getAttribute("data-placeholder") || "回复客户，继续沟通。");
+        });
       });
     }
 
-    if (confirmButton && dialog) {
-      confirmButton.addEventListener("click", function () {
-        dialog.showModal();
-        var focusTarget = dialog.querySelector("[data-confirm-close]");
-        if (focusTarget) focusTarget.focus();
+    function submitComposer(note) {
+      var value = textarea ? textarea.value.trim() : "";
+      if (!value) { toast("请先输入内容", "error"); if (textarea) textarea.focus(); return false; }
+      var thread = $("#conversation-thread");
+      if (thread) {
+        var node = document.createElement("article");
+        var isPortal = document.body.getAttribute("data-shell") === "portal";
+        if (note) {
+          node.className = "anim-in flex gap-2.5 border-t border-t-[var(--warning-line)] bg-[var(--surface-note)] px-[18px] py-[15px]";
+          node.innerHTML = '<span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--avatar-message)] text-[11px] font-semibold text-[var(--avatar-message-ink)]">苏</span>' +
+            '<div class="min-w-0 flex-1"><div class="my-0 mt-px mb-2 flex flex-wrap items-center gap-[4px_8px]">' +
+            '<strong class="text-[13.5px] font-semibold text-[var(--ink)]">苏芮</strong><span class="text-[11px] text-[var(--muted)]">客服</span>' +
+            '<span class="inline-flex items-center gap-[3px] rounded-[4px] bg-[var(--warning-soft)] px-[5px] py-0.5 text-[var(--warning)]">' + icon("lock", "text-[11px]") + '内部备注</span>' +
+            '<span class="ml-0 text-[12px] text-[var(--muted-2)]" data-i18n-skip>刚刚</span></div>' +
+            '<p class="m-0 whitespace-pre-wrap text-[15.5px] leading-[1.72] text-[var(--ink-2)]" data-i18n-skip></p></div>';
+        } else {
+          node.className = "anim-in flex gap-2.5 border-t border-t-[var(--line-soft)] px-[18px] py-[15px]";
+          var person = isPortal
+            ? { initial: "林", name: "林知夏", role: "客户", tone: "bg-[var(--role-customer-soft)] text-[var(--role-customer-chip-ink)]" }
+            : { initial: "苏", name: "苏芮", role: "Admin", tone: "bg-[var(--avatar-message)] text-[var(--avatar-message-ink)]" };
+          node.innerHTML = '<span class="grid size-7 flex-none place-items-center rounded-full text-[11px] font-semibold ' + person.tone + '">' + person.initial + '</span>' +
+            '<div class="min-w-0 flex-1"><div class="my-0 mt-px mb-2 flex flex-wrap items-center gap-[4px_8px]"><strong class="text-[13.5px] font-semibold text-[var(--ink)]">' + person.name + '</strong>' +
+            '<span class="text-[11px] text-[var(--muted)]">' + person.role + '</span>' +
+            '<span class="ml-0 text-[12px] text-[var(--muted-2)]" data-i18n-skip>刚刚</span></div>' +
+            '<p class="m-0 whitespace-pre-wrap text-[15.5px] leading-[1.72] text-[var(--ink-2)] [overflow-wrap:anywhere]" data-i18n-skip></p></div>';
+        }
+        node.querySelector("p").textContent = value;
+        thread.appendChild(node);
+        node.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      if (textarea) textarea.value = "";
+      updateCount();
+      toast(note ? "内部备注已添加" : "回复已发送");
+      return true;
+    }
+
+    function closeSendIntents() {
+      if (sendIntents) sendIntents.hidden = true;
+      if (sendMenu) sendMenu.setAttribute("aria-expanded", "false");
+    }
+
+    if (send) send.addEventListener("click", function () {
+      var activeTab = $('[data-composer-tab][aria-pressed="true"]');
+      var note = activeTab ? activeTab.getAttribute("data-composer-tab") === "note" : false;
+      submitComposer(note);
+    });
+
+    if (sendMenu) sendMenu.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (!sendIntents) return;
+      var next = sendIntents.hidden;
+      sendIntents.hidden = !next;
+      sendMenu.setAttribute("aria-expanded", String(next));
+    });
+
+    if (sendIntents) {
+      sendIntents.addEventListener("click", function (event) {
+        var item = event.target.closest("[data-send-intent]");
+        if (!item) return;
+        if (!submitComposer(false)) return;
+        var status = $("#ticket-status");
+        if (status) {
+          status.value = item.getAttribute("data-send-intent");
+          status.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        closeSendIntents();
+      });
+      document.addEventListener("pointerdown", function (event) {
+        if (sendActions && !sendActions.contains(event.target)) closeSendIntents();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeSendIntents();
+      });
+    }
+
+    $$("[data-insert-reply]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (!textarea) return;
+        textarea.value = button.getAttribute("data-reply-text") || "您好，已收到您的反馈，我们正在排查，预计今天内同步进展。";
+        updateCount();
+        textarea.focus();
+        toast("AI 建议已填入公开回复草稿，请检查后再发送。");
+      });
+    });
+  }
+
+  function bindDetail() {
+    var status = $("#ticket-status");
+    if (status) status.addEventListener("change", function () {
+      var badge = $("#status-badge");
+      if (badge) badge.innerHTML = '<span class="size-1.5 rounded-full bg-current"></span>' + status.options[status.selectedIndex].text;
+      toast("工单状态已更新为「" + status.options[status.selectedIndex].text + "」");
+    });
+
+    $$("[data-reanalyze]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var original = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = icon("loader", "anim-spin text-[13px]") + "<span>重新分析中…</span>";
+        window.setTimeout(function () {
+          button.disabled = false;
+          button.innerHTML = original;
+          var stamp = $("#analysis-updated");
+          if (stamp) stamp.textContent = "刚刚更新";
+          toast("AI 分析已更新");
+        }, 1100);
+      });
+    });
+
+    var dialog = $("#close-ticket-dialog");
+    $$("[data-open-dialog]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = document.getElementById(button.getAttribute("data-open-dialog"));
+        if (target && target.showModal) target.showModal();
+        else if (target) { target.hidden = false; }
+      });
+    });
+    $$("[data-close-dialog]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = button.closest("dialog");
+        if (target && target.close) target.close();
+        else if (target) target.hidden = true;
+      });
+    });
+    if (dialog) {
+      var confirm = $("#confirm-close-ticket");
+      if (confirm) confirm.addEventListener("click", function () {
+        dialog.close();
+        var badge = $("#status-badge");
+        if (badge) badge.textContent = "已关闭";
+        if (status) status.value = "closed";
+        if (window.SD_SYNC_SELECTS) window.SD_SYNC_SELECTS();
+        $$("[data-closed-hide]").forEach(function (el) { el.hidden = true; });
+        toast("工单 SD-1042 已关闭", "accent");
       });
       dialog.addEventListener("click", function (event) {
-        if (event.target === dialog) dialog.close();
-      });
-      var finalConfirm = dialog.querySelector("[data-confirm-close]");
-      if (finalConfirm) {
-        finalConfirm.addEventListener("click", function () {
-          dialog.close();
-          status = "closed";
-          stateLine = "你已确认解决，工单已关闭";
-          if (currentTicket) {
-            currentTicket.items = (currentTicket.items || []).concat([{ type: "event", text: "你已确认解决，工单关闭", time: "刚刚" }]);
-            renderItems(currentTicket.items);
-          } else if (timeline) {
-            var closeEvent = document.createElement("li");
-            closeEvent.className = "event";
-            closeEvent.innerHTML = icon("check-circle") + '<span>' + T("你已确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
-            timeline.appendChild(closeEvent);
-          }
-          paint();
-          var updated = document.querySelector("[data-side-updated]");
-          if (updated) updated.textContent = T("刚刚");
-          toast(T("工单已关闭。感谢你的确认。"));
-        });
-      }
-    }
-
-    if (replyForm) {
-      var textarea = document.getElementById("portal-reply");
-      var error = document.getElementById("portal-reply-error");
-      var replyCount = document.getElementById("portal-reply-count");
-      if (textarea) {
-        textarea.addEventListener("input", function () {
-          if (replyCount) replyCount.textContent = textarea.value.length + " / 4000";
-          if (!error.hidden) { error.hidden = true; textarea.classList.remove("is-invalid"); }
-        });
-      }
-      replyForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        if (textarea.value.trim().length < 2) {
-          error.hidden = false;
-          textarea.classList.add("is-invalid");
-          textarea.focus();
-          return;
-        }
-        error.hidden = true;
-        textarea.classList.remove("is-invalid");
-        var replyText = textarea.value.trim();
-        var previous = status;
-        if (status === "resolved" || status === "waiting") {
-          status = "progress";
-          stateLine = "你的回复已发送，客服重新开始处理";
-        }
-        if (currentTicket) {
-          var added = [{ type: "customer", name: "林知夏", time: "刚刚", text: replyText }];
-          if (previous === "resolved" || previous === "waiting") {
-            added.push({ type: "event", text: "工单重新进入进行中", time: "刚刚" });
-          }
-          currentTicket.items = (currentTicket.items || []).concat(added);
-          renderItems(currentTicket.items);
-        } else if (timeline) {
-          var li = document.createElement("li");
-          li.className = "msg msg--customer";
-          li.innerHTML = '<span class="avatar avatar--customer">林</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">林知夏</span><span class="msg__role">Customer</span><span class="msg__time">' + T("刚刚") + '</span></div><p class="msg__text"></p></div>';
-          li.querySelector(".msg__text").textContent = replyText;
-          timeline.appendChild(li);
-          if (previous === "resolved" || previous === "waiting") {
-            var eventLi = document.createElement("li");
-            eventLi.className = "event";
-            eventLi.innerHTML = icon("refresh") + '<span>' + T("工单重新进入进行中") + '</span><span class="mono">' + T("刚刚") + '</span>';
-            timeline.appendChild(eventLi);
-          }
-        }
-        paint();
-        textarea.value = "";
-        if (replyCount) replyCount.textContent = "0 / 4000";
-        var updated = document.querySelector("[data-side-updated]");
-        if (updated) updated.textContent = T("刚刚");
-        toast(T(previous !== status ? "回复已发送，工单重新进入处理中。" : "回复已发送给客服。"));
-        var lastItem = timeline ? timeline.lastElementChild : null;
-        if (lastItem) lastItem.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        var rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
       });
     }
-
-    if (window.ODI18N) {
-      ODI18N.onChange(function () {
-        if (currentTicket) refreshTicket();
-        paint();
-        document.title = T("工单 {id} · Support Desk Lite", { id: ticketIdEl ? ticketIdEl.textContent : "SD-1031" });
-      });
-    }
-    paint();
   }
 
-  function initDeskDetail() {
-    var page = document.querySelector("[data-desk-detail]");
-    if (!page) return;
-    var params = new URLSearchParams(location.search);
-    var roleInfo = deskRole();
-    var closedMode = params.get("state") === "closed";
-    var staff = roleInfo.agent
-      ? { name: roleInfo.name, initial: roleInfo.initial, role: "Agent" }
-      : { name: "苏芮", initial: "苏", role: "Admin" };
-    if (roleInfo.agent) {
-      paintDeskUser(roleInfo);
-      document.querySelectorAll("[data-admin-only]").forEach(function (el) { el.hidden = true; });
-      document.querySelectorAll("[data-agent-only]").forEach(function (el) { el.hidden = false; });
-      var detailRoleTag = document.querySelector("[data-role-tag]");
-      if (detailRoleTag) detailRoleTag.textContent = T("Agent · 我的工单");
-      var listHref = "desk-tickets.html?role=agent&agent=" + roleInfo.key + (readonly ? "&mode=readonly" : "");
-      document.querySelectorAll('a[href^="desk-tickets.html"]').forEach(function (link) {
-        link.setAttribute("href", listHref);
+  function readCreatedTickets() {
+    try {
+      return JSON.parse(localStorage.getItem("odk-created-tickets") || "[]");
+    } catch (error) { return []; }
+  }
+
+  function bindPortalList() {
+    var list = $("#portal-list");
+    if (!list) return;
+    var created = readCreatedTickets();
+    if (created.length) {
+      created.forEach(function (ticket) {
+        var row = document.createElement("a");
+        row.href = "portal-ticket-detail.html";
+        row.setAttribute("data-portal-row", "");
+        row.setAttribute("data-status", "open");
+        row.className = "anim-in group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors hover:bg-[var(--surface-2)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5";
+        row.innerHTML =
+          '<div class="min-w-0"><div class="flex min-w-0 items-baseline gap-[9px]">' +
+          '<span class="shrink-0 font-mono text-xs text-[var(--muted)]">' + ticket.number + "</span>" +
+          '<span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] group-hover:text-[var(--accent)]" data-i18n-skip>' + ticket.subject + "</span></div>" +
+          '<div class="mt-[5px] flex flex-wrap gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]"><span>已提交，等待客服处理</span>' +
+          '<span class="text-[var(--line-strong)]">·</span><span>负责人：未分配</span></div></div>' +
+          '<div class="flex items-center justify-self-end gap-3 max-[620px]:justify-self-start">' +
+          '<span class="inline-flex h-6 items-center gap-1.5 rounded-full border border-[var(--info-line)] bg-[var(--info-soft)] px-2 text-[11.5px] font-semibold text-[var(--info)]"><span class="size-1.5 rounded-full bg-current"></span>待处理</span>' +
+          '<span class="text-xs text-[var(--muted)] max-[620px]:hidden">刚刚</span>' + icon("chevron-right", "text-[16px] text-[var(--muted-2)]") + "</div>";
+        list.insertBefore(row, list.firstChild);
       });
+      try { localStorage.removeItem("odk-created-tickets"); } catch (error) { /* ignore */ }
     }
-    var status = "progress";
-    var statusBadge = document.getElementById("ticket-status");
-    var statusSelect = document.getElementById("status-select");
-    var composer = document.getElementById("composer");
-    var textarea = document.getElementById("reply-text");
-    var counter = document.getElementById("reply-count");
-    var error = document.getElementById("composer-error");
-    var sendButton = document.getElementById("send-reply");
-    var menu = document.getElementById("send-menu");
-    var menuToggle = document.getElementById("send-menu-toggle");
-    var mode = "public";
-    var noteCount = 1;
-    var publicCount = 3;
-    var aiPhase = "completed";
-    var aiSuggestions = { category: "technical", priority: "High" };
-    var fieldConfirmed = {};
-    ["category", "priority"].forEach(function (field) {
-      var stateEl = document.querySelector('[data-field-state="' + field + '"]');
-      fieldConfirmed[field] = !!stateEl && stateEl.getAttribute("data-confirmed") === "true";
+
+    var chips = $$("[data-portal-filter]");
+    var rows = $$("[data-portal-row]", list);
+    if (!chips.length) return;
+    var search = $("#portal-search");
+    var reset = $("#portal-reset");
+    var range = $("#portal-range");
+    var state = "all";
+
+    function apply() {
+      var query = search ? search.value.trim().toLowerCase() : "";
+      var visible = 0;
+      rows.forEach(function (row) {
+        var matchStatus = state === "all" || row.getAttribute("data-status") === state;
+        var matchQuery = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+        row.hidden = !(matchStatus && matchQuery);
+        if (!row.hidden) visible += 1;
+      });
+      if (range) range.textContent = tr("显示第 1–" + visible + " 张，共 " + visible + " 张工单");
+      if (reset) reset.disabled = state === "all" && !query;
+    }
+
+    if (window.ODI18N && window.ODI18N.onChange) window.ODI18N.onChange(apply);
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        state = chip.getAttribute("data-portal-filter");
+        chips.forEach(function (other) { other.setAttribute("aria-pressed", String(other === chip)); });
+        apply();
+      });
     });
-
-    function updateTimelineMeta() {
-      var meta = document.getElementById("timeline-meta");
-      if (meta) meta.textContent = T("{n} 条消息 · 含 {m} 条内部备注", { n: publicCount + noteCount, m: noteCount });
-    }
-
-    function statusOptionsFor(value) {
-      if (value === "open") return ["open", "progress", "waiting", "resolved"];
-      if (value === "waiting") return ["waiting", "progress", "resolved"];
-      if (value === "resolved") return ["resolved", "progress"];
-      if (value === "closed") return ["closed"];
-      return ["progress", "waiting", "resolved"];
-    }
-
-    function renderStatusOptions(value) {
-      if (!statusSelect) return;
-      statusSelect.innerHTML = "";
-      statusOptionsFor(value).forEach(function (option) {
-        var el = document.createElement("option");
-        el.value = option;
-        el.textContent = statusLabel(option);
-        statusSelect.appendChild(el);
+    if (search) search.addEventListener("input", apply);
+    if (reset) reset.addEventListener("click", function () {
+      state = "all";
+      if (search) search.value = "";
+      chips.forEach(function (chip) {
+        chip.setAttribute("aria-pressed", String(chip.getAttribute("data-portal-filter") === "all"));
       });
-      statusSelect.value = value;
+      apply();
+    });
+    apply();
+  }
+
+  function bindPortalNew() {
+    var form = $("#new-ticket-form");
+    if (!form) return;
+    var subject = $("#ticket-subject");
+    var description = $("#ticket-description");
+    var counter = $("#description-count");
+    var subjectCounter = $("#subject-count");
+    if (description && counter) {
+      counter.textContent = String(description.value.length);
+      description.addEventListener("input", function () { counter.textContent = String(description.value.length); });
+    }
+    if (subject && subjectCounter) {
+      subjectCounter.textContent = String(subject.value.length);
+      subject.addEventListener("input", function () { subjectCounter.textContent = String(subject.value.length); });
     }
 
-    function paintStatus(value) {
-      status = value;
-      if (statusBadge) {
-        statusBadge.className = "badge badge--" + value;
-        statusBadge.innerHTML = '<span class="dot"></span>' + statusLabel(value);
-      }
-      renderStatusOptions(value);
-    }
-
-    function eventRow(text, time) {
-      var list = document.getElementById("timeline-list");
-      if (!list) return;
-      var item = document.createElement("li");
-      item.className = "event";
-      item.innerHTML = icon("refresh") + '<span></span><span class="mono"></span>';
-      item.querySelector("span").textContent = text;
-      item.querySelector(".mono").textContent = time || T("刚刚");
-      list.appendChild(item);
-      item.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    function addReply(text) {
-      var list = document.getElementById("timeline-list");
-      var item = document.createElement("li");
-      item.className = "msg msg--agent msg--staff";
-      item.innerHTML = '<span class="avatar avatar--agent">' + staff.initial + '</span><div class="msg__body"><div class="msg__meta"><span class="msg__name">' + staff.name + '</span><span class="msg__role">' + staff.role + '</span><span class="msg__time">' + T("刚刚") + '</span></div><p class="msg__text" data-i18n-skip></p></div>';
-      item.querySelector(".msg__text").textContent = text;
-      list.appendChild(item);
-      publicCount += 1;
-      updateTimelineMeta();
-      item.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    function addNote(text) {
-      var list = document.getElementById("timeline-list");
-      var item = document.createElement("li");
-      item.className = "note";
-      item.innerHTML = '<div class="note__head">' + icon("lock") + T("内部备注 · 仅客服可见") + '<span class="time">' + staff.name + ' · ' + T("刚刚") + '</span></div><p class="note__text" data-i18n-skip></p>';
-      item.querySelector(".note__text").textContent = text;
-      list.appendChild(item);
-      noteCount += 1;
-      updateTimelineMeta();
-      item.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    function setMode(next) {
-      mode = next;
-      var publicTab = document.getElementById("tab-public");
-      var noteTab = document.getElementById("tab-note");
-      if (publicTab) publicTab.setAttribute("aria-selected", String(mode === "public"));
-      if (noteTab) noteTab.setAttribute("aria-selected", String(mode === "note"));
-      if (composer) composer.classList.toggle("is-note", mode === "note");
-      if (textarea) {
-        textarea.placeholder = T(mode === "public" ? "回复客户。发送后将通过公开回复对客户可见。" : "记录给同事的内部信息，客户永远不可见。");
-      }
-      var hint = document.getElementById("composer-hint");
-      if (hint) {
-        hint.innerHTML = icon(mode === "public" ? "message-square" : "lock") + T(mode === "public" ? "客户与客服均可见" : "仅客服可见，不会发送给客户");
-      }
-      var split = document.getElementById("send-split");
-      if (split) split.classList.toggle("is-single", mode !== "public");
-      if (menuToggle) {
-        menuToggle.hidden = mode !== "public";
-        menuToggle.setAttribute("aria-expanded", "false");
-      }
-      if (sendButton) {
-        sendButton.innerHTML = icon(mode === "public" ? "send" : "corner-down-right") + T(mode === "public" ? "发送回复" : "添加备注");
-      }
-      if (error) {
-        error.innerHTML = icon("alert-circle") + T(mode === "public"
-          ? "请先输入回复内容。进入待客户回复或已解决也需要一条公开回复。"
-          : "请先输入备注内容。");
-      }
-      if (menu) menu.hidden = true;
-    }
-
-    function resetComposer() {
-      textarea.value = "";
-      if (counter) counter.textContent = "0 / 4000";
-      textarea.classList.remove("is-invalid");
-      if (error) error.hidden = true;
-    }
-
-    function send(intent) {
-      var value = textarea.value.trim();
-      if (!value) {
-        if (error) error.hidden = false;
-        textarea.classList.add("is-invalid");
-        textarea.focus();
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (!subject.value.trim() || !description.value.trim()) {
+        toast("请填写主题和问题描述", "error");
         return;
       }
-      if (error) error.hidden = true;
-      sendButton.disabled = true;
-      var original = sendButton.innerHTML;
-      sendButton.innerHTML = '<svg class="icon spin" aria-hidden="true"><use href="#i-loader"></use></svg>' + T(mode === "public" ? "发送中…" : "添加中…");
+      var category = $("#ticket-category");
+      var priority = $("#ticket-priority");
+      var ticket = {
+        number: "SD-1043",
+        subject: subject.value.trim(),
+        category: category ? category.options[category.selectedIndex].text : "其他",
+        priority: priority ? priority.value : "medium"
+      };
+      try { localStorage.setItem("odk-created-tickets", JSON.stringify([ticket])); } catch (error) { /* ignore */ }
+      var button = $("button[type=submit]", form);
+      if (button) { button.disabled = true; button.innerHTML = icon("loader", "anim-spin text-[15px]") + "<span>正在提交…</span>"; }
+      window.setTimeout(function () { location.href = "portal-tickets.html"; }, 650);
+    });
+  }
+
+  function bindKnowledgeList() {
+    var list = $("#kb-list");
+    if (!list) return;
+    var rows = $$("[data-kb-row]", list);
+    var search = $("#kb-search");
+    var category = $("#kb-category-filter");
+    var reset = $("#knowledge-articles-reset");
+    var empty = $("#kb-empty");
+    var emptyTitle = $("#kb-empty-title");
+    var emptyBody = $("#kb-empty-body");
+    var count = $("#kb-count");
+    var state = "published";
+
+    var stateNames = { published: "已发布", draft: "草稿", archived: "已归档" };
+
+    function apply() {
+      var term = search ? search.value.trim().toLowerCase() : "";
+      var shown = 0;
+      rows.forEach(function (row) {
+        var ok = row.getAttribute("data-state") === state;
+        if (ok && category && category.value !== "all") ok = row.getAttribute("data-category") === category.value;
+        if (ok && term) ok = (row.getAttribute("data-search") || "").indexOf(term) !== -1;
+        row.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      if (count) count.textContent = String(shown);
+      if (empty) empty.hidden = shown !== 0;
+      if (empty && shown === 0) {
+        var hasContentFilters = Boolean(term) || Boolean(category && category.value !== "all");
+        if (emptyTitle) emptyTitle.textContent = hasContentFilters ? "没有匹配的文章" : "暂无" + (stateNames[state] || "") + "文章";
+        if (emptyBody) emptyBody.textContent = hasContentFilters
+          ? "换个关键词，或清除分类筛选。搜索只匹配标题与正文中的文字。"
+          : "当前发布状态下没有文章。可切换状态或使用重置查看其他文章。";
+      }
+      if (reset) reset.disabled = state === "published" && (!search || !search.value) && (!category || category.value === "all");
+    }
+
+    $$("[data-kb-state]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        state = chip.getAttribute("data-kb-state");
+        $$("[data-kb-state]").forEach(function (other) { other.setAttribute("aria-pressed", String(other === chip)); });
+        apply();
+      });
+    });
+    [search, category].forEach(function (el) { if (el) el.addEventListener("input", apply); if (el) el.addEventListener("change", apply); });
+    function doReset() {
+      state = "published";
+      if (search) search.value = "";
+      if (category) category.value = "all";
+      $$("[data-kb-state]").forEach(function (chip) {
+        chip.setAttribute("aria-pressed", String(chip.getAttribute("data-kb-state") === "published"));
+      });
+      if (window.SD_SYNC_SELECTS) window.SD_SYNC_SELECTS();
+      apply();
+    }
+    if (reset) reset.addEventListener("click", doReset);
+    $$("[data-kb-empty-reset]").forEach(function (button) { button.addEventListener("click", doReset); });
+    apply();
+  }
+
+  function bindKnowledgeEditor() {
+    var body = $("#kb-body");
+    var preview = $("#kb-preview");
+    var bodyCount = $("#kb-body-count");
+    var saveState = $("#kb-save-state");
+    var titleField = $("#kb-title");
+    var publishButton = $("#kb-publish");
+    var publishHint = $("#kb-publish-hint");
+
+    function setDirty(dirty) {
+      if (publishButton) publishButton.disabled = dirty;
+      if (publishHint) publishHint.hidden = !dirty;
+    }
+
+    function markDirty() {
+      if (!saveState) return;
+      saveState.className = "inline-flex items-center gap-1.5 text-[13px] text-[var(--warning)]";
+      saveState.innerHTML = '<span class="size-1.5 rounded-full bg-current"></span>有未保存的更改';
+      setDirty(true);
+    }
+    if (bodyCount && body) {
+      bodyCount.textContent = String(body.value.length);
+      body.addEventListener("input", function () { bodyCount.textContent = String(body.value.length); });
+    }
+    [body, titleField].forEach(function (field) { if (field) field.addEventListener("input", markDirty); });
+    var categoryField = $("#kb-category");
+    if (categoryField) categoryField.addEventListener("change", markDirty);
+
+    if (body && preview) {
+      var render = function () {
+        preview.innerHTML = body.value.trim()
+          ? body.value.split(/\n{2,}/).map(function (block) {
+              return '<p class="m-0 text-[14px] leading-[1.7] text-[var(--ink-2)]">' + block.replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }).replace(/\n/g, "<br>") + "</p>";
+            }).join("")
+          : '<p class="m-0 text-[13.5px] text-[var(--muted-2)]">暂无内容</p>';
+      };
+      render();
+      body.addEventListener("input", render);
+    }
+
+    var save = $("#kb-save");
+    if (save) save.addEventListener("click", function () {
+      var title = $("#kb-title");
+      var category = $("#kb-category");
+      var bodyField = $("#kb-body");
+      if (!title.value.trim() || !bodyField.value.trim() || !category.value || category.value === "") {
+        toast("保存前请检查标题、分类与正文。", "error");
+        (title.value.trim() ? (bodyField.value.trim() ? category : bodyField) : title).focus();
+        return;
+      }
+      if (saveState) {
+        saveState.className = "inline-flex items-center gap-1.5 text-[13px] text-[var(--success)]";
+        saveState.innerHTML = '<span class="size-1.5 rounded-full bg-current"></span>已保存';
+      }
+      setDirty(false);
+      toast("已保存");
+    });
+
+    var publish = $("#kb-publish");
+    if (publish) publish.addEventListener("click", function () {
+      var title = $("#kb-title");
+      if (!title.value.trim()) { toast("请先保存文章后再发布。", "error"); title.focus(); return; }
+      publish.disabled = true;
+      publish.innerHTML = icon("loader", "anim-spin text-[15px]") + "<span>发布中…</span>";
       window.setTimeout(function () {
-        sendButton.disabled = false;
-        sendButton.innerHTML = original;
-        if (mode === "note") {
-          addNote(value);
-          resetComposer();
-          toast(T("内部备注已添加，客户不可见。"));
-          return;
-        }
-        addReply(value);
-        resetComposer();
-        var previousStatus = status;
-        if (intent === "wait") {
-          paintStatus("waiting");
-          eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel("waiting") }));
-          toast(T("回复已发送，工单进入待客户回复。"));
-        } else if (intent === "resolve") {
-          paintStatus("resolved");
-          eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel("resolved") }));
-          toast(T("回复已发送，工单标记为已解决。"));
+        publish.disabled = false;
+        publish.innerHTML = icon("check-circle", "text-[15px]") + "<span>已发布</span>";
+        var state = $("#publish-state");
+        if (state) state.innerHTML = '当前已发布版本：<span data-i18n-skip>刚刚</span>';
+        toast("已发布当前保存的草稿。", "accent");
+      }, 900);
+    });
+
+    $$("[data-kb-vis]").forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        $$("[data-kb-vis-card]").forEach(function (card) {
+          var active = card.contains(radio);
+          card.classList.toggle("border-[var(--accent)]", active);
+          card.classList.toggle("bg-[var(--accent-soft)]", active);
+          card.classList.toggle("border-[var(--line-strong)]", !active);
+        });
+      });
+    });
+  }
+
+  function bindCategories() {
+    var list = $("#category-list");
+    if (!list) return;
+    var add = $("#add-category");
+    var input = $("#category-name");
+    var feedback = $("#category-feedback");
+
+    function showFeedback(tone, message) {
+      if (!feedback) return;
+      feedback.hidden = false;
+      feedback.textContent = message;
+      feedback.className = "rounded-[7px] border px-3 py-2.5 text-[13.5px] leading-[1.55] " + (tone === "success"
+        ? "border-[var(--success-line)] bg-[var(--success-soft)] text-[var(--success)]"
+        : "border-[var(--danger-line)] bg-[var(--danger-soft)] text-[var(--danger)]");
+    }
+
+    function esc(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function makeRow(name, refs) {
+      var row = document.createElement("li");
+      row.setAttribute("data-category-row", "");
+      row.setAttribute("data-refs", String(refs));
+      row.className = "anim-in grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-[var(--line)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-1)] transition-colors hover:border-[var(--line-strong)] max-[640px]:grid-cols-1";
+      row.innerHTML =
+        '<div class="grid min-w-0 gap-0.5"><div class="font-semibold break-words text-[var(--ink)]" data-category-name data-i18n-skip>' + esc(name) + '</div>' +
+        '<div class="text-[13px] text-[var(--muted)]" data-i18n-skip>引用 ' + refs + ' 篇文章（含草稿与归档）</div></div>' +
+        '<div class="flex flex-wrap items-center justify-end gap-1.5 max-[640px]:justify-start">' +
+        '<button type="button" data-rename-category class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[13px] font-semibold text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">' + icon("tag", "text-[14px]") + '重命名</button>' +
+        '<button type="button" data-remove-category aria-label="删除 ' + esc(name) + '"' + (refs ? ' disabled' : '') +
+        ' class="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[var(--danger-line)] bg-[var(--surface)] px-2.5 text-[13px] font-semibold text-[var(--danger)] ' +
+        (refs ? 'cursor-not-allowed opacity-50' : 'cursor-pointer transition-colors hover:bg-[var(--danger-soft)]') + '">' + icon("x", "text-[14px]") + '删除</button></div>' +
+        (refs ? '<p class="col-span-full m-0 max-w-[34ch] text-[12.5px] leading-normal text-[var(--muted)] max-[640px]:max-w-none">仍有文章引用该分类，需先在文章中更换分类后才能删除。</p>' : "");
+      return row;
+    }
+
+    function replaceRow(row, name, refs) {
+      row.replaceWith(makeRow(name, refs));
+    }
+
+    if (add && input) add.addEventListener("click", function () {
+      var name = input.value.trim();
+      if (!name || name.length > 40) { showFeedback("error", "请输入不超过 40 个字符的分类名称。"); toast("请输入不超过 40 个字符的分类名称。", "error"); input.focus(); return; }
+      list.appendChild(makeRow(name, 0));
+      input.value = "";
+      showFeedback("success", "分类已创建。");
+      toast("分类已创建，可在文章编辑器中选择。");
+    });
+
+    list.addEventListener("click", function (event) {
+      var rename = event.target.closest("[data-rename-category]");
+      if (rename) {
+        var row = rename.closest("[data-category-row]");
+        if (!row) return;
+        var name = row.querySelector("[data-category-name]").textContent;
+        var refs = Number(row.getAttribute("data-refs")) || 0;
+        var edit = document.createElement("li");
+        edit.className = "anim-in grid grid-cols-1 items-center gap-3 rounded-[14px] border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-3.5 shadow-[var(--shadow-1)]";
+        edit.innerHTML = '<div class="col-span-full flex flex-wrap items-center gap-2">' +
+          '<input data-rename-input aria-label="分类名称" maxlength="40" value="' + esc(name) + '" class="h-[34px] min-w-[200px] max-w-[320px] flex-[1_1_200px] rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[15px] text-[var(--ink)] transition-[border-color,box-shadow] hover:border-[var(--input-hover)] focus:border-[var(--accent)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_10%,transparent)]">' +
+          '<button type="button" data-save-rename class="inline-flex h-8 cursor-pointer items-center rounded-[7px] bg-[var(--accent)] px-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--accent-strong)]">保存</button>' +
+          '<button type="button" data-cancel-rename class="inline-flex h-8 cursor-pointer items-center rounded-[7px] bg-[var(--surface-2)] px-2.5 text-[13px] font-semibold text-[var(--ink-2)] transition-colors hover:text-[var(--ink)]">取消</button></div>';
+        row.replaceWith(edit);
+        var field = edit.querySelector("[data-rename-input]");
+        field.focus();
+        field.select();
+        var saveRename = function () {
+          var next = field.value.trim();
+          if (!next || next.length > 40) { showFeedback("error", "请输入不超过 40 个字符的分类名称。"); toast("请输入不超过 40 个字符的分类名称。", "error"); field.focus(); return; }
+          replaceRow(edit, next, refs);
+          showFeedback("success", "分类已重命名。");
+          toast("分类已重命名。");
+        };
+        var cancelRename = function () {
+          replaceRow(edit, name, refs);
+        };
+        edit.querySelector("[data-save-rename]").addEventListener("click", saveRename);
+        edit.querySelector("[data-cancel-rename]").addEventListener("click", cancelRename);
+        field.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") { event.preventDefault(); saveRename(); }
+          else if (event.key === "Escape") { event.preventDefault(); cancelRename(); }
+        });
+        return;
+      }
+
+      var remove = event.target.closest("[data-remove-category]");
+      if (!remove) return;
+      var target = remove.closest("[data-category-row]");
+      if (!target) return;
+      if ((Number(target.getAttribute("data-refs")) || 0) > 0) return;
+      var label = target.querySelector("[data-category-name]").textContent;
+      if (window.confirm("确定删除分类「" + label + "」吗？")) {
+        target.remove();
+        showFeedback("success", "分类已删除。");
+        toast("未被引用的分类已删除。");
+      }
+    });
+  }
+
+  function bindFieldStates() {
+    var states = $$("[data-field-state]");
+    if (!states.length) return;
+    states.forEach(function (state) {
+      var field = state.getAttribute("data-field-state");
+      var select = $("#ticket-" + field);
+      if (!select) return;
+      var aiValue = state.getAttribute("data-ai-value");
+      var main = state.querySelector("[data-state-main]");
+      var note = state.querySelector("[data-state-note]");
+      var confirm = state.querySelector("[data-field-confirm]");
+      var confirmed = false;
+      var labels = field === "category"
+        ? { done: "分类已确认", action: "确认分类", current: "确认当前分类值" }
+        : { done: "优先级已确认", action: "确认优先级", current: "确认当前优先级值" };
+
+      function render() {
+        var value = select.value;
+        var kind, title, description, action;
+        if (confirmed) {
+          kind = "confirmed";
+          title = tr("已人工确认");
+          description = tr("AI 不再覆盖，仍可手动修改");
+        } else if (value === aiValue) {
+          kind = "synced";
+          title = tr("AI 已自动写入");
+          description = tr("待人工确认");
+          action = tr("确认");
         } else {
-          toast(T("公开回复已发送给客户。"));
+          kind = "manual";
+          title = tr("与 AI 建议不同");
+          description = tr("未人工确认");
+          action = tr("确认当前值");
         }
-      }, 480);
-    }
-
-    if (sendButton) sendButton.addEventListener("click", function () { send("none"); });
-    if (menuToggle) {
-      menuToggle.addEventListener("click", function () {
-        var hidden = menu.hidden;
-        menu.hidden = !hidden;
-        menuToggle.setAttribute("aria-expanded", String(hidden));
-        if (!hidden) {
-          var first = menu.querySelector("button");
-          if (first) first.focus();
-        }
-      });
-    }
-    if (menu) {
-      menu.querySelectorAll("[data-send-intent]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          menu.hidden = true;
-          menuToggle.setAttribute("aria-expanded", "false");
-          send(button.getAttribute("data-send-intent"));
-        });
-      });
-    }
-    document.addEventListener("click", function (event) {
-      if (menu && !menu.hidden && !event.target.closest("#send-split")) {
-        menu.hidden = true;
-        if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
-      }
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && menu && !menu.hidden) {
-        menu.hidden = true;
-        if (menuToggle) { menuToggle.setAttribute("aria-expanded", "false"); menuToggle.focus(); }
-      }
-    });
-
-    page.querySelectorAll("[data-composer-tab]").forEach(function (tab) {
-      tab.addEventListener("click", function () { setMode(tab.getAttribute("data-composer-tab")); });
-    });
-
-    if (textarea) {
-      textarea.addEventListener("input", function () {
-        if (counter) counter.textContent = textarea.value.length + " / 4000";
-        if (!error.hidden) { error.hidden = true; textarea.classList.remove("is-invalid"); }
-      });
-    }
-
-    if (statusSelect) {
-      statusSelect.addEventListener("change", function () {
-        var next = statusSelect.value;
-        if (next === "waiting" || next === "resolved") {
-          statusSelect.value = status;
-          setMode("public");
-          textarea.focus();
-          textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-          toast(T(next === "waiting" ? "进入「待客户回复」前需要发送一条公开回复。" : "标记「已解决」前需要发送一条公开回复。"), "warn");
-          return;
-        }
-        var previousStatus = status;
-        paintStatus(next);
-        eventRow(T("状态由 {from} 更新为 {to}", { from: statusLabel(previousStatus), to: statusLabel(next) }));
-        toast(T("工单状态已更新为 {status}。", { status: statusLabel(next) }));
-      });
-    }
-
-    function fieldName(field) {
-      return T(field === "category" ? "分类" : "优先级");
-    }
-
-    function selectedText(select) {
-      return select && select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : "";
-    }
-
-    function renderFieldState(field) {
-      var stateEl = document.querySelector('[data-field-state="' + field + '"]');
-      var select = document.getElementById(field + "-select");
-      if (!stateEl || !select) return;
-      var confirmed = !!fieldConfirmed[field];
-      var completed = aiPhase === "completed";
-      var matchesAi = select.value === aiSuggestions[field];
-      var main = "";
-      var note = "";
-      var action = "";
-
-      if (closedMode) {
-        stateEl.className = "field-state is-pending";
-        main = icon("lock") + "<span>" + T("工单已关闭") + "</span>";
-        note = T(confirmed ? "已人工确认，字段只读" : "字段只读");
-      } else if (confirmed) {
-        stateEl.className = "field-state is-confirmed";
-        main = icon("check-circle") + "<span>" + T("已人工确认") + "</span>";
-        note = T("AI 不再覆盖，仍可手动修改");
-      } else if (completed && matchesAi) {
-        stateEl.className = "field-state is-synced";
-        main = icon("sparkles") + "<span>" + T("AI 已自动写入") + "</span>";
-        note = T(readonly ? "待人工确认 · 只读模式不可操作" : "待人工确认");
-        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="' + T("确认{field}", { field: fieldName(field) }) + '">' + T("确认") + '</button>';
-      } else if (completed) {
-        stateEl.className = "field-state is-manual";
-        main = icon("alert-circle") + "<span>" + T("与 AI 建议不同") + "</span>";
-        note = T(readonly ? "未人工确认 · 只读模式不可操作" : "未人工确认");
-        if (!readonly) action = '<button class="field-confirm" type="button" data-confirm-now="' + field + '" aria-label="' + T("确认当前{field}值", { field: fieldName(field) }) + '">' + T("确认当前值") + '</button>';
-      } else {
-        stateEl.className = "field-state is-pending";
-        main = icon("circle-dot") + "<span>" + T("未人工确认") + "</span>";
-        note = T(aiPhase === "failed" ? "AI 分析失败，字段保留当前值" : "等待 AI 分析");
-      }
-
-      stateEl.setAttribute("data-confirmed", String(confirmed));
-      stateEl.innerHTML = '<span class="field-state__main">' + main + '</span><span class="field-state__note">' + note + '</span>' + action;
-    }
-
-    function syncAiFields() {
-      if (closedMode) {
-        ["category", "priority"].forEach(renderFieldState);
-        return 0;
-      }
-      var updated = 0;
-      ["category", "priority"].forEach(function (field) {
-        if (!fieldConfirmed[field]) {
-          var select = document.getElementById(field + "-select");
-          if (select && select.value !== aiSuggestions[field]) {
-            select.value = aiSuggestions[field];
-            updated += 1;
+        main.className = "inline-flex items-center gap-1 font-semibold " + (kind === "confirmed" ? "text-[var(--accent)]" : kind === "manual" ? "text-[var(--danger)]" : "text-[var(--warning)]");
+        main.innerHTML = icon(kind === "confirmed" ? "check-circle" : kind === "manual" ? "alert-triangle" : "sparkles", "text-[12px]") + "<span></span>";
+        main.querySelector("span").textContent = title;
+        note.textContent = description;
+        if (confirm) {
+          confirm.hidden = !action;
+          if (action) {
+            confirm.textContent = action;
+            confirm.setAttribute("aria-label", tr(action === tr("确认当前值") ? labels.current : labels.action));
           }
         }
-        renderFieldState(field);
-      });
-      return updated;
-    }
-
-    function confirmField(field) {
-      if (readonly) {
-        toast(T("只读模式无法确认字段，请使用完整模式。"), "warn");
-        return;
       }
-      fieldConfirmed[field] = true;
-      renderFieldState(field);
-      var select = document.getElementById(field + "-select");
-      toast(T("已确认{field}为「{value}」，AI 不会再自动覆盖。", { field: fieldName(field), value: selectedText(select) }));
-    }
 
-    page.querySelectorAll("[data-confirm-field]").forEach(function (select) {
       select.addEventListener("change", function () {
-        var field = select.getAttribute("data-confirm-field");
-        fieldConfirmed[field] = true;
-        renderFieldState(field);
-        toast(T("已将{field}保存为「{value}」，AI 不会再覆盖该字段。仍可手动修改。", { field: fieldName(field), value: selectedText(select) }));
+        confirmed = false;
+        render();
       });
-    });
-
-    page.addEventListener("click", function (event) {
-      var confirmButton = event.target.closest("[data-confirm-now]");
-      if (!confirmButton) return;
-      confirmField(confirmButton.getAttribute("data-confirm-now"));
-    });
-
-    var assignee = document.getElementById("assignee-select");
-    if (assignee) {
-      assignee.addEventListener("change", function () {
-        var person = document.getElementById("assignee-current");
-        var value = assignee.value;
-        if (person) {
-          if (!value) {
-            person.innerHTML = '<span class="unassigned">' + T("未分配") + '</span>';
-          } else {
-            var names = { chen: ["陈", "陈牧"], xu: ["许", "许知远"] };
-            var name = names[value] || ["客", T("未分配")];
-            person.innerHTML = '<span class="avatar avatar--agent">' + name[0] + "</span><span>" + name[1] + "</span>";
-          }
-        }
-        toast(T(value ? "已重新分配。原负责人将立即失去该工单的访问权限。" : "已取消分配，工单回到未分配队列。"));
-      });
-    }
-
-    function paintAiStatus() {
-      var statusEl = document.getElementById("ai-status");
-      if (!statusEl) return;
-      statusEl.className = "ai-status" + (aiPhase === "processing" || aiPhase === "pending" ? " ai-status--processing" : "");
-      statusEl.innerHTML = '<span class="dot"></span>' + T({ pending: "等待处理", processing: "正在分析", completed: "完成于 09:26", failed: "分析失败" }[aiPhase] || "");
-    }
-
-    function aiState(state) {
-      aiPhase = state;
-      page.querySelectorAll("[data-ai-state]").forEach(function (block) {
-        block.hidden = block.getAttribute("data-ai-state") !== state;
-      });
-      paintAiStatus();
-      if (state === "completed") return syncAiFields();
-      ["category", "priority"].forEach(renderFieldState);
-      return 0;
-    }
-
-    function runAnalysis() {
-      aiState("processing");
-      var step2 = page.querySelector('[data-step="2"]');
-      var step3 = page.querySelector('[data-step="3"]');
-      window.setTimeout(function () {
-        if (step2) { step2.classList.add("is-done"); step2.classList.remove("is-active"); }
-        if (step3) step3.classList.add("is-active");
-      }, 1000);
-      window.setTimeout(function () {
-        aiState("completed");
-        var hasUnconfirmed = !fieldConfirmed.category || !fieldConfirmed.priority;
-        toast(T(hasUnconfirmed ? "AI 分析已完成，未确认字段已同步。" : "AI 分析已完成，人工确认的字段保持不变。"));
-      }, 2600);
-    }
-
-    page.querySelectorAll("[data-reanalyze]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        toast(T("已提交重新分析，自动重试最多 2 次。"));
-        runAnalysis();
-      });
-    });
-
-    page.querySelectorAll("[data-insert-reply]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        var suggestion = "你好，感谢你的耐心等待。已确认大数据量导出会触发 30 秒网关超时，我们正在切换为异步导出，并会在今天 18:00 前通过本工单同步进度。临时可以按「账单 → 导出」把时间范围拆成两个月分别导出。如果仍然失败，请直接回复我。";
-        setMode("public");
-        textarea.value = suggestion;
-        textarea.dispatchEvent(new Event("input"));
-        textarea.focus();
-        textarea.scrollIntoView({ behavior: "smooth", block: "center" });
-        toast(T("AI 建议已填入编辑器，请检查后手动发送。"));
-      });
-    });
-
-    var aiParam = params.get("ai");
-    if (aiParam === "failed") aiState("failed");
-    else if (aiParam === "pending") {
-      aiState("pending");
-      window.setTimeout(function () { aiState("processing"); }, 1200);
-      window.setTimeout(function () { aiState("completed"); }, 4200);
-    } else if (aiParam === "processing") {
-      aiState("processing");
-      window.setTimeout(function () { aiState("completed"); }, 3000);
-    } else {
-      aiState("completed");
-    }
-
-    if (closedMode) {
-      page.querySelectorAll("[data-closed-hide]").forEach(function (el) { el.hidden = true; });
-      page.querySelectorAll("#status-select, #category-select, #priority-select, #assignee-select").forEach(function (el) {
-        el.disabled = true;
-      });
-      if (composer) composer.hidden = true;
-      var closedNote = document.getElementById("desk-closed-note");
-      if (closedNote) closedNote.hidden = false;
-      var infoMode = document.querySelector("[data-info-mode]");
-      if (infoMode) infoMode.textContent = T("已关闭 · 只读");
-      if (readonly) {
-        page.querySelectorAll("[data-readonly-note]").forEach(function (el) { el.hidden = true; });
+      if (confirm) {
+        confirm.addEventListener("click", function () {
+          confirmed = true;
+          render();
+          toast(tr(labels.done));
+        });
       }
-      var list = document.getElementById("timeline-list");
-      if (list) {
-        var closeEvent = document.createElement("li");
-        closeEvent.className = "event";
-        closeEvent.setAttribute("data-closed-event", "");
-        closeEvent.innerHTML = icon("check-circle") + '<span>' + T("客户已确认解决，工单关闭") + '</span><span class="mono">' + T("刚刚") + '</span>';
-        list.appendChild(closeEvent);
-      }
-    }
-    setMode("public");
-    paintStatus(closedMode ? "closed" : "progress");
-
-    if (window.ODI18N) {
-      ODI18N.onChange(function () {
-        if (roleInfo.agent) {
-          paintDeskUser(roleInfo);
-          var tag = document.querySelector("[data-role-tag]");
-          if (tag) tag.textContent = T("Agent · 我的工单");
-        }
-        updateTimelineMeta();
-        setMode(mode);
-        renderStatusOptions(status);
-        paintStatus(status);
-        renderFieldState("category");
-        renderFieldState("priority");
-        paintAiStatus();
-        if (closedMode) {
-          var modeEl = document.querySelector("[data-info-mode]");
-          if (modeEl) modeEl.textContent = T("已关闭 · 只读");
-          var closedEvent = document.querySelector("[data-closed-event]");
-          if (closedEvent) {
-            var closedText = closedEvent.querySelector("span:not(.mono)");
-            var closedTime = closedEvent.querySelector(".mono");
-            if (closedText) closedText.textContent = T("客户已确认解决，工单关闭");
-            if (closedTime) closedTime.textContent = T("刚刚");
-          }
-        }
-      });
-    }
-  }
-
-  function initPasswordInputs() {
-    document.querySelectorAll("[data-password-toggle]").forEach(function (button) {
-      var input = document.getElementById(button.getAttribute("data-password-toggle"));
-      if (!input) return;
-      button.addEventListener("click", function () {
-        var showing = input.type === "text";
-        input.type = showing ? "password" : "text";
-        button.setAttribute("aria-label", T(showing ? "显示密码" : "隐藏密码"));
-        button.innerHTML = icon(showing ? "eye" : "eye-off");
-      });
+      if (window.ODI18N && window.ODI18N.onChange) window.ODI18N.onChange(render);
+      render();
     });
   }
 
   function init() {
-    readonly = new URLSearchParams(location.search).get("mode") === "readonly";
-    injectSprite();
-    initReadOnly();
-    initSidebar();
-    initCopy();
-    initRowLinks();
-    initPasswordInputs();
-
-    var page = document.body.getAttribute("data-page");
-    if (page === "login") initLogin();
-    if (page === "desk-list") initDeskList();
-    if (page === "desk-detail") initDeskDetail();
-    if (page === "portal-list") initPortalList();
-    if (page === "portal-detail") initPortalDetail();
-    if (page === "portal-new") initNewTicket();
-
-    document.querySelectorAll("[data-soon]").forEach(function (el) {
-      el.addEventListener("click", function (event) {
-        event.preventDefault();
-        toast(T("概览为 P1 范围，本次原型聚焦 P0 工单流程。"), "warn");
-      });
-    });
+    bindCopy();
+    bindSoon();
+    bindPasswordToggles();
+    bindLogin();
+    bindTabs();
+    bindSelects();
+    bindTicketFilters();
+    bindComposer();
+    bindFieldStates();
+    bindDetail();
+    bindPortalList();
+    bindPortalNew();
+    bindKnowledgeList();
+    bindKnowledgeEditor();
+    bindCategories();
   }
 
   if (document.readyState === "loading") {

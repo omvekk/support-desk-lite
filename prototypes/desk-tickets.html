@@ -8,242 +8,244 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body data-page="desk-list">
-  <div class="desk-shell">
-    <aside class="sidebar" data-sidebar aria-label="工作台导航">
-      <a class="brand" href="desk-tickets.html" aria-label="Support Desk Lite 工作台">
-        <span class="brand__mark" aria-hidden="true">S</span>
-        <span class="brand__text">Support Desk Lite<small>Agent workspace</small></span>
-      </a>
-      <div class="workspace-chip">
-        <svg class="icon" aria-hidden="true"><use href="#i-building"></use></svg>
-        <span>Northwind 支持中心</span>
-        <span class="dot-live" title="演示数据"></span>
-      </div>
-      <div class="nav-label">工作台</div>
-      <nav class="nav">
-        <a class="nav-item" href="desk-tickets.html" aria-current="page">
-          <svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg>
-          <span>工单</span>
-          <span class="nav-count" data-nav-count>10</span>
-        </a>
-        <a class="nav-item" href="#overview" data-soon>
-          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
-          <span>概览</span>
-          <span class="tag" style="height:18px;font-size:9.5px">P1</span>
-        </a>
-      </nav>
-      <div class="sidebar__spacer"></div>
-      <div class="sidebar-note">
-        <strong>虚构演示数据</strong>
-        工单、客户与 AI 内容仅用于设计评审，不代表真实业务数据。
-      </div>
-      <div class="user-card">
-        <span class="avatar" data-user-avatar>苏</span>
-        <div class="user-card__meta">
-          <div class="user-card__name" data-user-name>苏芮</div>
-          <div class="user-card__role" data-user-role>Admin · 完整模式</div>
-        </div>
-        <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
-          <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-        </a>
-      </div>
-    </aside>
+<body data-shell="desk" data-page="tickets" data-role="admin" data-crumb="工单" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[1024px]:grid-cols-1">
+    <aside id="app-sidebar" aria-label="工作台导航" class="sticky top-0 z-40 flex h-screen flex-col border-r border-[var(--sidebar-line)] bg-[var(--sidebar)] px-3 pb-3.5 pt-4 text-[var(--sidebar-ink)] max-[1024px]:fixed max-[1024px]:left-0 max-[1024px]:-translate-x-[102%] max-[1024px]:w-[260px] max-[1024px]:shadow-[var(--shadow-3)] max-[1024px]:transition-transform max-[1024px]:duration-200"></aside>
 
-    <div class="desk-main">
-      <header class="topbar">
-        <button class="btn btn--ghost btn--icon menu-btn" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="打开导航">
-          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
-        </button>
-        <nav class="breadcrumb" aria-label="面包屑">
-          <span class="current">工单</span>
-        </nav>
-        <div class="topbar__spacer"></div>
-        <span class="tag" data-role-tag>Admin · 全部范围</span>
-        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
-          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-        </div>
-      </header>
+    <div class="flex min-w-0 flex-col">
+      <header id="app-topbar" class="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b border-[var(--line)] bg-[var(--topbar-surface)] px-6 backdrop-blur-[10px] max-[820px]:px-4"></header>
 
-      <div class="readonly-banner" data-readonly-banner hidden>
-        <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-        <span><strong>公开只读演示。</strong>你可以筛选并浏览所有已授权的演示工单；创建、回复与状态变更均不可用。 <a href="index.html#modes-title">查看说明</a></span>
-      </div>
-
-      <main class="list-main">
-        <div class="page-head">
-          <div class="page-head__title">
-            <h1>工单</h1>
-            <p class="sub" data-list-sub>共 10 张工单 · 4 张等待处理 · 最近更新优先</p>
-          </div>
-          <div class="actions">
-            <span class="tag"><svg class="icon" aria-hidden="true" style="width:11px;height:11px"><use href="#i-shield"></use></svg>仅显示已授权范围</span>
+      <main class="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pb-14 pt-[26px] max-[820px]:px-4 max-[820px]:pb-[44px] max-[820px]:pt-5">
+        <div class="mb-[18px] flex flex-wrap items-end justify-between gap-3.5">
+          <div>
+            <h1 class="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--ink)]">工单</h1>
           </div>
         </div>
 
-        <div class="list-toolbar">
-          <div class="segmented" role="group" aria-label="工单视图" data-admin-only>
-            <button type="button" data-view="all" aria-pressed="true">全部工单 <span class="count">10</span></button>
-            <button type="button" data-view="none" aria-pressed="false">未分配 <span class="count">1</span></button>
-            <button type="button" data-view="chen" aria-pressed="false">陈牧 <span class="count">4</span></button>
-            <button type="button" data-view="xu" aria-pressed="false">许知远 <span class="count">5</span></button>
+        <div class="mb-2.5 flex flex-wrap items-end gap-2">
+          <div class="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
+            <label class="text-[11.5px] leading-[1.3] text-[var(--muted)]" for="ticket-filter-assignee">负责人</label>
+            <select id="ticket-filter-assignee" class="h-[38px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-2 text-[15px] leading-normal text-[var(--ink)] transition-[border-color,box-shadow] duration-[160ms] hover:border-[var(--input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+              <option value="all">全部负责人</option>
+              <option value="none">未分配</option>
+              <option value="chen">陈牧</option>
+              <option value="xu">许知远</option>
+            </select>
           </div>
-          <span class="tag" data-agent-only hidden style="height:30px;padding:0 10px"><svg class="icon" aria-hidden="true" style="width:12px;height:12px"><use href="#i-user"></use></svg>仅显示分配给我的工单</span>
-          <div class="spacer"></div>
-          <div class="search">
-            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-            <label class="sr-only" for="ticket-search">搜索工单编号、标题或客户</label>
-            <input class="input" id="ticket-search" type="search" placeholder="搜索编号、标题或客户">
+          <div class="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
+            <label class="text-[11.5px] leading-[1.3] text-[var(--muted)]" for="ticket-filter-category">分类</label>
+            <select id="ticket-filter-category" class="h-[38px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-2 text-[15px] leading-normal text-[var(--ink)] transition-[border-color,box-shadow] duration-[160ms] hover:border-[var(--input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+              <option value="all">全部分类</option>
+              <option value="account">账户与登录</option>
+              <option value="usage">功能使用</option>
+              <option value="technical">技术故障</option>
+              <option value="billing">账单与支付</option>
+              <option value="feature">功能建议</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="grid min-w-[145px] flex-[0_1_170px] gap-1 max-[620px]:min-w-0">
+            <label class="text-[11.5px] leading-[1.3] text-[var(--muted)]" for="ticket-filter-priority">优先级</label>
+            <select id="ticket-filter-priority" class="h-[38px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-2 text-[15px] leading-normal text-[var(--ink)] transition-[border-color,box-shadow] duration-[160ms] hover:border-[var(--input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+              <option value="all">全部优先级</option>
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high">高</option>
+            </select>
+          </div>
+          <div class="grid min-w-[260px] max-w-[400px] flex-[1_1_340px] gap-1 max-[620px]:min-w-0 max-[620px]:max-w-none">
+            <label class="text-[11.5px] leading-[1.3] text-[var(--muted)]" for="ticket-search">搜索工单</label>
+            <div class="flex min-w-0 items-center gap-2">
+              <div class="relative flex min-w-0 flex-1 items-center">
+                <svg class="icon pointer-events-none absolute left-[10px] text-[15px] text-[var(--muted)]" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="ticket-search" type="search" placeholder="搜索工单编号或标题" class="h-[38px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] pl-8 pr-2.5 text-[13px] text-[var(--ink-2)] placeholder:text-[var(--muted-2)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+              </div>
+              <button type="button" id="reset-filters" disabled class="inline-flex h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[14px] font-medium text-[var(--ink-2)] transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] disabled:pointer-events-none disabled:opacity-50">重置</button>
+            </div>
           </div>
         </div>
 
-        <div class="list-toolbar" aria-label="按状态筛选">
-          <button class="chip" type="button" data-status-filter="all" aria-pressed="true">全部 <span class="count">10</span></button>
-          <button class="chip" type="button" data-status-filter="open" aria-pressed="false">待处理 <span class="count">2</span></button>
-          <button class="chip" type="button" data-status-filter="progress" aria-pressed="false">进行中 <span class="count">2</span></button>
-          <button class="chip" type="button" data-status-filter="waiting" aria-pressed="false">待客户回复 <span class="count">2</span></button>
-          <button class="chip" type="button" data-status-filter="resolved" aria-pressed="false">已解决 <span class="count">2</span></button>
-          <button class="chip" type="button" data-status-filter="closed" aria-pressed="false">已关闭 <span class="count">2</span></button>
+        <div class="mb-[14px] flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="按状态筛选工单">
+          <button type="button" data-status-filter="all" aria-pressed="true" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">全部 <span class="font-mono text-[10.5px] opacity-[0.72]">10</span></button>
+          <button type="button" data-status-filter="open" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">待处理 <span class="font-mono text-[10.5px] opacity-[0.72]">2</span></button>
+          <button type="button" data-status-filter="progress" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">进行中 <span class="font-mono text-[10.5px] opacity-[0.72]">2</span></button>
+          <button type="button" data-status-filter="waiting" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">待客户回复 <span class="font-mono text-[10.5px] opacity-[0.72]">2</span></button>
+          <button type="button" data-status-filter="resolved" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已解决 <span class="font-mono text-[10.5px] opacity-[0.72]">2</span></button>
+          <button type="button" data-status-filter="closed" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已关闭 <span class="font-mono text-[10.5px] opacity-[0.72]">2</span></button>
         </div>
 
-        <div class="table-wrap">
-          <table class="tickets" id="tickets-table" aria-label="工单列表">
+        <div class="flex flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-0 shadow-[var(--shadow-3)]">
+          <table id="tickets-table" class="w-full min-w-[946px] table-fixed border-collapse text-sm [:lang(en)_&]:min-w-[1093px] [&>tbody>tr:last-child>td]:border-b-0" aria-label="工单列表">
+            <colgroup>
+              <col class="w-[8.38%]"><col><col class="w-[10.44%] [:lang(en)_&]:w-[8.92%]"><col class="w-[9.86%] [:lang(en)_&]:w-[12.48%]"><col class="w-[6.84%] [:lang(en)_&]:w-[8.23%]"><col class="w-[12.5%] [:lang(en)_&]:w-[14.57%]"><col class="w-[10.44%] [:lang(en)_&]:w-[8.92%]"><col class="w-[9.84%] [:lang(en)_&]:w-[11.42%]">
+            </colgroup>
             <thead>
               <tr>
-                <th scope="col">工单</th>
-                <th scope="col">主题</th>
-                <th scope="col">客户</th>
-                <th scope="col">分类</th>
-                <th scope="col">优先级</th>
-                <th scope="col">状态</th>
-                <th scope="col">负责人</th>
-                <th scope="col">更新时间</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">工单</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">主题</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">客户</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">分类</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">优先级</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">状态</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">负责人</th>
+                <th class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">更新时间</th>
               </tr>
             </thead>
             <tbody>
-              <tr data-ticket-row data-status="progress" data-assignee="chen" data-search="sd-1042 导出报表 504 超时 林知夏 技术故障" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1042</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>导出报表时提示 504 超时</a><span class="ticket-preview" data-i18n-skip>超过 5000 行时导出失败，补充反馈 CSV 缺少两列</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">林</span>林知夏</span></td>
-                <td><span class="category-label">技术故障</span></td>
-                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
-                <td><span class="badge badge--progress"><span class="dot"></span>进行中</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
-                <td class="cell-time">12 分钟前</td>
+              <tr data-ticket-row data-status="progress" data-assignee="chen" data-category="technical" data-priority="high" data-search="sd-1042 导出报表 504 超时 林知夏 技术故障" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1042</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>导出报表时提示 504 超时</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">林</span>林知夏</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px] [overflow-wrap:anywhere]">技术故障</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--danger)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5"><i></i><i></i><i></i></span>高</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--accent)]"><span class="size-1.5 rounded-full bg-current"></span>进行中</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">陈</span>陈牧</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">12 分钟前</td>
               </tr>
-              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-search="sd-1041 无法重置双因素认证 周予安 账户与登录" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1041</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>无法重置双因素认证</a><span class="ticket-preview" data-i18n-skip>已向客户发送身份核验步骤，等待回复</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">周</span>周予安</span></td>
-                <td><span class="category-label">账户与登录</span></td>
-                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
-                <td><span class="badge badge--waiting"><span class="dot"></span>待客户回复</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
-                <td class="cell-time">1 小时前</td>
+
+              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-category="account" data-priority="high" data-search="sd-1041 无法重置双因素认证 周予安 账户与登录" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1041</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>无法重置双因素认证</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">周</span>周予安</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">账户与登录</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--danger)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5"><i></i><i></i><i></i></span>高</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--warning-line)] bg-[var(--warning-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--warning)]"><span class="size-1.5 rounded-full bg-current"></span>待客户回复</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">陈</span>陈牧</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">1 小时前</td>
               </tr>
-              <tr data-ticket-row data-status="open" data-assignee="none" data-search="sd-1040 发票抬头需要修改 沈亦舟 账单与支付" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1040</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>发票抬头需要修改</a><span class="ticket-preview" data-i18n-skip>客户需要将 10 月发票抬头改为新主体名称</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">沈</span>沈亦舟</span></td>
-                <td><span class="category-label">账单与支付</span></td>
-                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
-                <td><span class="badge badge--open"><span class="dot"></span>待处理</span></td>
-                <td><span class="cell-person"><span class="unassigned">未分配</span></span></td>
-                <td class="cell-time">2 小时前</td>
+
+              <tr data-ticket-row data-status="open" data-assignee="none" data-category="billing" data-priority="medium" data-search="sd-1040 发票抬头需要修改 沈亦舟 账单与支付" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1040</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>发票抬头需要修改</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">沈</span>沈亦舟</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">账单与支付</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--warning)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(3)]:opacity-25"><i></i><i></i><i></i></span>中</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-open-line)] bg-[var(--status-open-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--info)]"><span class="size-1.5 rounded-full bg-current"></span>待处理</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px] text-[var(--muted)]">未分配</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">2 小时前</td>
               </tr>
-              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-search="sd-1039 api 调用频次限制 顾清和 功能使用" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1039</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>API 调用频次限制是多少</a><span class="ticket-preview" data-i18n-skip>已发送文档链接，等待客户确认解决</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">顾</span>顾清和</span></td>
-                <td><span class="category-label">功能使用</span></td>
-                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
-                <td><span class="badge badge--resolved"><span class="dot"></span>已解决</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
-                <td class="cell-time">昨天 18:20</td>
+
+              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-category="usage" data-priority="low" data-search="sd-1039 api 调用频次限制 顾清和 功能使用" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1039</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>API 调用频次限制是多少</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">顾</span>顾清和</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">功能使用</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--priority-low)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(n+2)]:opacity-25"><i></i><i></i><i></i></span>低</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-resolved-line)] bg-[var(--status-resolved-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--success)]"><span class="size-1.5 rounded-full bg-current"></span>已解决</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">许</span>许知远</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">昨天 18:20</td>
               </tr>
-              <tr data-ticket-row data-status="open" data-assignee="xu" data-search="sd-1038 批量导入标签 温言 功能建议" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1038</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>建议支持批量导入标签</a><span class="ticket-preview" data-i18n-skip>客户希望在标签管理页上传 CSV 批量创建标签</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">温</span>温言</span></td>
-                <td><span class="category-label">功能建议</span></td>
-                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
-                <td><span class="badge badge--open"><span class="dot"></span>待处理</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
-                <td class="cell-time">昨天 16:05</td>
+
+              <tr data-ticket-row data-status="open" data-assignee="xu" data-category="feature" data-priority="low" data-search="sd-1038 批量导入标签 温言 功能建议" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1038</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>建议支持批量导入标签</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">温</span>温言</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">功能建议</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--priority-low)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(n+2)]:opacity-25"><i></i><i></i><i></i></span>低</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-open-line)] bg-[var(--status-open-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--info)]"><span class="size-1.5 rounded-full bg-current"></span>待处理</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">许</span>许知远</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">昨天 16:05</td>
               </tr>
-              <tr data-ticket-row data-status="progress" data-assignee="xu" data-search="sd-1037 移动端 上传 图片旋转 罗一舟 技术故障" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1037</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>移动端上传后图片旋转</a><span class="ticket-preview" data-i18n-skip>已确认与 EXIF 方向信息有关，正在修复</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">罗</span>罗一舟</span></td>
-                <td><span class="category-label">技术故障</span></td>
-                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
-                <td><span class="badge badge--progress"><span class="dot"></span>进行中</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
-                <td class="cell-time">昨天 14:32</td>
+
+              <tr data-ticket-row data-status="progress" data-assignee="xu" data-category="technical" data-priority="medium" data-search="sd-1037 移动端 上传 图片旋转 罗一舟 技术故障" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1037</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>移动端上传后图片旋转</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">罗</span>罗一舟</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">技术故障</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--warning)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(3)]:opacity-25"><i></i><i></i><i></i></span>中</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--accent)]"><span class="size-1.5 rounded-full bg-current"></span>进行中</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">许</span>许知远</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">昨天 14:32</td>
               </tr>
-              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-search="sd-1036 账单金额 套餐不符 林知夏 账单与支付" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1036</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>账单金额与套餐不符</a><span class="ticket-preview" data-i18n-skip>已请客户确认是否包含按量计费的额外席位</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">林</span>林知夏</span></td>
-                <td><span class="category-label">账单与支付</span></td>
-                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
-                <td><span class="badge badge--waiting"><span class="dot"></span>待客户回复</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
-                <td class="cell-time">10月30日</td>
+
+              <tr data-ticket-row data-status="waiting" data-assignee="chen" data-category="billing" data-priority="high" data-search="sd-1036 账单金额 套餐不符 林知夏 账单与支付" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1036</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>账单金额与套餐不符</a>
+                  <span class="mt-0.5 block overflow-hidden text-ellipsis whitespace-nowrap text-[12px] leading-[1.4] text-[var(--muted)]" data-i18n-skip>已请客户确认是否包含按量计费的额外席位</span>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">林</span>林知夏</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">账单与支付</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--danger)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5"><i></i><i></i><i></i></span>高</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--warning-line)] bg-[var(--warning-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--warning)]"><span class="size-1.5 rounded-full bg-current"></span>待客户回复</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">陈</span>陈牧</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">10月30日</td>
               </tr>
-              <tr data-ticket-row data-status="closed" data-assignee="chen" data-search="sd-1035 登录验证码 收不到 江予 账户与登录" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1035</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>登录验证码收不到</a><span class="ticket-preview" data-i18n-skip>客户已确认解决，工单关闭</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">江</span>江予</span></td>
-                <td><span class="category-label">账户与登录</span></td>
-                <td><span class="priority priority--medium"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>中</span></td>
-                <td><span class="badge badge--closed"><span class="dot"></span>已关闭</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">陈</span>陈牧</span></td>
-                <td class="cell-time">10月29日</td>
+
+              <tr data-ticket-row data-status="closed" data-assignee="chen" data-category="account" data-priority="medium" data-search="sd-1035 登录验证码 收不到 江予 账户与登录" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1035</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>登录验证码收不到</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">江</span>江予</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">账户与登录</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--warning)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(3)]:opacity-25"><i></i><i></i><i></i></span>中</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-closed-line)] bg-[var(--status-closed-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--closed)]"><span class="size-1.5 rounded-full bg-current"></span>已关闭</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">陈</span>陈牧</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">10月29日</td>
               </tr>
-              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-search="sd-1034 webhook 回调 重复触发 顾清和 技术故障" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1034</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>Webhook 回调重复触发</a><span class="ticket-preview" data-i18n-skip>已增加幂等键，等待客户确认解决</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">顾</span>顾清和</span></td>
-                <td><span class="category-label">技术故障</span></td>
-                <td><span class="priority priority--high"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>高</span></td>
-                <td><span class="badge badge--resolved"><span class="dot"></span>已解决</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
-                <td class="cell-time">10月29日</td>
+
+              <tr data-ticket-row data-status="resolved" data-assignee="xu" data-category="technical" data-priority="high" data-search="sd-1034 webhook 回调 重复触发 顾清和 技术故障" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1034</a></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>Webhook 回调重复触发</a>
+                </td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">顾</span>顾清和</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="text-[13px]">技术故障</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--danger)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5"><i></i><i></i><i></i></span>高</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-resolved-line)] bg-[var(--status-resolved-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--success)]"><span class="size-1.5 rounded-full bg-current"></span>已解决</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">许</span>许知远</span></td>
+                <td class="h-[68px] border-b border-[var(--line-soft)] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">10月29日</td>
               </tr>
-              <tr data-ticket-row data-status="closed" data-assignee="xu" data-search="sd-1033 深色模式 温言 功能建议" data-href="desk-ticket-detail.html">
-                <td class="cell-id"><a class="ticket-link" href="desk-ticket-detail.html">SD-1033</a></td>
-                <td class="cell-subject"><a class="ticket-subject" href="desk-ticket-detail.html" data-i18n-skip>希望增加深色模式</a><span class="ticket-preview" data-i18n-skip>已记录到功能建议，客户确认关闭</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--customer">温</span>温言</span></td>
-                <td><span class="category-label">功能建议</span></td>
-                <td><span class="priority priority--low"><span class="priority__bars" aria-hidden="true"><i></i><i></i><i></i></span>低</span></td>
-                <td><span class="badge badge--closed"><span class="dot"></span>已关闭</span></td>
-                <td><span class="cell-person"><span class="avatar avatar--agent">许</span>许知远</span></td>
-                <td class="cell-time">10月28日</td>
+
+              <tr data-ticket-row data-status="closed" data-assignee="xu" data-category="feature" data-priority="low" data-search="sd-1033 深色模式 温言 功能建议" data-href="desk-ticket-detail.html" class="cursor-pointer transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)]">
+                <td class="h-[68px] px-[14px] py-3 align-middle"><a href="desk-ticket-detail.html" class="font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline">SD-1033</a></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle">
+                  <a href="desk-ticket-detail.html" class="block overflow-hidden text-ellipsis whitespace-nowrap text-[14.5px] font-medium leading-[1.45] text-[var(--ink)] no-underline hover:text-[var(--accent-ink)] hover:underline" data-i18n-skip>希望增加深色模式</a>
+                </td>
+                <td class="h-[68px] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-customer)] text-[9.5px] font-semibold text-[var(--avatar-customer-ink)]">温</span>温言</span></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle"><span class="text-[13px]">功能建议</span></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle"><span class="inline-flex items-center gap-[5px] text-[12.5px] whitespace-nowrap text-[var(--priority-low)]"><span class="flex h-2.5 items-end gap-[1.5px] [&>i]:w-[3px] [&>i]:rounded-[1px] [&>i]:bg-current [&>i:nth-child(1)]:h-1 [&>i:nth-child(2)]:h-[7px] [&>i:nth-child(3)]:h-2.5 [&>i:nth-child(n+2)]:opacity-25"><i></i><i></i><i></i></span>低</span></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle"><span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-closed-line)] bg-[var(--status-closed-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--closed)]"><span class="size-1.5 rounded-full bg-current"></span>已关闭</span></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle"><span class="flex min-w-0 items-center gap-[7px]"><span class="grid size-[23px] flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[9.5px] font-semibold text-[var(--avatar-agent-ink)]">许</span>许知远</span></td>
+                <td class="h-[68px] px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-[var(--muted)]">10月28日</td>
               </tr>
             </tbody>
           </table>
-          <div class="list-foot">
-            <span>显示 <span id="visible-count" class="mono">10</span> / 10 张工单</span>
-            <span class="spacer"></span>
-            <span class="tag">按更新时间</span>
+
+          <div class="flex min-h-[43px] items-center gap-2.5 border-t border-[var(--line-soft)] px-[14px] py-[9px] text-[12px] text-[var(--muted)] max-[620px]:flex-wrap">
+            <span id="visible-count">显示第 1–10 张，共 10 张工单</span>
+            <span class="flex-1"></span>
+            <span>按最近活动排序</span>
           </div>
         </div>
 
-        <div class="card empty-state" id="list-empty" hidden style="margin-top:12px">
-          <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></span>
-          <h3>没有符合条件的工单</h3>
-          <p>试试清除搜索词，或切换到「全部工单」查看当前范围内的所有工单。</p>
-          <button class="btn btn--secondary btn--sm" type="button" id="clear-filters">清除筛选</button>
+        <div id="list-empty" class="hidden min-h-[190px] grid content-center justify-items-center gap-[9px] rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-[35px_24px] text-center" hidden>
+          <span class="mx-auto grid size-10 place-items-center rounded-[10px] bg-[var(--surface-3)] text-[var(--muted)]"><svg class="icon text-[19px]" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
+          <h2 class="text-[15px] font-semibold text-[var(--ink)]">没有符合这些筛选条件的工单</h2>
+          <p class="max-w-[360px] text-[13px] leading-[1.6] text-[var(--muted)]">调整或清除筛选条件，可查看当前授权范围内的工单。</p>
         </div>
       </main>
     </div>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>

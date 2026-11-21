@@ -8,163 +8,105 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body class="portal-body" data-page="portal-new">
-  <div class="portal-shell">
-    <header class="portal-nav">
-      <div class="portal-nav__inner">
-        <a class="brand" href="portal-tickets.html" aria-label="Support Desk Lite 客户门户">
-          <span class="brand__mark" aria-hidden="true">S</span>
-          <span class="brand__text">Support Desk Lite<small>Customer portal</small></span>
+<body data-shell="portal" data-page="portal-new" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="flex min-h-screen flex-col">
+    <header id="app-topbar" class="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--surface)]"></header>
+
+    <main class="mx-auto w-full max-w-[1080px] flex-1 px-6 pb-16 pt-[30px] max-[820px]:px-4 max-[820px]:pb-[52px] max-[820px]:pt-[22px]">
+      <div class="mb-5">
+        <a href="portal-tickets.html" class="mb-1.5 inline-flex items-center gap-1 text-[12.5px] text-[var(--muted)] no-underline transition-colors hover:text-[var(--ink)]">
+          <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-arrow-left"></use></svg>返回我的工单
         </a>
-        <nav class="portal-nav__links" aria-label="客户门户导航">
-          <a href="portal-tickets.html">我的工单</a>
-        </nav>
-        <div class="portal-nav__spacer"></div>
-        <div class="portal-user">
-          <span class="avatar avatar--customer" aria-hidden="true">林</span>
-          <span class="portal-user__name">林知夏</span>
-          <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
-            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-          </a>
-        </div>
-        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
-          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-        </div>
-      </div>
-    </header>
-
-    <div class="readonly-banner" data-readonly-banner hidden>
-      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-      <span><strong>公开只读演示。</strong>当前部署不允许创建工单，表单已停用。你可以返回工单列表浏览已有演示数据。 <a href="index.html#modes-title">查看说明</a></span>
-    </div>
-
-    <main class="portal-main">
-      <div class="portal-head">
-        <div>
-          <p class="muted" style="font-size:12.5px;margin-bottom:4px">
-            <a href="portal-tickets.html" style="text-decoration:none;color:var(--muted)">← 返回我的工单</a>
-          </p>
-          <h1>创建工单</h1>
-          <p class="sub">描述你遇到的问题，客服会在收到后尽快查看。不需要自己选择分类、优先级或负责人。</p>
-        </div>
+        <h1 class="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--ink)]">创建工单</h1>
+        <p class="mt-[5px] text-[14px] text-[var(--muted)]">描述你遇到的问题，客服会在收到后尽快查看。不需要自己选择分类、优先级或负责人。</p>
       </div>
 
-      <div class="create-grid" id="create-grid">
-        <section class="card form-card" id="create-card">
-          <div class="panel__head">
-            <svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg>
-            <h2>问题详情</h2>
-            <div class="spacer"></div>
-            <span class="tag">约 2 分钟</span>
-          </div>
-          <form id="new-ticket-form" novalidate>
-            <div class="panel__body" style="padding:18px 20px;gap:16px">
-              <div class="form-alert" id="form-summary" role="alert" hidden>
-                <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
-                <span><span data-summary-text></span> 请检查 <a href="#subject">标题</a> 与 <a href="#description">问题描述</a>。</span>
-              </div>
+      <div class="grid grid-cols-[minmax(0,1fr)_296px] items-start gap-5 max-[1024px]:grid-cols-1">
+        <section aria-labelledby="ticket-create-form-title" class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+          <header class="flex min-h-12 items-center gap-[9px] border-b border-[var(--line-soft)] px-4 text-[var(--muted)]">
+            <svg class="icon text-[16px] text-[var(--muted)]" aria-hidden="true"><use href="#i-message"></use></svg>
+            <h2 id="ticket-create-form-title" class="m-0 text-[13.5px] font-semibold text-[var(--ink)]">问题详情</h2>
+            <span class="flex-1"></span>
+            <span class="rounded-[5px] border border-[var(--line)] px-[7px] py-1 text-[10.5px] text-[var(--muted)]">约 2 分钟</span>
+          </header>
 
-              <div class="field">
-                <div class="od-row" style="gap:8px">
-                  <label for="subject" style="flex:1">问题标题<span class="req" aria-hidden="true">*</span></label>
-                  <span class="hint mono" id="subject-count">0 / 120</span>
+          <form id="new-ticket-form">
+            <fieldset class="m-0 grid min-w-0 gap-4 border-0 px-5 py-[18px] max-[620px]:p-4">
+              <legend class="sr-only">问题详情</legend>
+
+              <div class="grid min-w-0 gap-1.5">
+                <div class="flex items-center gap-2">
+                  <label class="flex-1 text-[13px] font-[550] text-[var(--ink-2)]" for="ticket-subject">问题标题 <span class="text-[var(--danger)]">*</span></label>
+                  <span class="font-mono text-[11px] tabular-nums text-[var(--muted-2)]"><span id="subject-count">0</span> / 120</span>
                 </div>
-                <input class="input" id="subject" name="subject" type="text" maxlength="120" placeholder="例如：导出月度报表时提示 504 超时" aria-describedby="subject-hint subject-error" data-write required>
-                <span class="hint" id="subject-hint">用一句话说明问题，方便客服快速定位。</span>
-                <span class="field-error" id="subject-error" hidden></span>
+                <input id="ticket-subject" type="text" maxlength="120" autocomplete="off" placeholder="例如：导出月度报表时提示 504 超时" class="min-h-[39px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] py-[9px] text-[13px] leading-[1.5] text-[var(--ink)] transition-[border-color,box-shadow] placeholder:text-[var(--placeholder-ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+                <span class="text-[11.5px] leading-[1.45] text-[var(--muted-2)]">用一句话说明问题，方便客服快速定位。</span>
               </div>
 
-              <div class="field">
-                <div class="od-row" style="gap:8px">
-                  <label for="description" style="flex:1">问题描述<span class="req" aria-hidden="true">*</span></label>
-                  <span class="hint mono" id="description-count">0 / 2000</span>
+              <div class="grid min-w-0 gap-1.5">
+                <div class="flex items-center gap-2">
+                  <label class="flex-1 text-[13px] font-[550] text-[var(--ink-2)]" for="ticket-description">问题描述 <span class="text-[var(--danger)]">*</span></label>
+                  <span class="font-mono text-[11px] tabular-nums text-[var(--muted-2)]"><span id="description-count">0</span> / 2000</span>
                 </div>
-                <textarea class="textarea" id="description" name="description" maxlength="2000" style="min-height:190px" placeholder="请描述你做了什么、看到了什么提示，以及问题发生的时间。如果方便，也可以补充账号类型或浏览器信息。" aria-describedby="description-hint description-error" data-write required></textarea>
-                <span class="hint" id="description-hint">不需要包含密码、支付信息或完整身份证号。</span>
-                <span class="field-error" id="description-error" hidden></span>
+                <textarea id="ticket-description" data-i18n-skip rows="7" maxlength="2000" placeholder="请描述你做了什么、看到了什么提示，以及问题发生的时间。也可以补充浏览器或账号信息。" class="min-h-[190px] w-full resize-y rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] py-[9px] text-[13px] leading-[1.5] text-[var(--ink)] placeholder:text-[var(--placeholder-ink)] focus:border-[var(--accent)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">我们财务在导出 Q3 报表时一直卡住，大约 30 秒后返回 504。数据量大约 6000 行。另外导出的 CSV 里似乎缺少「税额」和「币种」两列。</textarea>
+                <span class="text-[11.5px] leading-[1.45] text-[var(--muted-2)]">不需要包含密码、支付信息或完整身份证号。</span>
               </div>
 
-              <div class="notice notice--accent">
-                <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
-                <span>提交后，工单会自动分配给当班客服，并由 AI 生成仅供客服参考的分类、优先级与回复草稿。AI 不会自动回复你，也不会代替客服做决定。</span>
+              <div class="flex items-start gap-2 rounded-[8px] border border-[var(--accent-line)] bg-[var(--accent-soft)] px-3 py-[10px] text-[12px] leading-[1.55] text-[var(--accent-ink)]">
+                <svg class="icon mt-px flex-none text-[15px]" aria-hidden="true"><use href="#i-life-buoy"></use></svg>
+                <p class="m-0">新工单默认为待处理，分类和优先级使用默认值。有在岗客服时，系统会自动分配负责人。</p>
               </div>
-            </div>
-            <div class="form-actions">
-              <a class="btn btn--ghost" href="portal-tickets.html">取消</a>
-              <button class="btn btn--primary" id="create-submit" type="submit" data-write>
-                <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>
-                提交工单
+            </fieldset>
+
+            <div class="flex items-center justify-end gap-2 border-t border-[var(--line-soft)] bg-[var(--surface-actions)] px-5 py-[13px] max-[620px]:px-4 max-[620px]:py-3">
+              <a href="portal-tickets.html" class="inline-flex min-h-9 items-center justify-center rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-3 text-[13px] font-[550] text-[var(--ink-2)] no-underline transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">取消</a>
+              <button type="submit" class="inline-flex min-h-9 items-center justify-center gap-[7px] rounded-[7px] border border-transparent bg-[var(--accent)] px-3 text-[13px] font-[550] text-white transition-colors duration-[140ms] hover:bg-[var(--accent-strong)]">
+                <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-send"></use></svg>提交工单
               </button>
             </div>
           </form>
         </section>
 
-        <aside class="od-stack" style="--od-gap:14px">
-          <section class="card guide-card">
-            <div class="panel__head">
-              <svg class="icon" aria-hidden="true"><use href="#i-life-buoy"></use></svg>
-              <h2>提交后会发生什么</h2>
-            </div>
-            <div class="panel__body">
-              <div class="guide-item">
-                <span class="icon-box icon-box--accent"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+        <aside class="grid gap-3.5">
+          <section class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+            <header class="flex min-h-12 items-center gap-[9px] border-b border-[var(--line-soft)] px-4 text-[var(--muted)]">
+              <svg class="icon text-[16px] text-[var(--muted)]" aria-hidden="true"><use href="#i-life-buoy"></use></svg>
+              <h2 class="m-0 text-[13.5px] font-semibold text-[var(--ink)]">提交后会发生什么</h2>
+            </header>
+            <div class="grid gap-[13px] px-4 py-[15px]">
+              <div class="flex items-start gap-[9px]">
+                <span class="grid size-[26px] flex-none place-items-center rounded-[7px] border border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"><svg class="icon text-[14px]" aria-hidden="true"><use href="#i-users"></use></svg></span>
                 <div>
-                  <h3>自动分配客服</h3>
-                  <p>工单按固定轮询顺序分配给一位在岗客服，你不需要选择负责人。</p>
+                  <h3 class="text-[12.5px] font-semibold leading-[1.45] text-[var(--ink)]">自动分配客服</h3>
+                  <p class="mt-0.5 text-[11.5px] leading-[1.55] text-[var(--muted)]">工单按固定轮询顺序分配，你不需要选择负责人。</p>
                 </div>
               </div>
-              <div class="guide-item">
-                <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+              <div class="flex items-start gap-[9px]">
+                <span class="grid size-[26px] flex-none place-items-center rounded-[7px] border border-[var(--line)] bg-[var(--surface-2)] text-[var(--muted)]"><svg class="icon text-[14px]" aria-hidden="true"><use href="#i-message"></use></svg></span>
                 <div>
-                  <h3>AI 辅助客服理解问题</h3>
-                  <p>AI 只根据标题与初始描述生成建议，客户看不到分析内容。</p>
-                </div>
-              </div>
-              <div class="guide-item">
-                <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg></span>
-                <div>
-                  <h3>在同一个工单里沟通</h3>
-                  <p>客服的公开回复会显示在工单详情中，状态也会随处理进展更新。</p>
+                  <h3 class="text-[12.5px] font-semibold leading-[1.45] text-[var(--ink)]">在同一个工单里沟通</h3>
+                  <p class="mt-0.5 text-[11.5px] leading-[1.55] text-[var(--muted)]">客服的公开回复和工单更新会显示在工单详情中。</p>
                 </div>
               </div>
             </div>
           </section>
 
-          <section class="card guide-card">
-            <div class="panel__body">
-              <p class="ai-label"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>隐私说明</p>
-              <p class="muted" style="font-size:11.5px;line-height:1.65">内部备注只有客服团队可见，不会出现在你的工单详情中。公开部署的演示数据由虚构内容组成，请勿提交真实敏感信息。</p>
+          <section class="overflow-hidden rounded-[10px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
+            <div class="grid gap-[13px] px-4 py-[15px]">
+              <h2 class="m-0 text-[12.5px] font-semibold leading-[1.45] text-[var(--ink)]">隐私说明</h2>
+              <p class="m-0 text-[11.5px] leading-[1.55] text-[var(--muted)]">内部备注只有客服团队可见。演示数据均为虚构内容，请勿提交真实敏感信息。</p>
             </div>
           </section>
         </aside>
       </div>
-
-      <section class="card success-panel" id="create-success" hidden style="margin-top:0">
-        <span class="icon-box icon-box--accent">
-          <svg class="icon" aria-hidden="true" style="width:20px;height:20px"><use href="#i-check-circle"></use></svg>
-        </span>
-        <h2>工单已创建</h2>
-        <p><span data-success-subject></span><br>客服会尽快查看，后续沟通都会显示在这张工单下。</p>
-        <div class="ticket-ref">
-          <svg class="icon" aria-hidden="true" style="width:13px;height:13px"><use href="#i-ticket"></use></svg>
-          <span id="created-number">SD-1088</span>
-        </div>
-        <div class="actions">
-          <a class="btn btn--primary" href="portal-ticket-detail.html?new=1" data-success-link>
-            查看工单详情
-            <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
-          </a>
-          <a class="btn btn--secondary" href="portal-tickets.html">返回我的工单</a>
-        </div>
-        <p class="muted" style="margin-top:14px;font-size:10.5px">原型提示：新工单只保存在当前浏览器会话中，不会写入真实数据库。</p>
-      </section>
     </main>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>

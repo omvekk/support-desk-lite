@@ -104,6 +104,7 @@ Admin：
 - 修改工单状态、分类和优先级。
 - 分配和重新分配客服。
 - 查看全局统计。
+- 在「AI 助手」管理 AI 分析与向量 Provider 配置，并显式设置各自默认项。
 
 所有访问权限均由 Hono API 校验。
 
@@ -181,6 +182,9 @@ Closed 工单不可继续回复。
 | `/desk/overview` | 工作台概览 |
 | `/desk/tickets` | 工单列表 |
 | `/desk/tickets/[id]` | 工单处理详情 |
+| `/desk/knowledge/articles` | 知识库文章列表与索引状态 |
+| `/desk/ai/analysis` | AI 分析 Provider 设置（Admin） |
+| `/desk/ai/vector` | 向量数据处理与重建（Admin） |
 
 不建设独立 Team Management 页面。
 
@@ -370,7 +374,7 @@ AI 根据工单标题和初始描述生成：
 | summary | 问题摘要 |
 | suggestedReply | 回复建议 |
 
-AI 输出必须符合预定义 Schema。
+AI 输出必须符合预定义 Schema。AI Analysis 使用 Admin 在「AI 助手 → AI 分析」中显式设为默认的 OpenAI-compatible Provider Configuration；默认变更从后续分析尝试开始生效，不读取 Worker 环境中的固定模型配置。
 
 AI 不能：
 
@@ -388,7 +392,7 @@ AI 分析建议与工单当前正式字段分开存储。
 
 客服人工修改后，后续分析不得覆盖人工修改。
 
-AI 建议回复仅作为草稿。
+AI 建议回复仅作为草稿，并可在已发布 Public 知识的检索结果上生成；检索资格由当前激活的 Embedding 数据决定。
 
 ---
 
@@ -396,16 +400,16 @@ AI 建议回复仅作为草稿。
 
 ## 9.1 设计目标
 
-使用 BullMQ 提供的原生能力完成 AI 分析任务的异步执行、自动重试和失败处理。
+使用 BullMQ 提供的原生能力完成工单 AI 分析与知识索引任务的异步执行、自动重试和失败处理。
 
-第一版只建立一个 AI 分析队列，不建设通用任务框架。
+当前保留两条队列：`ticket-ai-analysis` 和知识索引队列；不建设通用任务框架。
 
 ## 9.2 组件
 
-- Redis：BullMQ 存储。
-- Queue：提交 AI 分析任务。
-- Worker：执行 AI 模型调用。
-- PostgreSQL：持久化业务分析状态及结果。
+- Redis：BullMQ 存储，两条队列共用。
+- Queue：提交 AI 分析任务与知识文章索引任务。
+- Worker：执行 AI 模型调用和 Embedding 索引，使用 Admin 保存的默认 Provider 配置。
+- PostgreSQL：持久化业务分析状态、知识文章、分块向量、Provider 配置与激活身份。
 
 Worker 位于后端项目中，与 Hono API 共享业务代码，但以独立进程运行。
 
@@ -641,7 +645,7 @@ Docker Compose 包含：
 
 1. Web：Next.js。
 2. API：Hono。
-3. Worker：BullMQ AI 分析进程。
+3. Worker：BullMQ AI 分析与知识索引进程。
 4. PostgreSQL：业务数据库。
 5. Redis：BullMQ 队列存储。
 
@@ -652,9 +656,9 @@ Worker 与 API 可以复用同一后端 Docker 镜像，使用不同启动命令
 - Web 与 API 独立运行。
 - Worker 不运行在 Next.js 页面进程中。
 - Worker 可以独立启动和停止。
-- API Key 只能出现在服务端。
+- Provider API Key 只能出现在服务端，写后不可见并以服务端密钥加密存储。
 - Redis 和 PostgreSQL 不直接暴露到公网。
-- 所有配置通过环境变量注入。
+- 运行配置通过环境变量注入；AI Provider 端点、模型与密钥由 Admin 在数据库中管理。
 - 提供可重复执行的 Demo Seed。
 - Worker 停止时，已入队任务可在 Worker 恢复后继续处理。
 
@@ -719,7 +723,8 @@ Worker 与 API 可以复用同一后端 Docker 镜像，使用不同启动命令
 - Public Reply / Internal Note。
 - Round Robin 自动分配。
 - AI 结构化分析。
-- BullMQ Worker。
+- 知识库发布、索引与基于 Public 知识的 RAG 建议。
+- BullMQ Worker（分析与知识索引两条队列）。
 - 两次执行上限及最终失败处理。
 - 核心权限测试。
 - Demo Seed。
@@ -751,7 +756,6 @@ Worker 与 API 可以复用同一后端 Docker 镜像，使用不同启动命令
 - 重试调度器。
 - 自研任务队列。
 - 数据库 Outbox。
-- RAG。
 - AI Agent。
 - 自动发送 AI 回复。
 - 商业化订阅及支付。

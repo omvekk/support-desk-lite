@@ -10,7 +10,7 @@
 
 **Source:** [Full Spec](../spec.md), existing MVP Tickets [04](../../support-desk-mvp/issues/04-scoped-ticket-lists.md), [15](../../support-desk-mvp/issues/15-overview.md), [16](../../support-desk-mvp/issues/16-combined-filters-and-search.md), and [19](../../support-desk-mvp/issues/19-request-action-feedback.md).
 
-**Required reading:** Full effort Spec and linked engineering/product/design context, predecessor records, current list/Overview feature modules and audit. Inspect portal-tickets.html and desk-tickets.html with shared resources. Overview has no dedicated approved HTML; the captured current Overview is its visual baseline.
+**Required reading:** Full effort Spec and linked engineering, product, and design context, predecessor records, current list/Overview modules and audit. Use [Customer list](../../../prototypes/portal-tickets.html), [staff list](../../../prototypes/desk-tickets.html), and [Overview](../../../prototypes/desk-overview.html) for current HTML references. The captured application remains the baseline for the original migration.
 
 ## Acceptance criteria
 

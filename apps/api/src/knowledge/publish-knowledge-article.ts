@@ -1,6 +1,7 @@
 import type { KnowledgeArticlePublishRequest } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle, knowledgeChunk } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
+import { lockEmbeddingDefaultForShare } from '../providers/embedding-activation-lock.js';
 import {
   type DetectedKnowledgeIndexEnqueueFailure,
   enqueueKnowledgeIndex,
@@ -40,9 +41,15 @@ export async function publishKnowledgeArticle(
   const now = new Date();
   const nextRevision = (existing.publishedRevision ?? 0) + 1;
   const publishingPublic = existing.draftVisibility === 'public';
-  const indexSubmissionId = publishingPublic ? crypto.randomUUID() : null;
 
-  const [row] = await database.transaction(async (transaction) => {
+  const committed = await database.transaction(async (transaction) => {
+    // Lock order: Embedding default row first, then the article row.
+    const activeDefault = await lockEmbeddingDefaultForShare(transaction);
+    const activeActivationId = publishingPublic
+      ? (activeDefault?.embeddingActivationId ?? null)
+      : null;
+    const indexSubmissionId = publishingPublic && activeActivationId ? crypto.randomUUID() : null;
+
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
@@ -53,9 +60,10 @@ export async function publishKnowledgeArticle(
         publishedVisibility: existing.draftVisibility,
         publishedRevision: nextRevision,
         publishedAt: now,
-        indexSubmissionId: publishingPublic ? indexSubmissionId : null,
-        indexState: publishingPublic ? 'pending' : null,
-        indexFailureReason: null,
+        indexSubmissionId,
+        indexActivationId: activeActivationId,
+        indexState: publishingPublic ? (activeActivationId ? 'pending' : 'failed') : null,
+        indexFailureReason: publishingPublic && !activeActivationId ? 'provider_unavailable' : null,
         editVersion: body.expectedEditVersion + 1,
         updatedAt: now,
       })
@@ -66,28 +74,29 @@ export async function publishKnowledgeArticle(
         ),
       )
       .returning();
-    if (!updated) return [];
+    if (!updated) return null;
     await transaction.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
-    return [updated];
+    return { row: updated, activeActivationId, indexSubmissionId, nextRevision };
   });
 
-  if (!row) {
+  if (!committed) {
     return { status: 'version_conflict' };
   }
 
   let detectedIndexEnqueueFailure: DetectedKnowledgeIndexEnqueueFailure | null = null;
-  if (publishingPublic && indexSubmissionId) {
+  if (committed.activeActivationId && committed.indexSubmissionId) {
     detectedIndexEnqueueFailure = await enqueueKnowledgeIndex({
       database,
       knowledgeIndexQueue: options.knowledgeIndexQueue,
       articleId,
-      publishedRevision: nextRevision,
-      indexSubmissionId,
+      publishedRevision: committed.nextRevision,
+      indexSubmissionId: committed.indexSubmissionId,
+      activationId: committed.activeActivationId,
     });
   }
 
-  let articleRow = row;
-  if (publishingPublic && indexSubmissionId) {
+  let articleRow = committed.row;
+  if (committed.activeActivationId && committed.indexSubmissionId) {
     const [refreshed] = await database
       .select()
       .from(knowledgeArticle)

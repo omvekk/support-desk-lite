@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and [authorization ADR](../../../docs/adr/0002-api-local-casl-authorization.md). Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Knowledge list](../../../prototypes/knowledge-list.html), [article](../../../prototypes/knowledge-article.html), [editor](../../../prototypes/knowledge-editor.html), and [category management](../../../prototypes/knowledge-categories.html), with `app.css`, `app.js`, `i18n.js`, and `knowledge.css`. The prototype does not define a real hierarchical breadcrumb; follow the workspace shell and ticket-detail breadcrumb treatment. Keep the existing Tailwind/shadcn tokens and compare both languages and wide/narrow viewports.
+**Design and prototypes:** Use [knowledge list](../../../prototypes/knowledge-list.html), [article](../../../prototypes/knowledge-article.html), [editor](../../../prototypes/knowledge-editor.html), and [category management](../../../prototypes/knowledge-categories.html) for the restored breadcrumbs, category rows, and shell. Compare both languages and relevant desktop and narrow layouts. [Shared resources and verification guidance](../../../DESIGN.md#当前原型与验收).
 
 **Existing API and implementation impact:** No API, contract, query, authorization, or database change. The breadcrumb reads the existing article-detail query cache and article title; the category list keeps its existing rows and actions.
 

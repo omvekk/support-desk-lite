@@ -15,6 +15,9 @@ export const ticketAdminFixture = {
 export const e2eAuthSecret =
   "ticket-01-playwright-secret-with-at-least-32-characters";
 
+/** Deterministic 32-byte key for provider encryption in the isolated E2E API and Worker. */
+export const e2eProviderEncryptionKey = Buffer.alloc(32, 9).toString("base64");
+
 export function getTestDatabaseUrl(): string {
   const value = process.env.TEST_DATABASE_URL;
   if (!value) {

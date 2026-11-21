@@ -8,187 +8,138 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body class="portal-body" data-page="portal-list">
-  <div class="portal-shell">
-    <header class="portal-nav">
-      <div class="portal-nav__inner">
-        <a class="brand" href="portal-tickets.html" aria-label="Support Desk Lite 客户门户">
-          <span class="brand__mark" aria-hidden="true">S</span>
-          <span class="brand__text">Support Desk Lite<small>Customer portal</small></span>
-        </a>
-        <nav class="portal-nav__links" aria-label="客户门户导航">
-          <a href="portal-tickets.html" aria-current="page">我的工单</a>
-        </nav>
-        <div class="portal-nav__spacer"></div>
-        <div class="portal-user">
-          <span class="avatar avatar--customer" aria-hidden="true">林</span>
-          <span class="portal-user__name">林知夏</span>
-          <a class="btn btn--ghost btn--icon btn--sm" href="login.html" aria-label="退出登录">
-            <svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg>
-          </a>
-        </div>
-        <div class="lang-switch" data-lang-switch role="group" aria-label="切换语言 / Language">
-          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-          <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-        </div>
-      </div>
-    </header>
+<body data-shell="portal" data-page="portal-list" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="flex min-h-screen flex-col">
+    <header id="app-topbar" class="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--surface)]"></header>
 
-    <div class="readonly-banner" data-readonly-banner hidden>
-      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-      <span><strong>公开只读演示。</strong>你可以查看自己的工单与公开对话；创建工单、回复与确认解决均不可用。 <a href="index.html#modes-title">查看说明</a></span>
-    </div>
-
-    <main class="portal-main">
-      <div class="portal-head">
+    <main class="mx-auto w-full max-w-[1080px] flex-1 px-6 pb-16 pt-[30px] max-[820px]:px-4 max-[820px]:pb-[52px] max-[820px]:pt-[22px]">
+      <div class="mb-5 flex flex-wrap items-end gap-3.5">
         <div>
-          <h1>我的工单</h1>
-          <p class="sub"><span id="portal-count">6</span> 张工单 · <span id="portal-waiting">1</span> 张等待你的回复</p>
+          <h1 class="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--ink)]">我的工单</h1>
         </div>
-        <div class="actions">
-          <a class="btn btn--primary" href="portal-ticket-new.html" data-write>
-            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
-            创建工单
-          </a>
+        <a href="portal-ticket-new.html" class="ml-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[7px] bg-[var(--ink)] px-3 text-[13px] font-[550] text-white no-underline transition-colors hover:bg-[var(--ink-2)]">
+          <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-plus"></use></svg>新建工单
+        </a>
+      </div>
+
+      <div class="mb-3.5 flex min-w-0 flex-wrap items-center justify-between gap-2 max-[620px]:grid max-[620px]:grid-cols-1">
+      <div class="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="按状态筛选工单">
+        <button type="button" data-portal-filter="all" aria-pressed="true" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">全部 <span class="font-mono text-[10.5px] opacity-[0.72]">5</span></button>
+        <button type="button" data-portal-filter="open" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">待处理 <span class="font-mono text-[10.5px] opacity-[0.72]">1</span></button>
+        <button type="button" data-portal-filter="progress" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">进行中 <span class="font-mono text-[10.5px] opacity-[0.72]">1</span></button>
+        <button type="button" data-portal-filter="waiting" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">待客户回复 <span class="font-mono text-[10.5px] opacity-[0.72]">1</span></button>
+        <button type="button" data-portal-filter="resolved" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已解决 <span class="font-mono text-[10.5px] opacity-[0.72]">1</span></button>
+        <button type="button" data-portal-filter="closed" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center gap-[7px] rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已关闭 <span class="font-mono text-[10.5px] opacity-[0.72]">1</span></button>
+      </div>
+      <div class="flex min-w-0 items-center gap-2 max-[620px]:col-span-full">
+        <div class="relative flex min-w-0 flex-1 items-center">
+          <svg class="icon pointer-events-none absolute left-[10px] text-[15px] text-[var(--muted)]" aria-hidden="true"><use href="#i-search"></use></svg>
+          <input id="portal-search" type="search" maxlength="200" autocomplete="off" aria-label="搜索工单" placeholder="搜索工单编号或标题" class="h-8 w-full min-w-0 rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] py-0 pl-8 pr-2.5 text-[13px] text-[var(--ink-2)] transition-[border-color,box-shadow] placeholder:text-[var(--muted-2)] focus:border-[var(--accent)] focus:outline-none focus:ring-[3px] focus:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
         </div>
+        <button id="portal-reset" type="button" disabled class="inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[14px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)] disabled:pointer-events-none disabled:opacity-50">重置</button>
+      </div>
       </div>
 
-      <div class="portal-filters" aria-label="按状态筛选">
-        <button class="chip" type="button" data-portal-filter="all" aria-pressed="true">全部 <span class="count">6</span></button>
-        <button class="chip" type="button" data-portal-filter="open" aria-pressed="false">待处理 <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="progress" aria-pressed="false">进行中 <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="waiting" aria-pressed="false">待客户回复 <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="resolved" aria-pressed="false">已解决 <span class="count">1</span></button>
-        <button class="chip" type="button" data-portal-filter="closed" aria-pressed="false">已关闭 <span class="count">2</span></button>
-      </div>
-
-      <div class="card portal-list" id="portal-list">
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1042" data-portal-row data-status="progress">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1042</span>
-              <span class="portal-ticket__subject">导出报表时提示 504 超时</span>
+      <section id="portal-list" class="overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-3)] [&>a+a]:border-t [&>a+a]:border-[var(--line-soft)]" aria-label="我的工单">
+        <a href="portal-ticket-detail.html" data-portal-row data-status="progress" class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-raised)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-baseline gap-[9px]">
+              <span class="shrink-0 font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1042</span>
+              <span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] no-underline [overflow-wrap:anywhere] hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>导出报表时提示 504 超时</span>
             </div>
-            <div class="portal-ticket__meta">
-              <span>客服 陈牧 已回复</span>
-              <span class="dot" aria-hidden="true">·</span>
-              <span>更新于 12 分钟前</span>
+            <div class="mt-[5px] flex flex-wrap gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]">
+              <span>客服正在处理这张工单</span><span aria-hidden="true" class="text-[var(--separator-muted)]">·</span><span>负责人：陈牧</span>
             </div>
           </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--progress"><span class="dot"></span>进行中</span>
-            <span class="portal-ticket__time">11月1日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <div class="flex items-center justify-self-end gap-3 max-[620px]:mt-0.5 max-[620px]:justify-self-start">
+            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--accent)]"><span class="size-1.5 rounded-full bg-current"></span>进行中</span>
+            <span class="text-xs whitespace-nowrap text-[var(--muted)] max-[620px]:hidden">10月30日</span>
+            <svg class="icon shrink-0 text-[16px] text-[var(--ink-faint)] group-hover:text-[var(--ink-2)] max-[620px]:hidden" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
         </a>
 
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1036" data-portal-row data-status="waiting">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1036</span>
-              <span class="portal-ticket__subject">账单金额与套餐不符</span>
+        <a href="portal-ticket-detail.html" data-portal-row data-status="waiting" class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-raised)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-baseline gap-[9px]">
+              <span class="shrink-0 font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1036</span>
+              <span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] no-underline [overflow-wrap:anywhere] hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>账单金额与套餐不符</span>
             </div>
-            <div class="portal-ticket__meta">
-              <span class="badge badge--waiting" style="height:19px;font-size:10px"><span class="dot"></span>需要你的回复</span>
-              <span>客服 陈牧 在等你确认席位数量</span>
-            </div>
-          </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--waiting"><span class="dot"></span>待客户回复</span>
-            <span class="portal-ticket__time">10月30日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
-          </div>
-        </a>
-
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1031" data-portal-row data-status="resolved">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1031</span>
-              <span class="portal-ticket__subject">发票下载链接失效</span>
-            </div>
-            <div class="portal-ticket__meta">
-              <span>客服 陈牧 已标记解决</span>
-              <span class="dot" aria-hidden="true">·</span>
-              <span>请确认问题是否已解决</span>
+            <div class="mt-[5px] flex flex-wrap items-center gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]">
+              <span class="inline-flex min-h-[19px] items-center rounded-full border border-[var(--warning-line)] bg-[var(--warning-soft)] px-[7px] text-[10px] font-semibold whitespace-nowrap text-[var(--warning)]">需要你回复</span>
+              <span aria-hidden="true" class="text-[var(--separator-muted)]">·</span><span>负责人：陈牧</span>
             </div>
           </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--resolved"><span class="dot"></span>已解决</span>
-            <span class="portal-ticket__time">10月29日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <div class="flex items-center justify-self-end gap-3 max-[620px]:mt-0.5 max-[620px]:justify-self-start">
+            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--warning-line)] bg-[var(--warning-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--warning)]"><span class="size-1.5 rounded-full bg-current"></span>待客户回复</span>
+            <span class="text-xs whitespace-nowrap text-[var(--muted)] max-[620px]:hidden">10月30日</span>
+            <svg class="icon shrink-0 text-[16px] text-[var(--ink-faint)] group-hover:text-[var(--ink-2)] max-[620px]:hidden" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
         </a>
 
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1028" data-portal-row data-status="open">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1028</span>
-              <span class="portal-ticket__subject">想为团队增加只读成员</span>
+        <a href="portal-ticket-detail.html" data-portal-row data-status="open" class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-raised)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-baseline gap-[9px]">
+              <span class="shrink-0 font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1040</span>
+              <span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] no-underline [overflow-wrap:anywhere] hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>发票抬头需要修改</span>
             </div>
-            <div class="portal-ticket__meta">
-              <span>已提交，等待客服处理</span>
-              <span class="dot" aria-hidden="true">·</span>
-              <span>更新于 10月27日</span>
+            <div class="mt-[5px] flex flex-wrap gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]">
+              <span>已提交，等待客服处理</span><span aria-hidden="true" class="text-[var(--separator-muted)]">·</span><span>负责人：未分配</span>
             </div>
           </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--open"><span class="dot"></span>待处理</span>
-            <span class="portal-ticket__time">10月27日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <div class="flex items-center justify-self-end gap-3 max-[620px]:mt-0.5 max-[620px]:justify-self-start">
+            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-open-line)] bg-[var(--status-open-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--info)]"><span class="size-1.5 rounded-full bg-current"></span>待处理</span>
+            <span class="text-xs whitespace-nowrap text-[var(--muted)] max-[620px]:hidden">10月30日</span>
+            <svg class="icon shrink-0 text-[16px] text-[var(--ink-faint)] group-hover:text-[var(--ink-2)] max-[620px]:hidden" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
         </a>
 
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1024" data-portal-row data-status="closed">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1024</span>
-              <span class="portal-ticket__subject">CSV 文件中文编码异常</span>
+        <a href="portal-ticket-detail.html" data-portal-row data-status="resolved" class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-raised)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-baseline gap-[9px]">
+              <span class="shrink-0 font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1029</span>
+              <span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] no-underline [overflow-wrap:anywhere] hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>如何批量邀请团队成员</span>
             </div>
-            <div class="portal-ticket__meta">
-              <span>已确认解决</span>
-              <span class="dot" aria-hidden="true">·</span>
-              <span>关闭于 10月24日</span>
+            <div class="mt-[5px] flex flex-wrap gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]">
+              <span>客服已标记问题解决</span><span aria-hidden="true" class="text-[var(--separator-muted)]">·</span><span>负责人：许知远</span>
             </div>
           </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--closed"><span class="dot"></span>已关闭</span>
-            <span class="portal-ticket__time">10月22日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <div class="flex items-center justify-self-end gap-3 max-[620px]:mt-0.5 max-[620px]:justify-self-start">
+            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-resolved-line)] bg-[var(--status-resolved-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--success)]"><span class="size-1.5 rounded-full bg-current"></span>已解决</span>
+            <span class="text-xs whitespace-nowrap text-[var(--muted)] max-[620px]:hidden">10月28日</span>
+            <svg class="icon shrink-0 text-[16px] text-[var(--ink-faint)] group-hover:text-[var(--ink-2)] max-[620px]:hidden" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
         </a>
 
-        <a class="portal-ticket" href="portal-ticket-detail.html?ticket=SD-1019" data-portal-row data-status="closed">
-          <div>
-            <div class="portal-ticket__top" data-i18n-skip>
-              <span class="portal-ticket__id">SD-1019</span>
-              <span class="portal-ticket__subject">修改工作区名称</span>
+        <a href="portal-ticket-detail.html" data-portal-row data-status="closed" class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-5 py-4 no-underline transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-raised)] max-[620px]:grid-cols-1 max-[620px]:px-[15px] max-[620px]:py-3.5">
+          <div class="min-w-0">
+            <div class="flex min-w-0 items-baseline gap-[9px]">
+              <span class="shrink-0 font-mono text-xs whitespace-nowrap text-[var(--muted)] no-underline hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]">SD-1021</span>
+              <span class="min-w-0 text-[15px] font-medium leading-[1.45] text-[var(--ink)] no-underline [overflow-wrap:anywhere] hover:text-[var(--accent-ink)] hover:underline hover:underline-offset-[3px]" data-i18n-skip>登录验证码收不到</span>
             </div>
-            <div class="portal-ticket__meta">
-              <span>已确认解决</span>
-              <span class="dot" aria-hidden="true">·</span>
-              <span>关闭于 10月18日</span>
+            <div class="mt-[5px] flex flex-wrap gap-x-[9px] gap-y-1 text-[12.5px] text-[var(--muted)]">
+              <span>你已确认问题解决</span><span aria-hidden="true" class="text-[var(--separator-muted)]">·</span><span>负责人：陈牧</span>
             </div>
           </div>
-          <div class="portal-ticket__right">
-            <span class="badge badge--closed"><span class="dot"></span>已关闭</span>
-            <span class="portal-ticket__time">10月18日</span>
-            <svg class="icon portal-ticket__chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <div class="flex items-center justify-self-end gap-3 max-[620px]:mt-0.5 max-[620px]:justify-self-start">
+            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full border border-[var(--status-closed-line)] bg-[var(--status-closed-soft)] px-2 text-xs font-semibold whitespace-nowrap text-[var(--closed)]"><span class="size-1.5 rounded-full bg-current"></span>已关闭</span>
+            <span class="text-xs whitespace-nowrap text-[var(--muted)] max-[620px]:hidden">10月20日</span>
+            <svg class="icon shrink-0 text-[16px] text-[var(--ink-faint)] group-hover:text-[var(--ink-2)] max-[620px]:hidden" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
           </div>
         </a>
-      </div>
-
-      <div class="card empty-state" id="portal-empty" hidden style="margin-top:12px">
-        <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-inbox"></use></svg></span>
-        <h3>这个状态下没有工单</h3>
-        <p>切换到「全部」可以查看你提交过的所有工单。</p>
-        <button class="btn btn--secondary btn--sm" type="button" id="portal-clear">查看全部工单</button>
-      </div>
+        <div class="flex min-h-[43px] items-center gap-2.5 border-t border-[var(--line-soft)] px-[14px] py-[9px] text-[12px] text-[var(--muted)] max-[620px]:flex-wrap">
+          <span id="portal-range">显示第 1–5 张，共 5 张工单</span>
+          <span class="flex-1"></span>
+          <span>按最近活动排序</span>
+        </div>
+      </section>
     </main>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
   <script src="assets/app.js"></script>
 </body>

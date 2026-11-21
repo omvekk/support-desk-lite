@@ -60,7 +60,7 @@ Additional findings to verify:
 | Shared shells | AuthenticatedWorkspace, language control, desktop/sidebar/mobile drawer, breadcrumbs | 03 | portal and desk shared resources |
 | Customer list | /portal/tickets | 04 | portal-tickets.html |
 | Support list | /desk/tickets, Agent/Admin | 04 | desk-tickets.html, role=agent |
-| Overview | /desk/overview, Agent/Admin | 04 | No dedicated approved HTML; desk pages are vocabulary only |
+| Overview | /desk/overview, Agent/Admin | 04 | The captured Overview remains this migration's baseline. The later [restored prototype](../../prototypes/desk-overview.html) is the current layout reference |
 | Creation | /portal/tickets/new | 05 | portal-ticket-new.html |
 | Customer detail | /portal/tickets/[ticketId] | 05 | portal-ticket-detail.html |
 | Support detail | /desk/tickets/[ticketId] | 05 | desk-ticket-detail.html |
@@ -69,7 +69,7 @@ Additional findings to verify:
 | Knowledge categories | /desk/knowledge/categories | 06 | knowledge-categories.html |
 | Framework boundaries | app/loading.tsx, error.tsx, not-found.tsx; feature loading/error views belong to their feature owner | 03 and feature owners | No dedicated approved HTML |
 
-Use the [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map) and [knowledge map](../knowledge-base-rag/spec.md#approved-prototype-map) for exact scenario links. Inspect their HTML, app.css/app.js/i18n.js and, for knowledge, knowledge.css/knowledge.js. Prototype query parameters and storage remain review mechanisms only. `prototypes/index.html` is a navigator, not a product page.
+Use the [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map) and [knowledge map](../knowledge-base-rag/spec.md#current-prototype-map) for current HTML references and application test scenarios. Inspect their shared resources via [DESIGN.md](../../DESIGN.md#当前原型与验收). This migration's historical captures remain the comparison baseline for its recorded results.
 
 Excluded: migrating prototypes or E2E-only fixture pages; new product functions; visual redesign; fixing pre-existing business, layout, copy, or localization defects; API/contracts/database/worker changes; a new UI package, styling framework, generic component factory, dark theme, or token platform. Existing tests may be updated for legitimate primitive/DOM changes, without weakening behavior assertions or rewriting test fixture styling.
 

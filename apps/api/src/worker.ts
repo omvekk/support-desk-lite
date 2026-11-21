@@ -1,13 +1,18 @@
 import './config/load-env.js';
 import { createDbClient } from '@repo/db';
-import { createTicketBasicAnalyzer, createTicketReplyAnalyzer } from './analysis/analyzer.js';
 import {
   createDefaultTicketAnalysisRuntime,
   createTicketAnalysisWorker,
 } from './analysis/worker.js';
 import { parseWorkerEnv } from './config/worker-env.js';
-import { createKnowledgeEmbedder } from './knowledge/embedding.js';
 import { createKnowledgeIndexWorker } from './knowledge/index-worker.js';
+import { createApiKeyCipher, decodeApiKeyEncryptionKey } from './providers/api-key-cipher.js';
+import {
+  loadActiveEmbeddingContext,
+  loadEmbeddingContextForActivation,
+} from './providers/embedding-context.js';
+import { createPublicOutboundFetch } from './providers/public-outbound-fetch.js';
+import { createAnalysisProviderResolver } from './providers/resolve-analysis-provider.js';
 
 if (process.env.BUSINESS_READ_ONLY !== 'false') {
   console.log(
@@ -16,26 +21,27 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
 } else {
   const workerEnv = parseWorkerEnv(process.env);
   const database = createDbClient(workerEnv.DATABASE_URL);
-  const analyzeBasic = createTicketBasicAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
+  const apiKeyCipher = createApiKeyCipher(
+    decodeApiKeyEncryptionKey(workerEnv.AI_PROVIDER_ENCRYPTION_KEY),
+  );
+  const outboundFetch = createPublicOutboundFetch();
+  const resolveAnalysisProvider = createAnalysisProviderResolver({
+    database: database.db,
+    cipher: apiKeyCipher,
   });
-  const analyzeReply = createTicketReplyAnalyzer({
-    apiKey: workerEnv.OPENDESIGN_API_KEY,
-    baseURL: workerEnv.OPENDESIGN_API_BASE_URL,
-    model: workerEnv.OPENDESIGN_MODEL,
-  });
-  const embed = createKnowledgeEmbedder({
-    apiKey: workerEnv.QWEN_EMBEDDING_API_KEY,
-    baseURL: workerEnv.QWEN_EMBEDDING_BASE_URL,
-    model: workerEnv.QWEN_EMBEDDING_MODEL,
-  });
+  const embeddingContextDependencies = {
+    database: database.db,
+    apiKeyCipher,
+    fetch: outboundFetch,
+  };
   const ticketAnalysisRuntime = createDefaultTicketAnalysisRuntime({
     database,
-    analyzeBasic,
-    analyzeReply,
-    embed,
+    resolveAnalysisProvider,
+    fetch: outboundFetch,
+    loadActiveEmbeddingContext: async () => {
+      const resolution = await loadActiveEmbeddingContext(embeddingContextDependencies);
+      return resolution.status === 'ready' ? resolution.context : null;
+    },
   });
   const ticketAnalysisWorker = createTicketAnalysisWorker({
     database: database.db,
@@ -47,7 +53,16 @@ if (process.env.BUSINESS_READ_ONLY !== 'false') {
     database: database.db,
     redisUrl: workerEnv.REDIS_URL,
     businessWritesAllowed: true,
-    embed,
+    resolveEmbedding: async (activationId) => {
+      const resolution = await loadEmbeddingContextForActivation(
+        embeddingContextDependencies,
+        activationId,
+      );
+      if (resolution.status === 'ready') {
+        return { status: 'ready' as const, embed: resolution.context.embed };
+      }
+      return { status: resolution.status };
+    },
   });
 
   if (!ticketAnalysisWorker)

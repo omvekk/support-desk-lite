@@ -1,11 +1,17 @@
 import { knowledgeEmbeddingDimensions } from '../knowledge/embedding.js';
 import type { RetrievedPublicKnowledgeChunk } from '../knowledge/retrieve-public-knowledge-chunks.js';
 import type { TicketBasicAnalysisOutput, TicketReplyAnalysisOutput } from './analyzer.js';
-import type { TicketAnalysisRuntime } from './worker.js';
+import type {
+  TicketAnalysisProvider,
+  TicketAnalysisRetrievalContext,
+  TicketAnalysisRuntime,
+} from './worker.js';
 
 const defaultChunks: RetrievedPublicKnowledgeChunk[] = [
   { content: 'Deterministic knowledge chunk for tests.', sectionContext: 'Testing', distance: 0 },
 ];
+
+const defaultActivationId = '00000000-0000-4000-8000-000000000003';
 
 const defaultBasic: TicketBasicAnalysisOutput = {
   category: 'technical',
@@ -20,21 +26,31 @@ const defaultReply: TicketReplyAnalysisOutput = {
 
 export function createTicketAnalysisTestRuntime(options: {
   basic?: TicketBasicAnalysisOutput;
-  basicFn?: TicketAnalysisRuntime['analyzeBasic'];
+  basicFn?: TicketAnalysisProvider['analyzeBasic'];
   reply?: TicketReplyAnalysisOutput;
-  replyFn?: TicketAnalysisRuntime['analyzeReply'];
+  replyFn?: TicketAnalysisProvider['analyzeReply'];
+  loadAnalysisProvider?: TicketAnalysisRuntime['loadAnalysisProvider'];
   chunks?: RetrievedPublicKnowledgeChunk[];
-  embedTicketInput?: TicketAnalysisRuntime['embedTicketInput'];
+  embedTicketInput?: TicketAnalysisRetrievalContext['embedTicketInput'];
+  retrievalContext?: TicketAnalysisRetrievalContext | null;
 }): TicketAnalysisRuntime {
   const analyzeBasic = options.basicFn ?? (async () => options.basic ?? defaultBasic);
   const analyzeReply = options.replyFn ?? (async () => options.reply ?? defaultReply);
 
   return {
-    analyzeBasic,
-    analyzeReply,
-    embedTicketInput:
-      options.embedTicketInput ??
-      (async () => Array.from({ length: knowledgeEmbeddingDimensions }, () => 0)),
-    retrievePublicChunks: async () => options.chunks ?? defaultChunks,
+    loadAnalysisProvider:
+      options.loadAnalysisProvider ?? (async () => ({ analyzeBasic, analyzeReply })),
+    loadRetrievalContext: async () => {
+      if (options.retrievalContext === null) return null;
+      return (
+        options.retrievalContext ?? {
+          activationId: defaultActivationId,
+          embedTicketInput:
+            options.embedTicketInput ??
+            (async () => Array.from({ length: knowledgeEmbeddingDimensions }, () => 0)),
+          retrievePublicChunks: async () => options.chunks ?? defaultChunks,
+        }
+      );
+    },
   };
 }

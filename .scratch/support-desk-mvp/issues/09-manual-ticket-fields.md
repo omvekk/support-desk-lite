@@ -12,7 +12,7 @@
 
 **Required reading:** [AGENTS.md](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read the [Spec prototype map and source precedence](../spec.md#prototype-and-ticket-map) before UI work; inspect its linked shared CSS, interaction script, and translation resources as well as the page HTML.
 
-**Design and prototypes:** [Staff category/priority controls](../../../prototypes/desk-ticket-detail.html), [Closed detail](../../../prototypes/desk-ticket-detail.html?state=closed), and [read-only detail](../../../prototypes/desk-ticket-detail.html?mode=readonly). Inspect manual-confirmation presentation; field protections remain the Spec's transactional business rule.
+**Design and prototypes:** Use [staff detail](../../../prototypes/desk-ticket-detail.html) for the category, priority, and manual-confirmation layout. Verify Closed and read-only constraints and field protection in the application test environment.
 
 - [x] Before implementing UI changes, inspect the linked prototype pages and shared resources. Compare the rendered result in a browser with those pages and DESIGN.md in both languages and relevant desktop/narrow layouts, including the applicable mapped states. Record and resolve differences against the scoped source authorities; tests passing alone do not demonstrate visual/interaction alignment.
 - [x] Support only the six fixed categories account, usage, technical, billing, feature, other and Low/Medium/High priority semantics, preserving confirmed API enum values and new-ticket defaults other/medium. Localized labels never become stored values.

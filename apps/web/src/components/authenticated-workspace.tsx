@@ -6,11 +6,13 @@ import {
   BookOpen,
   Building2,
   ChevronDown,
+  Layers,
   LayoutDashboard,
   LoaderCircle,
   LogOut,
   Menu,
   ShieldCheck,
+  Sparkles,
   Ticket,
   X,
 } from "lucide-react";
@@ -75,6 +77,7 @@ export function AuthenticatedWorkspace({
   const [knowledgeOpen, setKnowledgeOpen] = useState(() =>
     pathname.startsWith("/desk/knowledge"),
   );
+  const [aiOpen, setAiOpen] = useState(() => pathname.startsWith("/desk/ai"));
   const signOutLock = useRef(false);
   const [signOutState, setSignOutState] = useState<
     "idle" | "pending" | "error"
@@ -114,6 +117,12 @@ export function AuthenticatedWorkspace({
   useEffect(() => {
     if (pathname.startsWith("/desk/knowledge")) {
       setKnowledgeOpen(true);
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (pathname.startsWith("/desk/ai")) {
+      setAiOpen(true);
     }
   }, [pathname]);
 
@@ -174,6 +183,9 @@ export function AuthenticatedWorkspace({
   const isOverview = pathname === "/desk/overview";
   const isKnowledgeArticles = pathname.startsWith("/desk/knowledge/articles");
   const isKnowledgeCategories = pathname === "/desk/knowledge/categories";
+  const isAiRoute = pathname.startsWith("/desk/ai");
+  const isAiAnalysis = pathname === "/desk/ai/analysis";
+  const isAiVector = pathname.startsWith("/desk/ai/vector");
 
   if (isCustomer) {
     return (
@@ -311,7 +323,10 @@ export function AuthenticatedWorkspace({
       </Link>
       <Link
         aria-current={
-          !isOverview && !isKnowledgeArticles && !isKnowledgeCategories
+          !isOverview &&
+          !isKnowledgeArticles &&
+          !isKnowledgeCategories &&
+          !isAiRoute
             ? "page"
             : undefined
         }
@@ -364,6 +379,55 @@ export function AuthenticatedWorkspace({
           ) : null}
         </div>
       ) : null}
+      {user.role === "admin" ? (
+        <>
+          <Button
+            aria-controls="desk-ai-subnav"
+            aria-expanded={aiOpen}
+            className={`${deskNavItemClass} w-full cursor-pointer justify-between border-0 bg-transparent text-left hover:bg-transparent hover:text-sidebar-link aria-expanded:bg-transparent aria-expanded:text-sidebar-link`}
+            onClick={() => setAiOpen((open) => !open)}
+            type="button"
+            variant="ghost"
+          >
+            <span className="flex min-w-0 items-center gap-[9px]">
+              <Sparkles aria-hidden="true" size={16} />
+              <span>{t("aiAssistant")}</span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className={`size-3.5 transition-transform motion-reduce:transition-none ${aiOpen ? "rotate-180" : ""}`}
+            />
+          </Button>
+          {aiOpen ? (
+            // biome-ignore lint/a11y/useSemanticElements: Link group; fieldset is reserved for form controls.
+            <div
+              aria-label={t("aiNavLabel")}
+              className="my-0.5 mb-1 ml-[25px] grid gap-0.5 border-l border-[rgb(255_255_255/10%)] pl-2.5"
+              id="desk-ai-subnav"
+              role="group"
+            >
+              <Link
+                aria-current={isAiAnalysis ? "page" : undefined}
+                className={deskSubNavItemClass}
+                href="/desk/ai/analysis"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Sparkles aria-hidden="true" size={13} />
+                <span>{t("aiAnalysis")}</span>
+              </Link>
+              <Link
+                aria-current={isAiVector ? "page" : undefined}
+                className={deskSubNavItemClass}
+                href="/desk/ai/vector"
+                onClick={() => setMenuOpen(false)}
+              >
+                <Layers aria-hidden="true" size={13} />
+                <span>{t("vectorProcessing")}</span>
+              </Link>
+            </div>
+          ) : null}
+        </>
+      ) : null}
     </nav>
   );
 
@@ -406,8 +470,9 @@ export function AuthenticatedWorkspace({
             className="workspace-chip__dot ml-auto size-1.5 flex-none rounded-full bg-sidebar-online"
           />
         </div>
-        {deskNav}
-        <div className="desk-sidebar__spacer flex-1" />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {deskNav}
+        </div>
         <div className="desk-demo-note mx-1 mt-2.5 mb-3 rounded-[8px] border border-sidebar-line p-2.5 text-[11.5px] leading-[1.5] text-sidebar-muted">
           <strong className="mb-0.5 block font-semibold text-sidebar-link-strong">
             {t("fictionalData")}
@@ -500,7 +565,11 @@ export function AuthenticatedWorkspace({
                 ? t("overview")
                 : isKnowledgeArticles || isKnowledgeCategories
                   ? t("knowledge")
-                  : t("tickets")}
+                  : isAiAnalysis
+                    ? t("aiAnalysis")
+                    : isAiVector
+                      ? t("vectorProcessing")
+                      : t("tickets")}
             </span>
           )}
           <span className="desk-topbar__spacer flex-1" />

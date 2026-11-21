@@ -1,7 +1,16 @@
 import type { DatabaseClient } from '@repo/db';
-import { knowledgeArticle, knowledgeCategory, knowledgeChunk } from '@repo/db';
-import { inArray } from 'drizzle-orm';
 import {
+  embeddingActivation,
+  knowledgeArticle,
+  knowledgeCategory,
+  knowledgeChunk,
+  providerConfiguration,
+  providerDefault,
+} from '@repo/db';
+import { eq, inArray } from 'drizzle-orm';
+import {
+  demoEmbeddingActivationId,
+  demoEmbeddingProviderConfigurationId,
   demoKnowledgeArticleFixtures,
   demoKnowledgeArticleId,
   demoKnowledgeCategoryFixtures,
@@ -20,4 +29,13 @@ export async function purgeDemoKnowledgeFixtures(database: DatabaseClient['db'])
   await database.delete(knowledgeChunk).where(inArray(knowledgeChunk.articleId, articleIds));
   await database.delete(knowledgeArticle).where(inArray(knowledgeArticle.id, articleIds));
   await database.delete(knowledgeCategory).where(inArray(knowledgeCategory.id, categoryIds));
+  await database
+    .delete(providerDefault)
+    .where(eq(providerDefault.embeddingActivationId, demoEmbeddingActivationId));
+  await database
+    .delete(embeddingActivation)
+    .where(eq(embeddingActivation.id, demoEmbeddingActivationId));
+  await database
+    .delete(providerConfiguration)
+    .where(eq(providerConfiguration.id, demoEmbeddingProviderConfigurationId));
 }

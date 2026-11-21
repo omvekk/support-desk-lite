@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md#知识文章列表状态筛选ticket-12), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and [authorization ADR](../../../docs/adr/0002-api-local-casl-authorization.md). Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Knowledge list](../../../prototypes/knowledge-list.html), [Agent view](../../../prototypes/knowledge-list.html?role=agent), `app.css`, `app.js`, `i18n.js`, `knowledge.css`, and `knowledge.js`. The existing HTML has category tag buttons and no state or reset control; Ticket 13 explicitly supersedes the category-chip shape and adds the state button group and Reset action. Keep the remaining Tailwind/shadcn layout, and compare both languages and wide/narrow viewports.
+**Design and prototypes:** Use [knowledge list](../../../prototypes/knowledge-list.html) for the category dropdown, Admin published-state buttons, and Reset. Verify Agent visibility and combined filter behavior in the application test environment. Compare both languages and relevant desktop and narrow layouts.
 
 **Existing API and implementation impact:** No endpoint, contract, query-parameter, or database change. `categoryId` and `publicationState` keep their Ticket 12 semantics, including Admin-only Draft/Archived access, Published content projection, pagination, and account-scoped query keys. The change is confined to `apps/web/src/features/knowledge/` and the list labels.
 

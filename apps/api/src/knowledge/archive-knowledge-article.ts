@@ -1,6 +1,7 @@
 import type { KnowledgeArticleArchiveRequest } from '@repo/contracts';
 import { type DatabaseClient, knowledgeArticle, knowledgeChunk } from '@repo/db';
 import { and, eq, ne } from 'drizzle-orm';
+import { lockEmbeddingDefaultForShare } from '../providers/embedding-activation-lock.js';
 import { mapKnowledgeArticleManagement } from './knowledge-article-mapper.js';
 
 export type ArchiveKnowledgeArticleResult =
@@ -29,11 +30,14 @@ export async function archiveKnowledgeArticle(
   const now = new Date();
 
   const [row] = await database.transaction(async (transaction) => {
+    // Lock order: Embedding default row first, then the article row.
+    await lockEmbeddingDefaultForShare(transaction);
     const [updated] = await transaction
       .update(knowledgeArticle)
       .set({
         publicationState: 'archived',
         indexSubmissionId: null,
+        indexActivationId: null,
         indexState: null,
         indexFailureReason: null,
         editVersion: body.expectedEditVersion + 1,

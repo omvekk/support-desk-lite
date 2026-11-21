@@ -8,137 +8,155 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-  <link rel="stylesheet" href="assets/app.css">
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body class="auth-page" data-page="login">
-  <div class="auth">
-    <aside class="auth-aside">
-      <a class="brand" href="login.html" aria-label="Support Desk Lite">
-        <span class="brand__mark" aria-hidden="true">S</span>
-        <span class="brand__text">Support Desk Lite<small>AI-assisted support</small></span>
+<body data-shell="none" class="min-h-screen">
+  <div class="grid min-h-screen grid-cols-[minmax(0,1.02fr)_minmax(420px,0.98fr)] max-[1080px]:grid-cols-1">
+    <aside class="relative isolate flex flex-col overflow-x-hidden overflow-y-auto bg-[var(--brand-panel)] px-11 pb-9 pt-[34px] text-[var(--brand-panel-ink)] max-[1080px]:hidden" aria-label="Support Desk Lite">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(var(--brand-panel-grid-line)_1px,transparent_1px),linear-gradient(90deg,var(--brand-panel-grid-line)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:linear-gradient(to_bottom,transparent_12%,black_70%)]"></div>
+
+      <a href="login.html" class="inline-flex w-fit items-center gap-[9px] text-inherit no-underline" aria-label="Support Desk Lite">
+        <span class="grid size-7 place-items-center rounded-[8px] bg-[var(--accent)] text-[13px] font-bold text-white">S</span>
+        <span class="grid text-[13px] font-semibold leading-[1.3]">Support Desk Lite<small class="text-[9px] font-medium uppercase tracking-[0.08em] text-[var(--sidebar-muted)]">AI 辅助客服</small></span>
       </a>
-      <div class="auth-aside__body">
-        <h1>把每一次求助，<br>变成<em>可追踪的进展</em>。</h1>
-        <p class="auth-aside__lead">一个轻量工单系统：客户提交问题，客服在同一处处理对话、内部协作与 AI 建议。没有复杂流程配置，只有清晰的状态和可靠的权限边界。</p>
-        <div class="auth-points">
-          <div class="auth-point">
-            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-ticket"></use></svg></span>
+
+      <div class="mt-auto w-full max-w-[460px] pb-10 pt-12">
+        <h1 class="text-[clamp(30px,3.3vw,43px)] font-semibold leading-[1.2] tracking-[-0.03em] text-[var(--brand-panel-title)] [overflow-wrap:anywhere]">
+          <span>把每一次求助，</span><br>
+          <span>变成<em class="not-italic text-[var(--brand-panel-accent)]">可追踪的进展</em>。</span>
+        </h1>
+        <p class="mt-3.5 max-w-[400px] text-[14.5px] leading-[1.75] text-[var(--brand-panel-copy)] [overflow-wrap:anywhere]">
+          一个轻量工单系统：客户提交问题，客服在同一处处理对话、内部协作与 AI 建议。没有复杂流程配置，只有清晰的状态和可靠的权限边界。
+        </p>
+
+        <div class="mt-8 grid gap-3.5">
+          <div class="flex min-w-0 items-start gap-[11px]">
+            <span class="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[var(--brand-panel-tile-line)] bg-[var(--brand-panel-tile)] text-[var(--brand-panel-icon)]"><svg class="icon text-[17px]" aria-hidden="true"><use href="#i-ticket"></use></svg></span>
             <div>
-              <h2>完整生命周期</h2>
-              <p>从待处理到已关闭，每一次状态变化都有明确的业务规则。</p>
+              <h2 class="text-[13.5px] font-semibold leading-[1.4] text-[var(--brand-panel-heading)]">完整生命周期</h2>
+              <p class="mt-0.5 text-[12.5px] leading-[1.6] text-[var(--brand-panel-muted)]">从待处理到已关闭，每一次状态变化都有明确的业务规则。</p>
             </div>
           </div>
-          <div class="auth-point">
-            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+          <div class="flex min-w-0 items-start gap-[11px]">
+            <span class="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[var(--brand-panel-tile-line)] bg-[var(--brand-panel-tile)] text-[var(--brand-panel-icon)]"><svg class="icon text-[17px]" aria-hidden="true"><use href="#i-lock"></use></svg></span>
             <div>
-              <h2>公开回复与内部备注隔离</h2>
-              <p>客户只能看到公开消息，内部讨论留在工作台。</p>
+              <h2 class="text-[13.5px] font-semibold leading-[1.4] text-[var(--brand-panel-heading)]">公开回复与内部备注隔离</h2>
+              <p class="mt-0.5 text-[12.5px] leading-[1.6] text-[var(--brand-panel-muted)]">客户只能看到公开消息，内部讨论留在工作台。</p>
             </div>
           </div>
-          <div class="auth-point">
-            <span class="icon-box"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+          <div class="flex min-w-0 items-start gap-[11px]">
+            <span class="grid size-[30px] flex-none place-items-center rounded-[8px] border border-[var(--brand-panel-tile-line)] bg-[var(--brand-panel-tile)] text-[var(--brand-panel-icon)]"><svg class="icon text-[17px]" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
             <div>
-              <h2>AI 只做建议</h2>
-              <p>分类、优先级与回复草稿由客服确认，AI 不会自动发送。</p>
+              <h2 class="text-[13.5px] font-semibold leading-[1.4] text-[var(--brand-panel-heading)]">AI 只做建议</h2>
+              <p class="mt-0.5 text-[12.5px] leading-[1.6] text-[var(--brand-panel-muted)]">分类、优先级与回复草稿由客服确认，AI 不会自动发送。</p>
             </div>
           </div>
         </div>
       </div>
-      <div class="auth-aside__foot">
-        <span class="dot" aria-hidden="true"></span>
-        <span>虚构演示数据 · 无公开注册 · 公开部署默认只读</span>
-      </div>
+
+      <p class="flex flex-wrap items-center gap-2 text-[11.5px] leading-[1.5] text-[var(--brand-panel-footer)]">
+        <span aria-hidden="true" class="size-[5px] flex-none rounded-full bg-[var(--brand-panel-dot)]"></span>
+        虚构演示数据 · 无公开注册 · 公开部署默认只读
+      </p>
     </aside>
 
-    <main class="auth-main">
-      <div class="lang-switch lang-switch--floating" data-lang-switch role="group" aria-label="切换语言 / Language">
-        <button type="button" data-lang-option="zh" aria-pressed="true" title="中文">中</button>
-        <button type="button" data-lang-option="en" aria-pressed="false" title="English">EN</button>
-      </div>
-      <div class="auth-card">
-        <div class="auth-card__head">
-          <span class="auth-card__eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>统一登录</span>
-          <h2>进入 Support Desk Lite</h2>
-          <p class="auth-card__sub">选择下方演示身份，自动填入账号信息。不同角色会进入对应的客户门户或客服工作台。</p>
+    <main class="relative flex items-center justify-center bg-[var(--surface)] px-7 py-[34px] max-[1080px]:min-h-screen max-[1080px]:items-start max-[1080px]:pt-[66px] max-[620px]:px-[18px] max-[620px]:pb-[26px] max-[620px]:pt-[62px]">
+      <div class="absolute right-6 top-[18px] z-[6] max-[620px]:right-[18px]">
+        <div class="inline-flex h-7 items-center gap-0.5 rounded-[7px] border border-[var(--line)] bg-[var(--surface)] p-0.5" data-lang-switch role="group" aria-label="切换语言 / Language">
+          <button type="button" data-lang-option="zh" aria-pressed="true" title="中文" class="grid h-6 min-w-7 place-items-center rounded-[5px] px-1.5 text-[11.5px] font-semibold text-[var(--muted)] transition-colors aria-pressed:bg-[var(--surface-3)] aria-pressed:text-[var(--ink)]">中</button>
+          <button type="button" data-lang-option="en" aria-pressed="false" title="English" class="grid h-6 min-w-7 place-items-center rounded-[5px] px-1.5 text-[11.5px] font-semibold text-[var(--muted)] transition-colors aria-pressed:bg-[var(--surface-3)] aria-pressed:text-[var(--ink)]">EN</button>
         </div>
+      </div>
 
-        <form class="auth-form" id="login-form" novalidate>
-          <div id="login-error" class="form-alert" role="alert" hidden>
-            <svg class="icon" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
-            <span id="login-error-text"></span>
+      <div class="w-full max-w-[392px]">
+        <header class="mb-5">
+          <p class="mb-2 inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
+            <svg class="icon flex-none text-[14px]" aria-hidden="true"><use href="#i-shield"></use></svg>
+            统一登录
+          </p>
+          <h2 class="text-[23px] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--ink)] [overflow-wrap:anywhere]">进入 Support Desk Lite</h2>
+          <p class="mt-[5px] text-[13.5px] leading-[1.6] text-[var(--muted)] [overflow-wrap:anywhere]">选择演示身份会自动填入邮箱和密码，然后点击登录。客户进入门户，客服和管理员进入概览页。</p>
+        </header>
+
+        <form id="login-form" class="mt-5 grid gap-3.5" novalidate>
+          <p id="login-error" class="rounded-[7px] border border-[var(--danger-line)] bg-[var(--danger-soft)] px-2.5 py-[9px] text-[12px] leading-[1.5] text-[var(--danger)]" role="alert" hidden></p>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="login-email">邮箱</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" value="su.rui@supportdesk.example" placeholder="name@example.com" class="block h-[43px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] py-0 text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
           </div>
-          <div class="field">
-            <label for="email">邮箱</label>
-            <input class="input" id="email" name="email" type="email" autocomplete="username" placeholder="name@example.com" required>
-          </div>
-          <div class="field">
-            <label for="password">密码</label>
-            <div class="password-wrap">
-              <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="输入演示密码" required>
-              <button class="password-toggle" id="password-toggle" type="button" aria-label="显示密码">
-                <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="login-password">密码</label>
+            <div class="relative">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" value="support-demo" placeholder="输入密码" class="block h-[43px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] pr-[42px] py-0 text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+              <button type="button" data-password-toggle="login-password" aria-label="显示密码" class="absolute right-1.5 top-1/2 grid size-[30px] -translate-y-1/2 place-items-center rounded-[6px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+                <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-eye"></use></svg>
               </button>
             </div>
-            <span class="hint">选择演示身份后会自动填入演示密码。</span>
+            <p class="text-[11.5px] leading-[1.4] text-[var(--muted)]">选择演示身份后会自动填入演示密码。</p>
           </div>
-          <button class="btn btn--primary btn--block" id="login-submit" type="submit">登录</button>
+
+          <button type="submit" class="inline-flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:border-[var(--login-submit-hover)] hover:bg-[var(--login-submit-hover)] disabled:cursor-wait disabled:opacity-70">
+            登录
+            <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+          </button>
         </form>
 
-        <div class="demo-accounts">
-          <div class="demo-accounts__head"><h3>演示账号</h3></div>
-          <div class="demo-list">
-            <button class="demo-account" type="button" data-demo-account data-email="su.rui@supportdesk.example" aria-pressed="false">
-              <span class="avatar">苏</span>
-              <span class="demo-account__meta">
-                <span class="demo-account__name">苏芮 <span class="role-tag badge badge--progress" style="height:19px;font-size:10px">Admin</span></span>
-                <span class="demo-account__email">su.rui@supportdesk.example</span>
+        <section class="mt-6" aria-labelledby="demo-accounts-heading">
+          <div class="mb-2 flex items-center gap-2 after:h-px after:flex-1 after:bg-[var(--line)] after:content-['']">
+            <h3 id="demo-accounts-heading" class="text-[11.5px] font-semibold uppercase tracking-[0.07em] text-[var(--muted)]">演示账号</h3>
+          </div>
+          <div class="grid gap-1.5">
+            <button type="button" data-demo-account data-role="admin" data-email="su.rui@supportdesk.example" data-password="support-demo" aria-pressed="true" class="flex w-full min-w-0 cursor-pointer items-center justify-start gap-[9px] rounded-[8px] border border-[var(--accent)] bg-[var(--accent-soft)] p-[8px_9px] text-left transition-colors hover:border-[var(--accent)]">
+              <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-admin-soft)] text-[11px] font-semibold text-[var(--role-admin)]">苏</span>
+              <span class="grid min-w-0 flex-1 gap-px">
+                <span class="flex items-center gap-1.5 text-[13px] font-semibold leading-[1.35] text-[var(--ink)]">苏芮 <span class="flex-none rounded-full bg-[var(--role-admin-chip)] px-[5px] py-px text-[10px] font-semibold text-[var(--role-admin)]">管理员</span></span>
+                <span class="overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-[var(--muted)]">su.rui@supportdesk.example</span>
               </span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon text-[14px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
             </button>
-            <button class="demo-account" type="button" data-demo-account data-email="chen.mu@supportdesk.example" aria-pressed="false">
-              <span class="avatar avatar--agent">陈</span>
-              <span class="demo-account__meta">
-                <span class="demo-account__name">陈牧 <span class="role-tag badge badge--open" style="height:19px;font-size:10px">Agent</span></span>
-                <span class="demo-account__email">chen.mu@supportdesk.example</span>
+
+            <button type="button" data-demo-account data-role="agent" data-email="chen.mu@supportdesk.example" data-password="support-demo" aria-pressed="false" class="flex w-full min-w-0 cursor-pointer items-center justify-start gap-[9px] rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-[8px_9px] text-left transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)]">
+              <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-agent-soft)] text-[11px] font-semibold text-[var(--role-agent)]">陈</span>
+              <span class="grid min-w-0 flex-1 gap-px">
+                <span class="flex items-center gap-1.5 text-[13px] font-semibold leading-[1.35] text-[var(--ink)]">陈牧 <span class="flex-none rounded-full bg-[var(--role-agent-chip)] px-[5px] py-px text-[10px] font-semibold text-[var(--role-agent-chip-ink)]">客服</span></span>
+                <span class="overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-[var(--muted)]">chen.mu@supportdesk.example</span>
               </span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon text-[14px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
             </button>
-            <button class="demo-account" type="button" data-demo-account data-email="xu.zhiyuan@supportdesk.example" aria-pressed="false">
-              <span class="avatar avatar--agent">许</span>
-              <span class="demo-account__meta">
-                <span class="demo-account__name">许知远 <span class="role-tag badge badge--open" style="height:19px;font-size:10px">Agent</span></span>
-                <span class="demo-account__email">xu.zhiyuan@supportdesk.example</span>
+
+            <button type="button" data-demo-account data-role="agent" data-email="xu.zhiyuan@supportdesk.example" data-password="support-demo" aria-pressed="false" class="flex w-full min-w-0 cursor-pointer items-center justify-start gap-[9px] rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-[8px_9px] text-left transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)]">
+              <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-agent-soft)] text-[11px] font-semibold text-[var(--role-agent)]">许</span>
+              <span class="grid min-w-0 flex-1 gap-px">
+                <span class="flex items-center gap-1.5 text-[13px] font-semibold leading-[1.35] text-[var(--ink)]">许知远 <span class="flex-none rounded-full bg-[var(--role-agent-chip)] px-[5px] py-px text-[10px] font-semibold text-[var(--role-agent-chip-ink)]">客服</span></span>
+                <span class="overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-[var(--muted)]">xu.zhiyuan@supportdesk.example</span>
               </span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon text-[14px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
             </button>
-            <button class="demo-account" type="button" data-demo-account data-email="lin.zhixia@northwind.example" aria-pressed="false">
-              <span class="avatar avatar--customer">林</span>
-              <span class="demo-account__meta">
-                <span class="demo-account__name">林知夏 <span class="role-tag badge badge--waiting" style="height:19px;font-size:10px">Customer</span></span>
-                <span class="demo-account__email">lin.zhixia@northwind.example</span>
+
+            <button type="button" data-demo-account data-role="customer" data-email="lin.zhixia@northwind.example" data-password="support-demo" aria-pressed="false" class="flex w-full min-w-0 cursor-pointer items-center justify-start gap-[9px] rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-[8px_9px] text-left transition-colors hover:border-[var(--line-strong)] hover:bg-[var(--surface-2)]">
+              <span class="grid size-7 flex-none place-items-center rounded-full bg-[var(--role-customer-soft)] text-[11px] font-semibold text-[var(--role-customer)]">林</span>
+              <span class="grid min-w-0 flex-1 gap-px">
+                <span class="flex items-center gap-1.5 text-[13px] font-semibold leading-[1.35] text-[var(--ink)]">林知夏 <span class="flex-none rounded-full bg-[var(--role-customer-chip)] px-[5px] py-px text-[10px] font-semibold text-[var(--role-customer-chip-ink)]">客户</span></span>
+                <span class="overflow-hidden text-ellipsis text-[11.5px] leading-[1.4] text-[var(--muted)]">lin.zhixia@northwind.example</span>
               </span>
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              <svg class="icon text-[14px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
             </button>
           </div>
-        </div>
+        </section>
 
-        <div class="auth-readonly">
-          <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-          <span><strong>公开只读演示：</strong>登录、退出与账号切换保持可用；工单创建、回复、状态变更与 AI 重分析会被禁用。你可以 <a href="login.html?mode=readonly">以只读模式预览登录</a>，真实限制由服务端配置执行。</span>
-        </div>
+        <aside class="mt-[18px] flex items-start gap-2 rounded-[8px] border border-[var(--warning-line)] bg-[var(--warning-soft)] p-[10px_11px] text-[12px] leading-[1.55] text-[var(--warning)]" role="note">
+          <svg class="icon mt-px flex-none text-[15px]" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <p class="m-0"><strong class="font-semibold">公开只读演示: </strong>登录、退出与演示账号切换保持可用。工单写入和 AI 操作由服务端部署配置控制。</p>
+        </aside>
       </div>
     </main>
   </div>
 
-  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <script src="assets/icons.js"></script>
+  <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
-  <!-- Login flow amendment approved 2026-11-04:
-       See ../DESIGN.md and ../.scratch/support-desk-mvp/issues/18-login-navigation.md.
-       Cards fill credentials only. Production locks submission through completed
-       navigation and shows no continue/sign-out intermediate panel.
-       Production staff landing is /desk/overview; this static prototype retains
-       desk-tickets.html as a placeholder because no Overview HTML exists.
-       Its 700ms timer is a review fixture, not a production requirement. -->
   <script src="assets/app.js"></script>
 </body>
 </html>
