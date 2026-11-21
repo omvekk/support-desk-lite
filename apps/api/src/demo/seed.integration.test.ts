@@ -17,11 +17,18 @@ import {
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { KnowledgeIndexQueue } from '../knowledge/enqueue-knowledge-index.js';
+import { type KnowledgeIndexJobData, knowledgeIndexJobName } from '../knowledge/index-queue.js';
 import { activateProviderConfiguration } from '../providers/activate-provider-configuration.js';
 import { createApiKeyCipher } from '../providers/api-key-cipher.js';
 import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
-import { allDemoTicketIds, demoTicketFixtureKeys, demoTicketId } from './demo-fixture-ids.js';
+import {
+  allDemoTicketIds,
+  demoFixtureUuid,
+  demoTicketFixtureKeys,
+  demoTicketId,
+} from './demo-fixture-ids.js';
 import {
   demoEmbeddingActivationId,
   demoEmbeddingApiKey,
@@ -538,6 +545,195 @@ if (!testDatabaseUrl) {
         await database.db
           .delete(providerConfiguration)
           .where(eq(providerConfiguration.id, priorConfigurationId));
+      }
+    });
+
+    it('indexes missing demo articles in an Admin activation space instead of writing demo vectors', async () => {
+      await purgeDemoKnowledgeFixtures(database.db);
+      await database.db
+        .update(providerDefault)
+        .set({ providerConfigurationId: null, embeddingActivationId: null })
+        .where(eq(providerDefault.providerType, 'embedding'));
+      const cipher = createApiKeyCipher(Buffer.alloc(32, 31));
+      await seedDemoData(database.db, seedSecret, { apiKeyCipher: cipher });
+
+      const admin: CurrentUser = {
+        id: 'demo-admin',
+        name: '苏芮',
+        email: 'su.rui@supportdesk.example',
+        role: 'admin',
+        status: 'active',
+      };
+      const priorConfigurationId = crypto.randomUUID();
+      const seededAt = new Date(Date.UTC(2026, 10, 24, 8, 0));
+      const adminModelId = `admin-demo-model-${crypto.randomUUID().slice(0, 8)}`;
+      const missingArticleId = demoKnowledgeArticleId('csv-utf8-export');
+      const queued: { name: string; data: KnowledgeIndexJobData }[] = [];
+      const queue: KnowledgeIndexQueue = {
+        add: async (name, data) => {
+          queued.push({ name, data });
+        },
+      };
+      let adminActivationId: string | undefined;
+
+      try {
+        await database.db.insert(providerConfiguration).values({
+          id: priorConfigurationId,
+          providerType: 'embedding',
+          displayName: 'Prior Admin embedding',
+          baseUrl: 'https://prior-admin-embedding.example.test/v1',
+          modelId: 'prior-admin-embedding-model',
+          apiKeyEncrypted: cipher.encrypt('sk-prior-admin-embedding', 'embedding'),
+          requestDimensions: false,
+          createdAt: seededAt,
+          updatedAt: seededAt,
+        });
+        const priorActivation = await activateProviderConfiguration(
+          database.db,
+          priorConfigurationId,
+          admin,
+          {
+            businessWritesAllowed: true,
+            supportedProviderTypes: ['analysis', 'embedding'],
+            apiKeyCipher: cipher,
+            knowledgeIndexQueue: queue,
+          },
+        );
+        expect(priorActivation.status).toBe('activated');
+        if (priorActivation.status !== 'activated') {
+          throw new Error('Expected the prior Admin activation');
+        }
+        expect(priorActivation.embeddingRebuild?.activationId).toEqual(expect.any(String));
+        await database.db
+          .update(providerConfiguration)
+          .set({ modelId: adminModelId, updatedAt: seededAt })
+          .where(eq(providerConfiguration.id, demoEmbeddingProviderConfigurationId));
+
+        const activation = await activateProviderConfiguration(
+          database.db,
+          demoEmbeddingProviderConfigurationId,
+          admin,
+          {
+            businessWritesAllowed: true,
+            supportedProviderTypes: ['analysis', 'embedding'],
+            apiKeyCipher: cipher,
+            knowledgeIndexQueue: queue,
+          },
+        );
+        expect(activation.status).toBe('activated');
+        if (activation.status !== 'activated' || !activation.embeddingRebuild) {
+          throw new Error('Expected a new Admin activation on the demo configuration');
+        }
+        adminActivationId = activation.embeddingRebuild.activationId ?? undefined;
+        if (!adminActivationId) throw new Error('Expected the new activation id');
+        expect(adminActivationId).not.toBe(demoEmbeddingActivationId);
+
+        const [pointer] = await database.db
+          .select({
+            providerConfigurationId: providerDefault.providerConfigurationId,
+            embeddingActivationId: providerDefault.embeddingActivationId,
+          })
+          .from(providerDefault)
+          .where(eq(providerDefault.providerType, 'embedding'))
+          .limit(1);
+        expect(pointer).toEqual({
+          providerConfigurationId: demoEmbeddingProviderConfigurationId,
+          embeddingActivationId: adminActivationId,
+        });
+
+        // Simulate one demo article disappearing after the Admin activation.
+        await database.db
+          .delete(knowledgeChunk)
+          .where(eq(knowledgeChunk.articleId, missingArticleId));
+        await database.db.delete(knowledgeArticle).where(eq(knowledgeArticle.id, missingArticleId));
+        queued.length = 0;
+
+        await seedDemoData(database.db, seedSecret, {
+          apiKeyCipher: cipher,
+          knowledgeIndexQueue: queue,
+        });
+
+        const [preservedPointer] = await database.db
+          .select({
+            providerConfigurationId: providerDefault.providerConfigurationId,
+            embeddingActivationId: providerDefault.embeddingActivationId,
+          })
+          .from(providerDefault)
+          .where(eq(providerDefault.providerType, 'embedding'))
+          .limit(1);
+        expect(preservedPointer).toEqual(pointer);
+
+        const [recreated] = await database.db
+          .select({
+            indexState: knowledgeArticle.indexState,
+            indexSubmissionId: knowledgeArticle.indexSubmissionId,
+            indexActivationId: knowledgeArticle.indexActivationId,
+            indexFailureReason: knowledgeArticle.indexFailureReason,
+          })
+          .from(knowledgeArticle)
+          .where(eq(knowledgeArticle.id, missingArticleId))
+          .limit(1);
+        expect(recreated).toMatchObject({
+          indexState: 'pending',
+          indexActivationId: adminActivationId,
+          indexFailureReason: null,
+        });
+        expect(recreated?.indexSubmissionId).toMatch(/^[0-9a-f-]{36}$/);
+        expect(recreated?.indexSubmissionId).not.toBe(
+          demoFixtureUuid('knowledge/index-submission/csv-utf8-export'),
+        );
+
+        const seededChunks = await database.db
+          .select({ id: knowledgeChunk.id })
+          .from(knowledgeChunk)
+          .where(eq(knowledgeChunk.articleId, missingArticleId));
+        expect(seededChunks).toEqual([]);
+
+        expect(queued).toHaveLength(1);
+        expect(queued[0]).toEqual({
+          name: knowledgeIndexJobName,
+          data: {
+            articleId: missingArticleId,
+            publishedRevision: 1,
+            indexSubmissionId: recreated?.indexSubmissionId,
+            activationId: adminActivationId,
+          },
+        });
+
+        const rebuild = await loadEmbeddingRebuildSummary(database.db);
+        expect(rebuild).toMatchObject({
+          activationId: adminActivationId,
+          providerConfigurationId: demoEmbeddingProviderConfigurationId,
+          completedArticles: 0,
+          superseded: false,
+        });
+      } finally {
+        await database.db
+          .update(providerDefault)
+          .set({ providerConfigurationId: null, embeddingActivationId: null })
+          .where(eq(providerDefault.providerType, 'embedding'));
+        const demoArticleIds = demoKnowledgeArticleFixtures.map((article) =>
+          demoKnowledgeArticleId(article.key),
+        );
+        await database.db
+          .delete(knowledgeChunk)
+          .where(inArray(knowledgeChunk.articleId, demoArticleIds));
+        await database.db
+          .update(knowledgeArticle)
+          .set({ indexActivationId: null })
+          .where(inArray(knowledgeArticle.id, demoArticleIds));
+        await database.db
+          .delete(embeddingActivation)
+          .where(
+            inArray(embeddingActivation.providerConfigurationId, [
+              demoEmbeddingProviderConfigurationId,
+              priorConfigurationId,
+            ]),
+          );
+        await database.db
+          .delete(providerConfiguration)
+          .where(eq(providerConfiguration.id, priorConfigurationId));
+        await purgeDemoKnowledgeFixtures(database.db);
       }
     });
 
