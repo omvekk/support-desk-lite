@@ -34,6 +34,7 @@ export function ProviderRow({
       }`}
       data-provider-id={provider.id}
       data-default={provider.isDefault ? "true" : "false"}
+      tabIndex={provider.isDefault ? -1 : undefined}
     >
       <div className="grid gap-3 min-[760px]:grid-cols-[minmax(0,1fr)_auto] min-[760px]:items-start">
         <div className="flex min-w-0 items-start gap-3">

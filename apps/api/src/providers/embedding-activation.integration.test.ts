@@ -841,11 +841,21 @@ if (!testDatabaseUrl || !testRedisUrl) {
     it('reports a superseded activation response with its transaction-captured count', async () => {
       const firstConfiguration = await createConfiguration({ label: 'superseded-response-a' });
       const secondConfiguration = await createConfiguration({ label: 'superseded-response-b' });
-      const article = await createArticle({
-        title: 'Superseded response article',
-        body: '# Superseded response\n\nThe first switch captured this affected article.',
+      const firstArticle = await createArticle({
+        title: 'Superseded response article one',
+        body: '# Superseded response one\n\nThe first switch captured this affected article.',
       });
-      await publish(article.id, article.editVersion);
+      const secondArticle = await createArticle({
+        title: 'Superseded response article two',
+        body: '# Superseded response two\n\nThe first switch captured this affected article.',
+      });
+      const thirdArticle = await createArticle({
+        title: 'Superseded response article three',
+        body: '# Superseded response three\n\nThe first switch captured this affected article.',
+      });
+      const firstPublished = await publish(firstArticle.id, firstArticle.editVersion);
+      const secondPublished = await publish(secondArticle.id, secondArticle.editVersion);
+      await publish(thirdArticle.id, thirdArticle.editVersion);
 
       let releaseFirstJob!: () => void;
       let markFirstJobBlocked!: () => void;
@@ -888,6 +898,12 @@ if (!testDatabaseUrl || !testRedisUrl) {
       });
       await firstJobBlocked;
 
+      // Archive two of the three articles A captured before B activates, so the
+      // live corpus has only one article when B switches. A's response must
+      // still report its own transaction-captured count of three.
+      await archive(firstArticle.id, firstPublished.data.editVersion);
+      await archive(secondArticle.id, secondPublished.data.editVersion);
+
       const secondResponse = await gatedApp.request(
         `/api/v1/providers/${secondConfiguration.id}/default`,
         {
@@ -903,6 +919,8 @@ if (!testDatabaseUrl || !testRedisUrl) {
         providerConfigurationId: secondConfiguration.id,
         status: 'rebuilding',
         totalArticles: 1,
+        completedArticles: 0,
+        failedArticles: 0,
         superseded: false,
       });
 
@@ -915,7 +933,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         activationId: firstBody.data.embeddingRebuild?.activationId,
         providerConfigurationId: firstConfiguration.id,
         status: 'rebuilding',
-        totalArticles: 1,
+        totalArticles: 3,
         completedArticles: 0,
         failedArticles: 0,
         superseded: true,

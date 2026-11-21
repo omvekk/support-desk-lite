@@ -29,11 +29,12 @@ import {
 export type DemoKnowledgeSeedOptions = {
   apiKeyCipher?: ApiKeyCipher;
   /**
-   * Test seam for the first-Admin-activation race. It runs after seed's
-   * transaction starts but before it creates or locks the embedding default
-   * row, mirroring the window in which another transaction can create it.
+   * Test-only seam for the seed/Admin-activation lock-order regression. It runs
+   * after seed holds both the demo configuration row and the Embedding default
+   * row, so a concurrent activation can be coordinated against the exact lock
+   * order used in production. It is a no-op when omitted.
    */
-  beforeEmbeddingDefaultWrite?: () => Promise<void> | void;
+  afterEmbeddingDefaultLock?: () => Promise<void> | void;
 };
 
 export async function seedDemoKnowledge(
@@ -51,19 +52,12 @@ export async function seedDemoKnowledge(
   );
   const seededAt = new Date(Date.UTC(2026, 9, 15, 8, 0));
 
-  await database.transaction(async (transaction) => {
-    await options.beforeEmbeddingDefaultWrite?.();
-    // Create the singleton row before taking the row lock. Without this step
-    // `SELECT ... FOR UPDATE` would lock nothing when no Admin has selected a
-    // default yet, and a concurrent first activation could slip between the
-    // select and seed's write. Both writers insert this row before locking, so
-    // the insert/conflict serializes them: whichever reaches it first wins.
-    await transaction
-      .insert(providerDefault)
-      .values({ providerType: 'embedding', updatedAt: seededAt })
-      .onConflictDoNothing({ target: providerDefault.providerType });
-    const existingEmbeddingDefault = await lockEmbeddingDefaultForUpdate(transaction, seededAt);
+  let contentActivationId = demoEmbeddingActivationId;
 
+  await database.transaction(async (transaction) => {
+    // Lock order matches Admin activation: configuration row first, then the
+    // Embedding default row. Reversing these in either writer lets seed and a
+    // concurrent activation each hold one row and wait for the other (40P01).
     await transaction
       .insert(providerConfiguration)
       .values({
@@ -78,6 +72,15 @@ export async function seedDemoKnowledge(
         updatedAt: seededAt,
       })
       .onConflictDoNothing();
+    const [demoConfiguration] = await transaction
+      .select({ id: providerConfiguration.id })
+      .from(providerConfiguration)
+      .where(eq(providerConfiguration.id, demoEmbeddingProviderConfigurationId))
+      .for('update')
+      .limit(1);
+    if (!demoConfiguration) {
+      throw new Error('Demo embedding provider configuration was not available');
+    }
 
     await transaction
       .insert(embeddingActivation)
@@ -91,14 +94,20 @@ export async function seedDemoKnowledge(
       })
       .onConflictDoNothing();
 
+    const lockedEmbeddingDefault = await lockEmbeddingDefaultForUpdate(transaction, seededAt);
+    await options.afterEmbeddingDefaultLock?.();
+    const lockedPointer = lockedEmbeddingDefault.providerConfigurationId;
+    const lockedActivation = lockedEmbeddingDefault.embeddingActivationId;
+
     // Admin selections are authoritative. The demo default is only installed
-    // when no default exists yet or the demo configuration is already selected.
-    // The lock is held until commit, so whichever of seed and an Admin
-    // activation acquires it first wins and seed never overwrites Admin state.
-    if (
-      existingEmbeddingDefault.providerConfigurationId === null ||
-      existingEmbeddingDefault.providerConfigurationId === demoEmbeddingProviderConfigurationId
-    ) {
+    // when no default exists yet or the demo configuration is already selected
+    // without an Admin activation. A non-demo activation on the demo
+    // configuration is an Admin choice and must survive re-seeding.
+    const installDemoDefault =
+      lockedPointer === null ||
+      (lockedPointer === demoEmbeddingProviderConfigurationId &&
+        (lockedActivation === null || lockedActivation === demoEmbeddingActivationId));
+    if (installDemoDefault) {
       await transaction
         .update(providerDefault)
         .set({
@@ -107,6 +116,13 @@ export async function seedDemoKnowledge(
           updatedAt: seededAt,
         })
         .where(eq(providerDefault.providerType, 'embedding'));
+    } else if (
+      lockedPointer === demoEmbeddingProviderConfigurationId &&
+      lockedActivation !== null
+    ) {
+      // Keep newly seeded demo content in the active vector space when an Admin
+      // activated the demo configuration itself.
+      contentActivationId = lockedActivation;
     }
 
     await transaction
@@ -151,8 +167,7 @@ export async function seedDemoKnowledge(
             editVersion: article.publicationState === 'archived' ? 3 : 1,
             publishedAt,
             indexSubmissionId,
-            indexActivationId:
-              indexSubmissionId && article.indexState ? demoEmbeddingActivationId : null,
+            indexActivationId: indexSubmissionId && article.indexState ? contentActivationId : null,
             indexState: article.indexState,
             indexFailureReason: article.indexFailureReason ?? null,
             createdAt: seededAt,
@@ -194,7 +209,7 @@ export async function seedDemoKnowledge(
         articleId,
         publishedRevision: revision,
         indexSubmissionId: submissionId,
-        activationId: demoEmbeddingActivationId,
+        activationId: contentActivationId,
         ordinal,
         sectionContext: section.sectionContext,
         content: section.content,

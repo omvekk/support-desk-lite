@@ -1,6 +1,9 @@
 "use client";
 
-import type { ProviderConfiguration } from "@repo/contracts";
+import type {
+  ProviderConfiguration,
+  ProviderConfigurationList,
+} from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info, Layers, LoaderCircle, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
@@ -106,9 +109,40 @@ export function VectorSettingsWorkspace() {
       // can miss an article published before activation.
       const rebuildCount = result.embeddingRebuild?.totalArticles ?? 0;
       const rebuildExpected = rebuildCount > 0;
+      const superseded = result.embeddingRebuild?.superseded === true;
       await Promise.all([refreshList(), refreshSummary()]);
       setSwitchTargetId(null);
       setSwitchError(null);
+
+      if (superseded) {
+        // Another switch became the default after this activation committed.
+        // The refreshed server list, not the activation response's stale
+        // default, decides what the UI presents as current.
+        const refreshed = queryClient.getQueryData<ProviderConfigurationList>(
+          providerConfigurationListQueryKeyFor(accountId),
+        );
+        const current = refreshed?.items.find((item) => item.isDefault) ?? null;
+        setFeedback({
+          tone: "success",
+          title: t("defaultChangedSupersededTitle"),
+          message: current
+            ? t("defaultChangedSupersededBody", {
+                target: provider.displayName,
+                current: current.displayName,
+              })
+            : t("defaultChangedSupersededUnknownCurrentBody", {
+                target: provider.displayName,
+              }),
+        });
+        const focusTarget = current
+          ? document.querySelector<HTMLElement>(
+              `[data-provider-id="${current.id}"]`,
+            )
+          : document.querySelector<HTMLElement>("[data-add-provider]");
+        window.setTimeout(() => focusTarget?.focus(), 0);
+        return;
+      }
+
       setFeedback({
         tone: "success",
         title: t("defaultChangedTitle"),
