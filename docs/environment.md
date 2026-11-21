@@ -8,7 +8,7 @@
 | 配置位置 | 职责 |
 | --- | --- |
 | 根 `.env`（模板 `.env.example`） | 仅供本地 `compose.dev.yaml` 配置 PostgreSQL、Redis 的五项初始化与端口变量。 |
-| `apps/api/.env.local`（模板 `apps/api/.env.example`） | 本地 API、Worker 配置；数据库工具也从该文件读取目标连接。 |
+| `apps/api/.env.local`（模板 `apps/api/.env.example`） | 本地 API、Worker 运行时配置；数据库工具也从该文件读取目标连接。开发者验证 CLI 的输入不写入该模板。 |
 | `apps/web/.env.local`（模板 `apps/web/.env.example`） | 本地 Web 的公开 API 地址和服务端 API 地址。 |
 | 根 `.env.production.example` | 生产参数参考模板；在 VPS 的 1Panel 中配置实际运行环境。 |
 
@@ -38,7 +38,12 @@
 | API_HOST_PORT / WEB_HOST_PORT | 生产 API / Web 映射到宿主机的端口                            | 生产 Compose 必填                                             | Compose 解析           | 否         |
 | COMPOSE_PROFILES              | Compose 服务 profile                                         | 完整业务部署设为 `analysis` 以启动 Worker                     | Compose 解析           | 否         |
 
-以下变量只属于显式开发者验证 CLI，**不是** API 或 Worker 的运行时配置，也不由 `compose.yaml` 注入：
+以下变量只属于显式开发者验证 CLI，**不是** API 或 Worker 的运行时配置，不由 `compose.yaml` 注入，也不写入 `apps/api/.env.example`。需要时在命令前显式设置进程环境，例如：
+
+```sh
+OPENDESIGN_API_KEY=... OPENDESIGN_API_BASE_URL=https://amr-link.open-design.ai/v1 OPENDESIGN_MODEL=deepseek-v4.1-flash \
+  corepack pnpm --filter @repo/api verify:opendesign --preflight
+```
 
 | 变量                   | 消费者 / 用途                                  | 必填与默认                                                          | 生效阶段 | 敏感 |
 | ---------------------- | ---------------------------------------------- | ------------------------------------------------------------------- | -------- | ---- |

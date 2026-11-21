@@ -37,7 +37,7 @@ corepack pnpm dev
 corepack pnpm --filter @repo/api dev:worker
 ```
 
-启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成），并用同一命令生成 `AI_PROVIDER_ENCRYPTION_KEY`；可写 API 与 Worker 必须共享这个服务端密钥，只读 API 可省略。工单分析与知识索引都使用管理员在「AI 助手」页面保存的默认配置；Provider API Key 只在页面写入、不会回显。`OPENDESIGN_*` 与 `QWEN_EMBEDDING_*` 仅供显式开发者 CLI（`verify:opendesign` / `verify:knowledge`）使用，不是 Worker 运行时配置。不要把密钥放进 Web 环境、浏览器、日志或聊天。完成工作区构建后，运行 `corepack pnpm --filter @repo/api seed:demo` 创建虚构演示账号与工单。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>；本地 API 模板启用业务写入，可分别运行 `corepack pnpm --filter @repo/api dev`、`corepack pnpm --filter @repo/api dev:worker` 和 `corepack pnpm --filter @repo/web dev`。API 基础健康检查不依赖数据库连接。
+启动前将 `apps/api/.env.local` 中的 `BETTER_AUTH_SECRET` 换成随机值（可用 `openssl rand -base64 32` 生成），并用同一命令生成 `AI_PROVIDER_ENCRYPTION_KEY`；可写 API 与 Worker 必须共享这个服务端密钥，只读 API 可省略。工单分析与知识索引都使用管理员在「AI 助手」页面保存的默认配置；Provider API Key 只在页面写入、不会回显。`OPENDESIGN_*` 与 `QWEN_EMBEDDING_*` 仅供显式开发者 CLI（`verify:opendesign` / `verify:knowledge`）使用，不是 Worker 运行时配置，也不在 `apps/api/.env.example` 中。不要把密钥放进 Web 环境、浏览器、日志或聊天。完成工作区构建后，运行 `corepack pnpm --filter @repo/api seed:demo` 创建虚构演示账号与工单。Web 位于 <http://localhost:3000>，API 位于 <http://localhost:4000>；本地 API 模板启用业务写入，可分别运行 `corepack pnpm --filter @repo/api dev`、`corepack pnpm --filter @repo/api dev:worker` 和 `corepack pnpm --filter @repo/web dev`。API 基础健康检查不依赖数据库连接。
 
 Customer Portal 使用 `/portal/tickets`，Support Desk 使用 `/desk/tickets`；登录位于 `/login`。API 不可用时页面会显示对应错误反馈。
 

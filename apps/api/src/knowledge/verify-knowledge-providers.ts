@@ -80,12 +80,12 @@ async function main(): Promise<void> {
   if (mode === '--preflight') {
     if (!preflight.embeddingApiKeyConfigured) {
       console.log(
-        'QWEN_EMBEDDING_API_KEY is not configured. Set it in apps/api/.env.local before --live.',
+        'QWEN_EMBEDDING_API_KEY is not configured. Set it in the explicit CLI process environment before --live.',
       );
     }
     if (!preflight.generationApiKeyConfigured) {
       console.log(
-        'OPENDESIGN_API_KEY is not configured. Set it in apps/api/.env.local before --live.',
+        'OPENDESIGN_API_KEY is not configured. Set it in the explicit CLI process environment before --live.',
       );
     }
     console.log('No provider request was sent.');
