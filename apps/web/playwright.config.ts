@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { e2eAuthSecret } from "./e2e/auth-fixture";
+import { e2eAuthSecret, e2eProviderEncryptionKey } from "./e2e/auth-fixture";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) {
@@ -33,6 +33,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
+        AI_PROVIDER_ENCRYPTION_KEY: e2eProviderEncryptionKey,
         BETTER_AUTH_SECRET: e2eAuthSecret,
         BETTER_AUTH_URL: apiOrigin,
         DATABASE_URL: testDatabaseUrl,

@@ -125,7 +125,7 @@ async function main(): Promise<void> {
   if (!endpointConfig.success) {
     const names = [...new Set(endpointConfig.error.issues.map((issue) => String(issue.path[0])))];
     console.error(
-      `Set or correct ${names.join(', ')} in apps/api/.env.local or the server process environment. No provider request was sent.`,
+      `Set or correct ${names.join(', ')} in the explicit CLI process environment. No provider request was sent.`,
     );
     process.exitCode = 1;
     return;
@@ -134,7 +134,7 @@ async function main(): Promise<void> {
   const apiKey = process.env.OPENDESIGN_API_KEY?.trim();
   if (mode === '--live' && !apiKey) {
     console.error(
-      'OPENDESIGN_API_KEY is missing from apps/api/.env.local or the server process environment. No provider request was sent.',
+      'OPENDESIGN_API_KEY is missing from the explicit CLI process environment. No provider request was sent.',
     );
     process.exitCode = 1;
     return;
@@ -163,7 +163,7 @@ async function main(): Promise<void> {
     );
     if (!apiKey) {
       console.log(
-        'OPENDESIGN_API_KEY is not configured. Set it in apps/api/.env.local before --live.',
+        'OPENDESIGN_API_KEY is not configured. Set it in the explicit CLI process environment before --live.',
       );
     }
     console.log('No provider request was sent.');

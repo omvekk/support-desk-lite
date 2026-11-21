@@ -251,4 +251,32 @@ describe('API business ability', () => {
     expect(agent.can('close', resolved)).toBe(false);
     expect(admin.can('close', resolved)).toBe(false);
   });
+
+  it('limits provider configuration management to Admin and protects the current default from edits', () => {
+    const admin = defineBusinessAbility({ id: 'admin-123', role: 'admin' });
+    const agent = defineBusinessAbility({ id: 'agent-123', role: 'agent' });
+    const customer = defineBusinessAbility({ id: 'customer-123', role: 'customer' });
+    const inactive = subject('ProviderConfiguration', {
+      id: 'provider-123',
+      providerType: 'analysis' as const,
+      isDefault: false,
+    });
+    const currentDefault = subject('ProviderConfiguration', {
+      id: 'provider-456',
+      providerType: 'analysis' as const,
+      isDefault: true,
+    });
+
+    expect(admin.can('read', 'ProviderConfiguration')).toBe(true);
+    expect(admin.can('create', 'ProviderConfiguration')).toBe(true);
+    expect(admin.can('activate', 'ProviderConfiguration')).toBe(true);
+    expect(admin.can('update', inactive)).toBe(true);
+    expect(admin.can('update', currentDefault)).toBe(false);
+
+    expect(agent.can('read', 'ProviderConfiguration')).toBe(false);
+    expect(agent.can('create', 'ProviderConfiguration')).toBe(false);
+    expect(agent.can('update', inactive)).toBe(false);
+    expect(agent.can('activate', 'ProviderConfiguration')).toBe(false);
+    expect(customer.can('read', 'ProviderConfiguration')).toBe(false);
+  });
 });

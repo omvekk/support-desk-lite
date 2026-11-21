@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Public article](../../../prototypes/knowledge-article.html?id=KB-101), [editor](../../../prototypes/knowledge-editor.html), [index failure after publication](../../../prototypes/knowledge-editor.html?index=fail), [failed-index display/retry](../../../prototypes/knowledge-editor.html?index=failed-now), and [knowledge list](../../../prototypes/knowledge-list.html). Compare actual publication/index feedback, not prototype timers.
+**Design and prototypes:** Use [article](../../../prototypes/knowledge-article.html), [editor](../../../prototypes/knowledge-editor.html), and [knowledge list](../../../prototypes/knowledge-list.html) for the page layouts and index status placement. Verify publication, failed indexing, and retry in the application test environment.
 
 **Existing baseline:** [MVP 10 native queue/enqueue reliability](../../support-desk-mvp/issues/10-asynchronous-ai-analysis.md) and its accepted limitations; blockers supply vector-capable environments and publication/read flow.
 

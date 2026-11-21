@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Existing AI panel](../../../prototypes/desk-ticket-detail.html), [pending](../../../prototypes/desk-ticket-detail.html?ai=pending), [failed](../../../prototypes/desk-ticket-detail.html?ai=failed), [knowledge reply states](../spec.md#approved-prototype-map), [Closed](../../../prototypes/desk-ticket-detail.html?state=closed), and [read-only](../../../prototypes/desk-ticket-detail.html?mode=readonly). Inspect shared resources and compare affected Chinese/English wide/narrow presentation. The RAG demo's whole-panel replacement is not permission to hide successful basic results.
+**Design and prototypes:** Use [staff detail](../../../prototypes/desk-ticket-detail.html) for the AI panel layout. Verify pending, failed, Closed, read-only, and knowledge reply states in the application test environment. Keep successful basic results visible. [Knowledge prototype map](../spec.md#current-prototype-map).
 
 **Existing baseline:** [MVP 10 analysis](../../support-desk-mvp/issues/10-asynchronous-ai-analysis.md), [11 reviewed reply](../../support-desk-mvp/issues/11-reviewed-ai-reply.md), and [12 resubmission](../../support-desk-mvp/issues/12-manual-ai-resubmission.md), including completion records.
 

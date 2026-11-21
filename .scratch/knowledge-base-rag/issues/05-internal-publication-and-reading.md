@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Knowledge list](../../../prototypes/knowledge-list.html), [Agent list](../../../prototypes/knowledge-list.html?role=agent), [Internal article](../../../prototypes/knowledge-article.html?id=KB-105), [editor](../../../prototypes/knowledge-editor.html), and [publication failure](../../../prototypes/knowledge-editor.html?state=publishfail). Compare relevant bilingual wide/narrow reading/publication states and shared resources.
+**Design and prototypes:** Use [knowledge list](../../../prototypes/knowledge-list.html), [article](../../../prototypes/knowledge-article.html), and [editor](../../../prototypes/knowledge-editor.html) for the list, reading, and editing layouts. Verify Agent access, Internal publication, and publication failure in the application test environment. Compare both languages and relevant desktop and narrow layouts.
 
 **Existing baseline:** Blockers supply category management and Admin working drafts; existing staff identity and response-isolation rules remain in force.
 

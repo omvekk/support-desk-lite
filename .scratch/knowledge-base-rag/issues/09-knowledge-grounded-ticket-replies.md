@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Ready reply](../../../prototypes/desk-ticket-detail.html?reply=ready), [processing](../../../prototypes/desk-ticket-detail.html?reply=processing), [insufficient knowledge](../../../prototypes/desk-ticket-detail.html?reply=insufficient), [technical failure](../../../prototypes/desk-ticket-detail.html?reply=failed), [original basic-AI panel](../../../prototypes/desk-ticket-detail.html), [Closed](../../../prototypes/desk-ticket-detail.html?state=closed), and [read-only](../../../prototypes/desk-ticket-detail.html?mode=readonly). Preserve successful basic results even though the prototype switches whole panels; compare affected bilingual wide/narrow states.
+**Design and prototypes:** Use [staff detail](../../../prototypes/desk-ticket-detail.html) for the AI panel layout. Verify all reply outcomes, Closed and read-only states, and retained basic results in the application test environment. Compare both languages and relevant desktop and narrow layouts.
 
 **Existing baseline:** 02 supplies stage-capable persistence/contracts/views; 06 supplies eligible complete Public vectors. Existing MVP 09–12 manual fields, analysis, reviewed reply and resubmission remain the regression baseline.
 

@@ -12,7 +12,7 @@
 
 **Required reading:** [AGENTS.md](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read the [Spec prototype map and source precedence](../spec.md#prototype-and-ticket-map) before UI work; inspect its linked shared CSS, interaction script, and translation resources as well as the page HTML.
 
-**Design and prototypes:** [Login](../../../prototypes/login.html) and its [read-only notice](../../../prototypes/login.html?mode=readonly). Inspect the login form, demo-account area, and the 中 / EN control; language runtime follows the Spec, not prototype query parameters.
+**Design and prototypes:** Inspect [login](../../../prototypes/login.html) for the form, demo accounts, and the 中 / EN control. Verify read-only notices and locale behavior in the application test environment.
 
 - [x] Before implementing UI changes, inspect the linked prototype pages and shared resources. Compare the rendered result in a browser with those pages and DESIGN.md in both languages and relevant desktop/narrow layouts, including the applicable mapped states. Record and resolve differences against the scoped source authorities; tests passing alone do not demonstrate visual/interaction alignment.
 - [x] Use next-intl without changing the existing App Router page-directory structure, introducing locale segments, or using external or hidden internal language-routing rewrites. Keep Cache Components and the existing production startup safeguards enabled.

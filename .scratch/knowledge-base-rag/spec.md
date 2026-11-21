@@ -8,7 +8,7 @@ Baseline: [Support Desk MVP Spec](../support-desk-mvp/spec.md). Read [AGENTS.md]
 
 This feature selectively supersedes the MVP's RAG exclusion, ticket-only input for suggested replies, single four-field generation call, and all-or-nothing analysis completion. Other MVP rules remain effective. The [existing-system impact](#existing-system-impact) identifies later alignment; the original MVP Spec, architecture, and completed tickets have not been rewritten. Glossary and ADRs remain in their established locations.
 
-Ticket publication was separately authorized and is complete. It does not authorize business implementation, dependency installation, database/container changes, or live provider calls. Preserve the approved prototype files; the concrete table/DTO/route proposals remain engineering drafts.
+Ticket publication was separately authorized and is complete. It does not authorize business implementation, dependency installation, database/container changes, or live provider calls. The concrete table/DTO/route proposals remain engineering drafts.
 
 ## Confirmed Requirements
 
@@ -112,7 +112,7 @@ The first version retains the Working Draft and current Published Content; it do
 - Keyword search matches title/body text. It does not promise Chinese segmentation, synonyms, cross-language matching, or semantic relevance.
 - Do not embed a manual knowledge-search panel into ticket detail. Staff can open knowledge reading in a new tab without navigating away from page-local ticket drafts.
 - Reuse the existing bilingual UI, feedback, accessibility, responsive behavior, and shared component system. Article content stays in its original language.
-- The user has approved the knowledge pages and RAG reply-panel design; see the [approved prototype map](#approved-prototype-map). Use DESIGN.md and the actual pages/shared resources for implementation comparison in both languages and relevant wide/narrow states. Mock parameters/data/storage do not override product or engineering rules.
+- The user has approved the knowledge pages and RAG reply-panel design; see the [current prototype map](#current-prototype-map). Use DESIGN.md and the actual pages/shared resources for implementation comparison in both languages and relevant wide/narrow states. Mock parameters/data/storage do not override product or engineering rules.
 
 #### Publication-state filter follow-up — 2026-11-17
 
@@ -440,23 +440,20 @@ Previous repository checks passed typecheck/test from Turbo cache and build both
 
 ## Prototype Requirements
 
-The user explicitly approved the current knowledge pages and RAG reply-panel design on 2026-11-15. This section is now the design reference and implementation-comparison entry point. Visual/interaction details follow [DESIGN.md](../../DESIGN.md) and these actual pages; table/DTO names and production route proposals remain unfrozen. The [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map) still applies to unchanged flows; the [review index](../../prototypes/index.html) is navigation only.
+The user approved the original knowledge pages and RAG reply-panel design on 2026-11-15. The current HTML was restored from the delivered Next.js application. Use [DESIGN.md](../../DESIGN.md#当前原型与验收) for visual rules, shared assets, and browser comparison. General ticket and login references are in the [MVP prototype map](../support-desk-mvp/spec.md#prototype-and-ticket-map).
 
-### Approved prototype map
+### Current prototype map
 
-| Surface/reference | Current files and role |
+| Surface | Current HTML reference and available demonstration |
 | --- | --- |
-| Workspace/list reference | [desk-tickets.html](../../prototypes/desk-tickets.html): shell, list density, search/filter and role/read-only vocabulary |
-| Approved knowledge list/search | [knowledge-list.html](../../prototypes/knowledge-list.html); [Agent](../../prototypes/knowledge-list.html?role=agent), [loading](../../prototypes/knowledge-list.html?state=loading), [empty](../../prototypes/knowledge-list.html?state=empty), [read error](../../prototypes/knowledge-list.html?state=error); enter an unmatched search term for no-results feedback |
-| Approved article reading | [Public article](../../prototypes/knowledge-article.html?id=KB-101), [Internal](../../prototypes/knowledge-article.html?id=KB-105), [Draft for Admin](../../prototypes/knowledge-article.html?id=KB-106), [Archived for Admin](../../prototypes/knowledge-article.html?id=KB-090); add `role=agent` to inspect the staff-only reading restriction |
-| Approved article editor | [knowledge-editor.html](../../prototypes/knowledge-editor.html); [save failure](../../prototypes/knowledge-editor.html?state=savefail), [conflict](../../prototypes/knowledge-editor.html?state=conflict), [publication failure](../../prototypes/knowledge-editor.html?state=publishfail), [failed Public index after publishing](../../prototypes/knowledge-editor.html?index=fail), [immediate failed-index display](../../prototypes/knowledge-editor.html?index=failed-now); edit fields and use Save/Publish/Edit/Preview to inspect interactive states |
-| Approved category management | [knowledge-categories.html](../../prototypes/knowledge-categories.html), [Agent restriction](../../prototypes/knowledge-categories.html?role=agent); inspect create/rename, referenced-category deletion restriction, and unused-category deletion |
-| Approved knowledge reply-panel states | [Ready](../../prototypes/desk-ticket-detail.html?reply=ready), [processing](../../prototypes/desk-ticket-detail.html?reply=processing), [insufficient knowledge](../../prototypes/desk-ticket-detail.html?reply=insufficient), [technical failure](../../prototypes/desk-ticket-detail.html?reply=failed); retain original ticket/basic-AI [pending](../../prototypes/desk-ticket-detail.html?ai=pending), [failure](../../prototypes/desk-ticket-detail.html?ai=failed), [Closed](../../prototypes/desk-ticket-detail.html?state=closed), and [read-only](../../prototypes/desk-ticket-detail.html?mode=readonly) references |
-| Shared resources | [app.css](../../prototypes/assets/app.css), [app.js](../../prototypes/assets/app.js), [i18n.js](../../prototypes/assets/i18n.js), [knowledge.css](../../prototypes/assets/knowledge.css), [knowledge.js](../../prototypes/assets/knowledge.js) |
+| Workspace | [Support Desk overview](../../prototypes/desk-overview.html) and [ticket list](../../prototypes/desk-tickets.html) show the workspace shell and list density |
+| Knowledge list and search | [Knowledge list](../../prototypes/knowledge-list.html) demonstrates category, keyword, Published/Draft/Archived filters, Reset, and no-match feedback |
+| Article reading | [Article](../../prototypes/knowledge-article.html) shows a fixed Public article and its reading layout |
+| Article editor | [Editor](../../prototypes/knowledge-editor.html) shows an existing article with its editing layout and available index status |
+| Category management | [Categories](../../prototypes/knowledge-categories.html) shows the Admin management layout and simulated actions |
+| Knowledge reply panel | [Support Desk detail](../../prototypes/desk-ticket-detail.html) shows the AI panel in a fixed example state |
 
-Approval is the user's explicit design decision, not a claim that prototype JavaScript implements real persistence, permissions, queue execution, index isolation, or all business combinations. Preserve these files and compare the formal implementation with the mapped references. `role`, `state`, `index`, `reply`, `ai`, `mode`, `id`, and `lang` parameters select fictional review scenes only; production derives identity, resource scope, content/state, locale and deployment mode from the confirmed server contracts.
-
-The `?reply=...` demo hides the old `#ai-panel` and shows the knowledge reply panel, so it does not simultaneously demonstrate the retained basic three-field result required by this Spec. Reuse the approved visual groups while implementing both basic results and reply state; do not copy the demo's whole-panel replacement into production. Likewise, demo page sizes, body-length limits, corpus values, timeouts/timers, and client-only role checks do not become production requirements. Follow [Outcomes and retries](#outcomes-and-retries), [Language and human review](#language-and-human-review), and the server authorization rules where mock behavior is simplified.
+Verify role and permission changes, alternative article states, load/save/publication errors, index failure/retry, and the full basic-analysis and reply outcome matrix in the application test environment. Existing browser coverage includes [publication filters](../../apps/web/e2e/knowledge-publication-state.spec.ts), [category access](../../apps/web/e2e/knowledge-categories.spec.ts), [publication and indexing](../../apps/web/e2e/knowledge-publish-index.spec.ts), [insufficient knowledge](../../apps/web/e2e/knowledge-rag-insufficient.spec.ts), and [technical failure and retry](../../apps/web/e2e/knowledge-rag-technical-retry.spec.ts). Consult the requirements below for the applicable states of each change.
 
 ### Required surfaces and interactions
 
@@ -468,9 +465,7 @@ The `?reply=...` demo hides the old `#ai-panel` and shows the knowledge reply pa
 | Category management | Small Admin surface to create/rename/delete unused categories and explain reference rejection; no tree, ticket-category editor, or article reassignment automation |
 | Existing AI panel | Every [analysis outcome](#outcomes-and-retries), with independent basic/reply progress, retained successful basic results, ready-only insertion, and Closed/read-only restrictions |
 
-The mapped pages and their approved workspace layout are the implementation references. Use the existing Tailwind/shadcn visual system, Lucide icons, typography, colors, accessibility, and responsive behavior; do not reinterpret design approval as authority to redesign login/Customer Portal, add a second visual system, or change confirmed business rules.
-
-The existing list HTML contains category tag buttons and no state or reset control. Ticket 13 explicitly supersedes the category-chip shape and adds the Admin state button group and toolbar Reset; retain the remaining layout and shared resources. Implementation acceptance compares the controls in Chinese/English and wide/narrow layouts, including keyboard operation and the combined-filter states; the static prototype remains unchanged and does not include the new controls.
+Use the mapped pages for layout and the existing Tailwind/shadcn, Lucide, typography, accessibility, and responsive patterns. Compare the filters in both languages and on wide and narrow screens, including keyboard operation. Verify combined filters and role-dependent behavior in the application test environment.
 
 ### State and review coverage
 
@@ -479,7 +474,7 @@ The existing list HTML contains category tag buttons and no state or reset contr
 - AI pending/processing does not block normal ticket handling. Insufficient knowledge has no insertion/reanalysis/waiting action; technical reply retry keeps basic output; ready insertion preserves nonempty-draft confirmation and explicit human sending. Do not expose reference titles/snippets/citations/source controls; article reading still displays its own title/body normally.
 - Follow [retrieval-time consistency](#retrieval-time-consistency--explicit-product-decision): do not add final knowledge checks, retroactive warnings/revocation, automatic regeneration, or wait-for-new-article workflows. Only new jobs/technical retries retrieve fresh knowledge. Preserve both message drafts across polling, refetches, locale changes and failed sends; AI state changes do not advance activity clocks.
 - Cover Chinese/English UI, wide/narrow layouts, long mixed content/code, keyboard/focus/accessibility, Active Agent/Admin and Disabled/unauthorized boundaries, Draft/Published/Archived and Public/Internal labels, and public Demo read-only restrictions. Customer has no knowledge entry/read/search interface.
-- Prototype mock parameters/timers/storage select fictional scenes only; they do not define authorization or production persistence. Avoid importing business content from prototype/Seed as authoritative product policy.
-- Later UI implementation must open the mapped pages and shared resources and record bilingual wide/narrow browser comparison, relevant state coverage, and any actual differences. This approval record is not a substitute for implementation acceptance or a claim that new browser checks ran here.
+- Prototype data, timing, and storage support fictional demonstrations. Authorization, production persistence, and product policy follow this Spec.
+- For later UI work, open the mapped pages and shared resources. Record bilingual wide/narrow browser comparison, application test coverage for the required states, and differences that affect acceptance.
 
-Product scope, Q27–Q33 interactions, and the mapped prototype design are confirmed. The approved 11-ticket breakdown has been published; execution is explicitly excluded from this publication task. Concrete engineering proposals remain drafts. Source-document alignment, business implementation, infrastructure rebuild and paid/live validation remain later work; prototype confirmation and ticket publication alone start none of them.
+The original publication recorded the confirmed product scope, Q27–Q33 decisions, and prototype approval across 11 tickets. Consult each ticket for implementation and verification status, and use the current map above for HTML references.

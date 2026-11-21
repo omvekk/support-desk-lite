@@ -10,6 +10,7 @@ export const apiHealthResponseSchema = z.object({
 });
 
 export const apiErrorCodeSchema = z.enum([
+  'API_KEY_REQUIRED_FOR_BASE_URL_CHANGE',
   'BAD_REQUEST',
   'CONFLICT',
   'FORBIDDEN',

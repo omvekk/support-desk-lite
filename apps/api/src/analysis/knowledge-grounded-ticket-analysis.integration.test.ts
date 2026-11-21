@@ -189,6 +189,36 @@ if (!testDatabaseUrl || !testRedisUrl) {
       await worker.close();
     });
 
+    it('treats a missing active embedding activation as a technical reply failure', async () => {
+      const fixture = await createPendingTicket('no-embedding-context');
+      const worker = await runWithRuntime(
+        fixture,
+        createTicketAnalysisTestRuntime({
+          basic: basicResult,
+          retrievalContext: null,
+        }),
+      );
+      await waitForTerminal(
+        fixture.submissionId,
+        (row) => row.status === 'failed' && row.replyStatus === 'failed',
+      );
+      const [row] = await database.db
+        .select({
+          status: ticketAnalysis.status,
+          failureReason: ticketAnalysis.failureReason,
+          replyFailureReason: ticketAnalysis.replyFailureReason,
+          summary: ticketAnalysis.summary,
+          basicCompletedAt: ticketAnalysis.basicCompletedAt,
+        })
+        .from(ticketAnalysis)
+        .where(eq(ticketAnalysis.id, fixture.submissionId));
+      expect(row?.summary).toBe(basicResult.summary);
+      expect(row?.basicCompletedAt).not.toBeNull();
+      expect(row?.failureReason).toBeNull();
+      expect(row?.replyFailureReason).toBe('provider_unavailable');
+      await worker.close();
+    });
+
     it('retains basic output when reply generation fails on the final attempt', async () => {
       const fixture = await createPendingTicket('reply-failed');
       let replyCalls = 0;

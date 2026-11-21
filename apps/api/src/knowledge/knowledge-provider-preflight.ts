@@ -90,7 +90,7 @@ export function buildKnowledgeProviderPreflight(
     return {
       ok: false,
       missingOrInvalid,
-      message: `Set or correct ${missingOrInvalid.join(', ')} in apps/api/.env.local or the server process environment. No provider request was sent.`,
+      message: `Set or correct ${missingOrInvalid.join(', ')} in the explicit CLI process environment. No provider request was sent.`,
     };
   }
   if (!embeddingEndpoint.success || !generationEndpoint.success) {

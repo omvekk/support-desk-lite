@@ -3,13 +3,16 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketMessage } from '@repo/db';
 import { type Job, Worker, type WorkerOptions } from 'bullmq';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import type { KnowledgeEmbedder } from '../knowledge/embedding.js';
 import {
   buildTicketRetrievalQueryText,
   type RetrievedPublicKnowledgeChunk,
   retrieveEligiblePublicKnowledgeChunks,
 } from '../knowledge/retrieve-public-knowledge-chunks.js';
+import type { ActiveEmbeddingContext } from '../providers/embedding-context.js';
+import type { AnalysisProviderResolver } from '../providers/resolve-analysis-provider.js';
 import {
+  createTicketBasicAnalyzer,
+  createTicketReplyAnalyzer,
   TicketAnalysisError,
   type TicketBasicAnalysisOutput,
   type TicketBasicAnalyzer,
@@ -24,11 +27,29 @@ import {
   ticketAnalysisQueueName,
 } from './queue.js';
 
-export type TicketAnalysisRuntime = {
+export type TicketAnalysisProvider = {
   analyzeBasic: TicketBasicAnalyzer;
   analyzeReply: TicketReplyAnalyzer;
+};
+
+export type TicketAnalysisRetrievalContext = {
+  activationId: string;
   embedTicketInput: (input: { subject: string; description: string }) => Promise<number[]>;
   retrievePublicChunks: (embedding: number[]) => Promise<RetrievedPublicKnowledgeChunk[]>;
+};
+
+export type TicketAnalysisRuntime = {
+  /**
+   * Loaded exactly once per processor invocation (each BullMQ attempt). The
+   * same pair must serve both generation stages of that attempt.
+   */
+  loadAnalysisProvider: () => Promise<TicketAnalysisProvider | null>;
+  /**
+   * Captures one active Embedding configuration and activation for this reply
+   * boundary. Query embedding and retrieval SQL must use the same activation;
+   * the resolver is never consulted again during the attempt.
+   */
+  loadRetrievalContext: () => Promise<TicketAnalysisRetrievalContext | null>;
 };
 
 function failureReason(error: unknown): TicketAnalysisFailure {
@@ -263,20 +284,43 @@ async function completeReadyReply(
 
 export function createDefaultTicketAnalysisRuntime(options: {
   database: DatabaseClient;
-  analyzeBasic: TicketBasicAnalyzer;
-  analyzeReply: TicketReplyAnalyzer;
-  embed: KnowledgeEmbedder;
+  resolveAnalysisProvider: AnalysisProviderResolver;
+  fetch: typeof fetch;
+  loadActiveEmbeddingContext: () => Promise<ActiveEmbeddingContext | null>;
 }): TicketAnalysisRuntime {
   return {
-    analyzeBasic: options.analyzeBasic,
-    analyzeReply: options.analyzeReply,
-    embedTicketInput: async (input) => {
-      const [embedding] = await options.embed([buildTicketRetrievalQueryText(input)]);
-      if (!embedding) throw new TicketAnalysisError('invalid_response');
-      return embedding;
+    loadAnalysisProvider: async () => {
+      const provider = await options.resolveAnalysisProvider();
+      if (!provider) return null;
+      return {
+        analyzeBasic: createTicketBasicAnalyzer({
+          apiKey: provider.apiKey,
+          baseURL: provider.baseURL,
+          model: provider.model,
+          fetch: options.fetch,
+        }),
+        analyzeReply: createTicketReplyAnalyzer({
+          apiKey: provider.apiKey,
+          baseURL: provider.baseURL,
+          model: provider.model,
+          fetch: options.fetch,
+        }),
+      };
     },
-    retrievePublicChunks: (embedding) =>
-      retrieveEligiblePublicKnowledgeChunks(options.database, embedding),
+    loadRetrievalContext: async () => {
+      const context = await options.loadActiveEmbeddingContext();
+      if (!context) return null;
+      return {
+        activationId: context.activationId,
+        embedTicketInput: async (input) => {
+          const [embedding] = await context.embed([buildTicketRetrievalQueryText(input)]);
+          if (!embedding) throw new TicketAnalysisError('invalid_response');
+          return embedding;
+        },
+        retrievePublicChunks: (embedding) =>
+          retrieveEligiblePublicKnowledgeChunks(options.database, context.activationId, embedding),
+      };
+    },
   };
 }
 
@@ -352,10 +396,22 @@ async function processTicketAnalysis(
   const attempts = job.opts.attempts ?? 1;
   const isFinalAttempt = job.attemptsMade + 1 >= attempts;
 
+  // Load once per processor invocation. Both stages use this same snapshot,
+  // even if the Admin default changes while the attempt is running.
+  let analysisProvider: TicketAnalysisProvider | null = null;
+  try {
+    analysisProvider = await runtime.loadAnalysisProvider();
+  } catch {
+    analysisProvider = null;
+  }
+
   if (!savedBasic) {
     let basicOutput: TicketBasicAnalysisOutput;
     try {
-      basicOutput = ticketBasicAnalysisOutputSchema.parse(await runtime.analyzeBasic(input));
+      if (!analysisProvider) throw new TicketAnalysisError('provider_unavailable');
+      basicOutput = ticketBasicAnalysisOutputSchema.parse(
+        await analysisProvider.analyzeBasic(input),
+      );
     } catch (error) {
       const reason = failureReason(error);
       if (isFinalAttempt) await markBasicFailed(database, ticketId, submissionId, reason);
@@ -367,8 +423,11 @@ async function processTicketAnalysis(
   let queryEmbedding: number[];
   let chunks: RetrievedPublicKnowledgeChunk[];
   try {
-    queryEmbedding = await runtime.embedTicketInput(input);
-    chunks = await runtime.retrievePublicChunks(queryEmbedding);
+    if (!analysisProvider) throw new TicketAnalysisError('provider_unavailable');
+    const retrieval = await runtime.loadRetrievalContext();
+    if (!retrieval) throw new TicketAnalysisError('provider_unavailable');
+    queryEmbedding = await retrieval.embedTicketInput(input);
+    chunks = await retrieval.retrievePublicChunks(queryEmbedding);
   } catch (error) {
     const reason = failureReason(error);
     if (isFinalAttempt) await markReplyFailed(database, ticketId, submissionId, reason);
@@ -381,8 +440,9 @@ async function processTicketAnalysis(
   }
 
   try {
+    if (!analysisProvider) throw new TicketAnalysisError('provider_unavailable');
     const replyOutput = ticketReplyAnalysisOutputSchema.parse(
-      await runtime.analyzeReply({ ticket: input, chunks }),
+      await analysisProvider.analyzeReply({ ticket: input, chunks }),
     );
     if (replyOutput.outcome === 'insufficient_knowledge') {
       await completeInsufficientKnowledge(database, ticketId, submissionId);

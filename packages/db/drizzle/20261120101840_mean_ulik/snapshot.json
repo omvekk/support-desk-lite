@@ -1,0 +1,438 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d0256ea3-9420-4000-995b-f5147fe7e8cc",
+  "prevIds": ["23af0dd9-9942-43fa-9af6-9de935cffad9"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "provider_type"],
+      "writes": [
+        "s|enum|public.provider_type",
+        "n|enum|public.provider_type",
+        "e|enum|public.provider_type",
+        "n|type|public.provider_type"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "provider_configuration"],
+      "writes": [
+        "s|tbl|public.provider_configuration",
+        "n|tbl|public.provider_configuration",
+        "e|tbl|public.provider_configuration",
+        "n|rel|public.provider_configuration",
+        "n|type|public.provider_configuration",
+        "n|rel|public.provider_configuration_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.provider_type"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "provider_default"],
+      "writes": [
+        "s|tbl|public.provider_default",
+        "n|tbl|public.provider_default",
+        "e|tbl|public.provider_default",
+        "n|rel|public.provider_default",
+        "n|type|public.provider_default",
+        "n|rel|public.provider_default_pkey"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.provider_type"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "provider_configuration",
+        "provider_configuration_type_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.provider_configuration_type_created_idx",
+        "n|idx|public.provider_configuration_type_created_idx",
+        "e|idx|public.provider_configuration_type_created_idx",
+        "n|rel|public.provider_configuration_type_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.provider_configuration",
+        "n|sch|public",
+        "n|col|public.provider_configuration.provider_type",
+        "n|col|public.provider_configuration.created_at",
+        "n|col|public.provider_configuration.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "provider_configuration",
+        "provider_configuration_type_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.provider_configuration_type_id_idx",
+        "n|idx|public.provider_configuration_type_id_idx",
+        "e|idx|public.provider_configuration_type_id_idx",
+        "n|rel|public.provider_configuration_type_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.provider_configuration",
+        "n|sch|public",
+        "n|col|public.provider_configuration.provider_type",
+        "n|col|public.provider_configuration.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "provider_default"],
+      "writes": [
+        "s|fk|public.provider_default.provider_default_configuration_fk",
+        "n|fk|public.provider_default.provider_default_configuration_fk",
+        "e|fk|public.provider_default.provider_default_configuration_fk",
+        "n|con|public.provider_default.provider_default_configuration_fk"
+      ],
+      "reads": [
+        "n|tbl|public.provider_default",
+        "n|sch|public",
+        "n|tbl|public.provider_configuration",
+        "n|sch|public",
+        "n|col|public.provider_default.provider_type",
+        "n|col|public.provider_default.provider_configuration_id",
+        "n|col|public.provider_configuration.provider_type",
+        "n|col|public.provider_configuration.id",
+        "e|uniqueness|public.provider_configuration.id.provider_type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "provider_configuration",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "provider_default",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "provider_type",
+        "values": ["analysis", "embedding"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "provider_type",
+        "type": "provider_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "display_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "base_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "model_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "api_key_encrypted",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "request_dimensions",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_default",
+        "name": "provider_type",
+        "type": "provider_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_default",
+        "name": "provider_configuration_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_default",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "provider_configuration_type_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "provider_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "provider_configuration_type_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "provider_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_default",
+        "name": "provider_default_configuration_fk",
+        "nameExplicit": true,
+        "columns": ["provider_type", "provider_configuration_id"],
+        "schemaTo": "public",
+        "tableTo": "provider_configuration",
+        "columnsTo": ["provider_type", "id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_configuration",
+        "name": "provider_configuration_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "provider_default",
+        "name": "provider_default_pkey",
+        "columns": ["provider_type"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

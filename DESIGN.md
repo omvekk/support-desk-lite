@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md) 为准，工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)；此处不定义业务流程、角色权限或工单状态转换。视觉方案已确认，从[原型评审入口](prototypes/index.html)查看 HTML 页面；既有工单页面映射见 [MVP Spec](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)，知识库与 RAG 映射见[已确认原型表](.scratch/knowledge-base-rag/spec.md#approved-prototype-map)。实现 UI 时需查看对应页面和共享资源，并在浏览器中对照，而非仅按文字重建界面。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md) 为准。工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)。页面参考、共享资源和验收方式见[当前原型与验收](#当前原型与验收)。
 
 ## 样式与组件基础
 
@@ -30,7 +30,7 @@
 
 ### 双语界面与状态文案
 
-- 所有 HTML 原型页面提供右上角「中 / EN」切换，默认中文；选择保存在浏览器本地，并支持通过 `?lang=en` 或 `?lang=zh` 直接指定，评审入口同样适用。
+- 原型业务页提供右上角「中 / EN」切换，默认中文，选择保存在浏览器本地。需要直接指定语言时，在具体 HTML 页面使用 `?lang=en` 或 `?lang=zh`。
 - 上述默认语言、本地存储和查询参数仅为 HTML 原型评审手段；正式应用的 Cookie、Accept-Language、next-intl、URL 不变和服务端首屏要求以 [Spec](.scratch/support-desk-mvp/spec.md#confirmed-ui-internationalization-scope-and-architecture)为准。下述“沿用行为”指控件视觉与交互，不要求复制原型运行机制。
 - 切换只影响界面文案、帮助说明、按钮、提示和系统状态；工单标题、对话、内部备注与 AI 生成内容保持原始语言，不做自动翻译。演示账号姓名保持原文。
 - 工单状态在中文界面使用「待处理 / 进行中 / 待客户回复 / 已解决 / 已关闭」，英文界面使用「Open / In Progress / Waiting Customer / Resolved / Closed」；列表筛选、表格徽标、详情状态、状态下拉与状态变更记录一致使用该映射。
@@ -52,7 +52,7 @@
 - 从提交直到目标页面完成跳转，表单和账号选择保持锁定，显示当前语言的「正在登录…」或跳转反馈。不得在会话刚建立时将表单替换为「进入工作台 / 退出登录」两个按钮，也不得在登录时显示「正在退出」。失败时显示明确错误并恢复可操作的登录状态。
 - 已有有效会话访问登录入口时，显示会话检查或跳转反馈并自动进入默认页，不开放账号选择窗口。Agent/Admin 默认进入 `/desk/overview`，Customer 进入 `/portal/tickets`；直接访问有权限的工单列表和详情保留目标。
 - 产品规则及验收见 [Spec](.scratch/support-desk-mvp/spec.md#confirmed-login-flow-and-default-landing) 和 [Ticket 18](.scratch/support-desk-mvp/issues/18-login-navigation.md)。沿用现有布局、控件与双语规范，不新增概览视觉方案。
-- 登录 HTML 原型仍仅模拟未登录提交；其 staff 跳转暂指向现有 desk list，因为没有独立 Overview HTML。这是原型导航占位，不是正式默认落点；700ms 演示计时也不是正式延迟要求。会话检查、API 错误及跳转完成时序须在正式实现中验收。
+- 登录 HTML 模拟表单提交，员工账号去往[概览](prototypes/desk-overview.html)，客户账号去往[门户工单列表](prototypes/portal-tickets.html)。会话检查、API 错误、角色视图和跳转完成时序在正式应用中验收。
 
 ## 响应式与可访问性
 
@@ -99,35 +99,36 @@
 
 ### 组件与图标
 
-- 图标使用 24×24 viewBox、1.75 描边、圆角线帽的线性图标；HTML 原型以内联 SVG sprite 实现，正式 React 实现使用 Lucide。
+- 图标使用 24×24 viewBox、1.75 描边、圆角线帽的线性图标。HTML 原型由 `icons.js` 生成内联 SVG，正式 React 实现使用 Lucide。
 - 按钮、输入框、下拉、弹窗、标签页、徽标、表格、卡片、下拉菜单按 shadcn/ui 的结构与状态实现；原型保持相同形态，不安装 React 依赖。
 - 状态、优先级、公开回复/内部备注同时用文字、圆点/形状和颜色表达；只读与 Closed 状态隐藏或禁用写入，并保留明确说明。
 - AI 建议与正式字段分开呈现；人工确认后的字段显示确认状态，AI 不再覆盖。
 
 ### 规范来源与落地边界
 
-下列三者各司其职，不互相替代；视觉与交互细节发生冲突时以 `DESIGN.md` 为准。产品范围、业务规则及正式技术约束仍分别由 [Final Spec](.scratch/support-desk-mvp/spec.md)、[AGENTS.md](AGENTS.md)、[架构说明](docs/architecture.md)和相关 ADR 约束，不能由原型中的演示实现覆盖。
+视觉与交互细节发生冲突时以 `DESIGN.md` 为准。产品范围、业务规则及正式技术约束分别见 [Final Spec](.scratch/support-desk-mvp/spec.md)、[AGENTS.md](AGENTS.md)、[架构说明](docs/architecture.md)和相关 ADR。
 
-- `DESIGN.md`：已确认设计规范的权威来源，记录正式采用的 Token、布局、组件和交互原则。
-- `prototypes/assets/app.css`：已确认 HTML 原型的具体 CSS 实现与视觉参考；本文未列出的低层细节可参考，但不得与本文规范冲突，也不应长期凌驾于本文之上。
-- `apps/web/src/app/globals.css`：由 Codex 负责的 Next.js 正式主题实现，把本文 Token 映射到 Tailwind CSS v4 与 shadcn/ui 的语义变量；不要求与原型 CSS 逐字一致，只要求视觉与交互表现一致。实现时应替换起始文件中的默认 `background/foreground`、`prefers-color-scheme: dark` 自动切换和 `Arial` 字体等未确认值。
-- 已确认原型位于 `prototypes/`；`index.html` 仅为评审入口，不属于业务页面。原型使用 Tailwind CSS v4 浏览器版及共享 `assets/app.css`/`assets/app.js`，中英文文案由 `assets/i18n.js` 驱动，不连接真实 API，不执行真实 AI 调用。
-- 正式 Next.js 实现沿用本文件的 Token 与交互语义，并按 shadcn/ui、Lucide 落地；不直接复制原型的静态 HTML 结构。
+- 正式 Next.js 主题在 `apps/web/src/app/globals.css` 将设计 Token 映射到 Tailwind CSS v4 与 shadcn/ui 的语义变量。页面使用 shadcn/ui 和 Lucide 实现本文的视觉与交互要求。
+
+### 当前原型与验收
+
+- `prototypes/` 中的 HTML 由 OpenDesign 基于 Next.js 源码还原，用于参考现有布局和可演示的交互。[演示入口](prototypes/index.html)直接跳转登录。按 [MVP 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)和[知识库原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)直达各业务页。
+- 原型使用 Tailwind CSS v4 浏览器版。共享主题、业务交互、导航外壳、图标和翻译分别见 [theme.css](prototypes/assets/theme.css)、[app.js](prototypes/assets/app.js)、[shell.js](prototypes/assets/shell.js)、[icons.js](prototypes/assets/icons.js)、[i18n.js](prototypes/assets/i18n.js) 和 [i18n-extra.js](prototypes/assets/i18n-extra.js)。
+- 在浏览器中用中文、英文及相关桌面和窄屏尺寸对照页面与可演示的交互。原型中的员工页面使用固定 Admin 视图，旧的 `role`、`mode`、`state`、`ai`、`reply`、`index` 和 `id` 参数不会切换场景。角色、只读、已关闭及 AI、知识索引等状态按票据在正式应用的测试环境验收，可复用 [Web E2E](apps/web/e2e/)。原型使用虚构数据和本地模拟交互，正式业务行为以 Spec 为准。
 
 ## 知识库与 RAG 已确认设计（2026-11-15）
 
-用户已确认知识列表、文章阅读、Markdown 编辑、文章分类管理和工单知识回复建议的原型设计。具体页面与演示状态以 [Knowledge Base & RAG Spec 原型映射](.scratch/knowledge-base-rag/spec.md#approved-prototype-map)为实施参考；这项确认不表示业务实现、服务端权限或数据库/队列验证已完成。
+原设计确认涵盖知识列表、文章阅读、Markdown 编辑、文章分类管理和工单知识回复建议。当前页面和状态覆盖见 [Knowledge Base & RAG Spec 原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)。
 
 - 知识库沿用 Support Desk 外壳、字体、配色 Token、图标及控件体系；侧栏在「知识库」下呈现「文章 / 分类管理」二级导航，具体角色可见性遵守 Spec。分类管理指知识文章分类，不扩展工单分类管理。
 - 知识页面主容器与工单列表保持一致，最大宽度 1480px，常规内边距为 `26px 28px 56px`；文章阅读卡最大宽度 780px，内边距 `28px 32px`。列表采用内容与元信息分列的卡片行，分类、可见性、发布和索引状态保持文字与语义样式共同表达。
-- 2026-11-17 用户追加并随后调整的知识列表筛选（[Ticket 12](.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md)、[Ticket 13](.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md)）：分类改为搜索框前的下拉框，包含「全部分类」和现有分类及数量，Agent/Admin 均可见；Admin 的发布状态改为工具栏下方「已发布 / 草稿 / 已归档」（Published / Draft / Archived）三个按钮组，默认已发布、无 All 选项；工具栏提供常驻「重置」按钮，沿用工单列表页重置按钮的 outline 样式，无筛选可重置时禁用。Agent 不显示状态控件。沿用现有 shadcn/ui、Tailwind Token、控件高度、焦点样式与工单列表下拉框一致的 hover 边框反馈；窄屏换行后分类下拉仍在搜索框之前，状态按钮组保持在工具栏下方并保持可操作。筛选组合与重置语义以 Spec 为准；既有 HTML 只有分类标签按钮且无状态/重置控件，实施时按此明确增量对照验收。
+- 知识列表在搜索框之前放置分类下拉，包含「全部分类」和现有分类及数量，Agent 和 Admin 均可见。工具栏下方的发布状态仅对 Admin 展示，包含「已发布 / 草稿 / 已归档」（Published / Draft / Archived）三个选项，默认已发布。工具栏提供常驻「重置」按钮，沿用工单列表页的 outline 样式，有筛选可重置时启用。使用现有 shadcn/ui、Tailwind Token、控件高度、焦点样式和下拉 hover 边框反馈。窄屏换行后保持分类下拉、搜索框和状态按钮组的顺序。当前 HTML 可演示这些筛选控件。筛选组合与重置语义见 [Ticket 12](.scratch/knowledge-base-rag/issues/12-article-publication-state-filter.md) 和 [Ticket 13](.scratch/knowledge-base-rag/issues/13-swap-knowledge-list-filter-controls.md)。
 - 知识库页面沿用工作台顶部层级面包屑：文章列表为「知识库 / 文章」，文章阅读为「知识库 / 文章 / 文章标题」，编辑页为「知识库 / 文章 / 文章标题 / 编辑文章」，新建页为「知识库 / 文章 / 新建文章」，分类管理为「知识库 / 分类管理」。父级均可点击返回对应列表或文章，仅当前页使用 `aria-current="page"`；长标题在顶部栏内截断而不是撑破布局。
 - 分类管理列表不再使用一个包住全部内容的外层卡片；新增表单、反馈与说明直接位于页面表面。每个分类行采用与文章列表行一致的卡片行样式（14px 圆角、card 背景、边框、阴影和 hover 边框反馈），操作按钮与窄屏单列布局保持可用。
 - 编辑页为主编辑区与 300px 辅助列，列间距 16px；920px 以下转为单列。820px 以下主容器内边距为 `20px 16px 44px`，640px 以下阅读卡为 `20px 18px`，列表与分类管理行转为纵向排列；工作台侧栏继续遵守已有窄屏抽屉规则。
 - Markdown 阅读正文参考 15px / 1.75，使用清晰的标题、列表、行内代码和代码块层级。编辑采用普通文本区及「编辑 / 预览」标签，保存状态、持续错误、冲突和不可发布原因均需可见，不能仅依靠短暂提示或悬停。
 - 「保存草稿」与「发布已保存的草稿」是独立动作；未保存时发布禁用并解释原因。发布反馈与索引状态分别呈现，Internal 的索引不适用状态有明确文字。具体保存、发布、归档及权限行为以 Spec 为准。
-- 工单知识回复面板沿用详情页的 AI 分组风格，区分处理中、就绪、知识不足和技术失败。建议区不展示参考文章、原文片段或引用标记；已成功基础分析结果仍按 Spec 保留可见，不照搬原型中互斥切换整块 AI 面板的模拟方式。
-- `prototypes/assets/knowledge.css` 与 `knowledge.js` 是这些页面的样式和演示交互参考，须连同 `app.css`、`app.js`、`i18n.js` 查看。原型 URL 参数、示例数据、页大小、文本上限和定时器不覆盖生产合约或权限；正式界面继续使用已确认的 next-intl、表单、查询及 API 架构。
+- 工单知识回复面板沿用详情页的 AI 分组风格，区分处理中、就绪、知识不足和技术失败。建议区不展示参考文章、原文片段或引用标记。已成功的基础分析结果按 Spec 保留可见。
 
 ## 维护责任
 

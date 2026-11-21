@@ -1,6 +1,7 @@
 import { createDbClient, knowledgeArticle, knowledgeChunk } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import {
+  demoEmbeddingActivationId,
   demoKnowledgeArticleFixtures,
   demoKnowledgeArticleId,
 } from '../src/demo/demo-knowledge-fixtures.js';
@@ -15,6 +16,10 @@ try {
     await database.db
       .update(knowledgeArticle)
       .set({
+        indexActivationId:
+          fixture.indexState && fixture.publishedVisibility === 'public'
+            ? demoEmbeddingActivationId
+            : null,
         indexState: fixture.indexState,
         indexFailureReason: fixture.indexFailureReason ?? null,
       })
@@ -22,6 +27,11 @@ try {
 
     if (fixture.indexState === 'failed') {
       await database.db.delete(knowledgeChunk).where(eq(knowledgeChunk.articleId, articleId));
+    } else if (fixture.indexState) {
+      await database.db
+        .update(knowledgeChunk)
+        .set({ activationId: demoEmbeddingActivationId })
+        .where(eq(knowledgeChunk.articleId, articleId));
     }
   }
   console.log('[e2e] reset demo knowledge article index states from fixtures');

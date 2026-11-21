@@ -3,7 +3,7 @@
 ## 开发前上下文
 
 - 实现或评审 Support Desk Lite 时，先读取当前[票据](.scratch/support-desk-mvp/issues/)、其前置票据的完成记录、[Final Spec](.scratch/support-desk-mvp/spec.md)、[架构说明](docs/architecture.md)、[领域词汇](GLOSSARY.md)和相关 [ADR](docs/adr/)。票据是交付切片，不能替代完整 Spec。
-- 涉及页面、文案或交互时，必须读取 [DESIGN.md](DESIGN.md)，按 [Spec 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)及票内链接查看对应 HTML、共享样式和交互脚本，并在浏览器中对照原型验收实现。 [原型评审入口](prototypes/index.html)仅用于导航，不是业务页面。
+- 涉及页面、文案或交互时，必须读取 [DESIGN.md](DESIGN.md#当前原型与验收)和当前票据的原型映射，查看对应 HTML、共享样式和交互脚本。在浏览器中对照已覆盖的场景，原型缺失的状态用正式应用的测试环境验收。
 - 产品范围和业务规则以 Final Spec 为准；工程边界以本文件、架构和 ADR 为准；视觉与交互细节以 DESIGN.md 为准，HTML 原型提供具体参考。原型的演示数据、URL 参数和存储方式不覆盖正式方案。发现冲突时明确指出并按上述职责处理，不能凭原型扩大业务范围或自行重新设计。
 
 ## 目录边界

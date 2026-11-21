@@ -12,7 +12,7 @@
 
 **Required reading:** [Full Feature Spec](../spec.md), [MVP baseline](../../support-desk-mvp/spec.md), [engineering rules](../../../AGENTS.md), [architecture](../../../docs/architecture.md), [environment contract](../../../docs/environment.md), [DESIGN.md](../../../DESIGN.md), [GLOSSARY.md](../../../GLOSSARY.md), and relevant [ADRs](../../../docs/adr/). Read blockers' completion comments before starting. Follow the [ticket verification policy](../spec.md#ticket-verification-policy); this ticket does not replace the full Spec.
 
-**Design and prototypes:** [Editor](../../../prototypes/knowledge-editor.html), [save failure](../../../prototypes/knowledge-editor.html?state=savefail), [conflict](../../../prototypes/knowledge-editor.html?state=conflict), and [Admin knowledge list](../../../prototypes/knowledge-list.html). Inspect shared resources and compare the editor in both UI languages and representative wide/narrow states.
+**Design and prototypes:** Use [editor](../../../prototypes/knowledge-editor.html) and [knowledge list](../../../prototypes/knowledge-list.html) for the Admin authoring layout. Verify save failures and conflicts in the application test environment. Compare both UI languages and representative desktop and narrow layouts.
 
 **Existing baseline:** Existing API-owned identity/authorization and account-scoped Web query/form conventions; blockers supply category management.
 

@@ -21,6 +21,8 @@ import { apiValidationHook } from './http/validation.js';
 import type { KnowledgeIndexQueue } from './knowledge/enqueue-knowledge-index.js';
 import { createKnowledgeRouter } from './knowledge/knowledge-router.js';
 import { createSupportOverviewRouter } from './overview/overview-router.js';
+import type { ApiKeyCipher } from './providers/api-key-cipher.js';
+import { createProvidersRouter } from './providers/provider-router.js';
 import { createTicketsRouter } from './tickets/ticket-router.js';
 
 type CreateAppOptions = {
@@ -28,6 +30,7 @@ type CreateAppOptions = {
   businessWritesAllowed?: boolean;
   analysisQueue?: TicketAnalysisQueue;
   knowledgeIndexQueue?: KnowledgeIndexQueue;
+  apiKeyCipher?: ApiKeyCipher;
 };
 
 const apiMountPath = '/api/v1';
@@ -51,6 +54,7 @@ export function createApp(
     businessWritesAllowed,
     analysisQueue: options.analysisQueue,
     ...(options.knowledgeIndexQueue ? { knowledgeIndexQueue: options.knowledgeIndexQueue } : {}),
+    ...(options.apiKeyCipher ? { apiKeyCipher: options.apiKeyCipher } : {}),
     resolveCurrentUser,
   };
 
@@ -77,7 +81,8 @@ export function createApp(
     .route(apiMountPath, createSupportOverviewRouter(routerOptions))
     .route(apiMountPath, createTicketsRouter(routerOptions))
     .route(apiMountPath, createKnowledgeRouter(routerOptions))
-    .route(apiMountPath, createTicketAnalysisRouter(routerOptions));
+    .route(apiMountPath, createTicketAnalysisRouter(routerOptions))
+    .route(apiMountPath, createProvidersRouter(routerOptions));
 
   composed.doc('/api/v1/openapi.json', {
     openapi: '3.1.0',
@@ -120,6 +125,11 @@ export function createApp(
         name: 'Knowledge',
         description:
           'Staff knowledge categories and later article management. Customers have no knowledge API.',
+      },
+      {
+        name: 'AI Providers',
+        description:
+          'Admin-only AI Analysis and Vector Processing provider configurations with independent explicit defaults. API keys are write-only and never returned. The current default is read-only until another configuration of the same type is selected.',
       },
     ],
   });
