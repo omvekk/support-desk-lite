@@ -60,6 +60,8 @@ API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代
 Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
 `BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单与知识库业务写入（含索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
+**开发环境 fake-IP 代理提示：** 如果本机使用 Clash/Surge 等 fake-IP 代理，Provider 域名可能被解析到 `198.18.0.0/15`。Worker 的出站防护会将其判为非公网地址并拒绝，表现为 AI 调用或知识索引统一 `provider_unavailable`。请将 Provider 域名配置为 real-IP/直连 DNS，或确认 `getent ahosts <provider-host>` 返回公网地址；不要为了本地开发放宽生产出站防护。
+
 `AI_PROVIDER_ENCRYPTION_KEY` 只通过服务端进程环境读取，不能放入 `NEXT_PUBLIC_*`、浏览器、构建参数、日志或仓库。使用 `openssl rand -base64 32` 生成固定的 base64 编码 32 字节值，并在可写 API 与 Worker 使用同一值；API 与 Worker 共享该密钥以加密/解密 Provider API Key。可写启动必须提供它，只读 API/Worker 可以不提供或传空字符串（生产 Compose 使用 `${AI_PROVIDER_ENCRYPTION_KEY:-}`）；空值会在校验前归一化为未配置；丢失该密钥后已保存的 Provider API Key 无法解密，必须把密钥与数据库一起备份，且当前没有密钥轮换流程。Provider Base URL 必须是公开可路由的 HTTPS 地址，运行时 Worker 还会拒绝解析到私有网络的目标。
 生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
 **Knowledge Base & RAG 的 Embedding 配置：** [Feature Spec](../.scratch/knowledge-base-rag/spec.md) 以阿里云 Model Studio（北京）的 **qwen3.7-text-embedding**（1024 维）为验证样例；运行时使用管理员在「AI 助手 → 向量数据处理」保存并设为默认的 Provider Configuration，支持 OpenAI 兼容 `POST /embeddings`，模型 ID 由 Admin 填写。首个受管激活会后台重建当前已发布 Public 文章；在此之前，旧版没有 activation 身份的分块永远不参与检索。开发者可用 `KNOWLEDGE_LIVE_VALIDATION=1 corepack pnpm --filter @repo/api verify:knowledge --live` 单独校验 query/文档向量与检索表现；该 CLI 读取 `QWEN_EMBEDDING_*`/`OPENDESIGN_*`，普通业务 Worker 不读取这些变量，也不会在仓库或日志中写入密钥。
