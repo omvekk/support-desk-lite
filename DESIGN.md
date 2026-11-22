@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md) 为准。工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)。页面参考、共享资源和验收方式见[当前原型与验收](#当前原型与验收)。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md)、[Agent Management Spec](.scratch/agent-management/spec.md) 为准。工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)。页面参考、共享资源和验收方式见[当前原型与验收](#当前原型与验收)。
 
 ## 样式与组件基础
 
@@ -112,9 +112,17 @@
 
 ### 当前原型与验收
 
-- `prototypes/` 中的 HTML 由 OpenDesign 基于 Next.js 源码还原，用于参考现有布局和可演示的交互。[演示入口](prototypes/index.html)直接跳转登录。按 [MVP 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)和[知识库原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)直达各业务页。
+- `prototypes/` 中的 HTML 由 OpenDesign 维护，用于参考现有布局和可演示的交互。[演示入口](prototypes/index.html)直接跳转公开只读登录。各业务页见 [MVP 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)、[知识库原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)和[客服管理原型映射](.scratch/agent-management/spec.md#current-prototype-map)。
 - 原型使用 Tailwind CSS v4 浏览器版。共享主题、业务交互、导航外壳、图标和翻译分别见 [theme.css](prototypes/assets/theme.css)、[app.js](prototypes/assets/app.js)、[shell.js](prototypes/assets/shell.js)、[icons.js](prototypes/assets/icons.js)、[i18n.js](prototypes/assets/i18n.js) 和 [i18n-extra.js](prototypes/assets/i18n-extra.js)。
-- 在浏览器中用中文、英文及相关桌面和窄屏尺寸对照页面与可演示的交互。原型中的员工页面使用固定 Admin 视图，旧的 `role`、`mode`、`state`、`ai`、`reply`、`index` 和 `id` 参数不会切换场景。角色、只读、已关闭及 AI、知识索引等状态按票据在正式应用的测试环境验收，可复用 [Web E2E](apps/web/e2e/)。原型使用虚构数据和本地模拟交互，正式业务行为以 Spec 为准。
+- 在浏览器中用中文、英文及相关桌面和窄屏尺寸对照页面与可演示的交互。现有员工页主要使用固定 Admin 数据，客服管理侧栏入口另有模拟身份和部署模式的走查路径。旧的 `role`、`mode`、`state`、`ai`、`reply`、`index` 和 `id` 参数不会切换场景。真实角色与只读授权、已关闭及 AI、知识索引等状态按票据在正式应用的测试环境验收，可复用 [Web E2E](apps/web/e2e/)。原型使用虚构数据和本地模拟交互，正式业务行为以 Spec 为准。
+
+### 客服管理原型
+
+- [客服管理](prototypes/agent-management.html)沿用工作台侧栏入口，状态筛选使用「全部 / 已启用 / 已禁用」文字标签，关键词可与状态组合。桌面使用表格，窄屏使用单列账号列表，姓名、登录邮箱、状态和操作直接可见。工作台侧栏沿用窄屏抽屉。
+- 新增和编辑使用表单弹层，重置密码使用独立弹层。新增成功清空关键词并回到「全部」，突出新账号。编辑、禁用及重新启用保留现有筛选，账号因此离开列表时在操作结果中说明。禁用使用危险操作确认，重新启用从行内触发。
+- 禁用确认用于核对当前客服与操作影响。成功后显示实际释放数，入口打开工单列表并选中「未分配」负责人；[工单详情](prototypes/desk-ticket-detail.html)演示对应内部事件。原型的工单样例、`#unassigned` 和本地储存仅供走查，正式应用使用既有工单列表和分配规则。 [交接票据](.scratch/agent-management/issues/04-disable-an-agent-and-release-tickets.md)
+- [完整业务登录](prototypes/login-full.html)和[公开只读登录](prototypes/login.html)分别提供两种表单的视觉参考。两页互链用于原型对照；正式应用在同一登录入口按服务端部署模式展示。完整业务登录文案面向所有可登录的账号，沿用现有认证失败反馈。 [登录票据](.scratch/agent-management/issues/06-use-deployment-appropriate-sign-in.md)
+- 使用 [客服管理交互脚本](prototypes/assets/agent-management.js)、[客服管理翻译](prototypes/assets/agent-management-i18n.js)和[工单交接脚本](prototypes/assets/agent-handoff.js)定位可演示状态。原型内的模拟说明、演示重置控件与验证样例仅供评审。
 
 ## 知识库与 RAG 已确认设计（2026-11-15）
 

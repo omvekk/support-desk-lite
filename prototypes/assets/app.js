@@ -62,7 +62,7 @@
         if (!input) return;
         var show = input.type === "password";
         input.type = show ? "text" : "password";
-        button.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+        button.setAttribute("aria-label", tr(show ? "隐藏密码" : "显示密码"));
       });
     });
   }
@@ -97,20 +97,40 @@
       event.preventDefault();
       var value = (email.value || "").trim();
       if (!value || !password.value) {
-        if (error) { error.hidden = false; error.textContent = "请输入邮箱和密码后再登录。"; }
+        if (error) { error.hidden = false; error.textContent = tr("请输入邮箱和密码后再登录。"); }
         return;
       }
       var role = selectedRole;
       if (/lin\.zhixia/i.test(value)) role = "customer";
       else if (/chen\.mu|xu\.zhiyuan/i.test(value)) role = "agent";
       else if (/su\.rui/i.test(value)) role = "admin";
+      var managedAgent = null;
+      try {
+        var managed = JSON.parse(localStorage.getItem("odk-agents") || "[]");
+        if (Array.isArray(managed)) {
+          managedAgent = managed.filter(function (agent) {
+            return agent && agent.email && agent.email.toLowerCase() === value.toLowerCase();
+          })[0] || null;
+        }
+      } catch (storageError) {
+        managedAgent = null;
+      }
+      if (managedAgent) {
+        if (managedAgent.status === "disabled") {
+          if (error) { error.hidden = false; error.textContent = tr("该账号已禁用，请联系管理员。"); }
+          return;
+        }
+        role = "agent";
+      }
       try {
         localStorage.setItem("odk-session", JSON.stringify({ email: value, role: role }));
+        if (document.querySelector("[data-demo-account]")) sessionStorage.setItem("odk-demo-mode", "1");
+        else sessionStorage.removeItem("odk-demo-mode");
       } catch (e) { /* ignore */ }
       var button = $("button[type=submit]", form);
       if (button) {
         button.disabled = true;
-        button.innerHTML = icon("loader", "anim-spin text-[15px]") + "<span>正在登录…</span>";
+        button.innerHTML = icon("loader", "anim-spin text-[15px]") + "<span>" + tr("正在登录…") + "</span>";
       }
       window.setTimeout(function () {
         location.href = role === "customer" ? "portal-tickets.html" : "desk-overview.html";

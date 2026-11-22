@@ -99,6 +99,10 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 自动化测试必须覆盖跨 Customer、跨 Agent 访问，负责人变更后的权限失效和并发写入，角色操作边界，以及数据库查询范围、条件更新与 CASL 规则的一致性；继续验证账号禁用、Closed、公开只读模式和响应数据隔离。既有业务规则与错误语义保持不变。决策理由见 [ADR](adr/0002-api-local-casl-authorization.md)，验收边界见 [Spec](../.scratch/support-desk-mvp/spec.md)。
 
+### 客服管理（待实现）
+
+客服管理作为 API 业务能力按子路由组织。服务端对列表和写操作统一检查当前 Active Admin 身份与完整业务模式。Better Auth 继续负责身份、凭证与会话，沿用现有公开认证入口的 allowlist。禁用时账号状态、会话撤销、工单解除分配和内部事件通过同一事务保持一致，并与新建工单、改派和关闭协调。两种部署模式共用登录路由，由可信部署配置决定表单展示。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
 ## AI 调用方案
 
 Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，只调用 OpenAI-compatible Chat Completions。每次 BullMQ attempt 通过数据库解析器读取当前 AI Analysis 默认配置（`provider_default` join `provider_configuration`），验证 Provider 类型并用共享的服务端密钥 `AI_PROVIDER_ENCRYPTION_KEY` 解密 API Key；同一 attempt 的 basic analysis 与 grounded reply 共用该不可变快照。默认配置变更从下一次 attempt 或下一个任务开始生效，无需重启 Worker。API Key 不向 Web 或浏览器暴露，可写 API/Worker 启动时必须提供同一加密密钥，只读启动可省略。`OPENDESIGN_*` 仅保留给显式 `verify:opendesign` 开发者 CLI，不再是业务 Worker 的运行时依赖；Compose 也不再注入它。

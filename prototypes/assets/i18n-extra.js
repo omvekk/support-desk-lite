@@ -496,6 +496,8 @@
     "切换后需要重建 4 篇已发布 Public 文章。Internal、草稿与归档内容不参与。": "4 published Public articles will be rebuilt after switching. Internal, draft, and archived content is excluded.",
     "我了解切换后文档索引与工单查询会使用新服务，且重建期间知识覆盖率可能暂时下降。": "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
     "我了解切换后文档索引与工单查询会使用新服务；当前没有需要重建的已发布 Public 文章。": "I understand that document indexing and ticket queries will use the new service; there are no published Public articles to rebuild.",
-    "当前没有已发布 Public 文章；切换不会触发索引重建。之后发布或重新发布的文章会使用新服务。": "There are no published Public articles, so switching does not trigger an index rebuild. Articles published or republished later will use the new service."
+    "当前没有已发布 Public 文章；切换不会触发索引重建。之后发布或重新发布的文章会使用新服务。": "There are no published Public articles, so switching does not trigger an index rebuild. Articles published or republished later will use the new service.",
+    "内部事件": "Internal event",
+    "{admin} 将负责人从 {agent} 释放为未分配 · 原因：账号已禁用": "{admin} released the assignee from {agent} to unassigned · Reason: account disabled"
   });
 })();

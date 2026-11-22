@@ -13,7 +13,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings.
+A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings. An Admin can also manage Agent accounts in full-business mode.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.
@@ -39,7 +39,7 @@ The terminal, read-only ticket state reached when its Customer confirms resoluti
 _Avoid_: Resolved
 
 **Disabled User**:
-A preset user who is not permitted to log in or access protected business functions; a Disabled Agent is also ineligible for assignment.
+A user whose account status blocks sign-in and access to protected business functions. A Disabled Agent is also ineligible for assignment.
 
 **AI Suggestion**:
 A proposed category, priority, or summary derived from a ticket's subject and original problem description, or a reply based on that input and supported by applicable Public Knowledge. Suggestions are distinct from the ticket's official fields and sent messages.

@@ -57,7 +57,8 @@ Disabling an Agent releases all of their non-Closed tickets into the existing un
 - Create an Active Agent from a name, login email, and initial password. Admins deliver credentials through their internal channel. The Agent can sign in directly with those credentials and is immediately eligible for new-ticket Round Robin and manual assignment.
 - Allow an Admin to update the name and login email and set a replacement password on either an Active or Disabled Agent. A profile edit keeps the account status. Passwords are write-only in the management interface and its responses. Use the existing authentication and credential handling for password storage and validation.
 - Enforce login email uniqueness across roles and statuses, including Disabled accounts. Reject a duplicate without partially applying the edit. An Admin can free an address by changing the original account's email first.
-- The account list shows name, login email, and status. Match a keyword against either name or login email using partial matching, with case-insensitive email matching. Combine the keyword with All, Active, or Disabled status, and default to All. Use the current account values for search and display.
+- The account list shows name, login email, and status. Match a keyword against either name or login email using partial matching, with case-insensitive email matching. Combine the keyword with the label-only All, Active, or Disabled status filters, and default to All. Use the current account values for search and display. Use a table at desktop widths and a single-column list at narrow widths, with each account's name, login email, status, and actions directly visible.
+- After successful creation, clear the keyword, select All, and highlight the new account. Keep the current filters after editing, disabling, or re-enabling an account. If the account no longer matches, explain its absence in the action feedback.
 - A name-only edit keeps existing sessions valid. Ticket author and assignee displays continue to read the referenced account's current name, including for past Public Replies and Ticket Events. An email change or password reset takes effect on success and invalidates all existing sessions for the target Agent. Subsequent sign-in uses the current credentials.
 
 ### Disablement, handoff, and re-enablement
@@ -75,7 +76,7 @@ Disabling an Agent releases all of their non-Closed tickets into the existing un
 
 - Retain the existing Hono API, shared request and response contracts, typed Web RPC client, and API-local CASL authorization. Add explicit Agent Management actions, API contracts, and errors at the business route boundary. Better Auth continues to own authentication and credentials. The existing fixed-role model and restrictions on public authentication endpoints still apply.
 - Full-business sign-in starts with empty email and password inputs and uses the existing role destinations and session flow. Preset Agent accounts in that mode are manageable under the same rules. The public read-only Demo keeps the existing demo cards and sign-in behavior. Determine management access from the server's deployment mode.
-- Use the existing Support Desk shell and bilingual design conventions for the entry, list, errors, and form feedback. Verify account actions through the ordinary UI and refresh the affected account and ticket views after successful changes. The current prototypes provide references for the existing shell, sign-in, and unassigned views. Verify the new management states in the application test environment.
+- Use the existing Support Desk shell and bilingual design conventions for the entry, list, errors, and form feedback. Verify account actions through the ordinary UI and refresh the affected account and ticket views after successful changes. Use the [current prototype map](#current-prototype-map) for UI references and verify business outcomes in the application test environment.
 
 ## Testing Decisions
 
@@ -90,11 +91,23 @@ Disabling an Agent releases all of their non-Closed tickets into the existing un
 - Management of Admin or Customer accounts, Agent self-service account editing, account deletion, public registration, and configurable roles or permissions.
 - Automatic reassignment of released work, Agent self-claim, and upgrade-time cleanup of legacy assignments.
 - An estimated release count in the disable confirmation, bulk account administration, and account-level operation history.
+- Account counts in status filters and aggregate account counts in the list footer.
 - Email invitation and credential-delivery flows within the application.
+
+## Current Prototype Map
+
+Use the [shared design guidance](../../DESIGN.md#客服管理原型) and compare the mapped pages in English and Simplified Chinese at desktop and narrow widths.
+
+| Flow | HTML references | Tickets |
+| --- | --- | --- |
+| Account list, search, filtering, profile and credential forms, and re-enablement feedback | [Agent Management](../../prototypes/agent-management.html) | [01](issues/01-view-and-filter-agent-accounts.md), [02](issues/02-create-an-active-agent.md), [03](issues/03-edit-agent-details-and-credentials.md), [05](issues/05-re-enable-a-disabled-agent.md) |
+| Disable confirmation, actual release feedback, unassigned list, and internal Ticket Event | [Agent Management](../../prototypes/agent-management.html), [staff ticket list](../../prototypes/desk-tickets.html), [staff ticket detail](../../prototypes/desk-ticket-detail.html) | [04](issues/04-disable-an-agent-and-release-tickets.md) |
+| Full-business form and public read-only Demo cards | [Full-business sign-in](../../prototypes/login-full.html), [public Demo sign-in](../../prototypes/login.html), [Support Desk Overview](../../prototypes/desk-overview.html) | [06](issues/06-use-deployment-appropriate-sign-in.md) |
+
+Use the HTML for layout, form interaction, and feedback. The shared scripts simulate roles, release counts, and a representative ticket handoff. Verify direct access, all lifecycle states, credentials, sessions, and durable assignments at the existing application and API seams. The two HTML sign-in references map to the same application sign-in route.
 
 ## Further Notes
 
 - This feature extends the MVP's preset-only account model with Admin management of Agent accounts and adds release on disablement. It keeps the authorization ADR's fixed roles and API enforcement. The original manual assignment behavior still applies after release and to existing legacy assignments. [MVP account status and assignment rules](../support-desk-mvp/spec.md#account-status) · [CASL authorization ADR](../../docs/adr/0002-api-local-casl-authorization.md) · [Domain glossary](../../GLOSSARY.md)
 - Demo initialization is a one-time operation for a deployment. Implementation and review use that assumption.
 - Prior delivery records cover the current identity and session boundary, assignment behavior, lifecycle, Admin unassigned view, and sign-in. [Identity](../support-desk-mvp/issues/02-demo-identity-and-access.md) · [Creation and Round Robin](../support-desk-mvp/issues/03-create-and-assign-ticket.md) · [Lifecycle](../support-desk-mvp/issues/07-ticket-lifecycle.md) · [Assignment](../support-desk-mvp/issues/08-admin-assignment.md) · [Overview](../support-desk-mvp/issues/15-overview.md) · [Login navigation](../support-desk-mvp/issues/18-login-navigation.md)
-- UI references cover the existing sign-in page, Support Desk shell, and unassigned views. [Design and shared assets](../../DESIGN.md#当前原型与验收) · [Login](../../prototypes/login.html) · [Support Desk overview](../../prototypes/desk-overview.html) · [Support Desk tickets](../../prototypes/desk-tickets.html)
