@@ -145,3 +145,9 @@ TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:554
 生产 Playwright（`apps/web` 的 `test:e2e`）共用同一隔离库，global setup 会 seed demo 并留下工单；**在同一库上紧接着跑根测试会让部分列表集成测计数失败**。请 **先** 完成 `corepack pnpm test`，**再** 跑 e2e；若已先跑 e2e，执行 `corepack pnpm test:services:down && corepack pnpm test:services:up` 后再跑根测试。API 与 e2e 不要并行占用该库。
 
 集成测试只创建并删除自身的随机认证 fixture，不清空数据库。完成后运行 `corepack pnpm test:services:down`；该命令只针对上述固定项目和 `compose.test.yaml`，并移除其测试卷、网络与容器，不会触及开发或 Demo 服务。
+
+### 客服管理评审与测试
+
+开始人工评审、逐票 Review 或自动化验证前，在隔离 API 启动所用的 Better Auth 实例配置中临时设置 `rateLimit: { enabled: false }`，并启动或重启该 API 使配置生效。完整业务与公开只读两种模式的验证都用这套隔离设置，登录、凭证、会话、账号状态和授权仍走真实流程。跳过限流专项测试及等待限流窗口的步骤。 [客服管理测试决策](../.scratch/agent-management/spec.md#review-and-merge-readiness)
+
+功能验收通过后、合并前移除临时覆盖，核对交付 API 沿用 Better Auth 在生产运行环境启用限流的配置。恢复通过配置检查确认。 [部署验证](deployment.md#6-启动和验证)

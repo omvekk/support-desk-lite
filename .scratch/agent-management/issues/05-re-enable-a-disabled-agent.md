@@ -10,6 +10,8 @@
 
 **Design references:** [Agent Management](../../../prototypes/agent-management.html) and [DESIGN](../../../DESIGN.md#客服管理原型). Use the row action and feedback when an account leaves the Disabled filter as interaction references. Verify session and assignment effects in the application test environment.
 
+**Review setup:** Use an isolated API with Better Auth rate limiting temporarily disabled. Skip dedicated limiter tests. [Feature-wide review and merge requirements](../spec.md#review-and-merge-readiness)
+
 - [ ] An Active Admin in full-business mode can re-enable a Disabled Agent from Agent Management and see the account become Active. The API rejects unauthorized callers, non-Agent targets, and public read-only requests.
 - [ ] Keep the current account-list keyword and status filter after successful re-enablement. If the account leaves the filtered list, explain its absence in the success feedback.
 - [ ] After re-enablement, a fresh sign-in with the current credentials succeeds. Sessions revoked at disablement remain invalid. Eligibility for manual assignment and new-ticket Round Robin resumes immediately after re-enablement, and the operation preserves the Round Robin pointer.

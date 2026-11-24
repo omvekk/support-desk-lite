@@ -10,6 +10,8 @@
 
 **Design references:** [Agent Management](../../../prototypes/agent-management.html) and [DESIGN](../../../DESIGN.md#客服管理原型). Use the separate Edit and Reset password dialogs as interaction references. Use the application's authentication rules for validation and verify session effects at the existing application seams.
 
+**Review setup:** Use an isolated API with Better Auth rate limiting temporarily disabled. Skip dedicated limiter tests. [Feature-wide review and merge requirements](../spec.md#review-and-merge-readiness)
+
 - [ ] An Admin can edit the name and login email or set a replacement password for an Active or Disabled Agent. Edits preserve the account's identity, references, role, and status. The form leaves the replacement password blank until supplied and never returns existing credential material.
 - [ ] Only an Active Admin in full-business mode can submit these changes. Direct requests targeting an Admin or Customer account are rejected. An email already held by another account of any role or status is rejected without partially applying the edit or revoking sessions.
 - [ ] After a name-only edit, list search and display use the new name. Current and historical author and Assignee displays use that name for the same account. Existing sessions remain valid.

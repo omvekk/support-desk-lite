@@ -10,6 +10,8 @@
 
 **Design references:** [Agent Management](../../../prototypes/agent-management.html) and [DESIGN](../../../DESIGN.md#客服管理原型). Open the Add agent dialog to inspect field and submit feedback. Use the mock save-failure scenario to inspect retry behavior and the application's authentication rules for validation. Verify credential handling, email uniqueness, and assignment in the application test environment.
 
+**Review setup:** Use an isolated API with Better Auth rate limiting temporarily disabled. Skip dedicated limiter tests. [Feature-wide review and merge requirements](../spec.md#review-and-merge-readiness)
+
 - [ ] From Agent Management, an Admin can enter a name, login email, and initial password and submit once while the request is pending. The saved account appears as an Active Agent. The initial password is accepted as an input and omitted from responses and later reads.
 - [ ] After successful creation from a filtered list, clear the keyword, select All, and highlight the new Agent in the list.
 - [ ] The API enforces the Active Admin and full-business mode boundary. Creation assigns the fixed Agent role and Active status. Login email uniqueness applies across all roles and statuses.

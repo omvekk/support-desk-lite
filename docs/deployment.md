@@ -212,6 +212,8 @@ location /api/ {
 
 ## 6. 启动和验证
 
+客服管理交付应在合并前确认完整业务和公开只读 Demo 的 API 都启用了 Better Auth 限流。检查交付配置已移除隔离评审时的临时关闭设置。 [客服管理评审与合并要求](../.scratch/agent-management/spec.md#review-and-merge-readiness)
+
 迁移及首次 Seed 成功后，在 1Panel 部署编排，确认 `api`、`web`、`worker` 均已运行，API 健康检查通过。当前 Compose 未配置自动重启策略；如需要进程退出或 VPS 重启后自动恢复，可在 1Panel 编排中为三个常驻服务添加 `restart: unless-stopped`。
 
 如果通过 SSH 管理同一个项目，进入 1Panel 实际编排目录，使用相同项目名称和环境文件：

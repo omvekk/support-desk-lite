@@ -10,6 +10,8 @@
 
 **Design references:** [Full-business sign-in](../../../prototypes/login-full.html), [public Demo sign-in](../../../prototypes/login.html), and [DESIGN](../../../DESIGN.md#客服管理原型). Both HTML pages reference the existing application sign-in route. Verify session and role behavior in the application test environment.
 
+**Review setup:** Use an isolated API with Better Auth rate limiting temporarily disabled. Skip dedicated limiter tests. [Feature-wide review and merge requirements](../spec.md#review-and-merge-readiness)
+
 - [ ] In full-business mode, sign-in starts with empty email and password fields and the demo account cards are absent. A user can sign in by entering valid account credentials.
 - [ ] Public read-only Demo keeps the existing account cards and prefill behavior. Selecting a card fills the credentials and signing in still requires the normal submit action.
 - [ ] Login presentation follows trusted deployment configuration before authentication. Both modes retain existing session checking, request feedback, role destinations, and direct navigation to permitted pages. Public read-only mode continues to enforce its existing write boundaries.

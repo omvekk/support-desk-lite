@@ -86,6 +86,12 @@ Disabling an Agent releases all of their non-Closed tickets into the existing un
 - Verify the last-Agent case through ordinary Customer creation. After re-enablement, check that the released backlog stays in its current assignment state, previous sessions remain invalid, fresh sign-in succeeds, and assignment eligibility resumes immediately. Include both manual assignment and new-ticket Round Robin, along with the existing manual handling of a legacy Disabled Assignee.
 - In the browser, verify the Admin entry, list filters, creation and editing feedback, disable confirmation, actual release count, and navigation to the unassigned list. Cover a representative Agent sign-in with no management entry and verify full-business and public read-only sign-in behavior. Use existing shell and login references for desktop and narrow views in English and Simplified Chinese. Use project-standard checking commands when implementing the feature.
 
+### Review and merge readiness
+
+- Before running the application for manual review, ticket implementation review, or automated verification of this feature, disable Better Auth rate limiting on the isolated test API. Keep real sign-in, credential, session, account-status, and authorization checks in the relevant journeys. [Isolated test setup](../../docs/environment.md#客服管理评审与测试)
+- Rely on Better Auth's built-in limiter. Skip dedicated rate-limit tests, including threshold and `429` assertions and waits for the rate-limit window. This applies after restoration as well.
+- Once feature acceptance and review checks pass, restore Better Auth rate limiting before merge. Verify through configuration inspection that the merge candidate enables the limiter for both deployed modes and carries no temporary override. [Deployment verification](../../docs/deployment.md#6-启动和验证)
+
 ## Out of Scope
 
 - Management of Admin or Customer accounts, Agent self-service account editing, account deletion, public registration, and configurable roles or permissions.

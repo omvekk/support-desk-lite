@@ -10,6 +10,8 @@
 
 **Design references:** [Agent Management](../../../prototypes/agent-management.html), [staff ticket list](../../../prototypes/desk-tickets.html), [staff ticket detail](../../../prototypes/desk-ticket-detail.html), and [DESIGN](../../../DESIGN.md#客服管理原型). The prototype uses fixed release fixtures, one representative detail, and a repeatable disable failure. Use the application test environment for complete release coverage, recovery after failure, event visibility, authorization, and concurrent writes.
 
+**Review setup:** Use an isolated API with Better Auth rate limiting temporarily disabled. Skip dedicated limiter tests. [Feature-wide review and merge requirements](../spec.md#review-and-merge-readiness)
+
 - [ ] An Active Admin in full-business mode can confirm disablement of an Active Agent. Confirmation explains that the operation releases the Agent's non-Closed tickets and omits an estimated count. Success shows the actual number released, including zero, and offers a link to the existing ticket list with the Assignee filter set to Unassigned. Cancellation leaves the account and tickets as they were.
 - [ ] Keep the current account-list keyword and status filter after a successful disable. Explain the account's absence in the success feedback if it no longer matches the filters.
 - [ ] A successful disable sets the account to Disabled, invalidates all of its sessions, removes it from automatic and manual assignment, and clears the Assignee on every Open, In Progress, Waiting Customer, and Resolved ticket currently assigned to that Agent. Preserve ticket states and content, Closed-ticket Assignees, and assignments held by other Agents.

@@ -87,6 +87,8 @@ next-intl 选型已确认并在无语言路由方式下实现；语言资源、�
 
 缓存账号隔离、草稿不受刷新影响、表单校验与错误反馈在合适的测试层验证。依赖具体版本、Zod 4/React/Next.js 兼容性和测试文件组织按当前实现维护。已发布票据定义了测试 Compose 和测试代码的交付，均在真实隔离 PostgreSQL/Redis 上执行。
 
+客服管理评审和测试使用关闭 Better Auth 限流的隔离 API，继续通过真实登录验证凭证、会话和授权。应用层依赖 Better Auth 内建限流，交付时检查启用配置。 [客服管理评审与合并要求](../.scratch/agent-management/spec.md#review-and-merge-readiness)
+
 ## 授权方案（已实现）
 
 采用最小化 CASL 方案，在完整业务之外展示声明式授权设计。仅引入 `@casl/ability`；版本经现有 workspace 兼容性验证后固定为 v7。Better Auth 继续负责身份认证、用户角色和账号状态，每个账号只有 Customer、Agent、Admin 中的一个固定角色，不提供自定义角色或权限管理功能。

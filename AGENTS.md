@@ -36,6 +36,7 @@
 
 ## 修改后的检查
 
+- 客服管理的人工评审、逐票 Review 和自动化验证在隔离 API 上关闭 Better Auth 限流，跳过限流专项测试。功能验收通过后、合并前恢复限流并核对交付配置。见 [客服管理 Spec](.scratch/agent-management/spec.md#review-and-merge-readiness)。
 - 运行 `corepack pnpm lint`、`corepack pnpm typecheck`、`corepack pnpm test` 和 `corepack pnpm build`，并修复本次修改引入的问题。
 - 修改数据库 Schema 时，运行 `corepack pnpm --filter @repo/db db:generate`；只有配置了目标 PostgreSQL 后才运行迁移。
 - 修改 Dockerfile、workspace 依赖或生产启动方式时，分别构建受影响的镜像并验证启动入口。
