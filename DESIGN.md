@@ -128,6 +128,7 @@
 - Ticket 02 在客服管理页标题旁提供「新增客服」按钮，并沿用原型的居中表单弹层、姓名/登录邮箱/初始密码字段、逐字段校验、密码显隐、待提交与可恢复错误反馈。成功后关闭表单、清空关键词并选择「全部」，在账号列表突出新 Agent，并显示可使用初始密码登录的成功反馈。对照客服管理原型脚本的中英文文案和提交反馈；HTTP 通过 [Agent creation integration](apps/api/src/agents/agent-create.integration.test.ts) 验证授权、重复邮箱、事务回滚、实际登录、手动分配与 Round Robin，浏览器通过 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 验证待提交、重复邮箱纠正、筛选重置和成功突出显示。
 - Ticket 03 在每个账号行与窄屏账号卡片提供独立的「编辑」和「重置密码」操作。编辑弹窗预填姓名与登录邮箱，不展示密码；重置弹窗每次打开都清空新密码和确认字段。姓名-only 更新保留现有会话，改登录邮箱或重置密码会结束目标 Agent 的全部会话。编辑后保留当前 keyword/status 筛选；账号因此不再匹配时，在成功反馈中说明。HTTP 通过 [Agent edit integration](apps/api/src/agents/agent-edit.integration.test.ts) 验证角色/部署边界、全角色重复邮箱保护、Disabled 账号、历史姓名和多会话凭据边界；浏览器通过 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 对照中英文编辑、筛选离开结果反馈与重置反馈。
 - Ticket 04 在 Active Agent 的桌面账号行和窄屏账号卡片提供危险操作确认。确认说明所有未关闭工单会变为未分配且 Closed 保留原负责人，不展示估算数量；成功反馈显示实际释放数、当前筛选下的结果变化，并链接到既有未分配工单列表。释放事件由客服在工单时间线查看，Admin 可从该列表进入工单并使用既有 Assignee 控件分配给 Active Agent。真实浏览器验收使用 `workspace-export` 工单验证释放 1 张、时间线原因文案和后续手动分配；HTTP 集成覆盖生命周期、sessions、回滚/重试、客户事件投影、零释放、最后一个 Agent 及 RR/手动分配/关闭竞态。原型中的样例数据不改变该业务范围。
+- Ticket 05 在 Disabled Agent 的桌面账号行和窄屏账号卡片提供「重新启用」动作，显示提交中状态；失败时账号仍保持可操作，成功反馈说明 Agent 可以重新登录并参与未来分配。重新启用保留关键词和状态筛选；当前 Disabled 结果不再包含该账号时说明原因，并提供切换到 Active 筛选的按钮。HTTP integration 验证旧 session 在重新启用后仍无效、当前凭证重新登录、原工单归属与事件不变、手动和 Round Robin 新分配恢复及指针保持；双语 Playwright 在窄屏验证待提交、失败重试、过滤离开反馈和 Active 结果。
 - 用正式应用走查客服管理和两种登录流程前，启动关闭 Better Auth 限流的隔离 API，使用真实账号完成登录。 [隔离评审配置](docs/environment.md#客服管理评审与测试)
 
 ## 知识库与 RAG 已确认设计（2026-11-15）

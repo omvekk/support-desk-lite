@@ -133,6 +133,12 @@ Agent 会话由同一业务事务直接删除 `session` 表行。检查当前 Be
 
 `agent_disabled` Event 对 Staff DTO 返回 Admin、历史负责人和固定禁用原因，Customer DTO 的事件投影仍只含创建与状态变化。Web `features/agents/` 负责确认、可恢复失败、实际释放数量和当前筛选反馈，并链接到既有 `/desk/tickets?assigneeId=unassigned`；工单页从该查询参数初始化现有 Assignee 筛选，再由原来的手动分配控件接管工单。它不引入自动转派或新的仓储/重派抽象。 [Ticket 04 integration](../apps/api/src/agents/agent-disable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
 
+### 客服管理（Ticket 05：重新启用 Disabled Agent）
+
+`POST /api/v1/agents/{agentId}/enable` 由 `agents/` 子路由拥有，共享 contract 与 OpenAPI 声明仅返回账号 ID 和 `active` 状态。只有完整业务模式中的 Active Admin 可调用，目标必须是 Agent；重复请求幂等地返回 Active。状态通过限定 `role = agent`、`status = disabled` 的单行更新恢复，不创建或撤销 session，不访问 Round Robin 状态，也不修改 Ticket 或 Ticket Event。
+
+禁用时已从数据库删除的 sessions 在重新启用后仍不存在，因此 Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `status = active` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+
 ### 客服管理（Ticket 06：部署模式登录）
 
 两种部署模式共用 `/login` 路由；Web 服务端使用与 API 相同的 `BUSINESS_READ_ONLY` 配置，在认证前决定登录表单：完整业务模式输入为空且不显示 Demo 账号，公开只读 Demo 保留预填账号和选择卡片。公开只读模式的写入限制仍由 API 独立执行。 [客服管理 Spec](../.scratch/agent-management/spec.md)

@@ -3,6 +3,7 @@
 import type {
   AgentAccount,
   AgentAccountDisable,
+  AgentAccountEnable,
   AgentAccountStatusFilter,
 } from "@repo/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import { cn } from "cn";
 import {
   AlertTriangle,
   Ban,
+  CheckCircle2,
   KeyRound,
   LoaderCircle,
   Pencil,
@@ -31,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { clientEnv } from "@/config/env.client";
 import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
 import { CreateAgentDialog } from "@/features/agents/components/create-agent-dialog";
 import { DisableAgentDialog } from "@/features/agents/components/disable-agent-dialog";
@@ -40,9 +43,11 @@ import {
   agentAccountListQueryKey,
   agentAccountListQueryOptions,
 } from "@/features/agents/queries";
+import { enableAgentAccount } from "@/features/agents/requests";
 import { useAgentAccountListFilters } from "@/features/agents/use-agent-account-list-filters";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { invalidateTicketLists } from "@/features/tickets/query-keys";
+import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
 
 const pageMainClass =
   "agent-management-main mx-auto w-full max-w-[1480px] min-w-0 flex-1 px-7 pt-[26px] pb-14 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-5 [@media(max-width:820px)]:pb-[44px]";
@@ -61,10 +66,20 @@ const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
 const skeletonRows = ["one", "two", "three", "four"] as const;
 
 type AgentManagementFeedback = {
-  kind: "created" | "updated" | "passwordReset" | "disabled";
+  kind: "created" | "updated" | "passwordReset" | "disabled" | "enabled";
   agent: AgentAccount;
   matchesCurrentFilters: boolean;
   releasedTicketCount?: number;
+};
+
+type AgentEnableFailure = {
+  agentName: string;
+  messageKey:
+    | "errors.sessionExpired"
+    | "errors.agentNotFound"
+    | "errors.enableForbidden"
+    | "errors.enableNetwork"
+    | "errors.enableGeneric";
 };
 
 function agentMatchesCurrentFilters(
@@ -115,12 +130,16 @@ function AgentAccountRow({
   onEdit,
   onResetPassword,
   onDisable,
+  onEnable,
+  enabling,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
   onEdit: (agent: AgentAccount) => void;
   onResetPassword: (agent: AgentAccount) => void;
   onDisable: (agent: AgentAccount) => void;
+  onEnable: (agent: AgentAccount) => void;
+  enabling: boolean;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -175,7 +194,24 @@ function AgentAccountRow({
               <Ban aria-hidden size={13} />
               {t("actionButtons.disable")}
             </Button>
-          ) : null}
+          ) : (
+            <Button
+              aria-label={`${t("actionButtons.enable")} ${agent.name}`}
+              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
+              disabled={enabling}
+              onClick={() => onEnable(agent)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              {enabling ? (
+                <LoaderCircle aria-hidden className="animate-spin" size={13} />
+              ) : (
+                <CheckCircle2 aria-hidden size={13} />
+              )}
+              {t(enabling ? "enable.submitting" : "actionButtons.enable")}
+            </Button>
+          )}
         </div>
       </TableCell>
     </TableRow>
@@ -188,12 +224,16 @@ function AgentAccountCard({
   onEdit,
   onResetPassword,
   onDisable,
+  onEnable,
+  enabling,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
   onEdit: (agent: AgentAccount) => void;
   onResetPassword: (agent: AgentAccount) => void;
   onDisable: (agent: AgentAccount) => void;
+  onEnable: (agent: AgentAccount) => void;
+  enabling: boolean;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -247,7 +287,28 @@ function AgentAccountCard({
                 <Ban aria-hidden size={13} />
                 {t("actionButtons.disable")}
               </Button>
-            ) : null}
+            ) : (
+              <Button
+                aria-label={`${t("actionButtons.enable")} ${agent.name}`}
+                className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
+                disabled={enabling}
+                onClick={() => onEnable(agent)}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                {enabling ? (
+                  <LoaderCircle
+                    aria-hidden
+                    className="animate-spin"
+                    size={13}
+                  />
+                ) : (
+                  <CheckCircle2 aria-hidden size={13} />
+                )}
+                {t(enabling ? "enable.submitting" : "actionButtons.enable")}
+              </Button>
+            )}
             <Button
               aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
               className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
@@ -352,6 +413,10 @@ export function AgentManagementWorkspace() {
   const [disablingAgent, setDisablingAgent] = useState<AgentAccount | null>(
     null,
   );
+  const [enablingAgentId, setEnablingAgentId] = useState<string | null>(null);
+  const [enableFailure, setEnableFailure] = useState<AgentEnableFailure | null>(
+    null,
+  );
   const [actionFeedback, setActionFeedback] =
     useState<AgentManagementFeedback | null>(null);
   const [highlightedAgentId, setHighlightedAgentId] = useState<string | null>(
@@ -446,6 +511,52 @@ export function AgentManagementWorkspace() {
     await refreshAccountAndTicketLists();
   }
 
+  async function handleAgentEnabled(agent: AgentAccount) {
+    if (enablingAgentId !== null) return;
+    setEnablingAgentId(agent.id);
+    setEnableFailure(null);
+    setActionFeedback(null);
+    try {
+      const result: AgentAccountEnable = await enableAgentAccount(
+        clientEnv.NEXT_PUBLIC_API_URL,
+        agent.id,
+      );
+      const enabledAgent = { ...agent, status: result.status };
+      setActionFeedback({
+        kind: "enabled",
+        agent: enabledAgent,
+        matchesCurrentFilters: agentMatchesCurrentFilters(
+          enabledAgent,
+          filters,
+        ),
+      });
+      if (user?.id) {
+        await queryClient.invalidateQueries({
+          queryKey: [...agentAccountListQueryKey, user.id],
+        });
+      }
+    } catch (cause) {
+      let messageKey: AgentEnableFailure["messageKey"] = "errors.enableGeneric";
+      if (cause instanceof ApiHttpError && cause.status === 401) {
+        messageKey = "errors.sessionExpired";
+      } else if (cause instanceof ApiHttpError && cause.status === 403) {
+        messageKey = "errors.enableForbidden";
+      } else if (cause instanceof ApiHttpError && cause.status === 404) {
+        messageKey = "errors.agentNotFound";
+      } else if (cause instanceof ApiNetworkError) {
+        messageKey = "errors.enableNetwork";
+      }
+      setEnableFailure({ agentName: agent.name, messageKey });
+      if (user?.id) {
+        await queryClient.invalidateQueries({
+          queryKey: [...agentAccountListQueryKey, user.id],
+        });
+      }
+    } finally {
+      setEnablingAgentId(null);
+    }
+  }
+
   if (currentUser.isPending || (canManageAgents && accounts.isPending)) {
     return (
       <main className={pageMainClass}>
@@ -499,6 +610,19 @@ export function AgentManagementWorkspace() {
         </Button>
       </header>
 
+      {enableFailure ? (
+        <section
+          aria-live="assertive"
+          className="agent-enable-error mb-4 rounded-[9px] border border-danger-line bg-danger-soft px-3.5 py-3 text-[12.5px] leading-[1.55] text-danger"
+          role="alert"
+        >
+          <strong className="block font-semibold">
+            {t("enable.failureTitle", { name: enableFailure.agentName })}
+          </strong>
+          <p className="m-0 mt-0.5">{t(enableFailure.messageKey)}</p>
+        </section>
+      ) : null}
+
       {actionFeedback ? (
         <section
           aria-live="polite"
@@ -520,16 +644,23 @@ export function AgentManagementWorkspace() {
                       count: actionFeedback.releasedTicketCount ?? 0,
                     },
                   )
-                : t(
-                    actionFeedback.kind === "created"
-                      ? "createdBody"
-                      : actionFeedback.kind === "updated"
-                        ? actionFeedback.matchesCurrentFilters
-                          ? "updatedBody"
-                          : "updatedFilteredBody"
-                        : "passwordResetBody",
-                    { name: actionFeedback.agent.name },
-                  )}
+                : actionFeedback.kind === "enabled"
+                  ? t(
+                      actionFeedback.matchesCurrentFilters
+                        ? "enable.successBody"
+                        : "enable.successFilteredBody",
+                      { name: actionFeedback.agent.name },
+                    )
+                  : t(
+                      actionFeedback.kind === "created"
+                        ? "createdBody"
+                        : actionFeedback.kind === "updated"
+                          ? actionFeedback.matchesCurrentFilters
+                            ? "updatedBody"
+                            : "updatedFilteredBody"
+                          : "passwordResetBody",
+                      { name: actionFeedback.agent.name },
+                    )}
             </p>
             {actionFeedback.kind === "disabled" ? (
               <Link
@@ -538,6 +669,17 @@ export function AgentManagementWorkspace() {
               >
                 {t("disable.openUnassigned")}
               </Link>
+            ) : null}
+            {actionFeedback.kind === "enabled" &&
+            !actionFeedback.matchesCurrentFilters ? (
+              <Button
+                className="mt-2 min-h-8 rounded-[6px]! border-success-line px-2.5 text-[12px]! font-semibold! text-success"
+                onClick={() => updateFilters({ status: "active" })}
+                type="button"
+                variant="outline"
+              >
+                {t("enable.openActive")}
+              </Button>
             ) : null}
           </div>
           <Button
@@ -664,6 +806,8 @@ export function AgentManagementWorkspace() {
                     key={agent.id}
                     onEdit={setEditingAgent}
                     onDisable={setDisablingAgent}
+                    onEnable={(agent) => void handleAgentEnabled(agent)}
+                    enabling={enablingAgentId === agent.id}
                     onResetPassword={setPasswordResetAgent}
                   />
                 ))}
@@ -678,6 +822,8 @@ export function AgentManagementWorkspace() {
                 key={agent.id}
                 onEdit={setEditingAgent}
                 onDisable={setDisablingAgent}
+                onEnable={(agent) => void handleAgentEnabled(agent)}
+                enabling={enablingAgentId === agent.id}
                 onResetPassword={setPasswordResetAgent}
               />
             ))}

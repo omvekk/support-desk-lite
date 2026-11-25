@@ -426,6 +426,148 @@ test("Admin can cancel, retry, and complete Agent disablement with a filtered ha
   await expect(handoffAssignee).toContainText("未分配");
 });
 
+test("Admin can re-enable a Disabled Agent from the filtered list with bilingual feedback", async ({
+  page,
+}) => {
+  await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+  await page.goto("/desk/agents");
+
+  const name = "Agent To Re-enable";
+  const email = `agent-management-enable-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Add Agent" }).click();
+  const createDialog = page.getByRole("dialog", { name: "Add Agent" });
+  await createDialog.getByLabel("Name").fill(name);
+  await createDialog.getByLabel("Login email").fill(email);
+  await createDialog
+    .getByLabel("Initial password")
+    .fill("agent-management-enable-password");
+  await createDialog.getByRole("button", { name: "Create Agent" }).click();
+  await expect(createDialog).toBeHidden();
+
+  const accountResponse = await page.request.get(
+    `${apiOrigin}/api/v1/agents?status=active&search=${encodeURIComponent(email)}`,
+  );
+  expect(accountResponse.status()).toBe(200);
+  const accountPayload = (await accountResponse.json()) as {
+    data: {
+      items: Array<{ id: string; name: string; email: string; status: string }>;
+    };
+  };
+  const account = accountPayload.data.items[0];
+  if (!account)
+    throw new Error("The created Agent was not returned by the account list.");
+  const disableResponse = await page.request.post(
+    `${apiOrigin}/api/v1/agents/${account.id}/disable`,
+  );
+  expect(disableResponse.status()).toBe(200);
+
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill(email);
+  await page.getByRole("button", { name: "Disabled", exact: true }).click();
+  const row = page.locator(".agent-account-table .agent-account-row").filter({
+    hasText: email,
+  });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("Disabled");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileCard = page
+    .locator(".agent-account-mobile .agent-account-card")
+    .filter({
+      hasText: email,
+    });
+  await expect(mobileCard).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  let releaseFailure: (() => void) | undefined;
+  let markEnableRequestStarted: (() => void) | undefined;
+  const enableRequestStarted = new Promise<void>((resolve) => {
+    markEnableRequestStarted = resolve;
+  });
+  const waitForFailure = new Promise<void>((resolve) => {
+    releaseFailure = resolve;
+  });
+  let enableRequests = 0;
+  await page.route("**/api/v1/agents/*/enable", async (route) => {
+    enableRequests += 1;
+    if (enableRequests > 1) {
+      await route.continue();
+      return;
+    }
+    markEnableRequestStarted?.();
+    await waitForFailure;
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: {
+          code: "SERVICE_UNAVAILABLE",
+          message: "Agent enablement failed",
+        },
+        meta: { requestId: "agent-management-enable-failure" },
+      }),
+    });
+  });
+
+  const enableButton = mobileCard.getByRole("button", {
+    name: `Re-enable ${name}`,
+  });
+  await enableButton.click();
+  await enableRequestStarted;
+  await expect(enableButton).toBeDisabled();
+  await expect(enableButton).toHaveText("Enabling…");
+  releaseFailure?.();
+  await expect(page.locator(".agent-enable-error")).toContainText(
+    "Could not re-enable the Agent. The account remains Disabled. Try again shortly.",
+  );
+  await expect(mobileCard).toContainText("Disabled");
+
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  const chineseCard = page
+    .locator(".agent-account-mobile .agent-account-card")
+    .filter({ hasText: email });
+  await chineseCard.getByRole("button", { name: `重新启用 ${name}` }).click();
+  await page.unroute("**/api/v1/agents/*/enable");
+
+  const feedback = page.getByRole("status");
+  await expect(feedback).toContainText("客服已重新启用");
+  await expect(feedback).toContainText("该客服可以重新登录并接收新工单");
+  await expect(feedback).toContainText("该客服已不符合当前筛选条件");
+  await expect(page.getByRole("searchbox", { name: "搜索客服" })).toHaveValue(
+    email,
+  );
+  await expect(
+    page.getByRole("button", { name: "已禁用", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(chineseCard).toBeHidden();
+
+  await feedback.getByRole("button", { name: "查看已启用客服" }).click();
+  await expect(
+    page.getByRole("button", { name: "已启用", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  const enabledCard = page
+    .locator(".agent-account-mobile .agent-account-card")
+    .filter({ hasText: email });
+  await expect(enabledCard).toBeVisible();
+  await expect(enabledCard).toContainText("已启用");
+
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("searchbox", { name: "Search Agents" }),
+  ).toHaveValue(email);
+  await expect(enabledCard).toContainText("Active");
+  expect(enableRequests).toBe(2);
+});
+
 test("an empty Agent directory has a distinct empty state", async ({
   page,
 }) => {

@@ -3,6 +3,7 @@ import {
   agentAccountCreateRequestSchema,
   agentAccountCreateSuccessResponseSchema,
   agentAccountDisableSuccessResponseSchema,
+  agentAccountEnableSuccessResponseSchema,
   agentAccountIdParamsSchema,
   agentAccountListQuerySchema,
   agentAccountListSuccessResponseSchema,
@@ -20,6 +21,7 @@ import { type ApiEnv, createdResponse, errorResponse, successResponse } from '..
 import { apiValidationHook } from '../http/validation.js';
 import { createAgentAccount } from './create-agent-account.js';
 import { disableAgentAccount } from './disable-agent-account.js';
+import { enableAgentAccount } from './enable-agent-account.js';
 import { listAgentAccounts } from './list-agent-accounts.js';
 import { resetAgentAccountPassword, updateAgentAccount } from './update-agent-account.js';
 
@@ -354,7 +356,61 @@ export function createAgentRouter(options: AgentRouterOptions) {
     return successResponse(context, result, agentAccountDisableSuccessResponseSchema);
   });
 
-  return disabledRouter.openapi(resetPasswordRoute, async (context) => {
+  const enableAgentRoute = createRoute({
+    method: 'post',
+    path: '/agents/{agentId}/enable',
+    operationId: 'enableAgentAccount',
+    tags: ['Agent Management'],
+    summary: 'Re-enable a Disabled Agent',
+    description:
+      'A full-business Admin can re-enable a Disabled Agent. The operation restores sign-in and eligibility for future manual and Round Robin assignments. The Agent must sign in again; previously revoked sessions stay invalid, and existing ticket assignments and history are unchanged.',
+    request: { params: agentAccountIdParamsSchema },
+    middleware: requireActiveUser(options.resolveCurrentUser),
+    responses: {
+      200: {
+        content: { 'application/json': { schema: agentAccountEnableSuccessResponseSchema } },
+        description: 'The Agent account is Active and can sign in and receive future assignments.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins in full-business mode can re-enable Agent accounts.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The requested Agent account was not found.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The Agent account could not be re-enabled.',
+      },
+    },
+  });
+
+  const enabledRouter = disabledRouter.openapi(enableAgentRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('enable', 'AgentAccount')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.businessWritesAllowed) {
+      return errorResponse(
+        context,
+        403,
+        'FORBIDDEN',
+        'Agent management is available only in full-business mode',
+      );
+    }
+    if (!options.database)
+      throw new Error('Agent account re-enablement requires a database connection');
+
+    const result = await enableAgentAccount(options.database, context.req.valid('param').agentId);
+    return successResponse(context, result, agentAccountEnableSuccessResponseSchema);
+  });
+
+  return enabledRouter.openapi(resetPasswordRoute, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('update', 'AgentAccount')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');

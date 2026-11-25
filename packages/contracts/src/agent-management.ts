@@ -66,6 +66,16 @@ export const agentAccountDisableSchema = z
 export const agentAccountDisableSuccessResponseSchema =
   apiSuccessResponseSchema(agentAccountDisableSchema);
 
+export const agentAccountEnableSchema = z
+  .object({
+    id: z.string().min(1),
+    status: z.literal('active'),
+  })
+  .strict();
+
+export const agentAccountEnableSuccessResponseSchema =
+  apiSuccessResponseSchema(agentAccountEnableSchema);
+
 export type AgentAccountStatusFilter = z.infer<typeof agentAccountStatusFilterSchema>;
 export type AgentAccount = z.infer<typeof agentAccountSchema>;
 export type AgentAccountList = z.infer<typeof agentAccountListSchema>;
@@ -76,3 +86,4 @@ export type AgentAccountPasswordResetRequest = z.infer<
   typeof agentAccountPasswordResetRequestSchema
 >;
 export type AgentAccountDisable = z.infer<typeof agentAccountDisableSchema>;
+export type AgentAccountEnable = z.infer<typeof agentAccountEnableSchema>;

@@ -141,6 +141,13 @@
       "successFilteredBody": "Disabled {name} and released {count} non-Closed tickets. This Agent no longer matches the current filters.",
       "openUnassigned": "Open unassigned tickets"
     },
+    "enable": {
+      "submitting": "Enabling…",
+      "successBody": "Re-enabled {name}. They can sign in again and receive future tickets; existing tickets keep their current assignments.",
+      "successFilteredBody": "Re-enabled {name}. They can sign in again and receive future tickets; existing tickets keep their current assignments. This Agent no longer matches the current filters.",
+      "openActive": "View Active agents",
+      "failureTitle": "Couldn't re-enable {name}"
+    },
     "close": "Close",
     "cancel": "Cancel",
     "showPassword": "Show password",
@@ -175,6 +182,9 @@
       "disableForbidden": "You do not have permission to disable Agent accounts.",
       "disableNetwork": "The result could not be confirmed. The Agent and ticket lists were refreshed; retrying is safe.",
       "disableGeneric": "Could not disable the Agent. Refresh the lists and try again.",
+      "enableForbidden": "You do not have permission to re-enable Agent accounts.",
+      "enableNetwork": "Could not confirm the result. Agent accounts were refreshed; retrying is safe.",
+      "enableGeneric": "Could not re-enable the Agent. The account remains Disabled. Try again shortly.",
       "sessionRevocationFailed": "The password was saved, but existing sessions could not be confirmed as ended. Ask the Agent to sign in again after an Admin retries the reset."
     },
     "createdTitle": "Agent created",
@@ -185,6 +195,7 @@
     "passwordResetTitle": "Password reset",
     "passwordResetBody": "Reset the password for {name}. The Agent's existing sessions are no longer valid.",
     "disabledTitle": "Agent disabled",
+    "enabledTitle": "Agent re-enabled",
     "dismissFeedback": "Dismiss success message",
     "searchLabel": "Search Agents",
     "searchPlaceholder": "Search by name or login email",
@@ -209,6 +220,7 @@
     "actionButtons": {
       "edit": "Edit",
       "resetPassword": "Reset password",
+      "enable": "Re-enable",
       "disable": "Disable"
     },
     "loading": "Loading Agent accounts…",

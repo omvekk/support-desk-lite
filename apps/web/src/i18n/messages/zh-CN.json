@@ -141,6 +141,13 @@
       "successFilteredBody": "已禁用{name}，释放了 {count} 张未关闭工单。该客服已不符合当前筛选条件。",
       "openUnassigned": "查看未分配工单"
     },
+    "enable": {
+      "submitting": "正在启用…",
+      "successBody": "已重新启用{name}。该客服可以重新登录并接收新工单；现有工单保持当前分配。",
+      "successFilteredBody": "已重新启用{name}。该客服可以重新登录并接收新工单；现有工单保持当前分配。该客服已不符合当前筛选条件。",
+      "openActive": "查看已启用客服",
+      "failureTitle": "无法重新启用{name}"
+    },
     "close": "关闭",
     "cancel": "取消",
     "showPassword": "显示密码",
@@ -175,6 +182,9 @@
       "disableForbidden": "你无权禁用客服账号。",
       "disableNetwork": "无法确认操作结果。已刷新客服和工单列表，可以安全重试。",
       "disableGeneric": "无法禁用该客服。请刷新列表后重试。",
+      "enableForbidden": "你无权重新启用客服账号。",
+      "enableNetwork": "无法确认操作结果。已刷新客服列表，可以安全重试。",
+      "enableGeneric": "无法重新启用该客服。账号仍保持禁用，请稍后重试。",
       "sessionRevocationFailed": "密码已保存，但无法确认现有会话已结束。请管理员重试重置，并让客服之后重新登录。"
     },
     "createdTitle": "客服已创建",
@@ -185,6 +195,7 @@
     "passwordResetTitle": "密码已重置",
     "passwordResetBody": "已重置 {name} 的密码，现有会话已失效。",
     "disabledTitle": "客服已禁用",
+    "enabledTitle": "客服已重新启用",
     "dismissFeedback": "关闭成功提示",
     "searchLabel": "搜索客服",
     "searchPlaceholder": "按姓名或登录邮箱搜索",
@@ -209,6 +220,7 @@
     "actionButtons": {
       "edit": "编辑",
       "resetPassword": "重置密码",
+      "enable": "重新启用",
       "disable": "禁用"
     },
     "loading": "正在加载客服账号…",
