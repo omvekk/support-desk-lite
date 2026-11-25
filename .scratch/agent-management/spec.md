@@ -1,6 +1,6 @@
 # Support Desk Lite Agent Management Spec
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

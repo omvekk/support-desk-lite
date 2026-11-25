@@ -4,7 +4,7 @@
 
 **Blocked by:** [01: View and filter Agent accounts as Admin](01-view-and-filter-agent-accounts.md).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 **Source:** [Agent Management Spec](../spec.md), especially User Stories 16–27 and 29. [Delivered Round Robin](../../support-desk-mvp/issues/03-create-and-assign-ticket.md) · [Ticket lifecycle](../../support-desk-mvp/issues/07-ticket-lifecycle.md) · [Assignment and history](../../support-desk-mvp/issues/08-admin-assignment.md) · [Admin unassigned view](../../support-desk-mvp/issues/15-overview.md).
 

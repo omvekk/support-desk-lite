@@ -4,7 +4,7 @@
 
 **Blocked by:** [04: Disable an Agent and release non-Closed tickets](04-disable-an-agent-and-release-tickets.md).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 **Source:** [Agent Management Spec](../spec.md), especially User Story 28 and the re-enablement and session testing decisions. [Existing assignment and access rules](../../support-desk-mvp/issues/08-admin-assignment.md).
 

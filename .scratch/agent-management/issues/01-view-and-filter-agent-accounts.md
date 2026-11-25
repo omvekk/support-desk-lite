@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-human
+**Status:** resolved
 
 **Source:** [Agent Management Spec](../spec.md), especially User Stories 1–6, 30, and 33. [Delivered identity and session boundary](../../support-desk-mvp/issues/02-demo-identity-and-access.md).
 
