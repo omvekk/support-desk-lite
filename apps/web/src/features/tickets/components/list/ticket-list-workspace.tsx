@@ -4,7 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { currentUserQueryOptions } from "@/features/auth/queries";
-import { TicketListContent } from "./ticket-list-content";
+import {
+  TicketListContent,
+  TicketListContentLoading,
+} from "./ticket-list-content";
 import { TicketListControls } from "./ticket-list-controls";
 import { TicketStatusFilters } from "./ticket-status-filters";
 import { useTicketListFilters } from "./use-ticket-list-filters";
@@ -134,6 +137,21 @@ export function TicketListWorkspace({
         selectedStatus={filters.status}
       />
       {content}
+    </main>
+  );
+}
+
+export function TicketListWorkspaceLoading() {
+  const t = useTranslations("workspace");
+
+  return (
+    <main className="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pt-[26px] pb-14 max-[820px]:px-4 max-[820px]:pt-5 max-[820px]:pb-[44px]">
+      <header className="ticket-list-page-head mb-[18px] flex flex-wrap items-end justify-between gap-3.5">
+        <div>
+          <h1 className={pageHeadingClass}>{t("deskHeading")}</h1>
+        </div>
+      </header>
+      <TicketListContentLoading />
     </main>
   );
 }

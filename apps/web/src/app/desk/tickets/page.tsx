@@ -1,7 +1,25 @@
+import { Suspense } from "react";
 import { AuthenticatedWorkspace } from "@/components/authenticated-workspace";
-import { TicketListWorkspace } from "@/features/tickets/components/list/ticket-list-workspace";
+import {
+  TicketListWorkspace,
+  TicketListWorkspaceLoading,
+} from "@/features/tickets/components/list/ticket-list-workspace";
 
-export default async function SupportTicketsPage({
+export default function SupportTicketsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ assigneeId?: string | string[] }>;
+}) {
+  return (
+    <AuthenticatedWorkspace kind="support">
+      <Suspense fallback={<TicketListWorkspaceLoading />}>
+        <ResolvedSupportTicketsPage searchParams={searchParams} />
+      </Suspense>
+    </AuthenticatedWorkspace>
+  );
+}
+
+async function ResolvedSupportTicketsPage({
   searchParams,
 }: {
   searchParams: Promise<{ assigneeId?: string | string[] }>;
@@ -9,12 +27,11 @@ export default async function SupportTicketsPage({
   const query = await searchParams;
   const initialAssigneeId =
     query.assigneeId === "unassigned" ? "unassigned" : null;
+
   return (
-    <AuthenticatedWorkspace kind="support">
-      <TicketListWorkspace
-        customer={false}
-        initialAssigneeId={initialAssigneeId}
-      />
-    </AuthenticatedWorkspace>
+    <TicketListWorkspace
+      customer={false}
+      initialAssigneeId={initialAssigneeId}
+    />
   );
 }

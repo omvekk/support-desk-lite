@@ -82,12 +82,7 @@ export function TicketListContent({
   }
 
   if (!data) {
-    return (
-      <section aria-live="polite" className={stateClass} role="status">
-        <span className={loadingSpinnerClass} />
-        {t("list.loading")}
-      </section>
-    );
+    return <TicketListContentLoading />;
   }
 
   if (data.items.length === 0) {
@@ -126,5 +121,16 @@ export function TicketListContent({
       </TicketListTable>
       {pagination}
     </>
+  );
+}
+
+export function TicketListContentLoading() {
+  const t = useTranslations("tickets");
+
+  return (
+    <section aria-live="polite" className={stateClass} role="status">
+      <span className={loadingSpinnerClass} />
+      {t("list.loading")}
+    </section>
   );
 }
