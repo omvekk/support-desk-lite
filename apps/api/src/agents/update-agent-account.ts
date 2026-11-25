@@ -4,72 +4,109 @@ import {
   type AgentAccountUpdateRequest,
   agentAccountSchema,
 } from '@repo/contracts';
-import type { DatabaseClient } from '@repo/db';
-import { account, session, user } from '@repo/db';
+import type { DatabaseClient, DatabaseTransaction } from '@repo/db';
+import { user, userAccountStatus } from '@repo/db';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { AuthInstance } from '../auth/index.js';
 import { ApiError } from '../http/responses.js';
 
-type UpdatedAgentAccount = {
-  agent: AgentAccount;
-  emailChanged: boolean;
-};
-
 function isUniqueConstraintViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505';
+  const visited = new Set<object>();
+  let current: unknown = error;
+  while (typeof current === 'object' && current !== null && !visited.has(current)) {
+    visited.add(current);
+    if ('code' in current && current.code === '23505') return true;
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return false;
+}
+
+function isBetterAuthEmailConflict(error: unknown): boolean {
+  const visited = new Set<object>();
+  let current: unknown = error;
+  while (typeof current === 'object' && current !== null && !visited.has(current)) {
+    visited.add(current);
+    if ('body' in current && typeof current.body === 'object' && current.body !== null) {
+      const body = current.body;
+      if ('code' in body && body.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL') return true;
+    }
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return false;
+}
+
+async function findAgent(transaction: DatabaseTransaction, agentId: string) {
+  const [agent] = await transaction
+    .select({ id: user.id, name: user.name, email: user.email, status: userAccountStatus })
+    .from(user)
+    .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
+    .for('update')
+    .limit(1);
+  if (!agent) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
+  return agent;
+}
+
+async function assertEmailAvailable(
+  transaction: DatabaseTransaction,
+  agentId: string,
+  email: string,
+): Promise<void> {
+  const [duplicate] = await transaction
+    .select({ id: user.id })
+    .from(user)
+    .where(and(sql`lower(${user.email}) = ${email}`, ne(user.id, agentId)))
+    .limit(1);
+  if (duplicate) {
+    throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
+  }
 }
 
 export async function updateAgentAccount(
   database: DatabaseClient['db'],
+  auth: AuthInstance,
+  headers: Headers,
   agentId: string,
   request: AgentAccountUpdateRequest,
-): Promise<UpdatedAgentAccount> {
+): Promise<AgentAccount> {
   const email = request.email?.trim().toLowerCase();
 
   try {
     return await database.transaction(async (transaction) => {
-      const [current] = await transaction
-        .select({ id: user.id, name: user.name, email: user.email, status: user.status })
-        .from(user)
-        .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
-        .for('update')
-        .limit(1);
-      if (!current) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
-
+      const current = await findAgent(transaction, agentId);
       const emailChanged = email !== undefined && email !== current.email;
-      if (emailChanged && email) {
-        const [duplicate] = await transaction
-          .select({ id: user.id })
-          .from(user)
-          .where(and(sql`lower(${user.email}) = ${email}`, ne(user.id, agentId)))
-          .limit(1);
-        if (duplicate) {
-          throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
-        }
-      }
+      if (emailChanged && email) await assertEmailAvailable(transaction, agentId, email);
 
-      const [updated] = await transaction
-        .update(user)
-        .set({
-          ...(request.name !== undefined ? { name: request.name.trim() } : {}),
-          ...(email !== undefined ? { email } : {}),
-          updatedAt: new Date(),
-        })
-        .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
-        .returning({ id: user.id, name: user.name, email: user.email, status: user.status });
-      if (!updated) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
-      if (emailChanged) {
-        await transaction.delete(session).where(eq(session.userId, agentId));
-      }
-
-      return {
-        agent: agentAccountSchema.parse(updated),
-        emailChanged,
+      const data = {
+        ...(request.name !== undefined ? { name: request.name.trim() } : {}),
+        ...(email !== undefined ? { email } : {}),
       };
+      const transactionAuth = auth.forDatabaseTransaction(transaction);
+      const updated = await transactionAuth.api.adminUpdateUser({
+        headers,
+        body: { userId: agentId, data },
+      });
+
+      if (emailChanged) {
+        await transactionAuth.api.revokeUserSessions({ headers, body: { userId: agentId } });
+      }
+
+      return agentAccountSchema.parse({
+        id: updated.id,
+        name: updated.name,
+        email: updated.email,
+        status: updated.banned ? 'disabled' : 'active',
+      });
     });
   } catch (error) {
-    if (isUniqueConstraintViolation(error) && email) {
-      throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
+    if ((isUniqueConstraintViolation(error) || isBetterAuthEmailConflict(error)) && email) {
+      const [duplicate] = await database
+        .select({ id: user.id })
+        .from(user)
+        .where(and(sql`lower(${user.email}) = ${email}`, ne(user.id, agentId)))
+        .limit(1);
+      if (duplicate) {
+        throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
+      }
     }
     throw error;
   }
@@ -78,35 +115,20 @@ export async function updateAgentAccount(
 export async function resetAgentAccountPassword(
   database: DatabaseClient['db'],
   auth: AuthInstance,
+  headers: Headers,
   agentId: string,
   request: AgentAccountPasswordResetRequest,
 ): Promise<AgentAccount> {
-  const authContext = await auth.$context;
-  const passwordHash = await authContext.password.hash(request.password);
-
   return database.transaction(async (transaction) => {
-    const [target] = await transaction
-      .select({ id: user.id, name: user.name, email: user.email, status: user.status })
-      .from(user)
-      .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
-      .for('update')
-      .limit(1);
-    if (!target) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
+    const agent = await findAgent(transaction, agentId);
+    const transactionAuth = auth.forDatabaseTransaction(transaction);
 
-    const [credential] = await transaction
-      .select({ id: account.id })
-      .from(account)
-      .where(and(eq(account.userId, agentId), eq(account.providerId, 'credential')))
-      .for('update')
-      .limit(1);
-    if (!credential) throw new ApiError(404, 'NOT_FOUND', 'Agent credentials were not found');
+    await transactionAuth.api.setUserPassword({
+      headers,
+      body: { userId: agentId, newPassword: request.password },
+    });
+    await transactionAuth.api.revokeUserSessions({ headers, body: { userId: agentId } });
 
-    await transaction
-      .update(account)
-      .set({ password: passwordHash, updatedAt: new Date() })
-      .where(eq(account.id, credential.id));
-    await transaction.delete(session).where(eq(session.userId, agentId));
-
-    return agentAccountSchema.parse(target);
+    return agentAccountSchema.parse(agent);
   });
 }

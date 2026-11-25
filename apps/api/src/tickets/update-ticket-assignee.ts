@@ -26,6 +26,19 @@ export async function updateTicketAssignee(
   businessWritesAllowed: boolean,
 ): Promise<UpdateTicketAssigneeResult> {
   return database.transaction(async (transaction) => {
+    let assigneeName: string | null = null;
+    let assigneeIsActive = true;
+    if (request.assigneeId !== null) {
+      const [candidate] = await transaction
+        .select({ id: user.id, name: user.name })
+        .from(user)
+        .where(and(eq(user.id, request.assigneeId), eq(user.role, 'agent'), eq(user.banned, false)))
+        .for('share')
+        .limit(1);
+      assigneeIsActive = candidate !== undefined;
+      assigneeName = candidate?.name ?? null;
+    }
+
     const scope = [eq(ticket.id, ticketId)];
     if (currentUser.role === 'customer') scope.push(eq(ticket.customerId, currentUser.id));
     if (currentUser.role === 'agent') scope.push(eq(ticket.assigneeId, currentUser.id));
@@ -49,20 +62,7 @@ export async function updateTicketAssignee(
     if (!ability.can('assign', subject('Ticket', current))) return { status: 'forbidden' };
     if (current.status === 'closed') return { status: 'closed' };
     if (!businessWritesAllowed) return { status: 'read_only' };
-
-    let assigneeName: string | null = null;
-    if (request.assigneeId !== null) {
-      const [candidate] = await transaction
-        .select({ id: user.id, name: user.name })
-        .from(user)
-        .where(
-          and(eq(user.id, request.assigneeId), eq(user.role, 'agent'), eq(user.status, 'active')),
-        )
-        .for('share')
-        .limit(1);
-      if (!candidate) return { status: 'invalid_assignee' };
-      assigneeName = candidate.name;
-    }
+    if (!assigneeIsActive) return { status: 'invalid_assignee' };
 
     if (current.assigneeId === request.assigneeId) {
       return {

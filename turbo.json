@@ -16,7 +16,8 @@
         "PORT",
         "HOST",
         "WEB_ORIGIN",
-        "DATABASE_URL"
+        "DATABASE_URL",
+        "BUSINESS_READ_ONLY"
       ],
       "cache": false,
       "persistent": true

@@ -122,6 +122,96 @@ function AgentName({ agent }: { agent: AgentAccount }) {
   );
 }
 
+function AgentAccountActions({
+  agent,
+  onEdit,
+  onResetPassword,
+  onDisable,
+  onEnable,
+  enabling,
+  placement,
+}: {
+  agent: AgentAccount;
+  onEdit: (agent: AgentAccount) => void;
+  onResetPassword: (agent: AgentAccount) => void;
+  onDisable: (agent: AgentAccount) => void;
+  onEnable: (agent: AgentAccount) => void;
+  enabling: boolean;
+  placement: "desktop" | "mobile";
+}) {
+  const t = useTranslations("agentManagement");
+  const editButton = (
+    <Button
+      aria-label={`${t("actionButtons.edit")} ${agent.name}`}
+      className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+      onClick={() => onEdit(agent)}
+      size="sm"
+      type="button"
+      variant="ghost"
+    >
+      <Pencil aria-hidden size={13} />
+      {t("actionButtons.edit")}
+    </Button>
+  );
+  const passwordButton = (
+    <Button
+      aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
+      className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+      onClick={() => onResetPassword(agent)}
+      size="sm"
+      type="button"
+      variant="ghost"
+    >
+      <KeyRound aria-hidden size={13} />
+      {t("actionButtons.resetPassword")}
+    </Button>
+  );
+  const statusButton =
+    agent.status === "active" ? (
+      <Button
+        aria-label={`${t("actionButtons.disable")} ${agent.name}`}
+        className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
+        onClick={() => onDisable(agent)}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        <Ban aria-hidden size={13} />
+        {t("actionButtons.disable")}
+      </Button>
+    ) : (
+      <Button
+        aria-label={`${t("actionButtons.enable")} ${agent.name}`}
+        className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
+        disabled={enabling}
+        onClick={() => onEnable(agent)}
+        size="sm"
+        type="button"
+        variant="ghost"
+      >
+        {enabling ? (
+          <LoaderCircle aria-hidden className="animate-spin" size={13} />
+        ) : (
+          <CheckCircle2 aria-hidden size={13} />
+        )}
+        {t(enabling ? "enable.submitting" : "actionButtons.enable")}
+      </Button>
+    );
+
+  return (
+    <div
+      className={cn(
+        "agent-account-actions flex flex-wrap gap-1",
+        placement === "desktop" ? "items-center" : "justify-end",
+      )}
+    >
+      {editButton}
+      {placement === "desktop" ? passwordButton : statusButton}
+      {placement === "desktop" ? statusButton : passwordButton}
+    </div>
+  );
+}
+
 function AgentAccountRow({
   agent,
   highlighted,
@@ -139,7 +229,6 @@ function AgentAccountRow({
   onEnable: (agent: AgentAccount) => void;
   enabling: boolean;
 }) {
-  const t = useTranslations("agentManagement");
   return (
     <TableRow
       className={cn(
@@ -157,60 +246,15 @@ function AgentAccountRow({
         <AgentStatus status={agent.status} />
       </TableCell>
       <TableCell className="h-[68px] px-[14px] py-3 text-[13px] text-muted-foreground">
-        <div className="agent-account-actions flex flex-wrap items-center gap-1">
-          <Button
-            aria-label={`${t("actionButtons.edit")} ${agent.name}`}
-            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
-            onClick={() => onEdit(agent)}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <Pencil aria-hidden size={13} />
-            {t("actionButtons.edit")}
-          </Button>
-          <Button
-            aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
-            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
-            onClick={() => onResetPassword(agent)}
-            size="sm"
-            type="button"
-            variant="ghost"
-          >
-            <KeyRound aria-hidden size={13} />
-            {t("actionButtons.resetPassword")}
-          </Button>
-          {agent.status === "active" ? (
-            <Button
-              aria-label={`${t("actionButtons.disable")} ${agent.name}`}
-              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
-              onClick={() => onDisable(agent)}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <Ban aria-hidden size={13} />
-              {t("actionButtons.disable")}
-            </Button>
-          ) : (
-            <Button
-              aria-label={`${t("actionButtons.enable")} ${agent.name}`}
-              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
-              disabled={enabling}
-              onClick={() => onEnable(agent)}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              {enabling ? (
-                <LoaderCircle aria-hidden className="animate-spin" size={13} />
-              ) : (
-                <CheckCircle2 aria-hidden size={13} />
-              )}
-              {t(enabling ? "enable.submitting" : "actionButtons.enable")}
-            </Button>
-          )}
-        </div>
+        <AgentAccountActions
+          agent={agent}
+          enabling={enabling}
+          onDisable={onDisable}
+          onEdit={onEdit}
+          onEnable={onEnable}
+          onResetPassword={onResetPassword}
+          placement="desktop"
+        />
       </TableCell>
     </TableRow>
   );
@@ -261,64 +305,15 @@ function AgentAccountCard({
           <span className="text-[11.5px] font-medium text-muted-foreground">
             {t("table.actions")}
           </span>
-          <div className="agent-account-actions flex flex-wrap justify-end gap-1">
-            <Button
-              aria-label={`${t("actionButtons.edit")} ${agent.name}`}
-              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
-              onClick={() => onEdit(agent)}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <Pencil aria-hidden size={13} />
-              {t("actionButtons.edit")}
-            </Button>
-            {agent.status === "active" ? (
-              <Button
-                aria-label={`${t("actionButtons.disable")} ${agent.name}`}
-                className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
-                onClick={() => onDisable(agent)}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                <Ban aria-hidden size={13} />
-                {t("actionButtons.disable")}
-              </Button>
-            ) : (
-              <Button
-                aria-label={`${t("actionButtons.enable")} ${agent.name}`}
-                className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
-                disabled={enabling}
-                onClick={() => onEnable(agent)}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                {enabling ? (
-                  <LoaderCircle
-                    aria-hidden
-                    className="animate-spin"
-                    size={13}
-                  />
-                ) : (
-                  <CheckCircle2 aria-hidden size={13} />
-                )}
-                {t(enabling ? "enable.submitting" : "actionButtons.enable")}
-              </Button>
-            )}
-            <Button
-              aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
-              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
-              onClick={() => onResetPassword(agent)}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              <KeyRound aria-hidden size={13} />
-              {t("actionButtons.resetPassword")}
-            </Button>
-          </div>
+          <AgentAccountActions
+            agent={agent}
+            enabling={enabling}
+            onDisable={onDisable}
+            onEdit={onEdit}
+            onEnable={onEnable}
+            onResetPassword={onResetPassword}
+            placement="mobile"
+          />
         </div>
       </div>
     </li>
@@ -396,6 +391,8 @@ export function AgentManagementWorkspace() {
   const canManageAgents = isAdmin && user.businessWritesAllowed;
   const { filters, appliedFilters, updateFilters, clearFilters, canReset } =
     useAgentAccountListFilters(identityKey);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
   const request = useMemo(
     () => agentAccountListRequest(appliedFilters),
     [appliedFilters],
@@ -462,7 +459,10 @@ export function AgentManagementWorkspace() {
     setActionFeedback({
       kind: "updated",
       agent,
-      matchesCurrentFilters: agentMatchesCurrentFilters(agent, filters),
+      matchesCurrentFilters: agentMatchesCurrentFilters(
+        agent,
+        filtersRef.current,
+      ),
     });
     if (user?.id) {
       await queryClient.invalidateQueries({
@@ -475,7 +475,10 @@ export function AgentManagementWorkspace() {
     setActionFeedback({
       kind: "passwordReset",
       agent,
-      matchesCurrentFilters: agentMatchesCurrentFilters(agent, filters),
+      matchesCurrentFilters: agentMatchesCurrentFilters(
+        agent,
+        filtersRef.current,
+      ),
     });
     if (user?.id) {
       await queryClient.invalidateQueries({
@@ -503,7 +506,7 @@ export function AgentManagementWorkspace() {
       releasedTicketCount: result.releasedTicketCount,
       matchesCurrentFilters: agentMatchesCurrentFilters(
         { ...agent, status: "disabled" },
-        filters,
+        filtersRef.current,
       ),
     });
     await refreshAccountAndTicketLists();
@@ -525,7 +528,7 @@ export function AgentManagementWorkspace() {
         agent: enabledAgent,
         matchesCurrentFilters: agentMatchesCurrentFilters(
           enabledAgent,
-          filters,
+          filtersRef.current,
         ),
       });
       if (user?.id) {
@@ -550,7 +553,7 @@ export function AgentManagementWorkspace() {
     }
   }
 
-  if (currentUser.isPending || (canManageAgents && accounts.isPending)) {
+  if (currentUser.isPending) {
     return (
       <main className={pageMainClass}>
         <AgentListLoading />

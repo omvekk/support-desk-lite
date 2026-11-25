@@ -1,39 +1,50 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
-import { authSchema, type DatabaseClient } from '@repo/db';
+import { authSchema, type DatabaseClient, type DatabaseTransaction } from '@repo/db';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
+import { admin } from 'better-auth/plugins';
+import { defaultAc, userAc } from 'better-auth/plugins/admin/access';
 import { eq } from 'drizzle-orm';
 import type { ApiConfig } from '../config/env.js';
 
-type AuthConfig = Pick<ApiConfig, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'WEB_ORIGIN'>;
+type AuthConfig = Pick<ApiConfig, 'BETTER_AUTH_SECRET' | 'BETTER_AUTH_URL' | 'WEB_ORIGIN'> & {
+  rateLimit?: { enabled: boolean };
+};
+type AuthDatabase = DatabaseClient['db'] | DatabaseTransaction;
 
-export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
+const supportDeskAdminRole = defaultAc.newRole({
+  user: ['create', 'set-role', 'update', 'set-email', 'set-password', 'ban'],
+  session: ['revoke'],
+});
+const supportDeskRoles = {
+  admin: supportDeskAdminRole,
+  agent: userAc,
+  customer: userAc,
+};
+
+function createAuthInstance(
+  database: AuthDatabase,
+  config: AuthConfig,
+  useAdapterTransactions: boolean,
+) {
   return betterAuth({
     appName: 'TypeScript Fullstack Starter',
     baseURL: config.BETTER_AUTH_URL,
     secret: config.BETTER_AUTH_SECRET,
     trustedOrigins: [config.WEB_ORIGIN],
+    ...(config.rateLimit ? { rateLimit: config.rateLimit } : {}),
     database: drizzleAdapter(database, {
       provider: 'pg',
       schema: authSchema,
-      transaction: true,
+      transaction: useAdapterTransactions,
     }),
-    user: {
-      additionalFields: {
-        role: {
-          type: 'string',
-          required: false,
-          defaultValue: 'customer',
-          input: false,
-        },
-        status: {
-          type: 'string',
-          required: false,
-          defaultValue: 'active',
-          input: false,
-        },
-      },
-    },
+    plugins: [
+      admin({
+        adminRoles: ['admin'],
+        defaultRole: 'customer',
+        roles: supportDeskRoles,
+      }),
+    ],
     emailAndPassword: { enabled: true, disableSignUp: true },
     // Better Auth exposes a broad account API by default. The HTTP entrypoint
     // below also enforces this allowlist; these disabled paths document the
@@ -74,15 +85,24 @@ export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
         if (typeof email !== 'string') return;
 
         const [account] = await database
-          .select({ status: authSchema.user.status })
+          .select({ banned: authSchema.user.banned })
           .from(authSchema.user)
           .where(eq(authSchema.user.email, email.trim().toLowerCase()))
           .limit(1);
 
-        if (account?.status === 'disabled') {
+        if (account?.banned) {
           throw new APIError('UNAUTHORIZED', { message: 'Invalid email or password' });
         }
       }),
+    },
+  });
+}
+
+export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
+  const auth = createAuthInstance(database, config, true);
+  return Object.assign(auth, {
+    forDatabaseTransaction(transaction: DatabaseTransaction) {
+      return createAuthInstance(transaction, config, false);
     },
   });
 }

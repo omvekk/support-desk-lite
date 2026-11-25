@@ -242,7 +242,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         name: admin.name,
         email: admin.email,
         role: 'admin',
-        status: 'active',
+        banned: false,
         emailVerified: true,
       });
       const category = await app.request('/api/v1/knowledge/categories', {

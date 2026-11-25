@@ -19,9 +19,8 @@ if (businessReadOnly !== "true" && businessReadOnly !== "false") {
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
-  // Better Auth's production IP limiter is shared across browser contexts.
-  // Keep browser journeys sequential so they cannot consume each other's
-  // sign-in allowance.
+  // Browser journeys share the isolated database and seeded demo fixtures.
+  // Keep them sequential so one flow cannot mutate another flow's setup.
   workers: 1,
   reporter: "list",
   globalSetup: "./e2e/global-setup.ts",

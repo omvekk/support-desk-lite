@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   foreignKey,
@@ -13,8 +14,6 @@ import {
   vector,
 } from 'drizzle-orm/pg-core';
 
-export const userRoleEnum = pgEnum('user_role', ['customer', 'agent', 'admin']);
-export const userStatusEnum = pgEnum('user_status', ['active', 'disabled']);
 export const ticketStatusEnum = pgEnum('ticket_status', [
   'open',
   'in_progress',
@@ -60,17 +59,27 @@ export const ticketAnalysisReplyStatusEnum = pgEnum('ticket_analysis_reply_statu
   'failed',
 ]);
 
-export const user = pgTable('user', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  email: text('email').notNull().unique(),
-  role: userRoleEnum('role').default('customer').notNull(),
-  status: userStatusEnum('status').default('active').notNull(),
-  emailVerified: boolean('email_verified').default(false).notNull(),
-  image: text('image'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
+export const user = pgTable(
+  'user',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    email: text('email').notNull().unique(),
+    role: text('role').default('customer').notNull(),
+    banned: boolean('banned').default(false).notNull(),
+    banReason: text('ban_reason'),
+    banExpires: timestamp('ban_expires'),
+    emailVerified: boolean('email_verified').default(false).notNull(),
+    image: text('image'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('user_email_lower_unique_idx').on(sql`lower(${table.email})`)],
+);
+
+export const userAccountStatus = sql<'active' | 'disabled'>`
+  CASE WHEN ${user.banned} THEN 'disabled' ELSE 'active' END
+`;
 
 export const session = pgTable(
   'session',
@@ -82,6 +91,7 @@ export const session = pgTable(
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
     ipAddress: text('ip_address'),
     userAgent: text('user_agent'),
+    impersonatedBy: text('impersonated_by'),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),

@@ -26,15 +26,10 @@ export async function updateTicketFields(
       .select({ id: user.id })
       .from(user)
       .where(
-        and(
-          eq(user.id, currentUser.id),
-          eq(user.role, currentUser.role),
-          eq(user.status, 'active'),
-        ),
+        and(eq(user.id, currentUser.id), eq(user.role, currentUser.role), eq(user.banned, false)),
       )
       .for('share')
       .limit(1);
-    if (!activeUser) return { status: 'inactive_user' };
 
     const scope = [eq(ticket.id, ticketId)];
     if (currentUser.role === 'customer') scope.push(eq(ticket.customerId, currentUser.id));
@@ -51,7 +46,11 @@ export async function updateTicketFields(
       .where(and(...scope))
       .for('update')
       .limit(1);
-    if (!current) return { status: 'not_found' };
+    if (!current) {
+      return activeUser ? { status: 'not_found' } : { status: 'inactive_user' };
+    }
+
+    if (!activeUser) return { status: 'inactive_user' };
 
     const ability = defineBusinessAbility(currentUser);
     if (!ability.can('read', subject('Ticket', current))) return { status: 'not_found' };

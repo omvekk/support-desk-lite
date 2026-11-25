@@ -131,7 +131,6 @@ export function ResetAgentPasswordDialog({
     ? t(
         agentAccountActionErrorMessageKey(alert, {
           fallback: "errors.passwordResetGeneric",
-          sessionRevocationFailed: "errors.sessionRevocationFailed",
         }),
       )
     : undefined;

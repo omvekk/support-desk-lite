@@ -9,3 +9,4 @@ export function createDbClient(connectionString: string) {
 }
 
 export type DatabaseClient = ReturnType<typeof createDbClient>;
+export type DatabaseTransaction = Parameters<Parameters<DatabaseClient['db']['transaction']>[0]>[0];

@@ -41,11 +41,13 @@ if (!testDatabaseUrl) {
       BETTER_AUTH_SECRET: 'ticket-01-test-secret-with-at-least-32-characters',
       BETTER_AUTH_URL: 'http://localhost:4410',
       WEB_ORIGIN: testOrigin,
+      rateLimit: { enabled: false },
     });
     const app = createApp(
       testOrigin,
       (request) => auth.handler(request),
       createCurrentUserResolver(auth, database.db),
+      { database: database.db },
     );
 
     beforeAll(async () => {
@@ -55,7 +57,7 @@ if (!testDatabaseUrl) {
         name: 'Ticket 01 fixture',
         email: testEmail,
         role: 'agent',
-        status: 'active',
+        banned: false,
         emailVerified: true,
         createdAt: now,
         updatedAt: now,
@@ -119,6 +121,14 @@ if (!testDatabaseUrl) {
         { method: 'POST', path: '/api/auth/get-access-token' },
         { method: 'POST', path: '/api/auth/refresh-token' },
         { method: 'GET', path: '/api/auth/account-info' },
+        { method: 'GET', path: '/api/auth/admin/list-users' },
+        { method: 'POST', path: '/api/auth/admin/create-user' },
+        { method: 'POST', path: '/api/auth/admin/update-user' },
+        { method: 'POST', path: '/api/auth/admin/set-role' },
+        { method: 'POST', path: '/api/auth/admin/set-user-password' },
+        { method: 'POST', path: '/api/auth/admin/revoke-user-sessions' },
+        { method: 'POST', path: '/api/auth/admin/ban-user' },
+        { method: 'POST', path: '/api/auth/admin/unban-user' },
       ];
 
       for (const request of blockedRequests) {
@@ -196,7 +206,7 @@ if (!testDatabaseUrl) {
         status: 'active',
       });
 
-      await database.db.update(user).set({ status: 'disabled' }).where(eq(user.id, testUserId));
+      await database.db.update(user).set({ banned: true }).where(eq(user.id, testUserId));
 
       const staleSession = await app.request('/api/v1/me', {
         headers: { Cookie: cookies, Origin: testOrigin },

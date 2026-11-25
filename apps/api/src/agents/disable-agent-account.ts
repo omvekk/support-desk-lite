@@ -1,21 +1,23 @@
 import type { AgentAccountDisable } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
-import { roundRobinState, session, ticket, ticketEvent, user } from '@repo/db';
+import { roundRobinState, ticket, ticketEvent, user } from '@repo/db';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { AuthInstance } from '../auth/index.js';
 import { ApiError } from '../http/responses.js';
 
 const releasableTicketStatuses = ['open', 'in_progress', 'waiting_customer', 'resolved'] as const;
 
 export async function disableAgentAccount(
   database: DatabaseClient['db'],
+  auth: AuthInstance,
+  headers: Headers,
   actorUserId: string,
   agentId: string,
 ): Promise<AgentAccountDisable> {
   return database.transaction(async (transaction) => {
-    const now = new Date();
     await transaction
       .insert(roundRobinState)
-      .values({ id: 1, lastAgentId: null, updatedAt: now })
+      .values({ id: 1, lastAgentId: null, updatedAt: new Date() })
       .onConflictDoNothing({ target: roundRobinState.id });
 
     const [roundRobinLock] = await transaction
@@ -26,6 +28,17 @@ export async function disableAgentAccount(
       .limit(1);
     if (!roundRobinLock) throw new Error('Round Robin state row was not available');
 
+    const [agent] = await transaction
+      .select({ id: user.id, banned: user.banned })
+      .from(user)
+      .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
+      .for('no key update')
+      .limit(1);
+    if (!agent) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
+    if (agent.banned) {
+      return { id: agent.id, status: 'disabled', releasedTicketCount: 0 };
+    }
+
     await transaction
       .select({ id: ticket.id })
       .from(ticket)
@@ -35,23 +48,13 @@ export async function disableAgentAccount(
       .orderBy(asc(ticket.id))
       .for('update');
 
-    const [agent] = await transaction
-      .select({ id: user.id, status: user.status })
-      .from(user)
-      .where(and(eq(user.id, agentId), eq(user.role, 'agent')))
-      .for('update')
-      .limit(1);
-    if (!agent) throw new ApiError(404, 'NOT_FOUND', 'Agent account was not found');
-    if (agent.status === 'disabled') {
-      return { id: agent.id, status: 'disabled', releasedTicketCount: 0 };
-    }
+    const transactionAuth = auth.forDatabaseTransaction(transaction);
+    await transactionAuth.api.banUser({
+      headers,
+      body: { userId: agentId, banReason: 'Agent disabled through Support Desk' },
+    });
 
-    await transaction
-      .update(user)
-      .set({ status: 'disabled', updatedAt: now })
-      .where(and(eq(user.id, agentId), eq(user.status, 'active')));
-    await transaction.delete(session).where(eq(session.userId, agentId));
-
+    const now = new Date();
     const releasedTickets = await transaction
       .update(ticket)
       .set({ assigneeId: null, supportUpdatedAt: now })

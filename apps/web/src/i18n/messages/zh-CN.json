@@ -184,8 +184,7 @@
       "disableGeneric": "无法禁用该客服。请刷新列表后重试。",
       "enableForbidden": "你无权重新启用客服账号。",
       "enableNetwork": "无法确认操作结果。已刷新客服列表，可以安全重试。",
-      "enableGeneric": "无法重新启用该客服。账号仍保持禁用，请稍后重试。",
-      "sessionRevocationFailed": "密码已保存，但无法确认现有会话已结束。请管理员重试重置，并让客服之后重新登录。"
+      "enableGeneric": "无法重新启用该客服。账号仍保持禁用，请稍后重试。"
     },
     "createdTitle": "客服已创建",
     "createdBody": "{name} 已加入客服团队，可以使用初始密码登录。",

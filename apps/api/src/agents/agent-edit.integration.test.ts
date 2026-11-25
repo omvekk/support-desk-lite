@@ -1,11 +1,12 @@
 import { type CurrentUser, ticketDetailSuccessResponseSchema } from '@repo/contracts';
 import { account, createDbClient, ticket, ticketEvent, ticketMessage, user } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { createCurrentUserResolver } from '../auth/identity.js';
 import { createAuth } from '../auth/index.js';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const webOrigin = 'http://localhost:3410';
@@ -13,8 +14,10 @@ const authConfig = {
   BETTER_AUTH_SECRET: 'agent-03-test-secret-with-at-least-32-characters',
   BETTER_AUTH_URL: 'http://localhost:4410',
   WEB_ORIGIN: webOrigin,
+  rateLimit: { enabled: false },
 };
 const agentPassword = 'agent-03-current-password';
+const adminPassword = 'agent-03-admin-password';
 
 if (!testDatabaseUrl) {
   describe.skip('Agent account edit HTTP integration', () => {});
@@ -28,6 +31,7 @@ if (!testDatabaseUrl) {
     const customerId = `agent-03-customer-${suffix}`;
     const ticketIds: string[] = [];
     const fixtureUserIds = [adminId, agentId, disabledAgentId, customerId];
+    let adminCookie = '';
     const fixtures: CurrentUser[] = [
       {
         id: adminId,
@@ -77,7 +81,7 @@ if (!testDatabaseUrl) {
     });
 
     function adminHeaders() {
-      return { 'x-agent-03-user': adminId };
+      return { 'x-agent-03-user': adminId, Cookie: adminCookie };
     }
 
     async function signIn(email = fixtures[1]?.email ?? '', password = agentPassword) {
@@ -97,13 +101,22 @@ if (!testDatabaseUrl) {
       const now = new Date();
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
-          ...fixture,
+          ...userDatabaseFixture(fixture),
           emailVerified: true,
           createdAt: now,
           updatedAt: now,
         })),
       );
       const authContext = await auth.$context;
+      await database.db.insert(account).values({
+        id: crypto.randomUUID(),
+        accountId: adminId,
+        providerId: 'credential',
+        userId: adminId,
+        password: await authContext.password.hash(adminPassword),
+        createdAt: now,
+        updatedAt: now,
+      });
       await database.db.insert(account).values({
         id: crypto.randomUUID(),
         accountId: agentId,
@@ -113,6 +126,16 @@ if (!testDatabaseUrl) {
         createdAt: now,
         updatedAt: now,
       });
+      const adminSignIn = await app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: webOrigin },
+        body: JSON.stringify({ email: fixtures[0]?.email, password: adminPassword }),
+      });
+      if (!adminSignIn.ok) throw new Error(`Admin sign-in failed: ${await adminSignIn.text()}`);
+      adminCookie = adminSignIn.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(';', 1)[0])
+        .join('; ');
       await database.db.insert(account).values({
         id: crypto.randomUUID(),
         accountId: disabledAgentId,
@@ -417,6 +440,49 @@ if (!testDatabaseUrl) {
         success: true,
         data: { id: agentId, email: updatedEmail, role: 'agent' },
       });
+    });
+
+    it('reports a concurrent email uniqueness conflict as 409', async () => {
+      const concurrentSuffix = crypto.randomUUID();
+      const firstId = `agent-03-concurrent-a-${concurrentSuffix}`;
+      const secondId = `agent-03-concurrent-b-${concurrentSuffix}`;
+      const targetEmail = `agent-03-racing-${concurrentSuffix}@example.test`;
+      const now = new Date();
+      fixtureUserIds.push(firstId, secondId);
+      await database.db.insert(user).values([
+        {
+          id: firstId,
+          name: 'Concurrent Agent A',
+          email: `${firstId}@example.test`,
+          role: 'agent',
+          banned: false,
+          emailVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: secondId,
+          name: 'Concurrent Agent B',
+          email: `${secondId}@example.test`,
+          role: 'agent',
+          banned: false,
+          emailVerified: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ]);
+
+      const updateEmail = (id: string) =>
+        app.request(`/api/v1/agents/${id}`, {
+          method: 'PATCH',
+          headers: { ...adminHeaders(), 'content-type': 'application/json' },
+          body: JSON.stringify({ email: targetEmail }),
+        });
+      const responses = await Promise.all([updateEmail(firstId), updateEmail(secondId)]);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+      expect(
+        await database.db.select({ id: user.id }).from(user).where(eq(user.email, targetEmail)),
+      ).toHaveLength(1);
     });
 
     it('resets a password, revokes all sessions and accepts only the replacement credential', async () => {

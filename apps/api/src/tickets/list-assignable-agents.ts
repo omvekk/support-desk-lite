@@ -40,7 +40,7 @@ export async function listAssignableAgents(
   const agents = await database
     .select({ id: user.id, name: user.name })
     .from(user)
-    .where(and(eq(user.role, 'agent'), eq(user.status, 'active')))
+    .where(and(eq(user.role, 'agent'), eq(user.banned, false)))
     .orderBy(asc(user.name), asc(user.id));
 
   return { status: 'listed', result: { agents } };

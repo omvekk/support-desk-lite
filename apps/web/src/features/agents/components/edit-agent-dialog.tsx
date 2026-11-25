@@ -120,7 +120,6 @@ export function EditAgentDialog({
         agentAccountActionErrorMessageKey(alert, {
           fallback: "errors.updateGeneric",
           conflict: "errors.emailInUse",
-          sessionRevocationFailed: "errors.sessionRevocationFailed",
         }),
       )
     : undefined;

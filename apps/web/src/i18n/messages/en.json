@@ -184,8 +184,7 @@
       "disableGeneric": "Could not disable the Agent. Refresh the lists and try again.",
       "enableForbidden": "You do not have permission to re-enable Agent accounts.",
       "enableNetwork": "Could not confirm the result. Agent accounts were refreshed; retrying is safe.",
-      "enableGeneric": "Could not re-enable the Agent. The account remains Disabled. Try again shortly.",
-      "sessionRevocationFailed": "The password was saved, but existing sessions could not be confirmed as ended. Ask the Agent to sign in again after an Admin retries the reset."
+      "enableGeneric": "Could not re-enable the Agent. The account remains Disabled. Try again shortly."
     },
     "createdTitle": "Agent created",
     "createdBody": "{name} joined the team and can sign in with the initial password.",

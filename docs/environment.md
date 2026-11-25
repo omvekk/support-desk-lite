@@ -84,7 +84,7 @@ Web 使用 Next 自带加载顺序：进程变量优先，其后 .env.$NODE_ENV.
 
 API 在 env.ts 中先加载文件再解析，之后创建 Hono 应用、可选连接池，最后监听。
 配置错误使用变量名与格式提示，不回显输入值，并以非零状态退出。
-Web next.config.ts 在 dev/build 校验公开配置，dev 同时校验服务端配置。
+Web next.config.ts 在 dev/build 校验公开配置，dev 同时校验服务端配置；Turbo `dev` 将 `BUSINESS_READ_ONLY` 传递给 Web 子进程。
 服务端模块使用 server-only，惰性解析并缓存配置；首页通过 connection() 延后到真实请求。
 生产构建不需要 API_INTERNAL_URL。instrumentation 在服务器初始化时校验。
 Next 16.4.3 standalone 的 instrumentation 错误本身不会可靠退出进程，因此
@@ -94,12 +94,11 @@ Next 16.4.3 standalone 的 instrumentation 错误本身不会可靠退出进程�
 本地生产验证：
 ```sh
 corepack pnpm build
-API_INTERNAL_URL=http://localhost:4000 corepack pnpm --filter @repo/web start
+API_INTERNAL_URL=http://localhost:4000 BUSINESS_READ_ONLY=false corepack pnpm --filter @repo/web start
 node scripts/verify-env.mjs
 ```
 
-verify-env 要求先构建工作区，使用独立端口 3310/4410；验证空公开变量覆盖本地文件的真实构建负例、
-API 负例、可写与只读 API 启动、standalone 启动负例、服务端渲染登录页和 API 响应/CORS/requestId。
+Web 启动必须显式设置 `BUSINESS_READ_ONLY`，并与 API 的值一致。verify-env 要求先构建工作区，使用独立端口 3310–3312/4410–4412；验证空公开变量覆盖本地文件的真实构建负例、API 负例、Web 缺少 `API_INTERNAL_URL` 或 `BUSINESS_READ_ONLY` 时的启动拒绝、可写与只读 API/Web 启动、standalone 启动负例、两种服务端渲染登录页和 API 响应/CORS/requestId。
 
 ## Docker / Compose
 

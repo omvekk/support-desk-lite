@@ -1,5 +1,5 @@
-import type { CurrentUser } from '@repo/contracts';
-import { createDbClient, user } from '@repo/db';
+import { type CurrentUser, currentUserSchema } from '@repo/contracts';
+import { createDbClient, user, userAccountStatus } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -18,6 +18,7 @@ if (!testDatabaseUrl) {
     const agentId = `agent-01-agent-${suffix}`;
     const disabledAgentId = `agent-01-disabled-${suffix}`;
     const customerId = `agent-01-customer-${suffix}`;
+    let identityResolutionCount = 0;
     const fixtures: Array<CurrentUser> = [
       {
         id: adminId,
@@ -50,6 +51,7 @@ if (!testDatabaseUrl) {
     ];
 
     const currentUserResolver = async (request: Request): Promise<CurrentUser | null> => {
+      identityResolutionCount += 1;
       const id = request.headers.get('x-agent-01-user');
       if (!id) return null;
       const [record] = await database.db
@@ -58,12 +60,12 @@ if (!testDatabaseUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, id))
         .limit(1);
-      return record ?? null;
+      return record ? currentUserSchema.parse(record) : null;
     };
 
     const fullBusinessApp = createApp(
@@ -86,7 +88,7 @@ if (!testDatabaseUrl) {
           name: fixture.name,
           email: fixture.email,
           role: fixture.role,
-          status: fixture.status,
+          banned: fixture.status === 'disabled',
           emailVerified: true,
         })),
       );
@@ -119,6 +121,42 @@ if (!testDatabaseUrl) {
       expect(disabledUser.status).toBe(401);
 
       const demoAdmin = await readOnlyApp.request('/api/v1/agents', {
+        headers: { 'x-agent-01-user': adminId },
+      });
+      expect(demoAdmin.status).toBe(403);
+    });
+
+    it('resolves the current user once for the collection read and create routes', async () => {
+      identityResolutionCount = 0;
+      const listResponse = await fullBusinessApp.request('/api/v1/agents', {
+        headers: { 'x-agent-01-user': adminId },
+      });
+      expect(listResponse.status).toBe(200);
+      expect(identityResolutionCount).toBe(1);
+
+      identityResolutionCount = 0;
+      const createResponse = await fullBusinessApp.request('/api/v1/agents', {
+        method: 'POST',
+        headers: {
+          'x-agent-01-user': adminId,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({}),
+      });
+      expect(createResponse.status).toBe(400);
+      expect(identityResolutionCount).toBe(1);
+    });
+
+    it('enforces list authorization before validating malformed filters', async () => {
+      const query = '/api/v1/agents?status=unknown';
+      expect((await fullBusinessApp.request(query)).status).toBe(401);
+      for (const id of [agentId, customerId]) {
+        const denied = await fullBusinessApp.request(query, {
+          headers: { 'x-agent-01-user': id },
+        });
+        expect(denied.status).toBe(403);
+      }
+      const demoAdmin = await readOnlyApp.request(query, {
         headers: { 'x-agent-01-user': adminId },
       });
       expect(demoAdmin.status).toBe(403);

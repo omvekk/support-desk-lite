@@ -50,6 +50,15 @@ Disabling an Agent releases all of their non-Closed tickets into the existing un
 
 ## Implementation Decisions
 
+### Better Auth Admin plugin and business transaction boundaries
+
+- Use the repository-locked Better Auth 1.7.14 Admin plugin for Agent account operations wherever its public server methods preserve this Spec. Keep the existing Hono business routes and API-local CASL authorization as the application boundary; keep raw Better Auth plugin HTTP endpoints outside the public authentication allowlist.
+- Use the Admin plugin's native user `role`, `banned`, `banReason`, and `banExpires` fields and its configured `roles` mechanism instead of parallel application-defined account fields. Keep the product's fixed `admin` / `agent` / `customer` role set and CASL business rules; expose Active / Disabled as a Support Desk projection of the plugin's `banned` value.
+- Evaluate the Admin plugin's public server methods individually for listing, creation, profile editing, password reset, session revocation, disablement, and re-enablement. Support the Agent-only projection, cross-role email uniqueness, combined name/email and status filters, and other Support Desk rules in the application where the plugin does not provide them.
+- Preserve the session contract: a name-only edit leaves sessions valid; an email change or password reset revokes all existing sessions. Disablement must commit the account status change, session revocation, release of every non-Closed ticket, and internal Ticket Events together or roll all of them back.
+- Remove the advisory lock, dedicated lock pool, sign-in serialization, retry/backoff behavior, and supporting code that were added only for in-flight sign-in races. Preserve the existing feature delivery records for Tickets 01–06.
+- If Better Auth 1.7.14's public methods and supported hooks or adapter extensions cannot satisfy a required behavior, record the exact version source and minimal verification evidence before asking how that behavior should be connected; do not silently weaken the Spec.
+
 ### Access and account identity
 
 - Agent Management is available to authenticated Active Admins in full-business mode. The Admin entry, direct page access, list and filter requests, and all mutations follow that boundary. The API enforces it for every request, including direct calls from an Agent, a Customer, or an Admin in the public read-only Demo.

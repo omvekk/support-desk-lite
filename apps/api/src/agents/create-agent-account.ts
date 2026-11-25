@@ -1,19 +1,30 @@
 import type { AgentAccount, AgentAccountCreateRequest } from '@repo/contracts';
 import { agentAccountSchema } from '@repo/contracts';
-import type { DatabaseClient } from '@repo/db';
+import type { DatabaseClient, DatabaseTransaction } from '@repo/db';
 import { user } from '@repo/db';
 import { sql } from 'drizzle-orm';
 import type { AuthInstance } from '../auth/index.js';
 import { ApiError } from '../http/responses.js';
 
-export async function createAgentAccount(
-  database: DatabaseClient['db'],
+function isUniqueConstraintViolation(error: unknown): boolean {
+  const visited = new Set<object>();
+  let current: unknown = error;
+  while (typeof current === 'object' && current !== null && !visited.has(current)) {
+    visited.add(current);
+    if ('code' in current && current.code === '23505') return true;
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return false;
+}
+
+async function createInTransaction(
+  transaction: DatabaseTransaction,
   auth: AuthInstance,
+  headers: Headers,
   request: AgentAccountCreateRequest,
+  email: string,
 ): Promise<AgentAccount> {
-  const email = request.email.trim().toLowerCase();
-  const authContext = await auth.$context;
-  const [existingUser] = await database
+  const [existingUser] = await transaction
     .select({ id: user.id })
     .from(user)
     .where(sql`lower(${user.email}) = ${email}`)
@@ -22,43 +33,45 @@ export async function createAgentAccount(
     throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
   }
 
-  const id = authContext.generateId({ model: 'user' });
-  if (!id) throw new Error('Better Auth did not generate an Agent account ID');
+  const created = await auth.forDatabaseTransaction(transaction).api.createUser({
+    headers,
+    body: {
+      name: request.name.trim(),
+      email,
+      password: request.password,
+      role: 'agent',
+    },
+  });
 
-  const userData = {
-    id,
-    name: request.name.trim(),
-    email,
-    emailVerified: false,
-    role: 'agent',
-    status: 'active',
-  };
-  const password = await authContext.password.hash(request.password);
+  return agentAccountSchema.parse({
+    id: created.user.id,
+    name: created.user.name,
+    email: created.user.email,
+    status: created.user.banned ? 'disabled' : 'active',
+  });
+}
 
+export async function createAgentAccount(
+  database: DatabaseClient['db'],
+  auth: AuthInstance,
+  headers: Headers,
+  request: AgentAccountCreateRequest,
+): Promise<AgentAccount> {
+  const email = request.email.trim().toLowerCase();
   try {
-    const created = await authContext.internalAdapter.createOAuthUser(userData, {
-      accountId: id,
-      providerId: 'credential',
-      password,
-    });
-
-    return agentAccountSchema.parse({
-      id: created.user.id,
-      name: created.user.name,
-      email: created.user.email,
-      status: 'active',
-    });
+    return await database.transaction((transaction) =>
+      createInTransaction(transaction, auth, headers, request, email),
+    );
   } catch (error) {
-    // The database unique constraint is authoritative when two requests race.
-    // Better Auth's transactional createOAuthUser rolls back both rows; look up
-    // the winner only after that transaction has settled.
-    const [racingUser] = await database
-      .select({ id: user.id })
-      .from(user)
-      .where(sql`lower(${user.email}) = ${email}`)
-      .limit(1);
-    if (racingUser) {
-      throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
+    if (isUniqueConstraintViolation(error)) {
+      const [racingUser] = await database
+        .select({ id: user.id })
+        .from(user)
+        .where(sql`lower(${user.email}) = ${email}`)
+        .limit(1);
+      if (racingUser) {
+        throw new ApiError(409, 'CONFLICT', 'An account already uses this login email');
+      }
     }
     throw error;
   }

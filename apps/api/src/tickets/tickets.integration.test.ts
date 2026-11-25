@@ -1,14 +1,16 @@
 import {
   apiErrorResponseSchema,
   type CurrentUser,
+  currentUserSchema,
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
 } from '@repo/contracts';
-import { createDbClient, ticketAnalysis, ticketMessage, user } from '@repo/db';
+import { createDbClient, ticketAnalysis, ticketMessage, user, userAccountStatus } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -111,12 +113,12 @@ if (!testDatabaseUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
-        .where(and(eq(user.id, id), eq(user.status, 'active')))
+        .where(and(eq(user.id, id), eq(userAccountStatus, 'active')))
         .limit(1);
-      return record ?? null;
+      return record ? currentUserSchema.parse(record) : null;
     };
 
     const primaryApp = createApp(
@@ -192,13 +194,13 @@ if (!testDatabaseUrl) {
 
     beforeAll(async () => {
       activeAgentsBeforeTest = await primaryDb.db
-        .select({ id: user.id, status: user.status })
+        .select({ id: user.id, status: userAccountStatus })
         .from(user)
         .where(eq(user.role, 'agent'));
-      await primaryDb.db.update(user).set({ status: 'disabled' }).where(eq(user.role, 'agent'));
+      await primaryDb.db.update(user).set({ banned: true }).where(eq(user.role, 'agent'));
       await primaryDb.db.insert(user).values(
         fixtures.map((fixture) => ({
-          ...fixture,
+          ...userDatabaseFixture(fixture),
           emailVerified: true,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -221,7 +223,10 @@ if (!testDatabaseUrl) {
         fixtures.map((fixture) => fixture.id),
       ]);
       for (const agent of activeAgentsBeforeTest) {
-        await primaryDb.db.update(user).set({ status: agent.status }).where(eq(user.id, agent.id));
+        await primaryDb.db
+          .update(user)
+          .set({ banned: agent.status === 'disabled' })
+          .where(eq(user.id, agent.id));
       }
       if (roundRobinBeforeTest === undefined) {
         await primaryDb.pool.query('DELETE FROM round_robin_state WHERE id = 1');
@@ -647,7 +652,7 @@ if (!testDatabaseUrl) {
     });
 
     it('creates an unassigned ticket when every Agent is Disabled', async () => {
-      await primaryDb.db.update(user).set({ status: 'disabled' }).where(eq(user.role, 'agent'));
+      await primaryDb.db.update(user).set({ banned: true }).where(eq(user.role, 'agent'));
       const response = await primaryApp.request('/api/v1/tickets', {
         method: 'POST',
         headers: {

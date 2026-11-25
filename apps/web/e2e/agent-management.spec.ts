@@ -247,6 +247,31 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
   const updatedEmail = `agent-management-edited-${randomUUID()}@example.test`;
   await editDialog.getByLabel("Name").fill("Updated Agent Name");
   await editDialog.getByLabel("Login email").fill(updatedEmail);
+
+  await page.route("**/api/v1/agents/*", async (route) => {
+    if (route.request().method() !== "PATCH") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Profile update failed",
+        },
+        meta: { requestId: "agent-management-profile-update-failure" },
+      }),
+    });
+  });
+  await editDialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(editDialog.getByRole("alert")).toContainText(
+    "Could not update the Agent. Your input is preserved; try again.",
+  );
+  await expect(editDialog.getByRole("alert")).not.toContainText("saved");
+  await page.unroute("**/api/v1/agents/*");
   await editDialog.getByRole("button", { name: "Save changes" }).click();
   await expect(editDialog).toBeHidden();
   const editFeedback = page.getByRole("status");
@@ -268,6 +293,37 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
     .locator(".agent-account-table .agent-account-row")
     .filter({ hasText: updatedEmail });
   await expect(updatedRow).toBeVisible();
+  await updatedRow
+    .getByRole("button", { name: "编辑 Updated Agent Name" })
+    .click();
+  const chineseEditDialog = page.getByRole("dialog", { name: "编辑客服" });
+  await page.route("**/api/v1/agents/*", async (route) => {
+    if (route.request().method() !== "PATCH") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: {
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Profile update failed",
+        },
+        meta: { requestId: "agent-management-profile-update-failure-zh" },
+      }),
+    });
+  });
+  await chineseEditDialog.getByRole("button", { name: "保存修改" }).click();
+  await expect(chineseEditDialog.getByRole("alert")).toContainText(
+    "无法更新客服账号。你的输入已保留，请重试。",
+  );
+  await expect(chineseEditDialog.getByRole("alert")).not.toContainText(
+    "已保存",
+  );
+  await page.unroute("**/api/v1/agents/*");
+  await chineseEditDialog.getByRole("button", { name: "取消" }).click();
   await updatedRow
     .getByRole("button", { name: "重置密码 Updated Agent Name" })
     .click();
@@ -491,22 +547,36 @@ test("Admin can re-enable a Disabled Agent from the filtered list with bilingual
   const waitForFailure = new Promise<void>((resolve) => {
     releaseFailure = resolve;
   });
+  let releaseSuccess: (() => void) | undefined;
+  let markSuccessRequestStarted: (() => void) | undefined;
+  const successRequestStarted = new Promise<void>((resolve) => {
+    markSuccessRequestStarted = resolve;
+  });
+  const waitForSuccess = new Promise<void>((resolve) => {
+    releaseSuccess = resolve;
+  });
   let enableRequests = 0;
   await page.route("**/api/v1/agents/*/enable", async (route) => {
     enableRequests += 1;
-    if (enableRequests > 1) {
+    if (enableRequests === 2) {
+      markSuccessRequestStarted?.();
+      await waitForSuccess;
+      await route.continue();
+      return;
+    }
+    if (enableRequests > 2) {
       await route.continue();
       return;
     }
     markEnableRequestStarted?.();
     await waitForFailure;
     await route.fulfill({
-      status: 503,
+      status: 500,
       contentType: "application/json",
       body: JSON.stringify({
         success: false,
         error: {
-          code: "SERVICE_UNAVAILABLE",
+          code: "INTERNAL_SERVER_ERROR",
           message: "Agent enablement failed",
         },
         meta: { requestId: "agent-management-enable-failure" },
@@ -535,24 +605,25 @@ test("Admin can re-enable a Disabled Agent from the filtered list with bilingual
     .locator(".agent-account-mobile .agent-account-card")
     .filter({ hasText: email });
   await chineseCard.getByRole("button", { name: `重新启用 ${name}` }).click();
-  await page.unroute("**/api/v1/agents/*/enable");
+  await successRequestStarted;
+  await page.getByRole("button", { name: "全部", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "全部", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  releaseSuccess?.();
 
   const feedback = page.getByRole("status");
   await expect(feedback).toContainText("客服已重新启用");
   await expect(feedback).toContainText("该客服可以重新登录并接收新工单");
-  await expect(feedback).toContainText("该客服已不符合当前筛选条件");
+  await expect(feedback).not.toContainText("该客服已不符合当前筛选条件");
   await expect(page.getByRole("searchbox", { name: "搜索客服" })).toHaveValue(
     email,
   );
   await expect(
-    page.getByRole("button", { name: "已禁用", exact: true }),
+    page.getByRole("button", { name: "全部", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(chineseCard).toBeHidden();
-
-  await feedback.getByRole("button", { name: "查看已启用客服" }).click();
-  await expect(
-    page.getByRole("button", { name: "已启用", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(chineseCard).toBeVisible();
+  await expect(chineseCard).toContainText("已启用");
   const enabledCard = page
     .locator(".agent-account-mobile .agent-account-card")
     .filter({ hasText: email });
@@ -633,6 +704,46 @@ test("Agent loading state is localized on desktop and narrow screens", async ({
   await context.close();
 });
 
+test("search stays focused while a filtered account request is pending", async ({
+  page,
+}) => {
+  await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+  await page.goto("/desk/agents");
+  await expect(page.locator(".agent-account-table")).toBeVisible();
+
+  let releaseRequest: (() => void) | undefined;
+  let markRequestStarted: (() => void) | undefined;
+  const requestStarted = new Promise<void>((resolve) => {
+    markRequestStarted = resolve;
+  });
+  const waitForRequest = new Promise<void>((resolve) => {
+    releaseRequest = resolve;
+  });
+  let delayed = false;
+  await page.route("**/api/v1/agents**", async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (!delayed && requestUrl.searchParams.has("search")) {
+      delayed = true;
+      markRequestStarted?.();
+      await waitForRequest;
+    }
+    await route.continue();
+  });
+
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill("chen.");
+  await requestStarted;
+  await expect(search).toBeFocused();
+  await search.pressSequentially("mu");
+  await expect(search).toHaveValue("chen.mu");
+  releaseRequest?.();
+  await expect(
+    page
+      .locator(".agent-account-table")
+      .getByText("chen.mu@supportdesk.example", { exact: true }),
+  ).toBeVisible();
+});
+
 test("Agent list error can be retried and is localized on desktop and narrow screens", async ({
   browser,
 }) => {
@@ -646,7 +757,7 @@ test("Agent list error can be retried and is localized on desktop and narrow scr
     requests += 1;
     if (requests === 1) {
       await route.fulfill({
-        status: 503,
+        status: 500,
         contentType: "application/json",
         body: JSON.stringify({
           success: false,

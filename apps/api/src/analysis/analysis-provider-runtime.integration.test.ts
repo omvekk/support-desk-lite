@@ -182,7 +182,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         name: `AI 02 Customer ${label}`,
         email: `ai-02-customer-${suffix}-${label}@example.test`,
         role: 'customer',
-        status: 'active',
+        banned: false,
         emailVerified: true,
       });
       const activityAt = new Date('2026-11-01T10:00:00.000Z');

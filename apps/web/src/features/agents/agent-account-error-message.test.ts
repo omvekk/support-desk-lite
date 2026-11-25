@@ -85,33 +85,6 @@ describe("agent account action error messages", () => {
     ).toBe("errors.enableGeneric");
   });
 
-  it("preserves the profile conflict and session-revocation feedback", () => {
-    const copy = {
-      fallback: "errors.updateGeneric",
-      conflict: "errors.emailInUse",
-      sessionRevocationFailed: "errors.sessionRevocationFailed",
-    } as const;
-
-    expect(
-      agentAccountActionErrorMessageKey(
-        new ApiHttpError(409, "CONFLICT", "raw", undefined, "r5"),
-        copy,
-      ),
-    ).toBe("errors.emailInUse");
-    expect(
-      agentAccountActionErrorMessageKey(
-        new ApiHttpError(
-          503,
-          "SESSION_REVOCATION_FAILED",
-          "raw",
-          undefined,
-          "r6",
-        ),
-        copy,
-      ),
-    ).toBe("errors.sessionRevocationFailed");
-  });
-
   it("falls back to the password-reset message for other API failures", () => {
     expect(
       agentAccountActionErrorMessageKey(

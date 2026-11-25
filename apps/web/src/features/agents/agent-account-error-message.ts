@@ -8,7 +8,6 @@ export type AgentManagementErrorMessageKey =
   | "errors.updateGeneric"
   | "errors.passwordResetGeneric"
   | "errors.emailInUse"
-  | "errors.sessionRevocationFailed"
   | "errors.disableForbidden"
   | "errors.disableNetwork"
   | "errors.disableGeneric"
@@ -21,7 +20,6 @@ export type AgentManagementActionErrorCopy = {
   forbidden?: AgentManagementErrorMessageKey;
   network?: AgentManagementErrorMessageKey;
   conflict?: AgentManagementErrorMessageKey;
-  sessionRevocationFailed?: AgentManagementErrorMessageKey;
 };
 
 export function agentAccountActionErrorMessageKey(
@@ -38,8 +36,6 @@ export function agentAccountActionErrorMessageKey(
         return "errors.agentNotFound";
       case 409:
         return copy.conflict ?? copy.fallback;
-      case 503:
-        return copy.sessionRevocationFailed ?? copy.fallback;
     }
   }
 

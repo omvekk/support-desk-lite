@@ -13,14 +13,17 @@ import { createApp } from '../app.js';
 import { createCurrentUserResolver } from '../auth/identity.js';
 import { createAuth } from '../auth/index.js';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const webOrigin = 'http://localhost:3410';
 const agentPassword = 'agent-05-current-password';
+const adminPassword = 'agent-05-admin-password';
 const authConfig = {
   BETTER_AUTH_SECRET: 'agent-05-test-secret-with-at-least-32-characters',
   BETTER_AUTH_URL: 'http://localhost:4410',
   WEB_ORIGIN: webOrigin,
+  rateLimit: { enabled: false },
 };
 
 if (!testDatabaseUrl) {
@@ -66,6 +69,7 @@ if (!testDatabaseUrl) {
     ];
     const fixtureUserIds = fixtureUsers.map(({ id }) => id);
     const ticketIds: string[] = [];
+    let adminCookie = '';
     let previousRoundRobinState:
       | { id: number; lastAgentId: string | null; updatedAt: Date }
       | undefined;
@@ -90,7 +94,7 @@ if (!testDatabaseUrl) {
     });
 
     function headers(userId: string) {
-      return { 'x-agent-05-user': userId };
+      return { 'x-agent-05-user': userId, ...(userId === adminId ? { Cookie: adminCookie } : {}) };
     }
 
     async function createAssignedTicket(subject: string) {
@@ -139,13 +143,32 @@ if (!testDatabaseUrl) {
       const now = new Date();
       await database.db.insert(user).values(
         fixtureUsers.map((fixture) => ({
-          ...fixture,
+          ...userDatabaseFixture(fixture),
           emailVerified: true,
           createdAt: now,
           updatedAt: now,
         })),
       );
       const authContext = await auth.$context;
+      await database.db.insert(account).values({
+        id: crypto.randomUUID(),
+        accountId: adminId,
+        providerId: 'credential',
+        userId: adminId,
+        password: await authContext.password.hash(adminPassword),
+        createdAt: now,
+        updatedAt: now,
+      });
+      const adminSignIn = await app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: webOrigin },
+        body: JSON.stringify({ email: fixtureUsers[0]?.email, password: adminPassword }),
+      });
+      if (!adminSignIn.ok) throw new Error(`Admin sign-in failed: ${await adminSignIn.text()}`);
+      adminCookie = adminSignIn.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(';', 1)[0])
+        .join('; ');
       const passwordHash = await authContext.password.hash(agentPassword);
       await database.db.insert(account).values({
         id: crypto.randomUUID(),
@@ -192,15 +215,27 @@ if (!testDatabaseUrl) {
 
       const documentResponse = await app.request('/api/v1/openapi.json');
       const document = (await documentResponse.json()) as {
-        paths?: Record<string, Record<string, { operationId?: string }>>;
+        paths?: Record<
+          string,
+          Record<string, { operationId?: string; responses?: Record<string, unknown> }>
+        >;
       };
       expect(document.paths?.['/api/v1/agents/{agentId}/enable']?.post?.operationId).toBe(
         'enableAgentAccount',
       );
+      expect(
+        document.paths?.['/api/v1/agents/{agentId}/enable']?.post?.responses?.['400'],
+      ).toBeDefined();
 
       expect(
         (await app.request(`/api/v1/agents/${agentId}/enable`, { method: 'POST' })).status,
       ).toBe(401);
+      const invalidId = await app.request(`/api/v1/agents/${'x'.repeat(256)}/enable`, {
+        method: 'POST',
+        headers: headers(adminId),
+      });
+      expect(invalidId.status).toBe(400);
+      expect((await invalidId.json()).error.code).toBe('VALIDATION_ERROR');
       for (const callerId of [otherAgentId, customerId]) {
         expect(
           (
@@ -397,6 +432,56 @@ if (!testDatabaseUrl) {
         .where(inArray(ticketEvent.ticketId, [firstTicketId, secondTicketId]));
       expect(eventsInDatabase.filter(({ type }) => type === 'agent_disabled')).toHaveLength(2);
       expect(eventsInDatabase.filter(({ type }) => type === 'assigned')).toHaveLength(2);
+    });
+
+    it('revokes a legacy session before re-enabling a Disabled Agent', async () => {
+      const email = fixtureUsers.find((fixture) => fixture.id === agentId)?.email ?? '';
+      const legacyCookie = await signIn(email);
+
+      await database.db.update(user).set({ banned: true }).where(eq(user.id, agentId));
+      expect(
+        (
+          await app.request('/api/v1/me', {
+            headers: { Cookie: legacyCookie, Origin: webOrigin },
+          })
+        ).status,
+      ).toBe(401);
+
+      const enableResponse = await app.request(`/api/v1/agents/${agentId}/enable`, {
+        method: 'POST',
+        headers: headers(adminId),
+      });
+      expect(enableResponse.status).toBe(200);
+
+      expect(
+        (
+          await app.request('/api/v1/me', {
+            headers: { Cookie: legacyCookie, Origin: webOrigin },
+          })
+        ).status,
+      ).toBe(401);
+
+      const currentCookie = await signIn(email);
+      expect(
+        (
+          await app.request('/api/v1/me', {
+            headers: { Cookie: currentCookie, Origin: webOrigin },
+          })
+        ).status,
+      ).toBe(200);
+
+      const repeatedEnableResponse = await app.request(`/api/v1/agents/${agentId}/enable`, {
+        method: 'POST',
+        headers: headers(adminId),
+      });
+      expect(repeatedEnableResponse.status).toBe(200);
+      expect(
+        (
+          await app.request('/api/v1/me', {
+            headers: { Cookie: currentCookie, Origin: webOrigin },
+          })
+        ).status,
+      ).toBe(200);
     });
   });
 }

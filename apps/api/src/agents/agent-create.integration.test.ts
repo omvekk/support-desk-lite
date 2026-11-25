@@ -4,20 +4,30 @@ import {
   type CurrentUser,
   ticketDetailSuccessResponseSchema,
 } from '@repo/contracts';
-import { account, createDbClient, roundRobinState, ticket, user } from '@repo/db';
+import {
+  account,
+  createDbClient,
+  roundRobinState,
+  ticket,
+  user,
+  userAccountStatus,
+} from '@repo/db';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { createCurrentUserResolver } from '../auth/identity.js';
 import { createAuth } from '../auth/index.js';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const webOrigin = 'http://localhost:3410';
+const adminPassword = 'agent-02-admin-password';
 const authConfig = {
   BETTER_AUTH_SECRET: 'agent-02-test-secret-with-at-least-32-characters',
   BETTER_AUTH_URL: 'http://localhost:4410',
   WEB_ORIGIN: webOrigin,
+  rateLimit: { enabled: false },
 };
 
 if (!testDatabaseUrl) {
@@ -80,12 +90,13 @@ if (!testDatabaseUrl) {
     const ticketIds: string[] = [];
     const createdAgentIds: string[] = [];
     const temporarilyDisabledAgentIds: string[] = [];
+    let adminCookie = '';
     let roundRobinBeforeAll:
       | { id: number; lastAgentId: string | null; updatedAt: Date }
       | undefined;
 
     function adminHeaders() {
-      return { 'x-agent-02-user': adminId };
+      return { 'x-agent-02-user': adminId, Cookie: adminCookie };
     }
 
     function createAgentRequest(
@@ -123,19 +134,37 @@ if (!testDatabaseUrl) {
         .where(eq(roundRobinState.id, 1));
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
-          ...fixture,
+          ...userDatabaseFixture(fixture),
           emailVerified: true,
           createdAt: new Date(),
           updatedAt: new Date(),
         })),
       );
+      const authContext = await auth.$context;
+      await database.db.insert(account).values({
+        id: crypto.randomUUID(),
+        accountId: adminId,
+        providerId: 'credential',
+        userId: adminId,
+        password: await authContext.password.hash(adminPassword),
+      });
+      const adminSignIn = await app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: webOrigin },
+        body: JSON.stringify({ email: fixtures[0]?.email, password: adminPassword }),
+      });
+      if (!adminSignIn.ok) throw new Error(`Admin sign-in failed: ${await adminSignIn.text()}`);
+      adminCookie = adminSignIn.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(';', 1)[0])
+        .join('; ');
     });
 
     afterAll(async () => {
       if (temporarilyDisabledAgentIds.length > 0) {
         await database.db
           .update(user)
-          .set({ status: 'active' })
+          .set({ banned: false })
           .where(inArray(user.id, temporarilyDisabledAgentIds));
       }
       if (ticketIds.length > 0) {
@@ -387,13 +416,15 @@ if (!testDatabaseUrl) {
       const otherActiveAgents = await database.db
         .select({ id: user.id })
         .from(user)
-        .where(and(eq(user.role, 'agent'), eq(user.status, 'active'), ne(user.id, body.data.id)));
+        .where(
+          and(eq(user.role, 'agent'), eq(userAccountStatus, 'active'), ne(user.id, body.data.id)),
+        );
       temporarilyDisabledAgentIds.push(...otherActiveAgents.map(({ id }) => id));
       try {
         if (temporarilyDisabledAgentIds.length > 0) {
           await database.db
             .update(user)
-            .set({ status: 'disabled' })
+            .set({ banned: true })
             .where(inArray(user.id, temporarilyDisabledAgentIds));
         }
 
@@ -422,7 +453,7 @@ if (!testDatabaseUrl) {
         if (temporarilyDisabledAgentIds.length > 0) {
           await database.db
             .update(user)
-            .set({ status: 'active' })
+            .set({ banned: false })
             .where(inArray(user.id, temporarilyDisabledAgentIds));
           temporarilyDisabledAgentIds.length = 0;
         }

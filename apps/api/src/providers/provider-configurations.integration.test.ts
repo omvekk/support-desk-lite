@@ -13,6 +13,7 @@ import {
   providerConfiguration,
   providerDefault,
   user,
+  userAccountStatus,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -76,7 +77,7 @@ if (!testDatabaseUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, id))
@@ -106,7 +107,7 @@ if (!testDatabaseUrl) {
           name: fixture.name,
           email: fixture.email,
           role: fixture.role,
-          status: fixture.status,
+          banned: fixture.status === 'disabled',
           emailVerified: true,
         })),
       );

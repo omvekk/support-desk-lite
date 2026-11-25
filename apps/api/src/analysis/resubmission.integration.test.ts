@@ -11,6 +11,7 @@ import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { createTicketAnalysisQueue } from './queue.js';
 import { resubmitTicketAnalysis } from './resubmit-ticket-analysis.js';
@@ -122,8 +123,10 @@ if (!testDatabaseUrl) {
     beforeAll(async () => {
       await database.db.insert(user).values(
         identities.map((identity) => ({
-          ...identity,
-          status: identity.id === disabledAtExecutionId ? 'disabled' : identity.status,
+          ...userDatabaseFixture({
+            ...identity,
+            status: identity.id === disabledAtExecutionId ? 'disabled' : identity.status,
+          }),
           emailVerified: true,
         })),
       );

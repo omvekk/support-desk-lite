@@ -3,21 +3,31 @@ import {
   ticketCreateSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
 } from '@repo/contracts';
-import { account, createDbClient, roundRobinState, ticket, user } from '@repo/db';
+import {
+  account,
+  createDbClient,
+  roundRobinState,
+  ticket,
+  user,
+  userAccountStatus,
+} from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { createCurrentUserResolver } from '../auth/identity.js';
 import { createAuth } from '../auth/index.js';
 import { readIsolatedTestDatabaseUrl } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 const testDatabaseUrl = readIsolatedTestDatabaseUrl(process.env.TEST_DATABASE_URL);
 const webOrigin = 'http://localhost:3410';
 const agentPassword = 'agent-04-current-password';
+const adminPassword = 'agent-04-admin-password';
 const authConfig = {
   BETTER_AUTH_SECRET: 'agent-04-test-secret-with-at-least-32-characters',
   BETTER_AUTH_URL: 'http://localhost:4410',
   WEB_ORIGIN: webOrigin,
+  rateLimit: { enabled: false },
 };
 
 if (!testDatabaseUrl) {
@@ -34,6 +44,7 @@ if (!testDatabaseUrl) {
     const fixtureUserIds = [adminId, beforeAgentId, agentId, otherAgentId, customerId];
     const ticketIds: string[] = [];
     const ticketIdsByKey = new Map<string, string>();
+    let adminCookie = '';
     let previousAgentStatuses: Array<{ id: string; status: 'active' | 'disabled' }> = [];
     let previousRoundRobinState:
       | { id: number; lastAgentId: string | null; updatedAt: Date }
@@ -97,7 +108,7 @@ if (!testDatabaseUrl) {
     });
 
     function headers(userId: string) {
-      return { 'x-agent-04-user': userId };
+      return { 'x-agent-04-user': userId, ...(userId === adminId ? { Cookie: adminCookie } : {}) };
     }
 
     async function createTicketFixture(
@@ -136,7 +147,7 @@ if (!testDatabaseUrl) {
       fixtures.push(fixture);
       fixtureUserIds.push(id);
       await database.db.insert(user).values({
-        ...fixture,
+        ...userDatabaseFixture(fixture),
         emailVerified: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -199,29 +210,48 @@ if (!testDatabaseUrl) {
 
     beforeAll(async () => {
       previousAgentStatuses = await database.db
-        .select({ id: user.id, status: user.status })
+        .select({ id: user.id, status: userAccountStatus })
         .from(user)
         .where(eq(user.role, 'agent'));
       [previousRoundRobinState] = await database.db
         .select()
         .from(roundRobinState)
         .where(eq(roundRobinState.id, 1));
-      await database.db.update(user).set({ status: 'disabled' }).where(eq(user.role, 'agent'));
+      await database.db.update(user).set({ banned: true }).where(eq(user.role, 'agent'));
 
       const now = new Date();
       await database.db.insert(user).values(
         fixtures.map((fixture) => ({
-          ...fixture,
+          ...userDatabaseFixture(fixture),
           emailVerified: true,
           createdAt: now,
           updatedAt: now,
         })),
       );
+      const authContext = await auth.$context;
+      await database.db.insert(account).values({
+        id: crypto.randomUUID(),
+        accountId: adminId,
+        providerId: 'credential',
+        userId: adminId,
+        password: await authContext.password.hash(adminPassword),
+        createdAt: now,
+        updatedAt: now,
+      });
+      const adminSignIn = await app.request('/api/auth/sign-in/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Origin: webOrigin },
+        body: JSON.stringify({ email: fixtures[0]?.email, password: adminPassword }),
+      });
+      if (!adminSignIn.ok) throw new Error(`Admin sign-in failed: ${await adminSignIn.text()}`);
+      adminCookie = adminSignIn.headers
+        .getSetCookie()
+        .map((cookie) => cookie.split(';', 1)[0])
+        .join('; ');
       await database.db
         .update(user)
-        .set({ status: 'active' })
+        .set({ banned: false })
         .where(inArray(user.id, [beforeAgentId, agentId, otherAgentId]));
-      const authContext = await auth.$context;
       const passwordHash = await authContext.password.hash(agentPassword);
       await database.db.insert(account).values(
         [agentId, beforeAgentId].map((id) => ({
@@ -250,7 +280,10 @@ if (!testDatabaseUrl) {
       if (previousAgentStatuses.length > 0) {
         await Promise.all(
           previousAgentStatuses.map(({ id, status }) =>
-            database.db.update(user).set({ status }).where(eq(user.id, id)),
+            database.db
+              .update(user)
+              .set({ banned: status === 'disabled' })
+              .where(eq(user.id, id)),
           ),
         );
       }
@@ -421,6 +454,85 @@ if (!testDatabaseUrl) {
       expect(newTicketDetail.data.ticket).toMatchObject({ assigneeId: beforeAgentId });
     });
 
+    it('records disablement after assignments completed while it waited for Round Robin', async () => {
+      const timestampAgentId = `agent-04-time-${crypto.randomUUID()}`;
+      const nextAgentId = `agent-04-time-next-${crypto.randomUUID()}`;
+      await createAgentFixture(timestampAgentId, 'active');
+      await createAgentFixture(nextAgentId, 'active');
+      const ticketId = await createTicketFixture(
+        'assignment-event-order',
+        timestampAgentId,
+        'open',
+      );
+      const lockClient = await database.pool.connect();
+
+      try {
+        await lockClient.query('BEGIN');
+        await lockClient.query(
+          `INSERT INTO round_robin_state (id, last_agent_id, updated_at)
+           VALUES (1, NULL, $1)
+           ON CONFLICT (id) DO NOTHING`,
+          [activityAt],
+        );
+        await lockClient.query('SELECT id FROM round_robin_state WHERE id = 1 FOR UPDATE');
+
+        const disablePromise = app.request(`/api/v1/agents/${timestampAgentId}/disable`, {
+          method: 'POST',
+          headers: headers(adminId),
+        });
+        await waitForBlockedStatement(
+          'FROM "round_robin_state"',
+          'disablement to wait for the Round Robin state lock',
+        );
+        await new Promise((resolve) => setTimeout(resolve, 25));
+
+        for (const assigneeId of [nextAgentId, timestampAgentId]) {
+          const assignment = await app.request(`/api/v1/tickets/${ticketId}/assignee`, {
+            method: 'PATCH',
+            headers: { ...headers(adminId), 'content-type': 'application/json' },
+            body: JSON.stringify({ assigneeId }),
+          });
+          expect(assignment.status).toBe(200);
+        }
+
+        await lockClient.query('COMMIT');
+        const disableResponse = await disablePromise;
+        expect(disableResponse.status).toBe(200);
+
+        const detail = ticketDetailSuccessResponseSchema.parse(
+          await (
+            await app.request(`/api/v1/tickets/${ticketId}`, { headers: headers(adminId) })
+          ).json(),
+        );
+        const assignmentEvents = detail.data.events.filter((event) => event.type === 'assigned');
+        const disableEvent = detail.data.events.find((event) => event.type === 'agent_disabled');
+        const lastAssignmentEvent = assignmentEvents.at(-1);
+        expect(assignmentEvents).toHaveLength(2);
+        if (!disableEvent || !lastAssignmentEvent) {
+          throw new Error('Expected assignment and disablement events');
+        }
+        expect(Date.parse(lastAssignmentEvent.createdAt)).toBeLessThanOrEqual(
+          Date.parse(disableEvent.createdAt),
+        );
+        const disableIndex = detail.data.events.findIndex(({ id }) => id === disableEvent.id);
+        const assignmentIndex = detail.data.events.findIndex(
+          ({ id }) => id === lastAssignmentEvent.id,
+        );
+        expect(disableIndex).toBeGreaterThan(assignmentIndex);
+      } finally {
+        await lockClient.query('ROLLBACK').catch(() => undefined);
+        lockClient.release();
+        for (const id of [timestampAgentId, nextAgentId]) {
+          const fixture = fixtures.find((entry) => entry.id === id);
+          if (fixture) fixture.status = 'disabled';
+        }
+        await database.db
+          .update(user)
+          .set({ banned: true })
+          .where(inArray(user.id, [timestampAgentId, nextAgentId]));
+      }
+    });
+
     it('limits disablement to full-business Admins targeting Agent accounts', async () => {
       const anonymous = await app.request(`/api/v1/agents/${beforeAgentId}/disable`, {
         method: 'POST',
@@ -434,6 +546,13 @@ if (!testDatabaseUrl) {
         });
         expect(denied.status).toBe(403);
       }
+
+      const invalidId = await app.request(`/api/v1/agents/${'x'.repeat(256)}/disable`, {
+        method: 'POST',
+        headers: headers(adminId),
+      });
+      expect(invalidId.status).toBe(400);
+      expect((await invalidId.json()).error.code).toBe('VALIDATION_ERROR');
 
       for (const targetId of [adminId, customerId]) {
         const notAgent = await app.request(`/api/v1/agents/${targetId}/disable`, {
@@ -451,11 +570,17 @@ if (!testDatabaseUrl) {
 
       const documentResponse = await app.request('/api/v1/openapi.json');
       const document = (await documentResponse.json()) as {
-        paths?: Record<string, Record<string, { operationId?: string }>>;
+        paths?: Record<
+          string,
+          Record<string, { operationId?: string; responses?: Record<string, unknown> }>
+        >;
       };
       expect(document.paths?.['/api/v1/agents/{agentId}/disable']?.post?.operationId).toBe(
         'disableAgentAccount',
       );
+      expect(
+        document.paths?.['/api/v1/agents/{agentId}/disable']?.post?.responses?.['400'],
+      ).toBeDefined();
     });
 
     it('rolls back disablement, sessions, assignments, and events when a handoff event fails', async () => {
@@ -645,7 +770,10 @@ if (!testDatabaseUrl) {
           method: 'POST',
           headers: headers(adminId),
         });
-        await waitForBlockedStatement('for update', 'disablement to wait for manual assignment');
+        await waitForBlockedStatement(
+          'for no key update',
+          'disablement to wait for manual assignment',
+        );
 
         await lockClient.query('SELECT pg_advisory_unlock($1, $2)', [lockClass, lockObject]);
         const [assignmentResponse, disableResponse] = await Promise.all([
@@ -710,7 +838,7 @@ if (!testDatabaseUrl) {
           CREATE TRIGGER ${triggerBase}_gate_trigger
           BEFORE UPDATE ON "user"
           FOR EACH ROW
-          WHEN (OLD.id = '${afterLockAgentId}' AND NEW.status = 'disabled')
+          WHEN (OLD.id = '${afterLockAgentId}' AND NEW.banned = true)
           EXECUTE FUNCTION ${triggerBase}_gate();
         `);
         await lockClient.query('SELECT pg_advisory_lock($1, $2)', [lockClass, lockObject]);
@@ -971,6 +1099,7 @@ if (!testDatabaseUrl) {
 
     it('serializes the last-Agent disablement behind Round Robin creation and leaves later tickets unassigned', async () => {
       const lastAgentId = `agent-04-last-agent-${suffix}`;
+      await database.db.update(user).set({ banned: true }).where(eq(user.role, 'agent'));
       await createAgentFixture(lastAgentId, 'active');
       const lockClass = 42_045;
       const lockObject = Math.floor(Math.random() * 1_000_000_000) + 1;

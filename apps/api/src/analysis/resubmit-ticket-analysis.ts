@@ -26,11 +26,7 @@ export async function resubmitTicketAnalysis(
       .select({ id: user.id })
       .from(user)
       .where(
-        and(
-          eq(user.id, currentUser.id),
-          eq(user.role, currentUser.role),
-          eq(user.status, 'active'),
-        ),
+        and(eq(user.id, currentUser.id), eq(user.role, currentUser.role), eq(user.banned, false)),
       )
       .for('share')
       .limit(1);

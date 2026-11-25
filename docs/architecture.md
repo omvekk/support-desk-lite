@@ -111,15 +111,17 @@ Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查
 
 `POST /api/v1/agents` 由 API 的 `agents/` 子路由拥有，请求与无凭证响应使用共享 contracts，并在根 OpenAPI 文档中注册。CASL 明确授予 Admin `create AgentAccount`；路由还检查当前账号为 Active Admin 和服务端 `businessWritesAllowed=true`，忽略客户端身份或部署模式输入。邮箱先按小写做全角色、全状态的重复检查，PostgreSQL 的现有唯一约束是并发创建的最终保障。
 
-创建过程复用 Better Auth `$context.internalAdapter.createOAuthUser` 与 `$context.password.hash`，凭证使用 `providerId=credential`，角色和状态固定为 Agent / Active。Drizzle Better Auth Adapter 开启事务，因此用户与 credential account 在同一数据库事务内创建；邮箱重复竞态返回 `409 CONFLICT`，其他校验使用现有共享 validation hook。响应和后续 Agent 列表仍只投影 ID、姓名、登录邮箱与状态，不返回初始密码或哈希；Better Auth HTTP allowlist 不增加路由。
+用户表 `role`、`banned`、`banReason` 和 `banExpires` 使用 Better Auth Admin 插件的原生字段；`admin`、`agent`、`customer` 的能力由插件 `roles` 配置定义，项目仍将可分配角色限制为固定三种，并由 CASL 决定业务访问。对外账号状态是 `banned` 的业务投影：`false` 显示 Active，`true` 显示 Disabled。
+
+创建过程调用 Better Auth 1.7.14 Admin 的公开 `auth.api.createUser` 服务端方法，角色固定为 Agent。邮箱重复检查覆盖所有角色和状态，PostgreSQL 大小写无关唯一索引处理并发冲突并映射为 `409 CONFLICT`。Auth 实例基于当前 Drizzle transaction 创建，插件用户与 credential account 写入共用该事务。响应和后续 Agent 列表只投影 ID、姓名、登录邮箱与业务状态，不返回初始密码或哈希；Better Auth HTTP allowlist 不增加路由。
 
 Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
 
 ### 客服管理（Ticket 03：编辑资料与重置凭证）
 
-`PATCH /api/v1/agents/{agentId}` 与 `POST /api/v1/agents/{agentId}/password` 由 `agents/` 子路由拥有，两个 operation、请求/响应 Schema 和错误响应均注册到根 OpenAPI。CASL 仅向 Admin 授予 `update AgentAccount`；handler 另行验证 Active Admin 与 `businessWritesAllowed=true`，并按 `role = agent` 限定目标账号，因此 Admin/Customer ID 返回 not found。Active 和 Disabled Agent 都可编辑，status、user ID 及所有引用关系保持不变。请求 email 先规范为小写，在锁定目标 user 的 Drizzle 事务内对所有角色和状态执行大小写不敏感的重复检查；唯一约束处理并发竞争。重复或更新失败时，资料、凭证和 sessions 不发生部分变更。
+`PATCH /api/v1/agents/{agentId}` 与 `POST /api/v1/agents/{agentId}/password` 继续由 `agents/` 子路由拥有。CASL、Active Admin 检查、完整业务模式检查和 Agent 目标角色检查仍在 Hono 业务入口执行。资料更新调用公开 `auth.api.adminUpdateUser`；只改姓名时不撤销会话，邮箱实际变化后在同一 Drizzle transaction 内调用 `auth.api.revokeUserSessions`。密码重置调用 `auth.api.setUserPassword` 并在同一事务内撤销所有会话。大小写无关邮箱重复检查和唯一索引属于 Support Desk 业务约束；任何失败都回滚资料、凭证和会话变化。创建事务、编辑事务和邮箱冲突不再使用登录竞态 advisory lock、独立锁池或退避重试。
 
-资料编辑只改姓名时保留会话。登录邮箱实际变更时，事务一并更新用户并删除该 Agent 的全部数据库 sessions；密码重置使用 Better Auth `$context.password.hash()`，在同一 Drizzle 事务内更新 credential password 并删除全部数据库 sessions。事务成功后调用 Better Auth `internalAdapter.deleteUserSessions()` 完成其 session cache 清理；无法确认清理时返回 `503 SESSION_REVOCATION_FAILED`，不会报告成功。现有 role/status、账号 identity、history references 和凭证 hash 不出现在响应中；历史 Ticket Message 与 Ticket Event、当前 Assignee 展示继续通过关联的同一 user ID 读取当前姓名。
+Better Auth Admin 插件负责邮箱和密码凭证变更及其服务端会话撤销；姓名-only 更新不调用撤销方法。使用 transaction-scoped Auth 实例，并让该实例的 Drizzle adapter 直接使用外层 Drizzle transaction，因而 Admin 方法的多步 adapter 写入与业务写入共用同一事务。认证只使用 PostgreSQL sessions，未配置二级存储、Cookie 缓存或 session cache。Hono 认证入口仍只公开原有登录、登出和 session-check 路由；插件 HTTP 路由不进入 allowlist。Agent 响应只包含账号 `id`、姓名、登录邮箱和业务 `status`；角色、历史引用及凭证或哈希字段均省略。历史 Ticket Message、Ticket Event 和当前 Assignee 展示仍通过原 user ID 读取当前姓名。
 
 Web 的 `features/agents/` 拥有资料编辑与密码重置请求、各自的交互 Schema 和独立弹窗。账号行与窄屏卡片直接显示 Edit / Reset password 操作。编辑成功后保留 keyword 与 status 筛选；如果新资料不再匹配，成功反馈会说明 Agent 已离开当前结果。姓名-only 编辑不会影响该 Agent 的会话；改邮箱或重置密码后要求重新登录。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
@@ -127,17 +129,17 @@ Web 的 `features/agents/` 拥有资料编辑与密码重置请求、各自的�
 
 `POST /api/v1/agents/{agentId}/disable` 由 `agents/` 子路由拥有；共享 contract 与 OpenAPI 记录 `disabled` 状态及本次实际释放数。仅 Active Admin 在允许业务写入的部署中可调用。目标必须是 Agent。Active Agent 的禁用、持久 session 删除、非 Closed 工单取消分配及每张工单的一条内部 `agent_disabled` Ticket Event 在同一 PostgreSQL Drizzle 事务提交；重复请求保持 Disabled 且返回 0，不重复释放或补做历史清理。Release 更新 `supportUpdatedAt` 而保留 `customerUpdatedAt`、状态及工单内容；Closed 负责人和其他 Agent 的分配保持原样。
 
-禁用遵循现有写入锁序：先锁 `round_robin_state` 的单行，与新单 Round Robin 创建串行化且不推进指针；再按工单 ID 升序锁定目标 Agent 当前持有的全部非 Closed 工单；然后锁定目标 User 并更新状态/删除 sessions；最后以相同 Assignee 与生命周期条件更新仍匹配的工单并写事件。手动分配保留既有 ticket `FOR UPDATE` 后 Agent `FOR SHARE` 的顺序：若分配已取得 Active Agent 共享锁，禁用等待它提交，最终条件更新会释放新增分配；若禁用先锁 User，随后分配在共享锁处等待，并在状态复核后被拒绝。工单关闭仍只锁 Ticket；先关闭的工单不再匹配释放条件，先禁用的工单提交后才可被 Customer 关闭。真实 PostgreSQL 控件覆盖这三类先后顺序，不加通用重试或新的分配层。没有 Active Agent 时，现有 Customer 创建仍生成 Open/unassigned 工单。
+禁用先在一个 Drizzle transaction 内调用 Admin 插件公开 `auth.api.banUser`，由插件写入原生 `banned` 状态并撤销目标会话；随后 Support Desk 释放非 Closed 工单并写内部事件。事务先锁 `round_robin_state` 单行，与新单 Round Robin 创建串行化且不推进指针；然后以 `FOR NO KEY UPDATE` 锁定目标 User，再按工单 ID 升序锁定该 Agent 当前持有的全部非 Closed 工单。该行锁仍与手动分配使用的 User `FOR SHARE` 互斥，同时兼容备注、公开回复和状态事件写入时对作者外键获取的 `FOR KEY SHARE`。时间戳在取得账号和工单锁之后生成，避免事件时间早于禁用等待期间完成的分配。手动分配先对目标 Active Agent 取 `FOR SHARE`，再锁 Ticket；若分配先取得共享锁，禁用等待它提交后会看见新增负责人并释放工单；若禁用先锁 User，分配会在拿 Ticket 锁之前等待，并在复核状态后被拒绝。字段更新和 AI 分析重试也先锁当前 User，再锁 Ticket，避免与禁用形成反向锁序。工单关闭仍只锁 Ticket；先关闭的工单不再匹配释放条件，先禁用的工单提交后才可被 Customer 关闭。真实 PostgreSQL 控件覆盖这些先后顺序，不加通用重试或新的分配层。没有 Active Agent 时，现有 Customer 创建仍生成 Open/unassigned 工单。
 
-Agent 会话由同一业务事务直接删除 `session` 表行。检查当前 Better Auth 配置和 `internalAdapter.deleteUserSessions` 实现后确认，后者通过 Adapter 独立执行删除，不会加入调用方的 Drizzle 事务；当前 `createAuth` 使用 Drizzle Adapter，没有配置 `secondaryStorage`、session cache 或 `cookieCache`，因此 Ticket 04 不调用该非事务接口。若未来启用任何二级存储、Cookie 缓存或会话缓存，必须为这条事务路径加入一致的失效操作及失败测试。测试环境暂时关闭 Better Auth limiter 仅用于功能验收，交付配置不携带该覆盖，部署默认 limiter 继续启用。
+Admin 插件 `banUser` 内部依次更新 `banned` 和删除 sessions；transaction-scoped Auth 确保这两个 adapter 操作与工单释放、内部事件处于同一 Drizzle transaction。无法完成任一步时整体回滚。重复禁用不再次调用插件或复制事件。未来若启用 secondary storage、Cookie cache 或 session cache，须为同一事务增加对应失效机制和回滚测试。Better Auth limiter 由正式配置开启；隔离 API 评审设置按 [客服管理 Spec](../.scratch/agent-management/spec.md#review-and-merge-readiness) 管理。
 
 `agent_disabled` Event 对 Staff DTO 返回 Admin、历史负责人和固定禁用原因，Customer DTO 的事件投影仍只含创建与状态变化。Web `features/agents/` 负责确认、可恢复失败、实际释放数量和当前筛选反馈，并链接到既有 `/desk/tickets?assigneeId=unassigned`；工单页从该查询参数初始化现有 Assignee 筛选，再由原来的手动分配控件接管工单。它不引入自动转派或新的仓储/重派抽象。 [Ticket 04 integration](../apps/api/src/agents/agent-disable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ### 客服管理（Ticket 05：重新启用 Disabled Agent）
 
-`POST /api/v1/agents/{agentId}/enable` 由 `agents/` 子路由拥有，共享 contract 与 OpenAPI 声明仅返回账号 ID 和 `active` 状态。只有完整业务模式中的 Active Admin 可调用，目标必须是 Agent；重复请求幂等地返回 Active。状态通过限定 `role = agent`、`status = disabled` 的单行更新恢复，不创建或撤销 session，不访问 Round Robin 状态，也不修改 Ticket 或 Ticket Event。
+`POST /api/v1/agents/{agentId}/enable` 由 `agents/` 子路由拥有，共享 contract 与 OpenAPI 声明仅返回账号 ID 和 `active` 状态。只有完整业务模式中的 Active Admin 可调用，目标必须是 Agent；重复请求幂等地返回 Active。Disabled → Active 在同一事务内先调用 Admin 插件公开 `auth.api.revokeUserSessions` 清除可能遗留的会话，再调用 `auth.api.unbanUser` 清除原生 ban 状态；已经 Active 的重复请求不撤销当前有效会话。重新启用不创建 session、不访问 Round Robin 状态，也不修改 Ticket 或 Ticket Event。
 
-禁用时已从数据库删除的 sessions 在重新启用后仍不存在，因此 Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `status = active` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+禁用时已从数据库删除的 sessions 在重新启用后仍不存在；对旧库中禁用但保留未过期 sessions 的账号，重新启用事务也会先撤销遗留会话。Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `status = active` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ### 客服管理（Ticket 06：部署模式登录）
 

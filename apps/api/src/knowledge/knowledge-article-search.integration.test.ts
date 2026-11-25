@@ -5,7 +5,13 @@ import {
   knowledgeArticleStaffListSuccessResponseSchema,
   knowledgeCategorySuccessResponseSchema,
 } from '@repo/contracts';
-import { createDbClient, knowledgeArticle, knowledgeCategory, user } from '@repo/db';
+import {
+  createDbClient,
+  knowledgeArticle,
+  knowledgeCategory,
+  user,
+  userAccountStatus,
+} from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
@@ -72,7 +78,7 @@ if (!testDatabaseUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, id))
@@ -109,7 +115,7 @@ if (!testDatabaseUrl) {
           name: fixture.name,
           email: fixture.email,
           role: fixture.role,
-          status: fixture.status,
+          banned: fixture.status === 'disabled',
           emailVerified: true,
         })),
       );

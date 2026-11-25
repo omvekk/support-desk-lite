@@ -14,6 +14,7 @@ import {
   apiErrorResponseSchema,
 } from '@repo/contracts';
 import type { DatabaseClient } from '@repo/db';
+import type { MiddlewareHandler } from 'hono';
 import { type CurrentUserResolver, requireActiveUser } from '../auth/identity.js';
 import type { AuthInstance } from '../auth/index.js';
 import { defineBusinessAbility } from '../authorization/ability.js';
@@ -32,13 +33,35 @@ type AgentRouterOptions = {
   resolveCurrentUser: CurrentUserResolver;
 };
 
+type AgentManagementAction = 'read' | 'create' | 'update' | 'disable' | 'enable';
+
 /** Owns the Admin-only Agent account management contracts and handlers. */
 export function createAgentRouter(options: AgentRouterOptions) {
   const router = new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook });
+  const authenticate = requireActiveUser(options.resolveCurrentUser);
+  const agentManagementMiddleware = (action: AgentManagementAction) => {
+    const authorize: MiddlewareHandler<ApiEnv> = async (context, next) => {
+      const currentUser = context.get('currentUser');
+      if (!defineBusinessAbility(currentUser).can(action, 'AgentAccount')) {
+        return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+      }
+      if (!options.businessWritesAllowed) {
+        return errorResponse(
+          context,
+          403,
+          'FORBIDDEN',
+          'Agent management is available only in full-business mode',
+        );
+      }
+      await next();
+    };
+    return [authenticate, authorize];
+  };
 
   const listRoute = createRoute({
     method: 'get',
     path: '/agents',
+    middleware: agentManagementMiddleware('read'),
     operationId: 'listAgentAccounts',
     tags: ['Agent Management'],
     summary: 'List Agent accounts',
@@ -47,7 +70,6 @@ export function createAgentRouter(options: AgentRouterOptions) {
     request: {
       query: agentAccountListQuerySchema,
     },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       200: {
         content: { 'application/json': { schema: agentAccountListSuccessResponseSchema } },
@@ -73,18 +95,6 @@ export function createAgentRouter(options: AgentRouterOptions) {
   });
 
   const listRouter = router.openapi(listRoute, async (context) => {
-    const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('read', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.database) throw new Error('Agent account listing requires a database connection');
 
     const query = context.req.valid('query');
@@ -95,6 +105,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
   const createAgentRoute = createRoute({
     method: 'post',
     path: '/agents',
+    middleware: agentManagementMiddleware('create'),
     operationId: 'createAgentAccount',
     tags: ['Agent Management'],
     summary: 'Create an Active Agent account',
@@ -106,7 +117,6 @@ export function createAgentRouter(options: AgentRouterOptions) {
         required: true,
       },
     },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       201: {
         content: { 'application/json': { schema: agentAccountCreateSuccessResponseSchema } },
@@ -136,24 +146,13 @@ export function createAgentRouter(options: AgentRouterOptions) {
   });
 
   const createdRouter = listRouter.openapi(createAgentRoute, async (context) => {
-    const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('create', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.auth) throw new Error('Agent account creation requires Better Auth');
     if (!options.database) throw new Error('Agent account creation requires a database connection');
 
     const created = await createAgentAccount(
       options.database,
       options.auth,
+      context.req.raw.headers,
       context.req.valid('json'),
     );
     return createdResponse(context, created, agentAccountCreateSuccessResponseSchema);
@@ -162,6 +161,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
   const updateAgentRoute = createRoute({
     method: 'patch',
     path: '/agents/{agentId}',
+    middleware: agentManagementMiddleware('update'),
     operationId: 'updateAgentAccount',
     tags: ['Agent Management'],
     summary: 'Update an Agent profile',
@@ -174,7 +174,6 @@ export function createAgentRouter(options: AgentRouterOptions) {
         required: true,
       },
     },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       200: {
         content: { 'application/json': { schema: agentAccountUpdateSuccessResponseSchema } },
@@ -204,54 +203,27 @@ export function createAgentRouter(options: AgentRouterOptions) {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'The API could not update the Agent profile.',
       },
-      503: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description:
-          'The profile was saved, but Better Auth could not confirm that all existing sessions were revoked.',
-      },
     },
   });
 
   const updatedRouter = createdRouter.openapi(updateAgentRoute, async (context) => {
-    const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('update', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.database) throw new Error('Agent profile updates require a database connection');
 
-    const { agent, emailChanged } = await updateAgentAccount(
+    if (!options.auth) throw new Error('Agent profile updates require Better Auth');
+    const updated = await updateAgentAccount(
       options.database,
+      options.auth,
+      context.req.raw.headers,
       context.req.valid('param').agentId,
       context.req.valid('json'),
     );
-    if (emailChanged) {
-      if (!options.auth) throw new Error('Agent session revocation requires Better Auth');
-      const authContext = await options.auth.$context;
-      try {
-        await authContext.internalAdapter.deleteUserSessions(agent.id);
-      } catch {
-        return errorResponse(
-          context,
-          503,
-          'SESSION_REVOCATION_FAILED',
-          'The profile was saved, but the Agent’s existing sessions could not be fully revoked.',
-        );
-      }
-    }
-    return successResponse(context, agent, agentAccountUpdateSuccessResponseSchema);
+    return successResponse(context, updated, agentAccountUpdateSuccessResponseSchema);
   });
 
   const resetPasswordRoute = createRoute({
     method: 'post',
     path: '/agents/{agentId}/password',
+    middleware: agentManagementMiddleware('update'),
     operationId: 'resetAgentAccountPassword',
     tags: ['Agent Management'],
     summary: 'Reset an Agent password',
@@ -264,7 +236,6 @@ export function createAgentRouter(options: AgentRouterOptions) {
         required: true,
       },
     },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       200: {
         content: { 'application/json': { schema: agentAccountPasswordResetSuccessResponseSchema } },
@@ -290,28 +261,27 @@ export function createAgentRouter(options: AgentRouterOptions) {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
         description: 'The API could not reset the Agent password.',
       },
-      503: {
-        content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description:
-          'The password was saved, but Better Auth could not confirm that all existing sessions were revoked.',
-      },
     },
   });
 
   const disableAgentRoute = createRoute({
     method: 'post',
     path: '/agents/{agentId}/disable',
+    middleware: agentManagementMiddleware('disable'),
     operationId: 'disableAgentAccount',
     tags: ['Agent Management'],
     summary: 'Disable an Agent and release non-Closed tickets',
     description:
       'A full-business Admin disables an Active Agent, revokes the Agent’s database sessions, and unassigns every ticket still assigned to that Agent in a non-Closed state. The account, sessions, assignments, and internal handoff events commit in one database transaction. A repeated request for an already Disabled Agent reports zero newly released tickets.',
     request: { params: agentAccountIdParamsSchema },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       200: {
         content: { 'application/json': { schema: agentAccountDisableSuccessResponseSchema } },
         description: 'The account is Disabled and the actual number of released tickets.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The Agent id is invalid.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -334,22 +304,14 @@ export function createAgentRouter(options: AgentRouterOptions) {
 
   const disabledRouter = updatedRouter.openapi(disableAgentRoute, async (context) => {
     const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('disable', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.database)
       throw new Error('Agent account disablement requires a database connection');
+    if (!options.auth) throw new Error('Agent account disablement requires Better Auth');
 
     const result = await disableAgentAccount(
       options.database,
+      options.auth,
+      context.req.raw.headers,
       currentUser.id,
       context.req.valid('param').agentId,
     );
@@ -359,17 +321,21 @@ export function createAgentRouter(options: AgentRouterOptions) {
   const enableAgentRoute = createRoute({
     method: 'post',
     path: '/agents/{agentId}/enable',
+    middleware: agentManagementMiddleware('enable'),
     operationId: 'enableAgentAccount',
     tags: ['Agent Management'],
     summary: 'Re-enable a Disabled Agent',
     description:
       'A full-business Admin can re-enable a Disabled Agent. The operation restores sign-in and eligibility for future manual and Round Robin assignments. The Agent must sign in again; previously revoked sessions stay invalid, and existing ticket assignments and history are unchanged.',
     request: { params: agentAccountIdParamsSchema },
-    middleware: requireActiveUser(options.resolveCurrentUser),
     responses: {
       200: {
         content: { 'application/json': { schema: agentAccountEnableSuccessResponseSchema } },
         description: 'The Agent account is Active and can sign in and receive future assignments.',
+      },
+      400: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The Agent id is invalid.',
       },
       401: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -391,58 +357,30 @@ export function createAgentRouter(options: AgentRouterOptions) {
   });
 
   const enabledRouter = disabledRouter.openapi(enableAgentRoute, async (context) => {
-    const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('enable', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.database)
       throw new Error('Agent account re-enablement requires a database connection');
+    if (!options.auth) throw new Error('Agent account re-enablement requires Better Auth');
 
-    const result = await enableAgentAccount(options.database, context.req.valid('param').agentId);
+    const result = await enableAgentAccount(
+      options.database,
+      options.auth,
+      context.req.raw.headers,
+      context.req.valid('param').agentId,
+    );
     return successResponse(context, result, agentAccountEnableSuccessResponseSchema);
   });
 
   return enabledRouter.openapi(resetPasswordRoute, async (context) => {
-    const currentUser = context.get('currentUser');
-    if (!defineBusinessAbility(currentUser).can('update', 'AgentAccount')) {
-      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
-    }
-    if (!options.businessWritesAllowed) {
-      return errorResponse(
-        context,
-        403,
-        'FORBIDDEN',
-        'Agent management is available only in full-business mode',
-      );
-    }
     if (!options.auth) throw new Error('Agent password reset requires Better Auth');
     if (!options.database) throw new Error('Agent password reset requires a database connection');
 
     const agent = await resetAgentAccountPassword(
       options.database,
       options.auth,
+      context.req.raw.headers,
       context.req.valid('param').agentId,
       context.req.valid('json'),
     );
-    const authContext = await options.auth.$context;
-    try {
-      await authContext.internalAdapter.deleteUserSessions(agent.id);
-    } catch {
-      return errorResponse(
-        context,
-        503,
-        'SESSION_REVOCATION_FAILED',
-        'The password was saved, but the Agent’s existing sessions could not be fully revoked.',
-      );
-    }
     return successResponse(context, agent, agentAccountPasswordResetSuccessResponseSchema);
   });
 }

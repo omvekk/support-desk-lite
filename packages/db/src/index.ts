@@ -1,4 +1,4 @@
-export type { DatabaseClient } from './client.js';
+export type { DatabaseClient, DatabaseTransaction } from './client.js';
 export { createDbClient } from './client.js';
 export {
   account,
@@ -28,7 +28,6 @@ export {
   ticketPriorityEnum,
   ticketStatusEnum,
   user,
-  userRoleEnum,
-  userStatusEnum,
+  userAccountStatus,
   verification,
 } from './schema.js';

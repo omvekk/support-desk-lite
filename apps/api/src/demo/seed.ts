@@ -241,7 +241,7 @@ export async function seedDemoAccounts(
           name: identity.name,
           email: identity.email,
           role: identity.role,
-          status: 'active',
+          banned: false,
           emailVerified: true,
           createdAt: now,
           updatedAt: now,

@@ -13,6 +13,7 @@ import {
   ticketEvent,
   ticketMessage,
   user,
+  userAccountStatus,
 } from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -78,7 +79,7 @@ if (!testDatabaseUrl) {
         name: 'Unrelated Disabled User',
         email: preservedUserEmail,
         role: 'customer',
-        status: 'disabled',
+        banned: true,
         emailVerified: true,
         createdAt: now,
         updatedAt: now,
@@ -123,11 +124,11 @@ if (!testDatabaseUrl) {
       await seedDemoData(database.db, seedSecret);
 
       const users = await database.db
-        .select({ email: user.email, role: user.role, status: user.status })
+        .select({ email: user.email, role: user.role, status: userAccountStatus })
         .from(user)
         .where(inArray(user.email, [...publicDemoEmails, privateCustomerEmail]));
       const preserved = await database.db
-        .select({ status: user.status })
+        .select({ status: userAccountStatus })
         .from(user)
         .where(eq(user.id, preservedUserId));
       const fixtures = await database.db
