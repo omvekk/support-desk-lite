@@ -1,6 +1,7 @@
 export type {
   AgentAccount,
   AgentAccountCreateRequest,
+  AgentAccountDisable,
   AgentAccountList,
   AgentAccountListQuery,
   AgentAccountPasswordResetRequest,
@@ -10,6 +11,8 @@ export type {
 export {
   agentAccountCreateRequestSchema,
   agentAccountCreateSuccessResponseSchema,
+  agentAccountDisableSchema,
+  agentAccountDisableSuccessResponseSchema,
   agentAccountIdParamsSchema,
   agentAccountListQuerySchema,
   agentAccountListSchema,

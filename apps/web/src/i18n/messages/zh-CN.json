@@ -130,6 +130,17 @@
       "submit": "重置密码",
       "submitting": "正在重置…"
     },
+    "disable": {
+      "title": "禁用该客服？",
+      "description": "禁用{name}的账号后，其将无法继续访问客服工作台。",
+      "impactTitle": "工单影响",
+      "impactBody": "该客服负责的所有 Open、In Progress、Waiting Customer 和 Resolved 工单都会变为未分配；Closed 工单保留当前负责人。",
+      "confirm": "禁用客服",
+      "submitting": "正在禁用…",
+      "successBody": "已禁用{name}，释放了 {count} 张未关闭工单。",
+      "successFilteredBody": "已禁用{name}，释放了 {count} 张未关闭工单。该客服已不符合当前筛选条件。",
+      "openUnassigned": "查看未分配工单"
+    },
     "close": "关闭",
     "cancel": "取消",
     "showPassword": "显示密码",
@@ -161,6 +172,9 @@
       "generic": "无法创建客服账号。你的输入已保留，请重试。",
       "updateGeneric": "无法更新客服账号。你的输入已保留，请重试。",
       "passwordResetGeneric": "无法重置密码。你的输入已保留，请重试。",
+      "disableForbidden": "你无权禁用客服账号。",
+      "disableNetwork": "无法确认操作结果。已刷新客服和工单列表，可以安全重试。",
+      "disableGeneric": "无法禁用该客服。请刷新列表后重试。",
       "sessionRevocationFailed": "密码已保存，但无法确认现有会话已结束。请管理员重试重置，并让客服之后重新登录。"
     },
     "createdTitle": "客服已创建",
@@ -170,6 +184,7 @@
     "updatedFilteredBody": "已更新 {name} 的账号信息。该客服已不符合当前筛选条件。",
     "passwordResetTitle": "密码已重置",
     "passwordResetBody": "已重置 {name} 的密码，现有会话已失效。",
+    "disabledTitle": "客服已禁用",
     "dismissFeedback": "关闭成功提示",
     "searchLabel": "搜索客服",
     "searchPlaceholder": "按姓名或登录邮箱搜索",
@@ -193,7 +208,8 @@
     "actions": "账号操作",
     "actionButtons": {
       "edit": "编辑",
-      "resetPassword": "重置密码"
+      "resetPassword": "重置密码",
+      "disable": "禁用"
     },
     "loading": "正在加载客服账号…",
     "errorTitle": "暂时无法读取客服列表",
@@ -736,7 +752,10 @@
       "assignedWithoutName": "工单已分配",
       "reassigned": "负责人从 {from} 更改为 {to}",
       "unassigned": "已取消分配 {name}",
-      "statusChanged": "状态从{from}变更为{to}"
+      "statusChanged": "状态从{from}变更为{to}",
+      "agentDisabled": "管理员 {actor} 禁用了原负责人 {formerAssignee} 的账号，工单因此取消分配。",
+      "adminFallback": "未记录姓名的管理员",
+      "formerAssigneeFallback": "未记录的原负责人"
     },
     "errors": {
       "readOnly": "只读部署中已停用工单创建。",

@@ -232,6 +232,17 @@ const ticketAssignedEventSchema = z
   })
   .strict();
 
+const ticketAgentDisabledEventSchema = z
+  .object({
+    id: z.uuid(),
+    type: z.literal('agent_disabled'),
+    createdAt: z.iso.datetime({ offset: false }),
+    actorName: z.string().nullable(),
+    formerAssigneeName: z.string().nullable(),
+    reason: z.literal('agent_disabled'),
+  })
+  .strict();
+
 const ticketStatusChangedEventSchema = z
   .object({
     id: z.uuid(),
@@ -250,6 +261,7 @@ const customerTicketEventSchema = z.discriminatedUnion('type', [
 const ticketDetailEventSchema = z.discriminatedUnion('type', [
   ticketCreatedEventSchema,
   ticketAssignedEventSchema,
+  ticketAgentDisabledEventSchema,
   ticketStatusChangedEventSchema,
 ]);
 

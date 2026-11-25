@@ -2,6 +2,7 @@ import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
 import {
   agentAccountCreateRequestSchema,
   agentAccountCreateSuccessResponseSchema,
+  agentAccountDisableSuccessResponseSchema,
   agentAccountIdParamsSchema,
   agentAccountListQuerySchema,
   agentAccountListSuccessResponseSchema,
@@ -18,6 +19,7 @@ import { defineBusinessAbility } from '../authorization/ability.js';
 import { type ApiEnv, createdResponse, errorResponse, successResponse } from '../http/responses.js';
 import { apiValidationHook } from '../http/validation.js';
 import { createAgentAccount } from './create-agent-account.js';
+import { disableAgentAccount } from './disable-agent-account.js';
 import { listAgentAccounts } from './list-agent-accounts.js';
 import { resetAgentAccountPassword, updateAgentAccount } from './update-agent-account.js';
 
@@ -28,7 +30,7 @@ type AgentRouterOptions = {
   resolveCurrentUser: CurrentUserResolver;
 };
 
-/** Owns the Admin-only Agent account list contract and handler. */
+/** Owns the Admin-only Agent account management contracts and handlers. */
 export function createAgentRouter(options: AgentRouterOptions) {
   const router = new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook });
 
@@ -294,7 +296,65 @@ export function createAgentRouter(options: AgentRouterOptions) {
     },
   });
 
-  return updatedRouter.openapi(resetPasswordRoute, async (context) => {
+  const disableAgentRoute = createRoute({
+    method: 'post',
+    path: '/agents/{agentId}/disable',
+    operationId: 'disableAgentAccount',
+    tags: ['Agent Management'],
+    summary: 'Disable an Agent and release non-Closed tickets',
+    description:
+      'A full-business Admin disables an Active Agent, revokes the Agent’s database sessions, and unassigns every ticket still assigned to that Agent in a non-Closed state. The account, sessions, assignments, and internal handoff events commit in one database transaction. A repeated request for an already Disabled Agent reports zero newly released tickets.',
+    request: { params: agentAccountIdParamsSchema },
+    middleware: requireActiveUser(options.resolveCurrentUser),
+    responses: {
+      200: {
+        content: { 'application/json': { schema: agentAccountDisableSuccessResponseSchema } },
+        description: 'The account is Disabled and the actual number of released tickets.',
+      },
+      401: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Authentication is required or the account is disabled.',
+      },
+      403: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'Only Admins in full-business mode can disable Agent accounts.',
+      },
+      404: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The requested Agent account was not found.',
+      },
+      500: {
+        content: { 'application/json': { schema: apiErrorResponseSchema } },
+        description: 'The account and ticket handoff could not be committed.',
+      },
+    },
+  });
+
+  const disabledRouter = updatedRouter.openapi(disableAgentRoute, async (context) => {
+    const currentUser = context.get('currentUser');
+    if (!defineBusinessAbility(currentUser).can('disable', 'AgentAccount')) {
+      return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
+    }
+    if (!options.businessWritesAllowed) {
+      return errorResponse(
+        context,
+        403,
+        'FORBIDDEN',
+        'Agent management is available only in full-business mode',
+      );
+    }
+    if (!options.database)
+      throw new Error('Agent account disablement requires a database connection');
+
+    const result = await disableAgentAccount(
+      options.database,
+      currentUser.id,
+      context.req.valid('param').agentId,
+    );
+    return successResponse(context, result, agentAccountDisableSuccessResponseSchema);
+  });
+
+  return disabledRouter.openapi(resetPasswordRoute, async (context) => {
     const currentUser = context.get('currentUser');
     if (!defineBusinessAbility(currentUser).can('update', 'AgentAccount')) {
       return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');

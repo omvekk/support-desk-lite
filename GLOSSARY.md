@@ -39,7 +39,7 @@ The terminal, read-only ticket state reached when its Customer confirms resoluti
 _Avoid_: Resolved
 
 **Disabled User**:
-A user whose account status blocks sign-in and access to protected business functions. A Disabled Agent is also ineligible for assignment.
+A user whose account status blocks sign-in and access to protected business functions. A managed Disabled Agent is ineligible for automatic and manual assignment. When an Active managed Agent is disabled, every assigned non-Closed ticket is released; legacy assignments to an Agent that was already Disabled remain available for the existing Admin handoff controls.
 
 **AI Suggestion**:
 A proposed category, priority, or summary derived from a ticket's subject and original problem description, or a reply based on that input and supported by applicable Public Knowledge. Suggestions are distinct from the ticket's official fields and sent messages.

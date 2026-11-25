@@ -112,7 +112,8 @@ export function createApp(
       },
       {
         name: 'Agent Management',
-        description: 'Full-business Admin reads of Agent account identity and status.',
+        description:
+          'Full-business Admin management of Agent accounts, including identity, credentials, disablement, and non-Closed ticket handoff.',
       },
       {
         name: 'Conversations',

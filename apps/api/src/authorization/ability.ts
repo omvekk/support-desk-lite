@@ -18,7 +18,8 @@ export type BusinessAction =
   | 'updateFields'
   | 'resubmitAnalysis'
   | 'close'
-  | 'activate';
+  | 'activate'
+  | 'disable';
 
 export type CurrentUserSubject = ForcedSubject<'CurrentUser'> & { id: string };
 export type KnowledgeCategorySubject = ForcedSubject<'KnowledgeCategory'> & { id: string };
@@ -90,6 +91,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('read', 'AgentAccount');
       can('create', 'AgentAccount');
       can('update', 'AgentAccount');
+      can('disable', 'AgentAccount');
       can('read', 'KnowledgeCategory');
       can('create', 'KnowledgeCategory');
       can('update', 'KnowledgeCategory');

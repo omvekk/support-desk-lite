@@ -23,7 +23,13 @@ const customerPrimaryLinkClass =
  * snapshots live in useTicketListResult. This component only lays out the
  * shared list surfaces.
  */
-export function TicketListWorkspace({ customer }: { customer: boolean }) {
+export function TicketListWorkspace({
+  customer,
+  initialAssigneeId,
+}: {
+  customer: boolean;
+  initialAssigneeId?: string | null;
+}) {
   const t = useTranslations("tickets");
   const tw = useTranslations("workspace");
   const currentUser = useQuery(currentUserQueryOptions());
@@ -40,7 +46,7 @@ export function TicketListWorkspace({ customer }: { customer: boolean }) {
     clearFilters,
     hasActiveFilters,
     canReset,
-  } = useTicketListFilters({ role, identityKey });
+  } = useTicketListFilters({ role, identityKey, initialAssigneeId });
   const {
     list,
     data,

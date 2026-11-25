@@ -130,6 +130,17 @@
       "submit": "Reset password",
       "submitting": "Resetting…"
     },
+    "disable": {
+      "title": "Disable this Agent?",
+      "description": "Disable {name}'s account and end their access to the support desk.",
+      "impactTitle": "Tickets affected",
+      "impactBody": "All Open, In Progress, Waiting Customer, and Resolved tickets assigned to this Agent will become unassigned. Closed tickets keep their current Assignee.",
+      "confirm": "Disable Agent",
+      "submitting": "Disabling…",
+      "successBody": "Disabled {name} and released {count} non-Closed tickets.",
+      "successFilteredBody": "Disabled {name} and released {count} non-Closed tickets. This Agent no longer matches the current filters.",
+      "openUnassigned": "Open unassigned tickets"
+    },
     "close": "Close",
     "cancel": "Cancel",
     "showPassword": "Show password",
@@ -161,6 +172,9 @@
       "generic": "Could not create the Agent. Your input is preserved; try again.",
       "updateGeneric": "Could not update the Agent. Your input is preserved; try again.",
       "passwordResetGeneric": "Could not reset the password. Your input is preserved; try again.",
+      "disableForbidden": "You do not have permission to disable Agent accounts.",
+      "disableNetwork": "The result could not be confirmed. The Agent and ticket lists were refreshed; retrying is safe.",
+      "disableGeneric": "Could not disable the Agent. Refresh the lists and try again.",
       "sessionRevocationFailed": "The password was saved, but existing sessions could not be confirmed as ended. Ask the Agent to sign in again after an Admin retries the reset."
     },
     "createdTitle": "Agent created",
@@ -170,6 +184,7 @@
     "updatedFilteredBody": "Updated the account details for {name}. This Agent no longer matches the current filters.",
     "passwordResetTitle": "Password reset",
     "passwordResetBody": "Reset the password for {name}. The Agent's existing sessions are no longer valid.",
+    "disabledTitle": "Agent disabled",
     "dismissFeedback": "Dismiss success message",
     "searchLabel": "Search Agents",
     "searchPlaceholder": "Search by name or login email",
@@ -193,7 +208,8 @@
     "actions": "Account actions",
     "actionButtons": {
       "edit": "Edit",
-      "resetPassword": "Reset password"
+      "resetPassword": "Reset password",
+      "disable": "Disable"
     },
     "loading": "Loading Agent accounts…",
     "errorTitle": "Agent accounts could not be loaded",
@@ -736,7 +752,10 @@
       "assignedWithoutName": "Ticket assigned",
       "reassigned": "Reassigned from {from} to {to}",
       "unassigned": "Unassigned {name}",
-      "statusChanged": "Status changed from {from} to {to}"
+      "statusChanged": "Status changed from {from} to {to}",
+      "agentDisabled": "Unassigned after Admin {actor} disabled {formerAssignee}'s Agent account.",
+      "adminFallback": "an Admin",
+      "formerAssigneeFallback": "the former Assignee"
     },
     "errors": {
       "readOnly": "Ticket creation is disabled in this read-only deployment.",

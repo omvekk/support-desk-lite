@@ -1,10 +1,15 @@
 "use client";
 
-import type { AgentAccount, AgentAccountStatusFilter } from "@repo/contracts";
+import type {
+  AgentAccount,
+  AgentAccountDisable,
+  AgentAccountStatusFilter,
+} from "@repo/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   AlertTriangle,
+  Ban,
   KeyRound,
   LoaderCircle,
   Pencil,
@@ -13,6 +18,7 @@ import {
   Search,
   Users,
 } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +33,7 @@ import {
 } from "@/components/ui/table";
 import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
 import { CreateAgentDialog } from "@/features/agents/components/create-agent-dialog";
+import { DisableAgentDialog } from "@/features/agents/components/disable-agent-dialog";
 import { EditAgentDialog } from "@/features/agents/components/edit-agent-dialog";
 import { ResetAgentPasswordDialog } from "@/features/agents/components/reset-agent-password-dialog";
 import {
@@ -35,6 +42,7 @@ import {
 } from "@/features/agents/queries";
 import { useAgentAccountListFilters } from "@/features/agents/use-agent-account-list-filters";
 import { currentUserQueryOptions } from "@/features/auth/queries";
+import { invalidateTicketLists } from "@/features/tickets/query-keys";
 
 const pageMainClass =
   "agent-management-main mx-auto w-full max-w-[1480px] min-w-0 flex-1 px-7 pt-[26px] pb-14 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-5 [@media(max-width:820px)]:pb-[44px]";
@@ -53,9 +61,10 @@ const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
 const skeletonRows = ["one", "two", "three", "four"] as const;
 
 type AgentManagementFeedback = {
-  kind: "created" | "updated" | "passwordReset";
+  kind: "created" | "updated" | "passwordReset" | "disabled";
   agent: AgentAccount;
   matchesCurrentFilters: boolean;
+  releasedTicketCount?: number;
 };
 
 function agentMatchesCurrentFilters(
@@ -105,11 +114,13 @@ function AgentAccountRow({
   highlighted,
   onEdit,
   onResetPassword,
+  onDisable,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
   onEdit: (agent: AgentAccount) => void;
   onResetPassword: (agent: AgentAccount) => void;
+  onDisable: (agent: AgentAccount) => void;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -152,6 +163,19 @@ function AgentAccountRow({
             <KeyRound aria-hidden size={13} />
             {t("actionButtons.resetPassword")}
           </Button>
+          {agent.status === "active" ? (
+            <Button
+              aria-label={`${t("actionButtons.disable")} ${agent.name}`}
+              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
+              onClick={() => onDisable(agent)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              <Ban aria-hidden size={13} />
+              {t("actionButtons.disable")}
+            </Button>
+          ) : null}
         </div>
       </TableCell>
     </TableRow>
@@ -163,11 +187,13 @@ function AgentAccountCard({
   highlighted,
   onEdit,
   onResetPassword,
+  onDisable,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
   onEdit: (agent: AgentAccount) => void;
   onResetPassword: (agent: AgentAccount) => void;
+  onDisable: (agent: AgentAccount) => void;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -209,6 +235,19 @@ function AgentAccountCard({
               <Pencil aria-hidden size={13} />
               {t("actionButtons.edit")}
             </Button>
+            {agent.status === "active" ? (
+              <Button
+                aria-label={`${t("actionButtons.disable")} ${agent.name}`}
+                className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
+                onClick={() => onDisable(agent)}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <Ban aria-hidden size={13} />
+                {t("actionButtons.disable")}
+              </Button>
+            ) : null}
             <Button
               aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
               className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
@@ -310,6 +349,9 @@ export function AgentManagementWorkspace() {
   const [editingAgent, setEditingAgent] = useState<AgentAccount | null>(null);
   const [passwordResetAgent, setPasswordResetAgent] =
     useState<AgentAccount | null>(null);
+  const [disablingAgent, setDisablingAgent] = useState<AgentAccount | null>(
+    null,
+  );
   const [actionFeedback, setActionFeedback] =
     useState<AgentManagementFeedback | null>(null);
   const [highlightedAgentId, setHighlightedAgentId] = useState<string | null>(
@@ -379,6 +421,31 @@ export function AgentManagementWorkspace() {
     }
   }
 
+  async function refreshAccountAndTicketLists() {
+    if (!user?.id) return;
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: [...agentAccountListQueryKey, user.id],
+      }),
+      invalidateTicketLists(queryClient, user.id),
+    ]);
+  }
+
+  async function handleAgentDisabled(result: AgentAccountDisable) {
+    const agent = disablingAgent;
+    if (!agent) return;
+    setActionFeedback({
+      kind: "disabled",
+      agent,
+      releasedTicketCount: result.releasedTicketCount,
+      matchesCurrentFilters: agentMatchesCurrentFilters(
+        { ...agent, status: "disabled" },
+        filters,
+      ),
+    });
+    await refreshAccountAndTicketLists();
+  }
+
   if (currentUser.isPending || (canManageAgents && accounts.isPending)) {
     return (
       <main className={pageMainClass}>
@@ -440,26 +507,38 @@ export function AgentManagementWorkspace() {
         >
           <div>
             <strong className="block font-semibold">
-              {t(
-                actionFeedback.kind === "created"
-                  ? "createdTitle"
-                  : actionFeedback.kind === "updated"
-                    ? "updatedTitle"
-                    : "passwordResetTitle",
-              )}
+              {t(`${actionFeedback.kind}Title`)}
             </strong>
             <p className="m-0 mt-0.5">
-              {t(
-                actionFeedback.kind === "created"
-                  ? "createdBody"
-                  : actionFeedback.kind === "updated"
-                    ? actionFeedback.matchesCurrentFilters
-                      ? "updatedBody"
-                      : "updatedFilteredBody"
-                    : "passwordResetBody",
-                { name: actionFeedback.agent.name },
-              )}
+              {actionFeedback.kind === "disabled"
+                ? t(
+                    actionFeedback.matchesCurrentFilters
+                      ? "disable.successBody"
+                      : "disable.successFilteredBody",
+                    {
+                      name: actionFeedback.agent.name,
+                      count: actionFeedback.releasedTicketCount ?? 0,
+                    },
+                  )
+                : t(
+                    actionFeedback.kind === "created"
+                      ? "createdBody"
+                      : actionFeedback.kind === "updated"
+                        ? actionFeedback.matchesCurrentFilters
+                          ? "updatedBody"
+                          : "updatedFilteredBody"
+                        : "passwordResetBody",
+                    { name: actionFeedback.agent.name },
+                  )}
             </p>
+            {actionFeedback.kind === "disabled" ? (
+              <Link
+                className="mt-2 inline-flex min-h-8 items-center rounded-[6px] border border-success-line px-2.5 font-semibold text-success no-underline hover:bg-success/5"
+                href="/desk/tickets?assigneeId=unassigned"
+              >
+                {t("disable.openUnassigned")}
+              </Link>
+            ) : null}
           </div>
           <Button
             aria-label={t("dismissFeedback")}
@@ -584,6 +663,7 @@ export function AgentManagementWorkspace() {
                     highlighted={highlightedAgentId === agent.id}
                     key={agent.id}
                     onEdit={setEditingAgent}
+                    onDisable={setDisablingAgent}
                     onResetPassword={setPasswordResetAgent}
                   />
                 ))}
@@ -597,6 +677,7 @@ export function AgentManagementWorkspace() {
                 highlighted={highlightedAgentId === agent.id}
                 key={agent.id}
                 onEdit={setEditingAgent}
+                onDisable={setDisablingAgent}
                 onResetPassword={setPasswordResetAgent}
               />
             ))}
@@ -623,6 +704,14 @@ export function AgentManagementWorkspace() {
         }}
         onReset={handleAgentPasswordReset}
         open={passwordResetAgent !== null}
+      />
+      <DisableAgentDialog
+        agent={disablingAgent}
+        onDisabled={handleAgentDisabled}
+        onNetworkError={refreshAccountAndTicketLists}
+        onOpenChange={(open) => {
+          if (!open) setDisablingAgent(null);
+        }}
       />
     </main>
   );

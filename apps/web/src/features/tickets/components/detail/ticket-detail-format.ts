@@ -50,5 +50,12 @@ export function eventDescription(
     }
     return t("events.assignedWithoutName");
   }
+  if (event.type === "agent_disabled") {
+    return t("events.agentDisabled", {
+      actor: event.actorName ?? t("events.adminFallback"),
+      formerAssignee:
+        event.formerAssigneeName ?? t("events.formerAssigneeFallback"),
+    });
+  }
   return t("events.assignedWithoutName");
 }

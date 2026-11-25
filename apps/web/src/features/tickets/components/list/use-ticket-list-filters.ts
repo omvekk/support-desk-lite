@@ -25,19 +25,24 @@ const debouncedFilterKeys = [
 export function useTicketListFilters({
   role,
   identityKey,
+  initialAssigneeId = null,
 }: {
   role: UserRole | undefined;
   identityKey: string | null;
+  initialAssigneeId?: string | null;
 }) {
-  const [filters, setFilters] = useState<TicketListFilters>(
-    emptyTicketListFilters,
-  );
-  const [appliedFilters, setAppliedFilters] = useState<TicketListFilters>(
-    emptyTicketListFilters,
-  );
+  const createInitialFilters = () => ({
+    ...emptyTicketListFilters(),
+    assigneeId: initialAssigneeId,
+  });
+  const [filters, setFilters] =
+    useState<TicketListFilters>(createInitialFilters);
+  const [appliedFilters, setAppliedFilters] =
+    useState<TicketListFilters>(createInitialFilters);
   const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [page, setPage] = useState(1);
   const previousIdentityKey = useRef<string | null>(null);
+  const previousInitialAssigneeId = useRef(initialAssigneeId);
 
   useEffect(
     () => () => {
@@ -45,6 +50,20 @@ export function useTicketListFilters({
     },
     [],
   );
+
+  useEffect(() => {
+    if (previousInitialAssigneeId.current !== initialAssigneeId) {
+      previousInitialAssigneeId.current = initialAssigneeId;
+      if (filterTimer.current !== null) clearTimeout(filterTimer.current);
+      const nextFilters = {
+        ...emptyTicketListFilters(),
+        assigneeId: initialAssigneeId,
+      };
+      setFilters(nextFilters);
+      setAppliedFilters(nextFilters);
+      setPage(1);
+    }
+  }, [initialAssigneeId]);
 
   useEffect(() => {
     if (!identityKey) return;

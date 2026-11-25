@@ -1,6 +1,7 @@
 import type {
   AgentAccount,
   AgentAccountCreateRequest,
+  AgentAccountDisable,
   AgentAccountList,
   AgentAccountListQuery,
   AgentAccountPasswordResetRequest,
@@ -8,6 +9,7 @@ import type {
 } from "@repo/contracts";
 import {
   agentAccountCreateSuccessResponseSchema,
+  agentAccountDisableSuccessResponseSchema,
   agentAccountListSuccessResponseSchema,
   agentAccountPasswordResetSuccessResponseSchema,
   agentAccountUpdateSuccessResponseSchema,
@@ -85,5 +87,17 @@ export function resetAgentAccountPassword(
         { init: { credentials: "include" } },
       ),
     agentAccountPasswordResetSuccessResponseSchema,
+  );
+}
+
+export function disableAgentAccount(baseUrl: string, agentId: string) {
+  return requestWithApiClient<AgentAccountDisable>(
+    baseUrl,
+    (client) =>
+      client.api.v1.agents[":agentId"].disable.$post(
+        { param: { agentId } },
+        { init: { credentials: "include" } },
+      ),
+    agentAccountDisableSuccessResponseSchema,
   );
 }

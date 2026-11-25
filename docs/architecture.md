@@ -123,6 +123,16 @@ Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处�
 
 Web 的 `features/agents/` 拥有资料编辑与密码重置请求、各自的交互 Schema 和独立弹窗。账号行与窄屏卡片直接显示 Edit / Reset password 操作。编辑成功后保留 keyword 与 status 筛选；如果新资料不再匹配，成功反馈会说明 Agent 已离开当前结果。姓名-only 编辑不会影响该 Agent 的会话；改邮箱或重置密码后要求重新登录。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
+### 客服管理（Ticket 04：禁用 Agent 并释放非 Closed 工单）
+
+`POST /api/v1/agents/{agentId}/disable` 由 `agents/` 子路由拥有；共享 contract 与 OpenAPI 记录 `disabled` 状态及本次实际释放数。仅 Active Admin 在允许业务写入的部署中可调用。目标必须是 Agent。Active Agent 的禁用、持久 session 删除、非 Closed 工单取消分配及每张工单的一条内部 `agent_disabled` Ticket Event 在同一 PostgreSQL Drizzle 事务提交；重复请求保持 Disabled 且返回 0，不重复释放或补做历史清理。Release 更新 `supportUpdatedAt` 而保留 `customerUpdatedAt`、状态及工单内容；Closed 负责人和其他 Agent 的分配保持原样。
+
+禁用遵循现有写入锁序：先锁 `round_robin_state` 的单行，与新单 Round Robin 创建串行化且不推进指针；再按工单 ID 升序锁定目标 Agent 当前持有的全部非 Closed 工单；然后锁定目标 User 并更新状态/删除 sessions；最后以相同 Assignee 与生命周期条件更新仍匹配的工单并写事件。手动分配保留既有 ticket `FOR UPDATE` 后 Agent `FOR SHARE` 的顺序：若分配已取得 Active Agent 共享锁，禁用等待它提交，最终条件更新会释放新增分配；若禁用先锁 User，随后分配在共享锁处等待，并在状态复核后被拒绝。工单关闭仍只锁 Ticket；先关闭的工单不再匹配释放条件，先禁用的工单提交后才可被 Customer 关闭。真实 PostgreSQL 控件覆盖这三类先后顺序，不加通用重试或新的分配层。没有 Active Agent 时，现有 Customer 创建仍生成 Open/unassigned 工单。
+
+Agent 会话由同一业务事务直接删除 `session` 表行。检查当前 Better Auth 配置和 `internalAdapter.deleteUserSessions` 实现后确认，后者通过 Adapter 独立执行删除，不会加入调用方的 Drizzle 事务；当前 `createAuth` 使用 Drizzle Adapter，没有配置 `secondaryStorage`、session cache 或 `cookieCache`，因此 Ticket 04 不调用该非事务接口。若未来启用任何二级存储、Cookie 缓存或会话缓存，必须为这条事务路径加入一致的失效操作及失败测试。测试环境暂时关闭 Better Auth limiter 仅用于功能验收，交付配置不携带该覆盖，部署默认 limiter 继续启用。
+
+`agent_disabled` Event 对 Staff DTO 返回 Admin、历史负责人和固定禁用原因，Customer DTO 的事件投影仍只含创建与状态变化。Web `features/agents/` 负责确认、可恢复失败、实际释放数量和当前筛选反馈，并链接到既有 `/desk/tickets?assigneeId=unassigned`；工单页从该查询参数初始化现有 Assignee 筛选，再由原来的手动分配控件接管工单。它不引入自动转派或新的仓储/重派抽象。 [Ticket 04 integration](../apps/api/src/agents/agent-disable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+
 ### 客服管理（Ticket 06：部署模式登录）
 
 两种部署模式共用 `/login` 路由；Web 服务端使用与 API 相同的 `BUSINESS_READ_ONLY` 配置，在认证前决定登录表单：完整业务模式输入为空且不显示 Demo 账号，公开只读 Demo 保留预填账号和选择卡片。公开只读模式的写入限制仍由 API 独立执行。 [客服管理 Spec](../.scratch/agent-management/spec.md)

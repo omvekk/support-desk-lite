@@ -63,6 +63,13 @@ const expectedOperations = [
     parameters: ['path:agentId:true'],
   },
   {
+    method: 'post',
+    path: '/api/v1/agents/{agentId}/disable',
+    operationId: 'disableAgentAccount',
+    statuses: ['200', '401', '403', '404', '500'],
+    parameters: ['path:agentId:true'],
+  },
+  {
     method: 'get',
     path: '/api/v1/tickets',
     operationId: 'listTickets',
@@ -343,7 +350,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(36);
+    expect(operations).toHaveLength(37);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

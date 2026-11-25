@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { authFixture, ticketAdminFixture } from "./auth-fixture";
+import { demoTicketId } from "./demo-fixtures";
 
 const apiOrigin = "http://127.0.0.1:4410";
 
@@ -283,6 +284,146 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
   const resetFeedback = page.getByRole("status");
   await expect(resetFeedback).toContainText("密码已重置");
   await expect(resetFeedback).toContainText("现有会话已失效");
+});
+
+test("Admin can cancel, retry, and complete Agent disablement with a filtered handoff", async ({
+  page,
+}) => {
+  await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+  await page.goto("/desk/agents");
+
+  const name = "Agent To Disable";
+  const email = `agent-management-disable-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Add Agent" }).click();
+  const createDialog = page.getByRole("dialog", { name: "Add Agent" });
+  await createDialog.getByLabel("Name").fill(name);
+  await createDialog.getByLabel("Login email").fill(email);
+  await createDialog
+    .getByLabel("Initial password")
+    .fill("agent-management-disable-password");
+  await createDialog.getByRole("button", { name: "Create Agent" }).click();
+  await expect(createDialog).toBeHidden();
+
+  const releasedTicketId = demoTicketId("workspace-export");
+  await page.goto(`/desk/tickets/${releasedTicketId}`);
+  await expect(
+    page.getByRole("heading", { name: "导出的活动文件没有包含最后一列" }),
+  ).toBeVisible();
+  const initialAssignee = page.getByRole("combobox", { name: "Assignee" });
+  await initialAssignee.click();
+  await page.getByRole("option", { name, exact: true }).click();
+  await expect(initialAssignee).toContainText(name);
+  await page.goto("/desk/agents");
+
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill(email);
+  await page.getByRole("button", { name: "Active", exact: true }).click();
+  const row = page.locator(".agent-account-table .agent-account-row").filter({
+    hasText: email,
+  });
+  await expect(row).toBeVisible();
+
+  await row.getByRole("button", { name: `Disable ${name}` }).click();
+  let dialog = page.getByRole("dialog", { name: "Disable this Agent?" });
+  await expect(dialog).toContainText("All Open, In Progress, Waiting Customer");
+  await expect(dialog).toContainText(
+    "Closed tickets keep their current Assignee",
+  );
+  await expect(dialog).not.toContainText("tickets will be released");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toContainText("Active");
+
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+
+  let releaseFailure: (() => void) | undefined;
+  let markDisableRequestStarted: (() => void) | undefined;
+  const disableRequestStarted = new Promise<void>((resolve) => {
+    markDisableRequestStarted = resolve;
+  });
+  const waitForFailureRelease = new Promise<void>((resolve) => {
+    releaseFailure = resolve;
+  });
+  let disableRequests = 0;
+  await page.route("**/api/v1/agents/*/disable", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    disableRequests += 1;
+    if (disableRequests > 1) {
+      await route.continue();
+      return;
+    }
+    markDisableRequestStarted?.();
+    await waitForFailureRelease;
+    await route.abort("failed");
+  });
+
+  const chineseRow = page
+    .locator(".agent-account-table .agent-account-row")
+    .filter({ hasText: email });
+  await chineseRow.getByRole("button", { name: `禁用 ${name}` }).click();
+  dialog = page.getByRole("dialog", { name: "禁用该客服？" });
+  const disableButton = dialog.getByRole("button", { name: "禁用客服" });
+  await disableButton.click();
+  await disableRequestStarted;
+  await expect(
+    dialog.getByRole("button", { name: "正在禁用…" }),
+  ).toBeDisabled();
+  releaseFailure?.();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "无法确认操作结果。已刷新客服和工单列表，可以安全重试。",
+  );
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("button", { name: "禁用客服" }).click();
+  await expect(dialog).toBeHidden();
+  await page.unroute("**/api/v1/agents/*/disable");
+  expect(disableRequests).toBe(2);
+
+  const feedback = page.getByRole("status");
+  await expect(feedback).toContainText("客服已禁用");
+  await expect(feedback).toContainText("释放了 1 张未关闭工单");
+  await expect(feedback).toContainText("已不符合当前筛选条件");
+  await expect(page.getByRole("searchbox", { name: "搜索客服" })).toHaveValue(
+    email,
+  );
+  await expect(
+    page.getByRole("button", { name: "已启用", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  await feedback.getByRole("link", { name: "查看未分配工单" }).click();
+  await expect(page).toHaveURL(/\/desk\/tickets\?assigneeId=unassigned$/);
+  await expect(page.getByRole("combobox", { name: "负责人" })).toContainText(
+    "未分配",
+  );
+
+  await page
+    .getByRole("link", {
+      name: "导出的活动文件没有包含最后一列",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "导出的活动文件没有包含最后一列" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(".ticket-timeline .ticket-event")
+      .filter({ hasText: `禁用了原负责人 ${name} 的账号` }),
+  ).toBeVisible();
+
+  const handoffAssignee = page.getByRole("combobox", { name: "负责人" });
+  await handoffAssignee.click();
+  await page.getByRole("option", { name: "陈牧", exact: true }).click();
+  await expect(handoffAssignee).toContainText("陈牧");
+  await handoffAssignee.click();
+  await page.getByRole("option", { name: "未分配", exact: true }).click();
+  await expect(handoffAssignee).toContainText("未分配");
 });
 
 test("an empty Agent directory has a distinct empty state", async ({

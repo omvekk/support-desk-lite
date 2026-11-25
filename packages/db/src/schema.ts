@@ -38,6 +38,7 @@ export const ticketMessageVisibilityEnum = pgEnum('ticket_message_visibility', [
 export const ticketEventTypeEnum = pgEnum('ticket_event_type', [
   'created',
   'assigned',
+  'agent_disabled',
   'status_changed',
 ]);
 export const ticketAnalysisStatusEnum = pgEnum('ticket_analysis_status', [
