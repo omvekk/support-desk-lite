@@ -139,7 +139,7 @@ Admin 插件 `banUser` 内部依次更新 `banned` 和删除 sessions；transact
 
 `POST /api/v1/agents/{agentId}/enable` 由 `agents/` 子路由拥有，共享 contract 与 OpenAPI 声明仅返回账号 ID 和 `active` 状态。只有完整业务模式中的 Active Admin 可调用，目标必须是 Agent；重复请求幂等地返回 Active。Disabled → Active 在同一事务内先调用 Admin 插件公开 `auth.api.revokeUserSessions` 清除可能遗留的会话，再调用 `auth.api.unbanUser` 清除原生 ban 状态；已经 Active 的重复请求不撤销当前有效会话。重新启用不创建 session、不访问 Round Robin 状态，也不修改 Ticket 或 Ticket Event。
 
-禁用时已从数据库删除的 sessions 在重新启用后仍不存在；对旧库中禁用但保留未过期 sessions 的账号，重新启用事务也会先撤销遗留会话。Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `status = active` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+禁用时已从数据库删除的 sessions 在重新启用后仍不存在；对旧库中禁用但保留未过期 sessions 的账号，重新启用事务也会先撤销遗留会话。Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `role = agent AND banned = false` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ### 客服管理（Ticket 06：部署模式登录）
 
