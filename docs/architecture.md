@@ -115,6 +115,14 @@ Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查
 
 Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
 
+### 客服管理（Ticket 03：编辑资料与重置凭证）
+
+`PATCH /api/v1/agents/{agentId}` 与 `POST /api/v1/agents/{agentId}/password` 由 `agents/` 子路由拥有，两个 operation、请求/响应 Schema 和错误响应均注册到根 OpenAPI。CASL 仅向 Admin 授予 `update AgentAccount`；handler 另行验证 Active Admin 与 `businessWritesAllowed=true`，并按 `role = agent` 限定目标账号，因此 Admin/Customer ID 返回 not found。Active 和 Disabled Agent 都可编辑，status、user ID 及所有引用关系保持不变。请求 email 先规范为小写，在锁定目标 user 的 Drizzle 事务内对所有角色和状态执行大小写不敏感的重复检查；唯一约束处理并发竞争。重复或更新失败时，资料、凭证和 sessions 不发生部分变更。
+
+资料编辑只改姓名时保留会话。登录邮箱实际变更时，事务一并更新用户并删除该 Agent 的全部数据库 sessions；密码重置使用 Better Auth `$context.password.hash()`，在同一 Drizzle 事务内更新 credential password 并删除全部数据库 sessions。事务成功后调用 Better Auth `internalAdapter.deleteUserSessions()` 完成其 session cache 清理；无法确认清理时返回 `503 SESSION_REVOCATION_FAILED`，不会报告成功。现有 role/status、账号 identity、history references 和凭证 hash 不出现在响应中；历史 Ticket Message 与 Ticket Event、当前 Assignee 展示继续通过关联的同一 user ID 读取当前姓名。
+
+Web 的 `features/agents/` 拥有资料编辑与密码重置请求、各自的交互 Schema 和独立弹窗。账号行与窄屏卡片直接显示 Edit / Reset password 操作。编辑成功后保留 keyword 与 status 筛选；如果新资料不再匹配，成功反馈会说明 Agent 已离开当前结果。姓名-only 编辑不会影响该 Agent 的会话；改邮箱或重置密码后要求重新登录。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
 ### 客服管理（Ticket 06：部署模式登录）
 
 两种部署模式共用 `/login` 路由；Web 服务端使用与 API 相同的 `BUSINESS_READ_ONLY` 配置，在认证前决定登录表单：完整业务模式输入为空且不显示 Demo 账号，公开只读 Demo 保留预填账号和选择卡片。公开只读模式的写入限制仍由 API 独立执行。 [客服管理 Spec](../.scratch/agent-management/spec.md)

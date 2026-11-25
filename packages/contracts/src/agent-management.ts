@@ -34,8 +34,33 @@ export const agentAccountCreateRequestSchema = z
 
 export const agentAccountCreateSuccessResponseSchema = apiSuccessResponseSchema(agentAccountSchema);
 
+export const agentAccountIdParamsSchema = z
+  .object({ agentId: z.string().trim().min(1).max(255) })
+  .strict();
+
+export const agentAccountUpdateRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(40).optional(),
+    email: z.string().trim().toLowerCase().max(254).pipe(z.email()).optional(),
+  })
+  .strict()
+  .refine((request) => request.name !== undefined || request.email !== undefined);
+
+export const agentAccountUpdateSuccessResponseSchema = apiSuccessResponseSchema(agentAccountSchema);
+
+export const agentAccountPasswordResetRequestSchema = z
+  .object({ password: z.string().min(8).max(128) })
+  .strict();
+
+export const agentAccountPasswordResetSuccessResponseSchema =
+  apiSuccessResponseSchema(agentAccountSchema);
+
 export type AgentAccountStatusFilter = z.infer<typeof agentAccountStatusFilterSchema>;
 export type AgentAccount = z.infer<typeof agentAccountSchema>;
 export type AgentAccountList = z.infer<typeof agentAccountListSchema>;
 export type AgentAccountListQuery = z.infer<typeof agentAccountListQuerySchema>;
 export type AgentAccountCreateRequest = z.infer<typeof agentAccountCreateRequestSchema>;
+export type AgentAccountUpdateRequest = z.infer<typeof agentAccountUpdateRequestSchema>;
+export type AgentAccountPasswordResetRequest = z.infer<
+  typeof agentAccountPasswordResetRequestSchema
+>;

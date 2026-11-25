@@ -3,16 +3,23 @@ export type {
   AgentAccountCreateRequest,
   AgentAccountList,
   AgentAccountListQuery,
+  AgentAccountPasswordResetRequest,
   AgentAccountStatusFilter,
+  AgentAccountUpdateRequest,
 } from './agent-management.js';
 export {
   agentAccountCreateRequestSchema,
   agentAccountCreateSuccessResponseSchema,
+  agentAccountIdParamsSchema,
   agentAccountListQuerySchema,
   agentAccountListSchema,
   agentAccountListSuccessResponseSchema,
+  agentAccountPasswordResetRequestSchema,
+  agentAccountPasswordResetSuccessResponseSchema,
   agentAccountSchema,
   agentAccountStatusFilterSchema,
+  agentAccountUpdateRequestSchema,
+  agentAccountUpdateSuccessResponseSchema,
 } from './agent-management.js';
 
 export type {

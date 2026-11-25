@@ -3,10 +3,14 @@ import type {
   AgentAccountCreateRequest,
   AgentAccountList,
   AgentAccountListQuery,
+  AgentAccountPasswordResetRequest,
+  AgentAccountUpdateRequest,
 } from "@repo/contracts";
 import {
   agentAccountCreateSuccessResponseSchema,
   agentAccountListSuccessResponseSchema,
+  agentAccountPasswordResetSuccessResponseSchema,
+  agentAccountUpdateSuccessResponseSchema,
 } from "@repo/contracts";
 import { requestWithApiClient } from "@/lib/api/http-client";
 
@@ -49,5 +53,37 @@ export function createAgentAccount(
         { init: { credentials: "include" } },
       ),
     agentAccountCreateSuccessResponseSchema,
+  );
+}
+
+export function updateAgentAccount(
+  baseUrl: string,
+  agentId: string,
+  body: AgentAccountUpdateRequest,
+) {
+  return requestWithApiClient<AgentAccount>(
+    baseUrl,
+    (client) =>
+      client.api.v1.agents[":agentId"].$patch(
+        { param: { agentId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    agentAccountUpdateSuccessResponseSchema,
+  );
+}
+
+export function resetAgentAccountPassword(
+  baseUrl: string,
+  agentId: string,
+  body: AgentAccountPasswordResetRequest,
+) {
+  return requestWithApiClient<AgentAccount>(
+    baseUrl,
+    (client) =>
+      client.api.v1.agents[":agentId"].password.$post(
+        { param: { agentId }, json: body },
+        { init: { credentials: "include" } },
+      ),
+    agentAccountPasswordResetSuccessResponseSchema,
   );
 }

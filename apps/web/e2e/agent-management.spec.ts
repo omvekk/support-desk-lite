@@ -215,6 +215,76 @@ test("Admin can create an Agent, retry a duplicate email, and reset the list", a
   );
 });
 
+test("Admin can edit Agent details and reset the password with bilingual feedback", async ({
+  page,
+}) => {
+  await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+  await page.goto("/desk/agents");
+
+  const originalEmail = `agent-management-edit-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Add Agent" }).click();
+  const createDialog = page.getByRole("dialog", { name: "Add Agent" });
+  await createDialog.getByLabel("Name").fill("Agent To Edit");
+  await createDialog.getByLabel("Login email").fill(originalEmail);
+  await createDialog
+    .getByLabel("Initial password")
+    .fill("agent-management-original-password");
+  await createDialog.getByRole("button", { name: "Create Agent" }).click();
+  await expect(createDialog).toBeHidden();
+
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill(originalEmail);
+  const row = page.locator(".agent-account-table .agent-account-row").filter({
+    hasText: originalEmail,
+  });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Edit Agent To Edit" }).click();
+  const editDialog = page.getByRole("dialog", { name: "Edit Agent" });
+  await expect(editDialog.getByLabel("Name")).toHaveValue("Agent To Edit");
+  await expect(editDialog.getByLabel("Login email")).toHaveValue(originalEmail);
+
+  const updatedEmail = `agent-management-edited-${randomUUID()}@example.test`;
+  await editDialog.getByLabel("Name").fill("Updated Agent Name");
+  await editDialog.getByLabel("Login email").fill(updatedEmail);
+  await editDialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(editDialog).toBeHidden();
+  const editFeedback = page.getByRole("status");
+  await expect(editFeedback).toContainText("Agent updated");
+  await expect(editFeedback).toContainText(
+    "no longer matches the current filters",
+  );
+  await expect(
+    page.getByRole("heading", { name: "No Agents match these filters" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await page.getByRole("button", { name: "重置", exact: true }).click();
+  await page.getByRole("searchbox", { name: "搜索客服" }).fill(updatedEmail);
+  const updatedRow = page
+    .locator(".agent-account-table .agent-account-row")
+    .filter({ hasText: updatedEmail });
+  await expect(updatedRow).toBeVisible();
+  await updatedRow
+    .getByRole("button", { name: "重置密码 Updated Agent Name" })
+    .click();
+
+  const passwordDialog = page.getByRole("dialog", { name: "重置登录密码" });
+  const newPassword = passwordDialog.locator("#agent-reset-password");
+  await expect(newPassword).toHaveValue("");
+  await newPassword.fill("agent-management-replacement-password");
+  await passwordDialog
+    .getByLabel("确认新密码")
+    .fill("agent-management-replacement-password");
+  await passwordDialog.getByRole("button", { name: "重置密码" }).click();
+  await expect(passwordDialog).toBeHidden();
+  const resetFeedback = page.getByRole("status");
+  await expect(resetFeedback).toContainText("密码已重置");
+  await expect(resetFeedback).toContainText("现有会话已失效");
+});
+
 test("an empty Agent directory has a distinct empty state", async ({
   page,
 }) => {

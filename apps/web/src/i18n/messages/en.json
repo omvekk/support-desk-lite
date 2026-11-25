@@ -113,6 +113,23 @@
     "title": "Agent management",
     "intro": "Find an Agent by name, login email, or account status.",
     "addButton": "Add Agent",
+    "edit": {
+      "title": "Edit Agent",
+      "description": "Changing the login email ends all existing sessions. A name-only change leaves sessions valid.",
+      "nameLabel": "Name",
+      "emailLabel": "Login email",
+      "submit": "Save changes",
+      "submitting": "Saving…"
+    },
+    "passwordReset": {
+      "title": "Reset Agent password",
+      "description": "Set a new password for {name}. Existing sessions end when the reset succeeds.",
+      "passwordLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "passwordHint": "At least 8 characters. The password will not be shown again.",
+      "submit": "Reset password",
+      "submitting": "Resetting…"
+    },
     "close": "Close",
     "cancel": "Cancel",
     "showPassword": "Show password",
@@ -132,17 +149,27 @@
       "nameTooLong": "The name cannot exceed 40 characters.",
       "emailInvalid": "Enter a valid login email.",
       "passwordTooShort": "Enter an initial password of at least 8 characters.",
-      "passwordTooLong": "The password cannot exceed 128 characters."
+      "passwordTooLong": "The password cannot exceed 128 characters.",
+      "passwordMismatch": "The passwords do not match."
     },
     "errors": {
       "emailInUse": "This login email is already used by an account. Enter a different email.",
+      "agentNotFound": "This Agent account no longer exists. Refresh the list and try again.",
       "sessionExpired": "Your session has expired. Sign in again.",
       "forbidden": "You do not have permission to create Agent accounts.",
       "network": "Could not reach the account service. Your input is preserved; try again.",
-      "generic": "Could not create the Agent. Your input is preserved; try again."
+      "generic": "Could not create the Agent. Your input is preserved; try again.",
+      "updateGeneric": "Could not update the Agent. Your input is preserved; try again.",
+      "passwordResetGeneric": "Could not reset the password. Your input is preserved; try again.",
+      "sessionRevocationFailed": "The password was saved, but existing sessions could not be confirmed as ended. Ask the Agent to sign in again after an Admin retries the reset."
     },
     "createdTitle": "Agent created",
     "createdBody": "{name} joined the team and can sign in with the initial password.",
+    "updatedTitle": "Agent updated",
+    "updatedBody": "Updated the account details for {name}.",
+    "updatedFilteredBody": "Updated the account details for {name}. This Agent no longer matches the current filters.",
+    "passwordResetTitle": "Password reset",
+    "passwordResetBody": "Reset the password for {name}. The Agent's existing sessions are no longer valid.",
     "dismissFeedback": "Dismiss success message",
     "searchLabel": "Search Agents",
     "searchPlaceholder": "Search by name or login email",
@@ -164,6 +191,10 @@
       "actions": "Actions"
     },
     "actions": "Account actions",
+    "actionButtons": {
+      "edit": "Edit",
+      "resetPassword": "Reset password"
+    },
     "loading": "Loading Agent accounts…",
     "errorTitle": "Agent accounts could not be loaded",
     "errorBody": "The account service could not be reached. Check your connection and try again.",

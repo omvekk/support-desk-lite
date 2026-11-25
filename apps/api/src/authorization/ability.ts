@@ -89,6 +89,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
       can('read', 'SupportOverview');
       can('read', 'AgentAccount');
       can('create', 'AgentAccount');
+      can('update', 'AgentAccount');
       can('read', 'KnowledgeCategory');
       can('create', 'KnowledgeCategory');
       can('update', 'KnowledgeCategory');

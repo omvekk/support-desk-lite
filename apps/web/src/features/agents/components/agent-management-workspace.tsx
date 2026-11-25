@@ -5,7 +5,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   AlertTriangle,
+  KeyRound,
   LoaderCircle,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -25,6 +27,8 @@ import {
 } from "@/components/ui/table";
 import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
 import { CreateAgentDialog } from "@/features/agents/components/create-agent-dialog";
+import { EditAgentDialog } from "@/features/agents/components/edit-agent-dialog";
+import { ResetAgentPasswordDialog } from "@/features/agents/components/reset-agent-password-dialog";
 import {
   agentAccountListQueryKey,
   agentAccountListQueryOptions,
@@ -47,6 +51,26 @@ const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
 };
 
 const skeletonRows = ["one", "two", "three", "four"] as const;
+
+type AgentManagementFeedback = {
+  kind: "created" | "updated" | "passwordReset";
+  agent: AgentAccount;
+  matchesCurrentFilters: boolean;
+};
+
+function agentMatchesCurrentFilters(
+  agent: AgentAccount,
+  filters: { search: string; status: AgentAccountStatusFilter },
+) {
+  const search = filters.search.trim().toLocaleLowerCase();
+  const matchesStatus =
+    filters.status === "all" || agent.status === filters.status;
+  const matchesSearch =
+    search.length === 0 ||
+    agent.name.toLocaleLowerCase().includes(search) ||
+    agent.email.toLocaleLowerCase().includes(search);
+  return matchesStatus && matchesSearch;
+}
 
 function AgentStatus({ status }: { status: AgentAccount["status"] }) {
   const t = useTranslations("agentManagement");
@@ -79,10 +103,15 @@ function AgentName({ agent }: { agent: AgentAccount }) {
 function AgentAccountRow({
   agent,
   highlighted,
+  onEdit,
+  onResetPassword,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
+  onEdit: (agent: AgentAccount) => void;
+  onResetPassword: (agent: AgentAccount) => void;
 }) {
+  const t = useTranslations("agentManagement");
   return (
     <TableRow
       className={cn(
@@ -100,7 +129,30 @@ function AgentAccountRow({
         <AgentStatus status={agent.status} />
       </TableCell>
       <TableCell className="h-[68px] px-[14px] py-3 text-[13px] text-muted-foreground">
-        <div className="agent-account-actions">—</div>
+        <div className="agent-account-actions flex flex-wrap items-center gap-1">
+          <Button
+            aria-label={`${t("actionButtons.edit")} ${agent.name}`}
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+            onClick={() => onEdit(agent)}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <Pencil aria-hidden size={13} />
+            {t("actionButtons.edit")}
+          </Button>
+          <Button
+            aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+            onClick={() => onResetPassword(agent)}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <KeyRound aria-hidden size={13} />
+            {t("actionButtons.resetPassword")}
+          </Button>
+        </div>
       </TableCell>
     </TableRow>
   );
@@ -109,9 +161,13 @@ function AgentAccountRow({
 function AgentAccountCard({
   agent,
   highlighted,
+  onEdit,
+  onResetPassword,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
+  onEdit: (agent: AgentAccount) => void;
+  onResetPassword: (agent: AgentAccount) => void;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -137,13 +193,34 @@ function AgentAccountCard({
           </span>
           <AgentStatus status={agent.status} />
         </div>
-        <div className="grid shrink-0 gap-1 justify-items-end">
+        <div className="grid min-w-0 gap-1 justify-items-end">
           <span className="text-[11.5px] font-medium text-muted-foreground">
             {t("table.actions")}
           </span>
-          <span className="agent-account-actions text-[13px] text-muted-foreground">
-            —
-          </span>
+          <div className="agent-account-actions flex flex-wrap justify-end gap-1">
+            <Button
+              aria-label={`${t("actionButtons.edit")} ${agent.name}`}
+              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+              onClick={() => onEdit(agent)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              <Pencil aria-hidden size={13} />
+              {t("actionButtons.edit")}
+            </Button>
+            <Button
+              aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
+              className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+              onClick={() => onResetPassword(agent)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              <KeyRound aria-hidden size={13} />
+              {t("actionButtons.resetPassword")}
+            </Button>
+          </div>
         </div>
       </div>
     </li>
@@ -230,8 +307,11 @@ export function AgentManagementWorkspace() {
     enabled: Boolean(user?.id) && canManageAgents,
   });
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [createdAgentFeedback, setCreatedAgentFeedback] =
+  const [editingAgent, setEditingAgent] = useState<AgentAccount | null>(null);
+  const [passwordResetAgent, setPasswordResetAgent] =
     useState<AgentAccount | null>(null);
+  const [actionFeedback, setActionFeedback] =
+    useState<AgentManagementFeedback | null>(null);
   const [highlightedAgentId, setHighlightedAgentId] = useState<string | null>(
     null,
   );
@@ -260,8 +340,38 @@ export function AgentManagementWorkspace() {
 
   async function handleAgentCreated(agent: AgentAccount) {
     clearFilters();
-    setCreatedAgentFeedback(agent);
+    setActionFeedback({
+      kind: "created",
+      agent,
+      matchesCurrentFilters: true,
+    });
     setHighlightedAgentId(agent.id);
+    if (user?.id) {
+      await queryClient.invalidateQueries({
+        queryKey: [...agentAccountListQueryKey, user.id],
+      });
+    }
+  }
+
+  async function handleAgentUpdated(agent: AgentAccount) {
+    setActionFeedback({
+      kind: "updated",
+      agent,
+      matchesCurrentFilters: agentMatchesCurrentFilters(agent, filters),
+    });
+    if (user?.id) {
+      await queryClient.invalidateQueries({
+        queryKey: [...agentAccountListQueryKey, user.id],
+      });
+    }
+  }
+
+  async function handleAgentPasswordReset(agent: AgentAccount) {
+    setActionFeedback({
+      kind: "passwordReset",
+      agent,
+      matchesCurrentFilters: agentMatchesCurrentFilters(agent, filters),
+    });
     if (user?.id) {
       await queryClient.invalidateQueries({
         queryKey: [...agentAccountListQueryKey, user.id],
@@ -322,22 +432,39 @@ export function AgentManagementWorkspace() {
         </Button>
       </header>
 
-      {createdAgentFeedback ? (
+      {actionFeedback ? (
         <section
           aria-live="polite"
-          className="agent-account-created-feedback mb-4 flex items-start justify-between gap-3 rounded-[9px] border border-success-line bg-success-soft px-3.5 py-3 text-[12.5px] leading-[1.55] text-success"
+          className="agent-account-action-feedback mb-4 flex items-start justify-between gap-3 rounded-[9px] border border-success-line bg-success-soft px-3.5 py-3 text-[12.5px] leading-[1.55] text-success"
           role="status"
         >
           <div>
-            <strong className="block font-semibold">{t("createdTitle")}</strong>
+            <strong className="block font-semibold">
+              {t(
+                actionFeedback.kind === "created"
+                  ? "createdTitle"
+                  : actionFeedback.kind === "updated"
+                    ? "updatedTitle"
+                    : "passwordResetTitle",
+              )}
+            </strong>
             <p className="m-0 mt-0.5">
-              {t("createdBody", { name: createdAgentFeedback.name })}
+              {t(
+                actionFeedback.kind === "created"
+                  ? "createdBody"
+                  : actionFeedback.kind === "updated"
+                    ? actionFeedback.matchesCurrentFilters
+                      ? "updatedBody"
+                      : "updatedFilteredBody"
+                    : "passwordResetBody",
+                { name: actionFeedback.agent.name },
+              )}
             </p>
           </div>
           <Button
             aria-label={t("dismissFeedback")}
             className="-mt-1 -mr-1 size-7 text-success"
-            onClick={() => setCreatedAgentFeedback(null)}
+            onClick={() => setActionFeedback(null)}
             size="icon"
             type="button"
             variant="ghost"
@@ -456,6 +583,8 @@ export function AgentManagementWorkspace() {
                     agent={agent}
                     highlighted={highlightedAgentId === agent.id}
                     key={agent.id}
+                    onEdit={setEditingAgent}
+                    onResetPassword={setPasswordResetAgent}
                   />
                 ))}
               </TableBody>
@@ -467,6 +596,8 @@ export function AgentManagementWorkspace() {
                 agent={agent}
                 highlighted={highlightedAgentId === agent.id}
                 key={agent.id}
+                onEdit={setEditingAgent}
+                onResetPassword={setPasswordResetAgent}
               />
             ))}
           </ul>
@@ -476,6 +607,22 @@ export function AgentManagementWorkspace() {
         onCreated={handleAgentCreated}
         onOpenChange={setCreateDialogOpen}
         open={createDialogOpen}
+      />
+      <EditAgentDialog
+        agent={editingAgent}
+        onOpenChange={(open) => {
+          if (!open) setEditingAgent(null);
+        }}
+        onUpdated={handleAgentUpdated}
+        open={editingAgent !== null}
+      />
+      <ResetAgentPasswordDialog
+        agent={passwordResetAgent}
+        onOpenChange={(open) => {
+          if (!open) setPasswordResetAgent(null);
+        }}
+        onReset={handleAgentPasswordReset}
+        open={passwordResetAgent !== null}
       />
     </main>
   );

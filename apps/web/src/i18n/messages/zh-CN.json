@@ -113,6 +113,23 @@
     "title": "客服管理",
     "intro": "按姓名、登录邮箱或账号状态查找客服。",
     "addButton": "新增客服",
+    "edit": {
+      "title": "编辑客服",
+      "description": "更改登录邮箱会结束所有现有会话；仅修改姓名不会影响会话。",
+      "nameLabel": "姓名",
+      "emailLabel": "登录邮箱",
+      "submit": "保存修改",
+      "submitting": "正在保存…"
+    },
+    "passwordReset": {
+      "title": "重置登录密码",
+      "description": "为{name}设置新密码。重置成功后，其现有会话会立即失效。",
+      "passwordLabel": "新密码",
+      "confirmLabel": "确认新密码",
+      "passwordHint": "至少 8 个字符，保存后不会再次显示。",
+      "submit": "重置密码",
+      "submitting": "正在重置…"
+    },
     "close": "关闭",
     "cancel": "取消",
     "showPassword": "显示密码",
@@ -132,17 +149,27 @@
       "nameTooLong": "姓名不能超过 40 个字符。",
       "emailInvalid": "请输入有效的登录邮箱。",
       "passwordTooShort": "请输入至少 8 个字符的初始密码。",
-      "passwordTooLong": "密码不能超过 128 个字符。"
+      "passwordTooLong": "密码不能超过 128 个字符。",
+      "passwordMismatch": "两次输入的密码不一致。"
     },
     "errors": {
       "emailInUse": "该登录邮箱已被其他账号使用，请更换邮箱。",
+      "agentNotFound": "该客服账号已不存在。请刷新列表后重试。",
       "sessionExpired": "会话已过期，请重新登录。",
       "forbidden": "你无权创建客服账号。",
       "network": "无法连接到账号服务。你的输入已保留，请重试。",
-      "generic": "无法创建客服账号。你的输入已保留，请重试。"
+      "generic": "无法创建客服账号。你的输入已保留，请重试。",
+      "updateGeneric": "无法更新客服账号。你的输入已保留，请重试。",
+      "passwordResetGeneric": "无法重置密码。你的输入已保留，请重试。",
+      "sessionRevocationFailed": "密码已保存，但无法确认现有会话已结束。请管理员重试重置，并让客服之后重新登录。"
     },
     "createdTitle": "客服已创建",
     "createdBody": "{name} 已加入客服团队，可以使用初始密码登录。",
+    "updatedTitle": "客服信息已更新",
+    "updatedBody": "已更新 {name} 的账号信息。",
+    "updatedFilteredBody": "已更新 {name} 的账号信息。该客服已不符合当前筛选条件。",
+    "passwordResetTitle": "密码已重置",
+    "passwordResetBody": "已重置 {name} 的密码，现有会话已失效。",
     "dismissFeedback": "关闭成功提示",
     "searchLabel": "搜索客服",
     "searchPlaceholder": "按姓名或登录邮箱搜索",
@@ -164,6 +191,10 @@
       "actions": "操作"
     },
     "actions": "账号操作",
+    "actionButtons": {
+      "edit": "编辑",
+      "resetPassword": "重置密码"
+    },
     "loading": "正在加载客服账号…",
     "errorTitle": "暂时无法读取客服列表",
     "errorBody": "无法连接到账号服务。请检查网络后重试。",
