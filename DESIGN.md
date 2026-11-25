@@ -124,6 +124,7 @@
 - [完整业务登录](prototypes/login-full.html)和[公开只读登录](prototypes/login.html)分别提供两种表单的视觉参考。两页互链用于原型对照；正式应用在同一登录入口按服务端部署模式展示。完整业务登录文案面向所有可登录的账号，沿用现有认证失败反馈。 [登录票据](.scratch/agent-management/issues/06-use-deployment-appropriate-sign-in.md)
 - 使用 [客服管理交互脚本](prototypes/assets/agent-management.js)、[客服管理翻译](prototypes/assets/agent-management-i18n.js)和[工单交接脚本](prototypes/assets/agent-handoff.js)定位可演示状态。原型内的模拟说明、演示重置控件与验证样例仅供评审。
 - Ticket 01 的正式实现通过 `/desk/agents` 提供完整业务 Admin 的侧栏入口、账号列表、关键词与状态组合筛选、加载/错误/空目录/无匹配反馈；桌面显示表格，窄屏显示单列账号卡片，并为后续账号操作保留 Actions 区域。对照客服管理 HTML 原型检查了中英文桌面与窄屏布局；原型未覆盖的空目录、无匹配、加载和可恢复错误状态由应用测试环境验收。HTTP 授权、响应投影和筛选由 [Agent list integration](apps/api/src/agents/agent-list.integration.test.ts) 验收，Admin/Agent 页面流程由 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 验收。
+- Ticket 02 在客服管理页标题旁提供「新增客服」按钮，并沿用原型的居中表单弹层、姓名/登录邮箱/初始密码字段、逐字段校验、密码显隐、待提交与可恢复错误反馈。成功后关闭表单、清空关键词并选择「全部」，在账号列表突出新 Agent，并显示可使用初始密码登录的成功反馈。对照客服管理原型脚本的中英文文案和提交反馈；HTTP 通过 [Agent creation integration](apps/api/src/agents/agent-create.integration.test.ts) 验证授权、重复邮箱、事务回滚、实际登录、手动分配与 Round Robin，浏览器通过 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 验证待提交、重复邮箱纠正、筛选重置和成功突出显示。
 - 用正式应用走查客服管理和两种登录流程前，启动关闭 Better Auth 限流的隔离 API，使用真实账号完成登录。 [隔离评审配置](docs/environment.md#客服管理评审与测试)
 
 ## 知识库与 RAG 已确认设计（2026-11-15）

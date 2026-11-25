@@ -1,17 +1,18 @@
 "use client";
 
 import type { AgentAccount, AgentAccountStatusFilter } from "@repo/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   AlertTriangle,
   LoaderCircle,
+  Plus,
   RefreshCw,
   Search,
   Users,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,7 +24,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
-import { agentAccountListQueryOptions } from "@/features/agents/queries";
+import { CreateAgentDialog } from "@/features/agents/components/create-agent-dialog";
+import {
+  agentAccountListQueryKey,
+  agentAccountListQueryOptions,
+} from "@/features/agents/queries";
 import { useAgentAccountListFilters } from "@/features/agents/use-agent-account-list-filters";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 
@@ -71,9 +76,20 @@ function AgentName({ agent }: { agent: AgentAccount }) {
   );
 }
 
-function AgentAccountRow({ agent }: { agent: AgentAccount }) {
+function AgentAccountRow({
+  agent,
+  highlighted,
+}: {
+  agent: AgentAccount;
+  highlighted: boolean;
+}) {
   return (
-    <TableRow className="agent-account-row hover:bg-surface-raised">
+    <TableRow
+      className={cn(
+        "agent-account-row hover:bg-surface-raised",
+        highlighted && "agent-account-created-highlight",
+      )}
+    >
       <TableCell className="h-[68px] px-[14px] py-3">
         <AgentName agent={agent} />
       </TableCell>
@@ -90,10 +106,21 @@ function AgentAccountRow({ agent }: { agent: AgentAccount }) {
   );
 }
 
-function AgentAccountCard({ agent }: { agent: AgentAccount }) {
+function AgentAccountCard({
+  agent,
+  highlighted,
+}: {
+  agent: AgentAccount;
+  highlighted: boolean;
+}) {
   const t = useTranslations("agentManagement");
   return (
-    <li className="agent-account-card grid min-w-0 gap-3 rounded-[12px] border border-border bg-card p-3.5 shadow-1">
+    <li
+      className={cn(
+        "agent-account-card grid min-w-0 gap-3 rounded-[12px] border border-border bg-card p-3.5 shadow-1",
+        highlighted && "agent-account-created-highlight",
+      )}
+    >
       <AgentName agent={agent} />
       <div className="grid min-w-0 gap-1">
         <span className="text-[11.5px] font-medium text-muted-foreground">
@@ -186,6 +213,7 @@ function AgentListLoading() {
 
 export function AgentManagementWorkspace() {
   const t = useTranslations("agentManagement");
+  const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
   const user = currentUser.data;
   const identityKey = user ? `${user.id}:${user.role}` : null;
@@ -201,6 +229,45 @@ export function AgentManagementWorkspace() {
     ...agentAccountListQueryOptions(user?.id ?? "", request),
     enabled: Boolean(user?.id) && canManageAgents,
   });
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [createdAgentFeedback, setCreatedAgentFeedback] =
+    useState<AgentAccount | null>(null);
+  const [highlightedAgentId, setHighlightedAgentId] = useState<string | null>(
+    null,
+  );
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (
+      !highlightedAgentId ||
+      !accounts.data?.items.some((agent) => agent.id === highlightedAgentId)
+    ) {
+      return;
+    }
+    if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => {
+      setHighlightedAgentId(null);
+      highlightTimer.current = null;
+    }, 2000);
+  }, [accounts.data, highlightedAgentId]);
+
+  async function handleAgentCreated(agent: AgentAccount) {
+    clearFilters();
+    setCreatedAgentFeedback(agent);
+    setHighlightedAgentId(agent.id);
+    if (user?.id) {
+      await queryClient.invalidateQueries({
+        queryKey: [...agentAccountListQueryKey, user.id],
+      });
+    }
+  }
 
   if (currentUser.isPending || (canManageAgents && accounts.isPending)) {
     return (
@@ -236,14 +303,49 @@ export function AgentManagementWorkspace() {
 
   return (
     <main className={pageMainClass}>
-      <header className="mb-[18px]">
-        <h1 className="agent-management-heading text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
-          {t("title")}
-        </h1>
-        <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
-          {t("intro")}
-        </p>
+      <header className="mb-[18px] flex flex-wrap items-end justify-between gap-3.5 max-[620px]:items-start">
+        <div className="min-w-0">
+          <h1 className="agent-management-heading text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+            {t("title")}
+          </h1>
+          <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+            {t("intro")}
+          </p>
+        </div>
+        <Button
+          className="agent-account-add h-[38px] shrink-0 border border-foreground bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85 max-[620px]:w-full"
+          onClick={() => setCreateDialogOpen(true)}
+          type="button"
+        >
+          <Plus aria-hidden size={15} />
+          {t("addButton")}
+        </Button>
       </header>
+
+      {createdAgentFeedback ? (
+        <section
+          aria-live="polite"
+          className="agent-account-created-feedback mb-4 flex items-start justify-between gap-3 rounded-[9px] border border-success-line bg-success-soft px-3.5 py-3 text-[12.5px] leading-[1.55] text-success"
+          role="status"
+        >
+          <div>
+            <strong className="block font-semibold">{t("createdTitle")}</strong>
+            <p className="m-0 mt-0.5">
+              {t("createdBody", { name: createdAgentFeedback.name })}
+            </p>
+          </div>
+          <Button
+            aria-label={t("dismissFeedback")}
+            className="-mt-1 -mr-1 size-7 text-success"
+            onClick={() => setCreatedAgentFeedback(null)}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <span aria-hidden="true">×</span>
+          </Button>
+        </section>
+      ) : null}
 
       <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2.5">
         <div className="relative min-w-0 flex-[1_1_320px] max-w-[520px]">
@@ -350,18 +452,31 @@ export function AgentManagementWorkspace() {
               </TableHeader>
               <TableBody>
                 {list.map((agent) => (
-                  <AgentAccountRow agent={agent} key={agent.id} />
+                  <AgentAccountRow
+                    agent={agent}
+                    highlighted={highlightedAgentId === agent.id}
+                    key={agent.id}
+                  />
                 ))}
               </TableBody>
             </Table>
           </div>
           <ul className="agent-account-mobile m-0 grid min-w-0 list-none gap-2 p-0 min-[821px]:hidden">
             {list.map((agent) => (
-              <AgentAccountCard agent={agent} key={agent.id} />
+              <AgentAccountCard
+                agent={agent}
+                highlighted={highlightedAgentId === agent.id}
+                key={agent.id}
+              />
             ))}
           </ul>
         </>
       )}
+      <CreateAgentDialog
+        onCreated={handleAgentCreated}
+        onOpenChange={setCreateDialogOpen}
+        open={createDialogOpen}
+      />
     </main>
   );
 }

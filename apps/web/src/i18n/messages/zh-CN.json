@@ -104,6 +104,38 @@
   "agentManagement": {
     "title": "客服管理",
     "intro": "按姓名、登录邮箱或账号状态查找客服。",
+    "addButton": "新增客服",
+    "close": "关闭",
+    "cancel": "取消",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "create": {
+      "title": "新增客服",
+      "description": "账号创建后，客服可以立即使用这组凭证登录并接收工单。",
+      "nameLabel": "姓名",
+      "emailLabel": "登录邮箱",
+      "passwordLabel": "初始密码",
+      "passwordHint": "至少 8 个字符，保存后不会再次显示。",
+      "submit": "创建客服",
+      "submitting": "正在创建…"
+    },
+    "validation": {
+      "nameRequired": "请输入姓名。",
+      "nameTooLong": "姓名不能超过 40 个字符。",
+      "emailInvalid": "请输入有效的登录邮箱。",
+      "passwordTooShort": "请输入至少 8 个字符的初始密码。",
+      "passwordTooLong": "密码不能超过 128 个字符。"
+    },
+    "errors": {
+      "emailInUse": "该登录邮箱已被其他账号使用，请更换邮箱。",
+      "sessionExpired": "会话已过期，请重新登录。",
+      "forbidden": "你无权创建客服账号。",
+      "network": "无法连接到账号服务。你的输入已保留，请重试。",
+      "generic": "无法创建客服账号。你的输入已保留，请重试。"
+    },
+    "createdTitle": "客服已创建",
+    "createdBody": "{name} 已加入客服团队，可以使用初始密码登录。",
+    "dismissFeedback": "关闭成功提示",
     "searchLabel": "搜索客服",
     "searchPlaceholder": "按姓名或登录邮箱搜索",
     "statusFilterLabel": "按状态筛选客服",

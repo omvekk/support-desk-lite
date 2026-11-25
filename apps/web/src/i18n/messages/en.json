@@ -104,6 +104,38 @@
   "agentManagement": {
     "title": "Agent management",
     "intro": "Find an Agent by name, login email, or account status.",
+    "addButton": "Add Agent",
+    "close": "Close",
+    "cancel": "Cancel",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "create": {
+      "title": "Add Agent",
+      "description": "The Agent can sign in with these credentials and receive tickets as soon as the account is created.",
+      "nameLabel": "Name",
+      "emailLabel": "Login email",
+      "passwordLabel": "Initial password",
+      "passwordHint": "At least 8 characters. It will not be shown again.",
+      "submit": "Create Agent",
+      "submitting": "Creating…"
+    },
+    "validation": {
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "The name cannot exceed 40 characters.",
+      "emailInvalid": "Enter a valid login email.",
+      "passwordTooShort": "Enter an initial password of at least 8 characters.",
+      "passwordTooLong": "The password cannot exceed 128 characters."
+    },
+    "errors": {
+      "emailInUse": "This login email is already used by an account. Enter a different email.",
+      "sessionExpired": "Your session has expired. Sign in again.",
+      "forbidden": "You do not have permission to create Agent accounts.",
+      "network": "Could not reach the account service. Your input is preserved; try again.",
+      "generic": "Could not create the Agent. Your input is preserved; try again."
+    },
+    "createdTitle": "Agent created",
+    "createdBody": "{name} joined the team and can sign in with the initial password.",
+    "dismissFeedback": "Dismiss success message",
     "searchLabel": "Search Agents",
     "searchPlaceholder": "Search by name or login email",
     "statusFilterLabel": "Filter Agents by status",

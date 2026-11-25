@@ -105,7 +105,15 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。API 对每次请求检查当前 Active Admin 及 `BUSINESS_READ_ONLY` 部署设置；公开只读 Demo 即使使用 Admin 会话也不能读取目录。授权以服务端配置和会话为准，不接受浏览器传来的角色或模式。
 
-Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳只在 `/api/v1/me` 返回当前账号为 Admin 且 `businessWritesAllowed` 为 true 时显示入口；直接访问页面的本地提示只用于导航体验，API 仍独立执行授权和部署模式检查。后续创建、编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳只在 `/api/v1/me` 返回当前账号为 Admin 且 `businessWritesAllowed` 为 true 时显示入口；直接访问页面的本地提示只用于导航体验，API 仍独立执行授权和部署模式检查。后续编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
+### 客服管理（Ticket 02：创建 Active Agent）
+
+`POST /api/v1/agents` 由 API 的 `agents/` 子路由拥有，请求与无凭证响应使用共享 contracts，并在根 OpenAPI 文档中注册。CASL 明确授予 Admin `create AgentAccount`；路由还检查当前账号为 Active Admin 和服务端 `businessWritesAllowed=true`，忽略客户端身份或部署模式输入。邮箱先按小写做全角色、全状态的重复检查，PostgreSQL 的现有唯一约束是并发创建的最终保障。
+
+创建过程复用 Better Auth `$context.internalAdapter.createOAuthUser` 与 `$context.password.hash`，凭证使用 `providerId=credential`，角色和状态固定为 Agent / Active。Drizzle Better Auth Adapter 开启事务，因此用户与 credential account 在同一数据库事务内创建；邮箱重复竞态返回 `409 CONFLICT`，其他校验使用现有共享 validation hook。响应和后续 Agent 列表仍只投影 ID、姓名、登录邮箱与状态，不返回初始密码或哈希；Better Auth HTTP allowlist 不增加路由。
+
+Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
 
 ## AI 调用方案
 

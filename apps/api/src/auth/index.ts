@@ -16,6 +16,7 @@ export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
     database: drizzleAdapter(database, {
       provider: 'pg',
       schema: authSchema,
+      transaction: true,
     }),
     user: {
       additionalFields: {
@@ -87,3 +88,4 @@ export function createAuth(database: DatabaseClient['db'], config: AuthConfig) {
 }
 
 export type AuthHandler = (request: Request) => Promise<Response>;
+export type AuthInstance = ReturnType<typeof createAuth>;

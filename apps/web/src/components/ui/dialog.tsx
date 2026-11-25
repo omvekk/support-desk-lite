@@ -85,7 +85,7 @@ function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-backdrop"
-        className="fixed inset-0 z-50 bg-[rgb(14_22_33/48%)]"
+        className="fixed top-0 left-0 z-50 h-dvh w-screen bg-[rgb(14_22_33/48%)]"
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"

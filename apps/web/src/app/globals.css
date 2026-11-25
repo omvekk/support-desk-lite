@@ -11,6 +11,25 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+@keyframes agent-account-highlight {
+  from {
+    background-color: var(--accent-soft);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.agent-account-created-highlight {
+  animation: agent-account-highlight 1.8s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-account-created-highlight {
+    animation-duration: 0.01ms;
+  }
+}
+
 :root {
   color-scheme: light;
   --paper: #f4f6f4;

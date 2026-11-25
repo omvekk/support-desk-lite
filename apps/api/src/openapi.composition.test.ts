@@ -42,6 +42,13 @@ const expectedOperations = [
     parameters: ['query:search:false', 'query:status:false'],
   },
   {
+    method: 'post',
+    path: '/api/v1/agents',
+    operationId: 'createAgentAccount',
+    statuses: ['201', '400', '401', '403', '409', '500'],
+    parameters: [],
+  },
+  {
     method: 'get',
     path: '/api/v1/tickets',
     operationId: 'listTickets',
@@ -299,7 +306,7 @@ function resolveReference(document: OpenApiDocument, reference: string): boolean
 }
 
 describe('composed OpenAPI document', () => {
-  it('publishes the complete unchanged operation inventory exactly once', async () => {
+  it('publishes the complete operation inventory exactly once', async () => {
     const document = await readDocument();
     const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
       Object.entries(methods).map(([method, operation]) => ({
@@ -322,7 +329,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(33);
+    expect(operations).toHaveLength(34);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

@@ -1,10 +1,13 @@
 export type {
   AgentAccount,
+  AgentAccountCreateRequest,
   AgentAccountList,
   AgentAccountListQuery,
   AgentAccountStatusFilter,
 } from './agent-management.js';
 export {
+  agentAccountCreateRequestSchema,
+  agentAccountCreateSuccessResponseSchema,
   agentAccountListQuerySchema,
   agentAccountListSchema,
   agentAccountListSuccessResponseSchema,

@@ -1,5 +1,13 @@
-import type { AgentAccountList, AgentAccountListQuery } from "@repo/contracts";
-import { agentAccountListSuccessResponseSchema } from "@repo/contracts";
+import type {
+  AgentAccount,
+  AgentAccountCreateRequest,
+  AgentAccountList,
+  AgentAccountListQuery,
+} from "@repo/contracts";
+import {
+  agentAccountCreateSuccessResponseSchema,
+  agentAccountListSuccessResponseSchema,
+} from "@repo/contracts";
 import { requestWithApiClient } from "@/lib/api/http-client";
 
 export function fetchAgentAccounts(
@@ -26,5 +34,20 @@ export function fetchAgentAccounts(
         },
       ),
     agentAccountListSuccessResponseSchema,
+  );
+}
+
+export function createAgentAccount(
+  baseUrl: string,
+  body: AgentAccountCreateRequest,
+) {
+  return requestWithApiClient<AgentAccount>(
+    baseUrl,
+    (client) =>
+      client.api.v1.agents.$post(
+        { json: body },
+        { init: { credentials: "include" } },
+      ),
+    agentAccountCreateSuccessResponseSchema,
   );
 }

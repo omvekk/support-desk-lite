@@ -13,7 +13,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings. An Admin can also manage Agent accounts in full-business mode.
+A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings. In full-business mode, an Admin can manage Agent accounts, including creating Active Agents with initial credentials.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.

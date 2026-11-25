@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { authFixture, ticketAdminFixture } from "./auth-fixture";
 
@@ -120,6 +121,98 @@ test("Admin can search and filter Agent accounts in the responsive bilingual wor
     page.getByRole("heading", { name: "Agent management", level: 1 }),
   ).toBeVisible();
   await context.close();
+});
+
+test("Admin can create an Agent, retry a duplicate email, and reset the list", async ({
+  page,
+}) => {
+  await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
+  await page.goto("/desk/agents");
+  await expect(page.locator(".agent-account-table")).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill("no-agent-matches-this");
+  await page.getByRole("button", { name: "Disabled", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "No Agents match these filters" }),
+  ).toBeVisible();
+
+  const email = `agent-management-${randomUUID()}@example.test`;
+  await page.getByRole("button", { name: "Add Agent" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Agent" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Create Agent" }).click();
+  await expect(dialog.getByText("Enter a name.")).toBeVisible();
+  await expect(dialog.getByText("Enter a valid login email.")).toBeVisible();
+  await expect(
+    dialog.getByText("Enter an initial password of at least 8 characters."),
+  ).toBeVisible();
+
+  await dialog.getByLabel("Name").fill("Newly Added Agent");
+  await dialog.getByLabel("Login email").fill(email);
+  await dialog.getByLabel("Initial password").fill("initial-agent-password");
+
+  let releaseCreateRequest: (() => void) | undefined;
+  let createRequestStarted: (() => void) | undefined;
+  const requestStarted = new Promise<void>((resolve) => {
+    createRequestStarted = resolve;
+  });
+  await page.route("**/api/v1/agents**", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    createRequestStarted?.();
+    await new Promise<void>((resolve) => {
+      releaseCreateRequest = resolve;
+    });
+    await route.continue();
+  });
+
+  const createButton = dialog.getByRole("button", { name: "Create Agent" });
+  await createButton.click();
+  await requestStarted;
+  await expect(
+    dialog.getByRole("button", { name: "Creating…" }),
+  ).toBeDisabled();
+  releaseCreateRequest?.();
+
+  await expect(dialog).toBeHidden();
+  await page.unroute("**/api/v1/agents**");
+  await expect(search).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status")).toContainText("Agent created");
+  const createdRow = page
+    .locator(".agent-account-table .agent-account-row")
+    .filter({ hasText: email });
+  await expect(createdRow).toBeVisible();
+  await expect(createdRow).toHaveClass(/agent-account-created-highlight/);
+
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await page.getByRole("button", { name: "新增客服" }).click();
+  const chineseDialog = page.getByRole("dialog", { name: "新增客服" });
+  await expect(chineseDialog).toBeVisible();
+  await chineseDialog.getByLabel("姓名").fill("已修正邮箱的客服");
+  await chineseDialog.getByLabel("登录邮箱").fill(ticketAdminFixture.email);
+  await chineseDialog.getByLabel("初始密码").fill("initial-agent-password");
+  await chineseDialog.getByRole("button", { name: "创建客服" }).click();
+  await expect(chineseDialog.getByRole("alert")).toHaveText(
+    "该登录邮箱已被其他账号使用，请更换邮箱。",
+  );
+
+  await chineseDialog
+    .getByLabel("登录邮箱")
+    .fill(`corrected-${randomUUID()}@example.test`);
+  await chineseDialog.getByRole("button", { name: "创建客服" }).click();
+  await expect(chineseDialog).toBeHidden();
+  await expect(page.getByRole("status")).toContainText("客服已创建");
+  await expect(page.locator(".agent-account-table")).toContainText(
+    "已修正邮箱的客服",
+  );
 });
 
 test("an empty Agent directory has a distinct empty state", async ({
