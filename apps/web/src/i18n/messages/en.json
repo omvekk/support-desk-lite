@@ -38,6 +38,14 @@
     "demoPasswordHint": "Selecting a demo identity fills in its demo password.",
     "noticeTitle": "Public read-only demo",
     "notice": "Sign-in, sign-out, and demo account switching stay available. Ticket writes and AI actions are controlled by server deployment settings.",
+    "fullBusiness": {
+      "heroFooter": "Authorized accounts only · No public registration",
+      "eyebrow": "Full-business sign-in",
+      "heading": "Sign in to Support Desk Lite",
+      "intro": "Sign in to Support Desk Lite with your account email and password.",
+      "noticeTitle": "Full-business mode",
+      "notice": "Sign in with an account created by an Admin. Demo account cards are not shown in this mode."
+    },
     "sessionLoading": "Checking your session…",
     "signOut": "Sign out",
     "signingOut": "Signing out…",

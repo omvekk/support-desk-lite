@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { LanguageSwitch } from "@/components/language-switch";
+import { getServerEnv } from "@/config/env.server";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +28,24 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function LoginPage() {
   const t = await getTranslations("login");
+  const publicReadOnlyDemo = getServerEnv().BUSINESS_READ_ONLY;
+  const presentation = publicReadOnlyDemo
+    ? {
+        heroFooter: t("heroFooter"),
+        eyebrow: t("eyebrow"),
+        heading: t("heading"),
+        intro: t("intro"),
+        noticeTitle: t("noticeTitle"),
+        notice: t("notice"),
+      }
+    : {
+        heroFooter: t("fullBusiness.heroFooter"),
+        eyebrow: t("fullBusiness.eyebrow"),
+        heading: t("fullBusiness.heading"),
+        intro: t("fullBusiness.intro"),
+        noticeTitle: t("fullBusiness.noticeTitle"),
+        notice: t("fullBusiness.notice"),
+      };
 
   return (
     <div className="grid min-h-svh grid-cols-[minmax(0,1.02fr)_minmax(420px,0.98fr)] [@media(max-width:1080px)]:grid-cols-1">
@@ -130,7 +149,7 @@ export default async function LoginPage() {
             aria-hidden="true"
             className="size-[5px] flex-none rounded-full bg-brand-panel-dot"
           />
-          {t("heroFooter")}
+          {presentation.heroFooter}
         </p>
       </aside>
 
@@ -147,31 +166,39 @@ export default async function LoginPage() {
                 size={14}
                 strokeWidth={1.8}
               />
-              {t("eyebrow")}
+              {presentation.eyebrow}
             </p>
             <h2 className="text-[23px] font-semibold leading-[1.3] tracking-[-0.02em] text-foreground [overflow-wrap:anywhere]">
-              {t("heading")}
+              {presentation.heading}
             </h2>
             <p className="mt-[5px] text-[13.5px] leading-[1.6] text-muted-foreground [overflow-wrap:anywhere]">
-              {t("intro")}
+              {presentation.intro}
             </p>
           </header>
 
-          <LoginForm />
+          <LoginForm showDemoAccounts={publicReadOnlyDemo} />
 
           <aside
-            className="mt-[18px] flex items-start gap-2 rounded-[8px] border border-warning-line bg-warning-soft p-[10px_11px] text-[12px] leading-[1.55] text-amber-strong"
+            className={`flex items-start gap-2 rounded-[8px] border p-[10px_11px] text-[12px] leading-[1.55] ${
+              publicReadOnlyDemo
+                ? "mt-[18px] border-warning-line bg-warning-soft text-amber-strong"
+                : "mt-5 border-border bg-muted text-muted-foreground"
+            }`}
             role="note"
           >
             <LockKeyhole
               aria-hidden="true"
-              className="mt-px flex-none"
+              className={`mt-px flex-none ${
+                publicReadOnlyDemo ? "" : "text-primary"
+              }`}
               size={15}
               strokeWidth={1.8}
             />
             <p>
-              <strong className="font-semibold">{t("noticeTitle")}: </strong>
-              {t("notice")}
+              <strong className="font-semibold">
+                {presentation.noticeTitle}:{" "}
+              </strong>
+              {presentation.notice}
             </p>
           </aside>
         </div>

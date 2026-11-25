@@ -19,7 +19,12 @@ const apiUrl = z.string().refine((value) => {
 }, "Expected absolute HTTP(S) API base URL without credentials, path, query or fragment");
 
 export const clientEnvSchema = z.object({ NEXT_PUBLIC_API_URL: apiUrl });
-export const serverEnvSchema = z.object({ API_INTERNAL_URL: apiUrl });
+export const serverEnvSchema = z.object({
+  API_INTERNAL_URL: apiUrl,
+  BUSINESS_READ_ONLY: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true"),
+});
 
 export function parseConfig<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);

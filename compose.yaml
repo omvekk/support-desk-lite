@@ -42,6 +42,7 @@ services:
     pull_policy: always
     environment:
       API_INTERNAL_URL: ${API_INTERNAL_URL:?Set API_INTERNAL_URL in 1Panel}
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY in 1Panel}
     networks:
       - app
     # WEB_HOST_PORT includes the host bind address, e.g. 127.0.0.1:3000.

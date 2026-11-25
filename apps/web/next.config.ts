@@ -13,6 +13,7 @@ parseConfig(clientEnvSchema, {
 if (process.env.NODE_ENV === "development") {
   parseConfig(serverEnvSchema, {
     API_INTERNAL_URL: process.env.API_INTERNAL_URL,
+    BUSINESS_READ_ONLY: process.env.BUSINESS_READ_ONLY,
   });
 }
 

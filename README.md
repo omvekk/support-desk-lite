@@ -41,7 +41,7 @@ corepack pnpm --filter @repo/api dev:worker
 
 Customer Portal 使用 `/portal/tickets`，Support Desk 使用 `/desk/tickets`；登录位于 `/login`。API 不可用时页面会显示对应错误反馈。
 
-Next.js 从 `apps/web/.env.local` 读取 Web 配置，API 从 `apps/api/.env.local` 读取配置。`NEXT_PUBLIC_API_URL` 是构建时写入浏览器代码的公开 API 地址；`API_INTERNAL_URL` 只在 Next.js 服务端使用，必须能从 Web 进程访问 API。修改公开地址后需重新构建 Web。`WEB_ORIGIN` 是 API 允许跨域访问的 Web origin，生产环境按实际地址设置。不要把密钥放入 `NEXT_PUBLIC_*`。
+Next.js 从 `apps/web/.env.local` 读取 Web 配置，API 从 `apps/api/.env.local` 读取配置。`NEXT_PUBLIC_API_URL` 是构建时写入浏览器代码的公开 API 地址；`API_INTERNAL_URL` 和 `BUSINESS_READ_ONLY` 只在 Next.js 服务端使用，前者必须能从 Web 进程访问 API，后者必须与 API 的同名设置一致。修改公开地址后需重新构建 Web。`WEB_ORIGIN` 是 API 允许跨域访问的 Web origin，生产环境按实际地址设置。不要把密钥放入 `NEXT_PUBLIC_*`。
 
 ## 检查和生产构建
 

@@ -113,7 +113,7 @@ AI Provider 的 Base URL、模型 ID 与 API Key 不再出现在编排参数中�
 | `BETTER_AUTH_SECRET` | API 环境 | 必填，至少 32 字符的稳定随机密钥，可用 `openssl rand -base64 32` 生成；升级保持不变。 |
 | `DATABASE_URL` | API、Worker 环境；手动迁移和 Seed | 必填，使用 PostgreSQL 网络别名和容器端口；各处必须指向同一目标库。 |
 | `REDIS_URL` | API、Worker 环境 | 当前 Compose 始终必填，包括只读部署；使用 Redis 网络别名和容器端口。 |
-| `BUSINESS_READ_ONLY` | API、Worker 环境 | 必填；`false` 允许业务写入，`true` 限制为登录、退出和授权读取。 |
+| `BUSINESS_READ_ONLY` | API、Web、Worker 环境 | 必填；`false` 允许业务写入并显示空白登录表单，`true` 限制 API 为登录、退出和授权读取，并显示公开 Demo 登录卡片。 |
 | `AI_PROVIDER_ENCRYPTION_KEY` | API、Worker 环境 | 可写启动必填；只读模式可空；`openssl rand -base64 32` 生成的固定值，API 与 Worker 必须一致。 |
 | `NEXT_PUBLIC_API_URL` | 本机 Web Docker build arg | Compose 不读取；按第 1 节显式传入，改变后须重建 Web 镜像。 |
 | `MAINTENANCE_IMAGE` | 本机构建标签、1Panel 手动迁移镜像选择 | Compose 不读取；与 API/Web 使用同一 release 源码构建。 |

@@ -38,6 +38,14 @@
     "demoPasswordHint": "选择演示身份后会自动填入演示密码。",
     "noticeTitle": "公开只读演示",
     "notice": "登录、退出与演示账号切换保持可用。工单写入和 AI 操作由服务端部署配置控制。",
+    "fullBusiness": {
+      "heroFooter": "仅限授权账号 · 无公开注册",
+      "eyebrow": "完整业务登录",
+      "heading": "进入 Support Desk Lite",
+      "intro": "使用你的账号邮箱和密码登录 Support Desk Lite。",
+      "noticeTitle": "完整业务模式",
+      "notice": "使用管理员创建的账号登录；演示账号卡片在此模式下不显示。"
+    },
     "sessionLoading": "正在检查登录状态…",
     "signOut": "退出登录",
     "signingOut": "正在退出…",

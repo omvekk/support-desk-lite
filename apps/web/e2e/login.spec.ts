@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { authFixture } from "./auth-fixture";
+import { authFixture, ticketAdminFixture } from "./auth-fixture";
 import { demoTicketId } from "./demo-fixtures";
 
 function watchHydrationErrors(page: Page): string[] {
@@ -19,6 +19,83 @@ function watchHydrationErrors(page: Page): string[] {
   });
   return errors;
 }
+
+test("full-business sign-in starts blank and accepts an Admin's credentials", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.E2E_BUSINESS_READ_ONLY === "true",
+    "This sign-in is for full-business mode.",
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/login");
+
+  await expect(page.locator("#email")).toHaveValue("");
+  await expect(page.locator("#password")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByText(
+      "Sign in to Support Desk Lite with your account email and password.",
+    ),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "Switch to Simplified Chinese" })
+    .click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+  await expect(
+    page.getByText("使用你的账号邮箱和密码登录 Support Desk Lite。"),
+  ).toBeVisible();
+  await expect(page.locator("#email")).toHaveValue("");
+  await expect(page.locator("#password")).toHaveValue("");
+  const pageWidth = await page.evaluate(() => ({
+    client: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(pageWidth.scroll).toBeLessThanOrEqual(pageWidth.client);
+
+  await page.getByRole("button", { name: "切换到英文" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  await page.locator("#email").fill(ticketAdminFixture.email);
+  await page.locator("#password").fill(ticketAdminFixture.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
+  await expect(page).toHaveURL(/\/desk\/overview$/);
+  await expect(page.locator(".desk-user-card__name")).toHaveText(
+    ticketAdminFixture.name,
+  );
+});
+
+test("public Demo keeps its demo cards and requires the normal submit action", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.E2E_BUSINESS_READ_ONLY !== "true",
+    "This sign-in is for public read-only Demo mode.",
+  );
+  await page.goto("/login");
+
+  await expect(page.locator("#email")).toHaveValue(
+    "su.rui@supportdesk.example",
+  );
+  await expect(page.locator("#password")).toHaveValue("support-demo");
+  const accounts = page.getByRole("region", { name: "Demo accounts" });
+  await expect(accounts.getByRole("button")).toHaveCount(4);
+  await accounts.getByRole("button", { name: /林知夏/ }).click();
+  await expect(page.locator("#email")).toHaveValue(
+    "lin.zhixia@northwind.example",
+  );
+  await expect(page.locator("#password")).toHaveValue("support-demo");
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/portal\/tickets$/);
+  await expect(page.locator(".portal-user__name")).toHaveText("林知夏");
+});
 
 test("renders the Accept-Language locale in the production response", async ({
   browser,
@@ -163,7 +240,7 @@ test("switching language keeps the URL and entered login values", async ({
   ).toBe("zh-CN");
 });
 
-test("signs in once, locks demo selection, resolves the API user, and signs out", async ({
+test("signs in once, locks credentials, resolves the API user, and signs out", async ({
   page,
 }) => {
   let releaseNavigation: (() => void) | undefined;
@@ -208,18 +285,14 @@ test("signs in once, locks demo selection, resolves the API user, and signs out"
 
   await expect(submit).toBeDisabled();
   await expect(submit.locator(".login-spinner")).toBeVisible();
-  const otherAccount = page
-    .getByRole("region", { name: "Demo accounts" })
-    .getByRole("button", { name: /陈牧/ });
-  await expect(otherAccount).toBeDisabled();
-  await otherAccount.evaluate((element) => {
-    (element as HTMLButtonElement).click();
-  });
+  await expect(page.locator("#email")).toBeDisabled();
+  await expect(page.locator("#password")).toBeDisabled();
   await expect(page.locator("#email")).toHaveValue(authFixture.email);
 
   await currentUserStartedPromise;
   await expect(submit).toBeDisabled();
-  await expect(otherAccount).toBeDisabled();
+  await expect(page.locator("#email")).toBeDisabled();
+  await expect(page.locator("#password")).toBeDisabled();
   expect(signInRequests).toBe(1);
   const unlockedSelections: string[] = [];
   page.on("console", (message) => {
@@ -228,8 +301,8 @@ test("signs in once, locks demo selection, resolves the API user, and signs out"
   });
   await page.evaluate(() => {
     new MutationObserver(() => {
-      if (document.querySelector(".login-demo-account:not(:disabled)")) {
-        console.error("login-demo-selection-unlocked");
+      if (document.querySelector(".login-form input:not(:disabled)")) {
+        console.error("login-credentials-unlocked");
       }
     }).observe(document.body, {
       subtree: true,
@@ -259,7 +332,7 @@ test("signs in once, locks demo selection, resolves the API user, and signs out"
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
-test("Admin demo login stays in Overview and logout does not refetch /me", async ({
+test("Admin login stays in Overview and logout does not refetch /me", async ({
   page,
 }) => {
   const unauthorizedCurrentUserResponses: string[] = [];
@@ -295,11 +368,8 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
   });
 
   await page.goto("/login");
-  await page.waitForTimeout(10_100);
-  await page
-    .getByRole("region", { name: "Demo accounts" })
-    .getByRole("button", { name: /苏芮/ })
-    .click();
+  await page.locator("#email").fill("su.rui@supportdesk.example");
+  await page.locator("#password").fill("support-demo");
   const overviewResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/overview") && response.status() === 200,
@@ -335,12 +405,9 @@ test("Admin demo login stays in Overview and logout does not refetch /me", async
 test("signed-in staff entry routes return to Overview and preserve explicit ticket routes", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
   await page.goto("/login");
-  await page
-    .getByRole("region", { name: "Demo accounts" })
-    .getByRole("button", { name: /陈牧/ })
-    .click();
+  await page.locator("#email").fill("chen.mu@supportdesk.example");
+  await page.locator("#password").fill("support-demo");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/desk\/overview$/);
 
@@ -360,7 +427,10 @@ test("signed-in staff entry routes return to Overview and preserve explicit tick
 test("shows public demo identities and opens the customer portal", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
+  test.skip(
+    process.env.E2E_BUSINESS_READ_ONLY !== "true",
+    "This sign-in is for public read-only Demo mode.",
+  );
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/login");
   const accounts = page.getByRole("region", { name: "Demo accounts" });
@@ -399,8 +469,6 @@ test("shows public demo identities and opens the customer portal", async ({
   );
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-  // Keep this later role login outside the earlier shared 10-second sign-in window.
-  await page.waitForTimeout(10_100);
   await page.getByRole("button", { name: "登录" }).click();
   await expect(page).toHaveURL(/\/desk\/overview$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
@@ -410,8 +478,6 @@ test("shows public demo identities and opens the customer portal", async ({
 test("current-user verification failure returns to an actionable login form", async ({
   page,
 }) => {
-  // Better Auth limits email sign-in to three requests per ten seconds per IP.
-  await page.waitForTimeout(10_100);
   await page.route("**/api/v1/me", (route) => route.abort());
   await page.goto("/login");
   await page.locator("#email").fill(authFixture.email);
@@ -425,9 +491,9 @@ test("current-user verification failure returns to an actionable login form", as
   await expect(page.locator("#email")).toHaveValue(authFixture.email);
   await expect(page.locator("#password")).toBeVisible();
   await expect(page.locator("#password")).toHaveValue(authFixture.password);
-  await expect(
-    page.getByRole("region", { name: "Demo accounts" }),
-  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
+    process.env.E2E_BUSINESS_READ_ONLY === "true" ? 1 : 0,
+  );
   await expect(page.getByRole("button", { name: "Sign in" })).toBeEnabled();
 });
 
@@ -456,30 +522,48 @@ test("keeps two independent local draft states when the locale refreshes", async
 test("repeated login and logout never retain an earlier logout error", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
   test.setTimeout(90_000);
-  for (const account of ["苏芮", "陈牧", "林知夏"]) {
+  const accounts = [
+    {
+      email: "su.rui@supportdesk.example",
+      name: "苏芮",
+      password: "support-demo",
+      role: "admin",
+    },
+    {
+      email: "chen.mu@supportdesk.example",
+      name: "陈牧",
+      password: "support-demo",
+      role: "agent",
+    },
+    {
+      email: "lin.zhixia@northwind.example",
+      name: "林知夏",
+      password: "support-demo",
+      role: "customer",
+    },
+  ] as const;
+  for (const account of accounts) {
     await page.goto("/login");
-    await page
-      .locator(".login-demo-account")
-      .filter({ hasText: account })
-      .click();
+    await page.locator("#email").fill(account.email);
+    await page.locator("#password").fill(account.password);
     await page.locator(".login-submit").click();
     await expect(page).toHaveURL(
-      account === "林知夏" ? /\/portal\/tickets$/ : /\/desk\/overview$/,
+      account.role === "customer" ? /\/portal\/tickets$/ : /\/desk\/overview$/,
     );
     const identity =
-      account === "林知夏" ? ".portal-user__name" : ".desk-user-card__name";
-    await expect(page.locator(identity)).toHaveText(account);
+      account.role === "customer"
+        ? ".portal-user__name"
+        : ".desk-user-card__name";
+    await expect(page.locator(identity)).toHaveText(account.name);
     await expect(page.locator(".workspace-action-error")).toHaveCount(0);
     await page.reload();
-    await expect(page.locator(identity)).toHaveText(account);
+    await expect(page.locator(identity)).toHaveText(account.name);
     await expect(page.locator(".workspace-action-error")).toHaveCount(0);
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.locator(".login-submit")).toBeEnabled();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.locator(".login-error")).toHaveCount(0);
-    await page.waitForTimeout(10_100);
   }
 });
 
@@ -511,8 +595,8 @@ test("a session-check network failure can retry without signing out", async ({
 test("credential and network errors retain input and allow another attempt", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
   await page.goto("/login");
+  await page.locator("#email").fill(ticketAdminFixture.email);
   await page.locator("#password").fill("wrong-password");
   await page.locator(".login-submit").click();
   await expect(page.locator(".login-error")).toHaveText(
@@ -529,20 +613,24 @@ test("credential and network errors retain input and allow another attempt", asy
   );
   await expect(page.locator(".login-submit")).toBeEnabled();
   await page.unroute("**/api/auth/sign-in/email");
-  await page.locator(".login-demo-account").first().click();
+  await page.locator("#password").fill(ticketAdminFixture.password);
   await page.locator(".login-submit").click();
-  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".desk-user-card__name")).toHaveText(
+    ticketAdminFixture.name,
+  );
   await expect(page.locator(".workspace-action-error")).toHaveCount(0);
 });
 
 test("failed logout stays in the workspace and a retry returns to login", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
   await page.goto("/login");
-  await page.locator(".login-demo-account").first().click();
+  await page.locator("#email").fill(ticketAdminFixture.email);
+  await page.locator("#password").fill(ticketAdminFixture.password);
   await page.locator(".login-submit").click();
-  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".desk-user-card__name")).toHaveText(
+    ticketAdminFixture.name,
+  );
   await page.route("**/api/auth/sign-out", (route) =>
     route.fulfill({ status: 503, json: { message: "Unavailable" } }),
   );
@@ -563,11 +651,13 @@ test("failed logout stays in the workspace and a retry returns to login", async 
 test("existing-session verification retries network failure and clears rejected identities", async ({
   page,
 }) => {
-  await page.waitForTimeout(10_100);
   await page.goto("/login");
-  await page.locator(".login-demo-account").first().click();
+  await page.locator("#email").fill(ticketAdminFixture.email);
+  await page.locator("#password").fill(ticketAdminFixture.password);
   await page.locator(".login-submit").click();
-  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".desk-user-card__name")).toHaveText(
+    ticketAdminFixture.name,
+  );
   let signOutRequests = 0;
   page.on("request", (request) => {
     if (request.url().includes("/api/auth/sign-out")) signOutRequests++;
@@ -582,7 +672,9 @@ test("existing-session verification retries network failure and clears rejected 
   expect(signOutRequests).toBe(0);
   await page.unroute("**/api/v1/me");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.locator(".desk-user-card__name")).toHaveText("苏芮");
+  await expect(page.locator(".desk-user-card__name")).toHaveText(
+    ticketAdminFixture.name,
+  );
   await page.route("**/api/v1/me", (route) =>
     route.fulfill({
       status: 403,

@@ -24,7 +24,7 @@
 | BETTER_AUTH_URL               | Better Auth API origin                                       | 必填，无默认                                                  | API 启动               | 否         |
 | BETTER_AUTH_SECRET            | Better Auth 签名与加密密钥                                   | 必填，至少 32 字符                                            | API 启动               | 是         |
 | DATABASE_URL                  | Better Auth、Drizzle PostgreSQL 连接                         | 必填，无默认                                                  | API 启动 / 迁移命令    | 是         |
-| BUSINESS_READ_ONLY            | API 是否拒绝工单等业务写入                                   | API 默认 false；生产 Compose 显式插值，生产模板为 false       | API / Worker 启动      | 否         |
+| BUSINESS_READ_ONLY            | API 是否拒绝工单等业务写入；Web 登录页部署模式                 | API 默认 false；生产 Compose 显式插值并同步传给 Web，模板为 false | API / Web / Worker 启动 | 否         |
 | REDIS_URL                     | 可写 API 的 BullMQ 生产队列与 AI Worker                      | 生产 Compose 必填；本机应用连接 `localhost:6379`              | API / Worker 启动      | 含认证时是 |
 | AI_PROVIDER_ENCRYPTION_KEY    | API/Worker 以 AES-256-GCM 加密和解密 Provider API Key        | 可写 API/Worker 必填；只读 API/Worker 可省略；base64 的 32 字节随机值 | API / Worker 启动      | 是         |
 | API_INTERNAL_URL              | Web Server Component 请求 API                                | 必填，无默认                                                  | dev 启动 / 生产启动    | 内部地址   |
@@ -59,11 +59,11 @@ API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql
 API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代表已检查数据库连通性。
 Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
-`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单与知识库业务写入（含索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。
+`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单与知识库业务写入（含索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。Web 使用相同服务端配置，在公开只读 Demo 登录页显示预填凭证和演示账号卡片；设为 `false` 时，登录邮箱和密码为空且不提供 Demo 账号。该值只由 Web 服务端读取，不使用浏览器公开变量、URL 参数或登录者身份推断。
 **开发环境 fake-IP 代理提示：** 如果本机使用 Clash/Surge 等 fake-IP 代理，Provider 域名可能被解析到 `198.18.0.0/15`。Worker 的出站防护会将其判为非公网地址并拒绝，表现为 AI 调用或知识索引统一 `provider_unavailable`。请将 Provider 域名配置为 real-IP/直连 DNS，或确认 `getent ahosts <provider-host>` 返回公网地址；不要为了本地开发放宽生产出站防护。
 
 `AI_PROVIDER_ENCRYPTION_KEY` 只通过服务端进程环境读取，不能放入 `NEXT_PUBLIC_*`、浏览器、构建参数、日志或仓库。使用 `openssl rand -base64 32` 生成固定的 base64 编码 32 字节值，并在可写 API 与 Worker 使用同一值；API 与 Worker 共享该密钥以加密/解密 Provider API Key。可写启动必须提供它，只读 API/Worker 可以不提供或传空字符串（生产 Compose 使用 `${AI_PROVIDER_ENCRYPTION_KEY:-}`）；空值会在校验前归一化为未配置；丢失该密钥后已保存的 Provider API Key 无法解密，必须把密钥与数据库一起备份，且当前没有密钥轮换流程。Provider Base URL 必须是公开可路由的 HTTPS 地址，运行时 Worker 还会拒绝解析到私有网络的目标。
-生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
+生产 `compose.yaml` 要求显式设置 `BUSINESS_READ_ONLY`，并将同一值注入 API、Web 和 Worker；`.env.production.example` 配置为 `false`。本机 API 与 Worker 由 pnpm 启动，并从 `apps/api/.env.local` 读取该值；Web 从 `apps/web/.env.local` 读取同名服务端值。`compose.dev.yaml` 不定义应用容器，只提供 PostgreSQL 和 Redis。
 **Knowledge Base & RAG 的 Embedding 配置：** [Feature Spec](../.scratch/knowledge-base-rag/spec.md) 以阿里云 Model Studio（北京）的 **qwen3.7-text-embedding**（1024 维）为验证样例；运行时使用管理员在「AI 助手 → 向量数据处理」保存并设为默认的 Provider Configuration，支持 OpenAI 兼容 `POST /embeddings`，模型 ID 由 Admin 填写。首个受管激活会后台重建当前已发布 Public 文章；在此之前，旧版没有 activation 身份的分块永远不参与检索。开发者可用 `KNOWLEDGE_LIVE_VALIDATION=1 corepack pnpm --filter @repo/api verify:knowledge --live` 单独校验 query/文档向量与检索表现；该 CLI 读取 `QWEN_EMBEDDING_*`/`OPENDESIGN_*`，普通业务 Worker 不读取这些变量，也不会在仓库或日志中写入密钥。
 
 可写 API 必须配置 `REDIS_URL`（工单分析与知识索引两条 BullMQ 队列共用同一 Redis）和 `AI_PROVIDER_ENCRYPTION_KEY`。独立 Worker 需要相同的 Redis URL、数据库连接和 `AI_PROVIDER_ENCRYPTION_KEY`，并从数据库读取管理员选定的 Analysis/Embedding 默认项，不再从环境读取 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`。生产 `compose.yaml` 只向 API 与 Worker 注入加密密钥，不注入 Provider 端点或密钥，模板见 `.env.production.example`。Worker 只在启用 `analysis` profile 时运行，并在 `BUSINESS_READ_ONLY=true` 时于读取配置和连接 Redis/数据库之前安全退出。`OPENDESIGN_API_KEY` 不得进入 Web、浏览器、聊天、仓库或日志。Ticket 13 的 `verify:opendesign --preflight` 校验账户端点和模型而不发请求，且只输出密钥是否已配置；`--live` 才要求密钥并执行虚构样例。知识 RAG Ticket 10 的 `verify:knowledge --preflight` 校验 `QWEN_EMBEDDING_*` 与 OpenDesign 开发者配置；仅在设置 `KNOWLEDGE_LIVE_VALIDATION=1` 且显式 `--live` 时嵌入虚构语料并调用生成模型。

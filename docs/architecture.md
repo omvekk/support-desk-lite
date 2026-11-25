@@ -115,6 +115,10 @@ Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查
 
 Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
 
+### 客服管理（Ticket 06：部署模式登录）
+
+两种部署模式共用 `/login` 路由；Web 服务端使用与 API 相同的 `BUSINESS_READ_ONLY` 配置，在认证前决定登录表单：完整业务模式输入为空且不显示 Demo 账号，公开只读 Demo 保留预填账号和选择卡片。公开只读模式的写入限制仍由 API 独立执行。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
 ## AI 调用方案
 
 Worker 的两阶段工单结构化分析采用 Vercel AI SDK Core（`ai`）和 `@ai-sdk/openai-compatible`，只调用 OpenAI-compatible Chat Completions。每次 BullMQ attempt 通过数据库解析器读取当前 AI Analysis 默认配置（`provider_default` join `provider_configuration`），验证 Provider 类型并用共享的服务端密钥 `AI_PROVIDER_ENCRYPTION_KEY` 解密 API Key；同一 attempt 的 basic analysis 与 grounded reply 共用该不可变快照。默认配置变更从下一次 attempt 或下一个任务开始生效，无需重启 Worker。API Key 不向 Web 或浏览器暴露，可写 API/Worker 启动时必须提供同一加密密钥，只读启动可省略。`OPENDESIGN_*` 仅保留给显式 `verify:opendesign` 开发者 CLI，不再是业务 Worker 的运行时依赖；Compose 也不再注入它。

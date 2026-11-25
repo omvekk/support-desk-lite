@@ -4,6 +4,7 @@ import { parseConfig, serverEnvSchema } from "../src/config/schema.ts";
 try {
   parseConfig(serverEnvSchema, {
     API_INTERNAL_URL: process.env.API_INTERNAL_URL,
+    BUSINESS_READ_ONLY: process.env.BUSINESS_READ_ONLY,
   });
 } catch (error) {
   console.error(error.message);
