@@ -124,6 +124,7 @@ describe('Scalar OpenAPI presentation', () => {
       'Health',
       'Identity',
       'Tickets',
+      'Agent Management',
       'Conversations',
       'Lifecycle',
       'Analysis',
@@ -176,6 +177,23 @@ describe('Scalar OpenAPI presentation', () => {
     expect(listTickets.responses).toHaveProperty('400');
     expect(listTickets.responses).toHaveProperty('403');
     expect(listTickets.description).toContain('Counts apply all filters except status');
+  });
+
+  it('documents the Admin Agent directory search and status filters', async () => {
+    const document = await readOpenApiDocument();
+    const agentList = getOperation(document, '/api/v1/agents', 'get');
+
+    expect(agentList.tags).toEqual(['Agent Management']);
+    expect(agentList.parameters?.map(({ name, in: parameterIn }) => [name, parameterIn])).toEqual(
+      expect.arrayContaining([
+        ['search', 'query'],
+        ['status', 'query'],
+      ]),
+    );
+    expect(agentList.responses).toHaveProperty('400');
+    expect(agentList.responses).toHaveProperty('401');
+    expect(agentList.responses).toHaveProperty('403');
+    expect(agentList.description).toContain('Agent names and login emails');
   });
 
   it('publishes applicable errors in the shared envelope, including field issues and request IDs', async () => {

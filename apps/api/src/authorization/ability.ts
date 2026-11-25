@@ -54,6 +54,7 @@ export type BusinessSubject =
   | KnowledgeArticleSubject
   | 'ProviderConfiguration'
   | ProviderConfigurationSubject
+  | 'AgentAccount'
   | 'Ticket'
   | TicketSubject
   | 'TicketMessage'
@@ -86,6 +87,7 @@ export function defineBusinessAbility(user: Pick<CurrentUser, 'id' | 'role'>): B
     case 'admin':
       can('read', 'CurrentUser', { id: user.id });
       can('read', 'SupportOverview');
+      can('read', 'AgentAccount');
       can('read', 'KnowledgeCategory');
       can('create', 'KnowledgeCategory');
       can('update', 'KnowledgeCategory');

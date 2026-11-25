@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Ticket,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -181,6 +182,7 @@ export function AuthenticatedWorkspace({
   );
   const nameInitial = [...user.name][0] ?? "?";
   const isOverview = pathname === "/desk/overview";
+  const isAgentManagement = pathname.startsWith("/desk/agents");
   const isKnowledgeArticles = pathname.startsWith("/desk/knowledge/articles");
   const isKnowledgeCategories = pathname === "/desk/knowledge/categories";
   const isAiRoute = pathname.startsWith("/desk/ai");
@@ -324,6 +326,7 @@ export function AuthenticatedWorkspace({
       <Link
         aria-current={
           !isOverview &&
+          !isAgentManagement &&
           !isKnowledgeArticles &&
           !isKnowledgeCategories &&
           !isAiRoute
@@ -337,6 +340,17 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
+      {user.role === "admin" && user.businessWritesAllowed ? (
+        <Link
+          aria-current={isAgentManagement ? "page" : undefined}
+          className={deskNavItemClass}
+          href="/desk/agents"
+          onClick={() => setMenuOpen(false)}
+        >
+          <Users aria-hidden="true" size={16} />
+          <span>{t("agentManagement")}</span>
+        </Link>
+      ) : null}
       <Button
         aria-controls="desk-knowledge-subnav"
         aria-expanded={knowledgeOpen}
@@ -565,11 +579,13 @@ export function AuthenticatedWorkspace({
                 ? t("overview")
                 : isKnowledgeArticles || isKnowledgeCategories
                   ? t("knowledge")
-                  : isAiAnalysis
-                    ? t("aiAnalysis")
-                    : isAiVector
-                      ? t("vectorProcessing")
-                      : t("tickets")}
+                  : isAgentManagement
+                    ? t("agentManagement")
+                    : isAiAnalysis
+                      ? t("aiAnalysis")
+                      : isAiVector
+                        ? t("vectorProcessing")
+                        : t("tickets")}
             </span>
           )}
           <span className="desk-topbar__spacer flex-1" />

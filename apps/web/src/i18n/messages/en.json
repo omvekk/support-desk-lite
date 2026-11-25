@@ -72,6 +72,7 @@
     "fictionalData": "Fictional demo data",
     "fictionalDataDescription": "Tickets and customer details are fictional demo content.",
     "overview": "Overview",
+    "agentManagement": "Agent management",
     "allAuthorizedScope": "All authorized tickets",
     "assignedScope": "Only tickets assigned to you",
     "role": "{role} · {scope}",
@@ -99,6 +100,41 @@
     "aiAnalysis": "AI analysis",
     "vectorProcessing": "Vector processing",
     "aiNavLabel": "AI assistant navigation"
+  },
+  "agentManagement": {
+    "title": "Agent management",
+    "intro": "Find an Agent by name, login email, or account status.",
+    "searchLabel": "Search Agents",
+    "searchPlaceholder": "Search by name or login email",
+    "statusFilterLabel": "Filter Agents by status",
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "reset": "Reset",
+    "table": {
+      "name": "Name",
+      "email": "Login email",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": "Account actions",
+    "loading": "Loading Agent accounts…",
+    "errorTitle": "Agent accounts could not be loaded",
+    "errorBody": "The account service could not be reached. Check your connection and try again.",
+    "retry": "Try again",
+    "emptyTitle": "No Agent accounts yet",
+    "emptyBody": "Agent accounts will appear here when they are available.",
+    "noMatchesTitle": "No Agents match these filters",
+    "noMatchesBody": "Adjust or clear the filters to view the Agent accounts that match.",
+    "clearFilters": "Clear filters",
+    "noAccessTitle": "Agent management is unavailable",
+    "noAccessBody": "Only Admins in full-business mode can view Agent accounts."
   },
   "aiAssistant": {
     "readOnlyTitle": "Read-only mode",

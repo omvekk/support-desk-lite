@@ -101,9 +101,11 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 自动化测试必须覆盖跨 Customer、跨 Agent 访问，负责人变更后的权限失效和并发写入，角色操作边界，以及数据库查询范围、条件更新与 CASL 规则的一致性；继续验证账号禁用、Closed、公开只读模式和响应数据隔离。既有业务规则与错误语义保持不变。决策理由见 [ADR](adr/0002-api-local-casl-authorization.md)，验收边界见 [Spec](../.scratch/support-desk-mvp/spec.md)。
 
-### 客服管理（待实现）
+### 客服管理（Ticket 01：Agent 列表）
 
-客服管理作为 API 业务能力按子路由组织。服务端对列表和写操作统一检查当前 Active Admin 身份与完整业务模式。Better Auth 继续负责身份、凭证与会话，沿用现有公开认证入口的 allowlist。禁用时账号状态、会话撤销、工单解除分配和内部事件通过同一事务保持一致，并与新建工单、改派和关闭协调。两种部署模式共用登录路由，由可信部署配置决定表单展示。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。API 对每次请求检查当前 Active Admin 及 `BUSINESS_READ_ONLY` 部署设置；公开只读 Demo 即使使用 Admin 会话也不能读取目录。授权以服务端配置和会话为准，不接受浏览器传来的角色或模式。
+
+Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳只在 `/api/v1/me` 返回当前账号为 Admin 且 `businessWritesAllowed` 为 true 时显示入口；直接访问页面的本地提示只用于导航体验，API 仍独立执行授权和部署模式检查。后续创建、编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ## AI 调用方案
 

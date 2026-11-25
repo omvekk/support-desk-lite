@@ -1,4 +1,18 @@
 export type {
+  AgentAccount,
+  AgentAccountList,
+  AgentAccountListQuery,
+  AgentAccountStatusFilter,
+} from './agent-management.js';
+export {
+  agentAccountListQuerySchema,
+  agentAccountListSchema,
+  agentAccountListSuccessResponseSchema,
+  agentAccountSchema,
+  agentAccountStatusFilterSchema,
+} from './agent-management.js';
+
+export type {
   KnowledgeArticleArchiveRequest,
   KnowledgeArticleCreateRequest,
   KnowledgeArticleDetail,

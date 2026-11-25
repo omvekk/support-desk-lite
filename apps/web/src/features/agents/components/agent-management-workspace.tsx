@@ -1,0 +1,367 @@
+"use client";
+
+import type { AgentAccount, AgentAccountStatusFilter } from "@repo/contracts";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
+import {
+  AlertTriangle,
+  LoaderCircle,
+  RefreshCw,
+  Search,
+  Users,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
+import { agentAccountListQueryOptions } from "@/features/agents/queries";
+import { useAgentAccountListFilters } from "@/features/agents/use-agent-account-list-filters";
+import { currentUserQueryOptions } from "@/features/auth/queries";
+
+const pageMainClass =
+  "agent-management-main mx-auto w-full max-w-[1480px] min-w-0 flex-1 px-7 pt-[26px] pb-14 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-5 [@media(max-width:820px)]:pb-[44px]";
+
+const stateCardClass =
+  "grid min-h-[200px] content-center justify-items-center gap-[9px] rounded-[14px] border border-border bg-card p-6 text-center shadow-3";
+
+const statusFilterClass =
+  "h-8! rounded-[7px]! border-border! px-2.5! text-[12.5px]! font-medium! text-muted-foreground! hover:border-input-hover! hover:bg-card! hover:text-foreground! aria-pressed:border-foreground! aria-pressed:bg-foreground! aria-pressed:text-primary-foreground!";
+
+const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
+  active: "border-accent-line bg-accent-soft text-accent-foreground",
+  disabled: "border-status-closed-line bg-status-closed-soft text-closed",
+};
+
+const skeletonRows = ["one", "two", "three", "four"] as const;
+
+function AgentStatus({ status }: { status: AgentAccount["status"] }) {
+  const t = useTranslations("agentManagement");
+  return (
+    <span
+      className={`inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${statusClass[status]}`}
+    >
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {t(`status.${status}`)}
+    </span>
+  );
+}
+
+function AgentName({ agent }: { agent: AgentAccount }) {
+  return (
+    <span className="flex min-w-0 items-center gap-[9px]">
+      <span
+        aria-hidden="true"
+        className="grid size-8 flex-none place-items-center rounded-full bg-avatar-agent text-[11px] font-semibold text-avatar-agent-ink"
+      >
+        {[...agent.name][0] ?? "?"}
+      </span>
+      <span className="min-w-0 [overflow-wrap:anywhere] text-[13.5px] font-semibold text-foreground">
+        {agent.name}
+      </span>
+    </span>
+  );
+}
+
+function AgentAccountRow({ agent }: { agent: AgentAccount }) {
+  return (
+    <TableRow className="agent-account-row hover:bg-surface-raised">
+      <TableCell className="h-[68px] px-[14px] py-3">
+        <AgentName agent={agent} />
+      </TableCell>
+      <TableCell className="h-[68px] px-[14px] py-3 text-[13px] leading-[1.5] whitespace-normal [overflow-wrap:anywhere] text-secondary-foreground">
+        {agent.email}
+      </TableCell>
+      <TableCell className="h-[68px] px-[14px] py-3">
+        <AgentStatus status={agent.status} />
+      </TableCell>
+      <TableCell className="h-[68px] px-[14px] py-3 text-[13px] text-muted-foreground">
+        <div className="agent-account-actions">—</div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function AgentAccountCard({ agent }: { agent: AgentAccount }) {
+  const t = useTranslations("agentManagement");
+  return (
+    <li className="agent-account-card grid min-w-0 gap-3 rounded-[12px] border border-border bg-card p-3.5 shadow-1">
+      <AgentName agent={agent} />
+      <div className="grid min-w-0 gap-1">
+        <span className="text-[11.5px] font-medium text-muted-foreground">
+          {t("table.email")}
+        </span>
+        <span className="min-w-0 [overflow-wrap:anywhere] text-[13px] leading-[1.5] text-secondary-foreground">
+          {agent.email}
+        </span>
+      </div>
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="grid min-w-0 gap-1">
+          <span className="text-[11.5px] font-medium text-muted-foreground">
+            {t("table.status")}
+          </span>
+          <AgentStatus status={agent.status} />
+        </div>
+        <div className="grid shrink-0 gap-1 justify-items-end">
+          <span className="text-[11.5px] font-medium text-muted-foreground">
+            {t("table.actions")}
+          </span>
+          <span className="agent-account-actions text-[13px] text-muted-foreground">
+            —
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function AgentListEmptyState({
+  hasFilters,
+  onClear,
+}: {
+  hasFilters: boolean;
+  onClear: () => void;
+}) {
+  const t = useTranslations("agentManagement");
+  return (
+    <section className={cn(stateCardClass, "agent-management-empty")}>
+      <span className="grid size-10 place-items-center rounded-[10px] bg-muted text-muted-foreground">
+        <Users aria-hidden size={19} />
+      </span>
+      <h2 className="m-0 text-[15px] font-semibold text-foreground">
+        {hasFilters ? t("noMatchesTitle") : t("emptyTitle")}
+      </h2>
+      <p className="m-0 max-w-[48ch] text-[13px] leading-[1.55] text-muted-foreground">
+        {hasFilters ? t("noMatchesBody") : t("emptyBody")}
+      </p>
+      {hasFilters ? (
+        <Button
+          className="mt-1 min-h-[34px] rounded-[7px]! text-[12.5px]! font-medium!"
+          onClick={onClear}
+          type="button"
+          variant="outline"
+        >
+          {t("clearFilters")}
+        </Button>
+      ) : null}
+    </section>
+  );
+}
+
+function AgentListLoading() {
+  const t = useTranslations("agentManagement");
+  return (
+    <section
+      aria-live="polite"
+      className="agent-management-loading overflow-hidden rounded-[14px] border border-border bg-card shadow-3"
+      role="status"
+    >
+      <div className="flex min-h-[46px] items-center gap-2 border-b border-line-soft px-[15px] text-[12.5px] text-muted-foreground">
+        <LoaderCircle aria-hidden className="animate-spin" size={15} />
+        {t("loading")}
+      </div>
+      <ul aria-hidden="true" className="m-0 grid list-none gap-0 p-0">
+        {skeletonRows.map((row) => (
+          <li
+            className="flex min-h-[62px] animate-pulse items-center gap-3 border-b border-line-soft px-[15px] py-3 last:border-0"
+            key={row}
+          >
+            <span className="size-8 rounded-full bg-muted" />
+            <span className="h-3 w-28 rounded bg-muted" />
+            <span className="ml-auto h-3 w-40 rounded bg-muted max-[620px]:hidden" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function AgentManagementWorkspace() {
+  const t = useTranslations("agentManagement");
+  const currentUser = useQuery(currentUserQueryOptions());
+  const user = currentUser.data;
+  const identityKey = user ? `${user.id}:${user.role}` : null;
+  const isAdmin = user?.role === "admin";
+  const canManageAgents = isAdmin && user.businessWritesAllowed;
+  const { filters, appliedFilters, updateFilters, clearFilters, canReset } =
+    useAgentAccountListFilters(identityKey);
+  const request = useMemo(
+    () => agentAccountListRequest(appliedFilters),
+    [appliedFilters],
+  );
+  const accounts = useQuery({
+    ...agentAccountListQueryOptions(user?.id ?? "", request),
+    enabled: Boolean(user?.id) && canManageAgents,
+  });
+
+  if (currentUser.isPending || (canManageAgents && accounts.isPending)) {
+    return (
+      <main className={pageMainClass}>
+        <AgentListLoading />
+      </main>
+    );
+  }
+
+  if (!user || !canManageAgents) {
+    return (
+      <main className={pageMainClass}>
+        <section className="agent-management-forbidden grid min-h-[200px] content-center justify-items-center gap-2 rounded-[14px] border border-border bg-card p-6 text-center">
+          <h1 className="m-0 text-[15px] font-semibold text-foreground">
+            {t("noAccessTitle")}
+          </h1>
+          <p className="m-0 max-w-[48ch] text-[13.5px] leading-[1.55] text-muted-foreground">
+            {t("noAccessBody")}
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  const list = accounts.data?.items ?? [];
+  const hasFilters =
+    filters.status !== "all" || filters.search.trim().length > 0;
+  const statusOptions: AgentAccountStatusFilter[] = [
+    "all",
+    "active",
+    "disabled",
+  ];
+
+  return (
+    <main className={pageMainClass}>
+      <header className="mb-[18px]">
+        <h1 className="agent-management-heading text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.018em] text-foreground">
+          {t("title")}
+        </h1>
+        <p className="mt-[5px] text-[13.5px] leading-normal text-muted-foreground">
+          {t("intro")}
+        </p>
+      </header>
+
+      <div className="mb-3 flex min-w-0 flex-wrap items-center gap-2.5">
+        <div className="relative min-w-0 flex-[1_1_320px] max-w-[520px]">
+          <label className="sr-only" htmlFor="agent-account-search">
+            {t("searchLabel")}
+          </label>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+            size={15}
+          />
+          <Input
+            autoComplete="off"
+            className="agent-account-search h-[38px] rounded-[7px]! border-input px-2.5 pl-8 text-[13px]! text-secondary-foreground placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/10"
+            id="agent-account-search"
+            onChange={(event) =>
+              updateFilters({ search: event.currentTarget.value })
+            }
+            placeholder={t("searchPlaceholder")}
+            type="search"
+            value={filters.search}
+          />
+        </div>
+        <Button
+          className="agent-account-reset h-[38px] shrink-0 rounded-[7px]! border-input bg-card px-2.5 text-[13px]! font-medium! text-secondary-foreground hover:bg-secondary disabled:opacity-50"
+          disabled={!canReset}
+          onClick={clearFilters}
+          type="button"
+          variant="outline"
+        >
+          {t("reset")}
+        </Button>
+      </div>
+
+      <fieldset className="m-0 mb-[14px] flex min-w-0 flex-wrap gap-1.5 border-0 p-0">
+        <legend className="sr-only">{t("statusFilterLabel")}</legend>
+        {statusOptions.map((status) => (
+          <Button
+            aria-pressed={filters.status === status}
+            className={statusFilterClass}
+            key={status}
+            onClick={() => updateFilters({ status })}
+            type="button"
+            variant="outline"
+          >
+            {t(`filters.${status}`)}
+          </Button>
+        ))}
+      </fieldset>
+
+      {accounts.isError ? (
+        <section className={cn(stateCardClass, "agent-management-error")}>
+          <span className="grid size-10 place-items-center rounded-[10px] bg-danger-soft text-danger">
+            <AlertTriangle aria-hidden size={19} />
+          </span>
+          <h2 className="m-0 text-[15px] font-semibold text-foreground">
+            {t("errorTitle")}
+          </h2>
+          <p
+            className="m-0 max-w-[48ch] text-[13px] leading-[1.55] text-muted-foreground"
+            role="alert"
+          >
+            {t("errorBody")}
+          </p>
+          <Button
+            className="mt-1 min-h-[34px] rounded-[7px]! text-[12.5px]! font-medium!"
+            onClick={() => void accounts.refetch()}
+            type="button"
+            variant="outline"
+          >
+            <RefreshCw aria-hidden size={13} />
+            {t("retry")}
+          </Button>
+        </section>
+      ) : accounts.isPending ? (
+        <AgentListLoading />
+      ) : list.length === 0 ? (
+        <AgentListEmptyState hasFilters={hasFilters} onClear={clearFilters} />
+      ) : (
+        <>
+          <div className="agent-account-table hidden overflow-hidden rounded-[14px] border border-border bg-card shadow-3 min-[821px]:block">
+            <Table className="table-fixed border-collapse">
+              <colgroup>
+                <col className="w-[28%]" />
+                <col className="w-[36%]" />
+                <col className="w-[14%]" />
+                <col className="w-[22%]" />
+              </colgroup>
+              <TableHeader className="bg-surface-raised">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="h-10 px-[14px] text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    {t("table.name")}
+                  </TableHead>
+                  <TableHead className="h-10 px-[14px] text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    {t("table.email")}
+                  </TableHead>
+                  <TableHead className="h-10 px-[14px] text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    {t("table.status")}
+                  </TableHead>
+                  <TableHead className="h-10 px-[14px] text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    {t("table.actions")}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {list.map((agent) => (
+                  <AgentAccountRow agent={agent} key={agent.id} />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="agent-account-mobile m-0 grid min-w-0 list-none gap-2 p-0 min-[821px]:hidden">
+            {list.map((agent) => (
+              <AgentAccountCard agent={agent} key={agent.id} />
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  );
+}

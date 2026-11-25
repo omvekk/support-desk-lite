@@ -72,6 +72,7 @@
     "fictionalData": "虚构演示数据",
     "fictionalDataDescription": "工单与客户信息仅用于演示，均为虚构内容。",
     "overview": "概览",
+    "agentManagement": "客服管理",
     "allAuthorizedScope": "显示所有已授权工单",
     "assignedScope": "仅显示分配给你的工单",
     "role": "{role} · {scope}",
@@ -99,6 +100,41 @@
     "aiAnalysis": "AI 分析",
     "vectorProcessing": "向量数据处理",
     "aiNavLabel": "AI 助手导航"
+  },
+  "agentManagement": {
+    "title": "客服管理",
+    "intro": "按姓名、登录邮箱或账号状态查找客服。",
+    "searchLabel": "搜索客服",
+    "searchPlaceholder": "按姓名或登录邮箱搜索",
+    "statusFilterLabel": "按状态筛选客服",
+    "filters": {
+      "all": "全部",
+      "active": "已启用",
+      "disabled": "已禁用"
+    },
+    "status": {
+      "active": "已启用",
+      "disabled": "已禁用"
+    },
+    "reset": "重置",
+    "table": {
+      "name": "姓名",
+      "email": "登录邮箱",
+      "status": "状态",
+      "actions": "操作"
+    },
+    "actions": "账号操作",
+    "loading": "正在加载客服账号…",
+    "errorTitle": "暂时无法读取客服列表",
+    "errorBody": "无法连接到账号服务。请检查网络后重试。",
+    "retry": "重试",
+    "emptyTitle": "还没有客服账号",
+    "emptyBody": "可用的客服账号会显示在这里。",
+    "noMatchesTitle": "没有符合这些筛选条件的客服",
+    "noMatchesBody": "调整或清除筛选条件，可查看符合条件的客服账号。",
+    "clearFilters": "清除筛选",
+    "noAccessTitle": "无法访问客服管理",
+    "noAccessBody": "只有完整业务模式下的 Admin 可以查看客服账号。"
   },
   "aiAssistant": {
     "readOnlyTitle": "只读模式",

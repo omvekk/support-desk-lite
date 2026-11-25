@@ -2,6 +2,7 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
 import { cors } from 'hono/cors';
+import { createAgentRouter } from './agents/agent-router.js';
 import { createTicketAnalysisRouter } from './analysis/analysis-router.js';
 import type { TicketAnalysisQueue } from './analysis/enqueue-ticket-analysis.js';
 import { createBetterAuthEntrypoint } from './auth/better-auth-entrypoint.js';
@@ -79,6 +80,7 @@ export function createApp(
     .route(apiMountPath, createHealthRouter())
     .route(apiMountPath, createCurrentUserRouter(routerOptions))
     .route(apiMountPath, createSupportOverviewRouter(routerOptions))
+    .route(apiMountPath, createAgentRouter(routerOptions))
     .route(apiMountPath, createTicketsRouter(routerOptions))
     .route(apiMountPath, createKnowledgeRouter(routerOptions))
     .route(apiMountPath, createTicketAnalysisRouter(routerOptions))
@@ -105,6 +107,10 @@ export function createApp(
         name: 'Tickets',
         description:
           'Role-scoped ticket retrieval, creation, assignment, and manually confirmed fields.',
+      },
+      {
+        name: 'Agent Management',
+        description: 'Full-business Admin reads of Agent account identity and status.',
       },
       {
         name: 'Conversations',
