@@ -22,8 +22,8 @@ import {
   agentAccountPasswordResetFieldErrors,
   agentAccountPasswordResetFormSchema,
 } from "@/features/agents/agent-account-edit-form";
+import { agentAccountActionErrorMessageKey } from "@/features/agents/agent-account-error-message";
 import { resetAgentAccountPassword } from "@/features/agents/requests";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
 
 const fieldLabelClass =
   "text-[12.5px] font-semibold leading-[1.4] text-secondary-foreground";
@@ -128,17 +128,12 @@ export function ResetAgentPasswordDialog({
     t,
   );
   const alertMessage = alert
-    ? alert instanceof ApiHttpError && alert.status === 401
-      ? t("errors.sessionExpired")
-      : alert instanceof ApiHttpError && alert.status === 403
-        ? t("errors.forbidden")
-        : alert instanceof ApiHttpError && alert.status === 404
-          ? t("errors.agentNotFound")
-          : alert instanceof ApiHttpError && alert.status === 503
-            ? t("errors.sessionRevocationFailed")
-            : alert instanceof ApiNetworkError
-              ? t("errors.network")
-              : t("errors.passwordResetGeneric")
+    ? t(
+        agentAccountActionErrorMessageKey(alert, {
+          fallback: "errors.passwordResetGeneric",
+          sessionRevocationFailed: "errors.sessionRevocationFailed",
+        }),
+      )
     : undefined;
 
   return (

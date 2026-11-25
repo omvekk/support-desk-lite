@@ -15,8 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { clientEnv } from "@/config/env.client";
+import { agentAccountActionErrorMessageKey } from "@/features/agents/agent-account-error-message";
 import { disableAgentAccount } from "@/features/agents/requests";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import { ApiNetworkError } from "@/lib/api/http-client";
 
 export function DisableAgentDialog({
   agent,
@@ -67,15 +68,13 @@ export function DisableAgentDialog({
   }
 
   const errorMessage = error
-    ? error instanceof ApiHttpError && error.status === 401
-      ? t("errors.sessionExpired")
-      : error instanceof ApiHttpError && error.status === 403
-        ? t("errors.disableForbidden")
-        : error instanceof ApiHttpError && error.status === 404
-          ? t("errors.agentNotFound")
-          : error instanceof ApiNetworkError
-            ? t("errors.disableNetwork")
-            : t("errors.disableGeneric")
+    ? t(
+        agentAccountActionErrorMessageKey(error, {
+          fallback: "errors.disableGeneric",
+          forbidden: "errors.disableForbidden",
+          network: "errors.disableNetwork",
+        }),
+      )
     : undefined;
 
   return (

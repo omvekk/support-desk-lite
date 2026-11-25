@@ -34,6 +34,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { clientEnv } from "@/config/env.client";
+import {
+  type AgentManagementErrorMessageKey,
+  agentAccountActionErrorMessageKey,
+} from "@/features/agents/agent-account-error-message";
 import { agentAccountListRequest } from "@/features/agents/agent-account-list-request";
 import { CreateAgentDialog } from "@/features/agents/components/create-agent-dialog";
 import { DisableAgentDialog } from "@/features/agents/components/disable-agent-dialog";
@@ -47,7 +51,6 @@ import { enableAgentAccount } from "@/features/agents/requests";
 import { useAgentAccountListFilters } from "@/features/agents/use-agent-account-list-filters";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { invalidateTicketLists } from "@/features/tickets/query-keys";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
 
 const pageMainClass =
   "agent-management-main mx-auto w-full max-w-[1480px] min-w-0 flex-1 px-7 pt-[26px] pb-14 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-5 [@media(max-width:820px)]:pb-[44px]";
@@ -74,12 +77,7 @@ type AgentManagementFeedback = {
 
 type AgentEnableFailure = {
   agentName: string;
-  messageKey:
-    | "errors.sessionExpired"
-    | "errors.agentNotFound"
-    | "errors.enableForbidden"
-    | "errors.enableNetwork"
-    | "errors.enableGeneric";
+  messageKey: AgentManagementErrorMessageKey;
 };
 
 function agentMatchesCurrentFilters(
@@ -536,16 +534,11 @@ export function AgentManagementWorkspace() {
         });
       }
     } catch (cause) {
-      let messageKey: AgentEnableFailure["messageKey"] = "errors.enableGeneric";
-      if (cause instanceof ApiHttpError && cause.status === 401) {
-        messageKey = "errors.sessionExpired";
-      } else if (cause instanceof ApiHttpError && cause.status === 403) {
-        messageKey = "errors.enableForbidden";
-      } else if (cause instanceof ApiHttpError && cause.status === 404) {
-        messageKey = "errors.agentNotFound";
-      } else if (cause instanceof ApiNetworkError) {
-        messageKey = "errors.enableNetwork";
-      }
+      const messageKey = agentAccountActionErrorMessageKey(cause, {
+        fallback: "errors.enableGeneric",
+        forbidden: "errors.enableForbidden",
+        network: "errors.enableNetwork",
+      });
       setEnableFailure({ agentName: agent.name, messageKey });
       if (user?.id) {
         await queryClient.invalidateQueries({

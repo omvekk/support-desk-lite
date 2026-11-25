@@ -22,8 +22,9 @@ import {
   agentAccountEditFieldErrors,
   agentAccountEditFormSchema,
 } from "@/features/agents/agent-account-edit-form";
+import { agentAccountActionErrorMessageKey } from "@/features/agents/agent-account-error-message";
 import { updateAgentAccount } from "@/features/agents/requests";
-import { ApiHttpError, ApiNetworkError } from "@/lib/api/http-client";
+import { ApiHttpError } from "@/lib/api/http-client";
 
 const fieldLabelClass =
   "text-[12.5px] font-semibold leading-[1.4] text-secondary-foreground";
@@ -115,19 +116,13 @@ export function EditAgentDialog({
   const nameError = fieldErrorMessage(form.formState.errors.name?.message, t);
   const emailError = fieldErrorMessage(form.formState.errors.email?.message, t);
   const alertMessage = alert
-    ? alert instanceof ApiHttpError && alert.status === 401
-      ? t("errors.sessionExpired")
-      : alert instanceof ApiHttpError && alert.status === 403
-        ? t("errors.forbidden")
-        : alert instanceof ApiHttpError && alert.status === 404
-          ? t("errors.agentNotFound")
-          : alert instanceof ApiHttpError && alert.status === 503
-            ? t("errors.sessionRevocationFailed")
-            : alert instanceof ApiNetworkError
-              ? t("errors.network")
-              : alert instanceof ApiHttpError && alert.status === 409
-                ? t("errors.emailInUse")
-                : t("errors.updateGeneric")
+    ? t(
+        agentAccountActionErrorMessageKey(alert, {
+          fallback: "errors.updateGeneric",
+          conflict: "errors.emailInUse",
+          sessionRevocationFailed: "errors.sessionRevocationFailed",
+        }),
+      )
     : undefined;
 
   return (
