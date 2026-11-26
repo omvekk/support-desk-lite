@@ -190,6 +190,8 @@ Confirmed on 2026-11-04; remaining UI follow-up is tracked by [Ticket 19](issues
 
 ## Public Read-Only Demo and Full-Business Mode
 
+The [Demo Mode follow-up](../demo-mode/spec.md) supersedes the UI restriction below. Role- and state-appropriate controls remain visible, and attempted writes receive feedback at submission. The API and Worker deployment restrictions continue to apply.
+
 - Maintain one business implementation. A server-side configuration determines whether business writes are allowed; the browser cannot override it.
 - Full-business mode must support the real end-to-end workflow from ticket creation through Customer closure, with actual PostgreSQL persistence, Round Robin, BullMQ Worker, and AI integration.
 - Public read-only mode permits login, logout, switching between displayed demo accounts, and authorized reads. Role switching uses normal authentication and does not permit arbitrary role modification.

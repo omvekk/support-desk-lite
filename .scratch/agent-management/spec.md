@@ -2,6 +2,8 @@
 
 Status: resolved
 
+The [Demo Mode follow-up](../demo-mode/spec.md#deployment-and-access) supersedes the full-business-only restriction on Agent Management reads. The access and test decisions below describe the original delivery.
+
 ## Problem Statement
 
 Admins need to onboard and manage Agents without changing account records outside Support Desk Lite. When an Agent is disabled, the Admin needs to find and take responsibility for the Agent's unfinished tickets. Today, disabling an account blocks access and future assignments, but the existing tickets still need to be transferred or unassigned individually.

@@ -145,6 +145,8 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 
 ## 4. 执行迁移并初始化演示数据
 
+首位管理员交互式初始化已在 [Demo Mode Spec](../.scratch/demo-mode/spec.md#first-admin-initialization) 中确认，功能待实现。交付后，正式的完整业务环境按迁移、初始化管理员、启动应用的顺序部署。需要虚构账号和案例数据的展示环境使用本节的 Demo Seed。
+
 首次部署必须迁移数据库；后续发布在启动新版本前应用该版本已有迁移。迁移前备份目标数据库，并停止应用与 Worker，避免迁移期间继续写入。从旧版环境变量 Provider 升级时，必须先停止并移除旧 Worker 再迁移或移除 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`；只删除 Compose profile 不会终止已运行的旧进程。
 
 这里的“一次性容器”表示只执行一次迁移任务、完成后退出的普通容器，不是 1Panel 的编排类型或名为“一次性容器”的菜单项。按 [1Panel 容器文档](https://1panel-dev.github.io/docs/v2/user_manual/containers/container/)，应进入 **容器列表 → 创建容器**，不是编排创建页面。先在镜像管理中拉取本次 maintenance 镜像，再创建普通容器：
@@ -233,6 +235,8 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式再用测试工单验证创建、Worker 分析、客服回复和 Customer 关闭，并发布一篇公开知识文章确认索引从 pending/processing 进入 available；真实 AI 分析与 Embedding 会消耗账户额度。
 
 ## 7. 公开只读部署
+
+公开演示连接只含虚构业务数据的数据库。如果原完整业务环境包含真实数据，公开前先将 `DATABASE_URL` 指向演示数据库。数据展示和客服目录的后续规则见 [Demo Mode Spec](../.scratch/demo-mode/spec.md)。
 
 公开演示使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，保持 `BUSINESS_READ_ONLY=true`，并移除已废弃的 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`。`AI_PROVIDER_ENCRYPTION_KEY` 可留空或删除；只读 API 与误启动的只读 Worker 都不需要它，也不会访问 Provider。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
 

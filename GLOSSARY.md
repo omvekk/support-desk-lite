@@ -4,6 +4,9 @@ A single-organization support desk where customers submit tickets and support st
 
 ## Language
 
+**Demo Mode**:
+A deployment mode for exploring role-appropriate workflows with fictional business data. Business changes and live AI execution are unavailable.
+
 **Customer**:
 A user who submits tickets and follows their progress, with access limited to their own tickets and public conversation.
 _Avoid_: Client
@@ -13,7 +16,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings. In full-business mode, an Admin can manage Agent accounts, including creating Active Agents with initial credentials.
+A support user with access to all tickets, authority to assign or reassign them to **Agents**, and responsibility for managing knowledge and AI Assistant settings. An Admin can view the Agent directory in **Demo Mode** and manage Agent accounts in full-business mode, including creating Active Agents with initial credentials.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.
