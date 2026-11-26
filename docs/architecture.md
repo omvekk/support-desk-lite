@@ -117,6 +117,10 @@ Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查
 
 Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
 
+### 首位 Admin 初始化（Demo Mode Ticket 06）
+
+完整业务部署通过 API runner 的 `node dist/auth/initialize-first-admin-cli.js` 在迁移后、启动应用前创建首位 Admin。命令要求交互终端与显式的 `BUSINESS_READ_ONLY=false`，并在接收密码前拒绝已有 Admin；事务内再次检查已有 Admin 和跨角色、大小写无关的邮箱唯一性。首位账号尚无可调用 Admin 插件的会话，因此初始化在 transaction-scoped Better Auth 实例上通过 `internalAdapter.createUser`、`password.hash` 与 `internalAdapter.linkAccount` 创建用户和标准 credential。写入失败会回滚两条记录。CLI 不新增 Better Auth HTTP 入口，已有登录、退出和 session-check allowlist 保持不变。
+
 ### 客服管理（Ticket 03：编辑资料与重置凭证）
 
 `PATCH /api/v1/agents/{agentId}` 与 `POST /api/v1/agents/{agentId}/password` 继续由 `agents/` 子路由拥有。CASL、Active Admin 检查、完整业务模式检查和 Agent 目标角色检查仍在 Hono 业务入口执行。资料更新调用公开 `auth.api.adminUpdateUser`；只改姓名时不撤销会话，邮箱实际变化后在同一 Drizzle transaction 内调用 `auth.api.revokeUserSessions`。密码重置调用 `auth.api.setUserPassword` 并在同一事务内撤销所有会话。大小写无关邮箱重复检查和唯一索引属于 Support Desk 业务约束；任何失败都回滚资料、凭证和会话变化。创建事务、编辑事务和邮箱冲突不再使用登录竞态 advisory lock、独立锁池或退避重试。
