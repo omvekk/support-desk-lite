@@ -36,9 +36,6 @@ type OverviewTicket =
 const mainClass =
   "support-overview-main mx-auto w-full max-w-[1480px] min-w-0 px-7 pt-[26px] pb-14 [@media(max-width:820px)]:px-4 [@media(max-width:820px)]:pt-5 [@media(max-width:820px)]:pb-[44px]";
 
-const readonlyClass =
-  "support-overview-readonly mb-5 rounded-[8px] border border-warning-line bg-warning-soft px-3 py-[10px] text-[12.5px] leading-[1.55] text-amber-deep";
-
 const headingClass =
   "support-overview-heading mb-[18px] flex flex-wrap items-end justify-between gap-3.5 [@media(max-width:620px)]:items-start";
 
@@ -301,11 +298,6 @@ export function SupportOverviewWorkspace() {
 
   return (
     <main className={mainClass}>
-      {!currentUser.data?.businessWritesAllowed ? (
-        <div className={readonlyClass} role="status">
-          <strong>{t("readOnlyTitle")}</strong> {t("readOnlyDescription")}
-        </div>
-      ) : null}
       <header className={headingClass}>
         <div>
           <h1 className={pageTitleClass}>{t("title")}</h1>

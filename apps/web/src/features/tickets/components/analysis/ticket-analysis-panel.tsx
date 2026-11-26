@@ -346,7 +346,7 @@ export function TicketAnalysisPanel({
               <div className="ticket-analysis-reply min-w-0 rounded-[8px] border border-accent-line bg-surface-analysis-reply px-3 py-[11px]">
                 <p className={generatedClass}>{readyReply}</p>
                 <div className="ticket-analysis-reply-footer mt-[9px] flex flex-wrap items-center gap-2 border-t border-line-soft pt-2">
-                  {writesAllowed && status !== "closed" ? (
+                  {status !== "closed" ? (
                     <Button
                       className={ticketButtonQuietClass}
                       onClick={() => onInsertSuggestion(readyReply)}
@@ -359,11 +359,7 @@ export function TicketAnalysisPanel({
                   <span className="ticket-analysis-tag rounded-[5px] border border-border px-[7px] py-1 text-[10.5px] text-muted-foreground">
                     {t("neverAutoSend")}
                   </span>
-                  {!writesAllowed ? (
-                    <span className="ticket-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground">
-                      {t("readOnlyNotice")}
-                    </span>
-                  ) : status === "closed" ? (
+                  {status === "closed" ? (
                     <span className="ticket-status-hint mt-[5px] block text-[11.5px] leading-[1.45] text-muted-foreground">
                       {t("closedNotice")}
                     </span>
@@ -405,11 +401,9 @@ export function TicketAnalysisPanel({
         <footer className="ticket-analysis-footer border-t border-line-soft px-4 py-2.5 text-[11.5px] leading-[1.5] text-muted-foreground">
           {status === "closed"
             ? t("closedReviewOnly")
-            : writesAllowed
-              ? replyInsufficient
-                ? t("insufficientKnowledgeFooter")
-                : t("reviewBeforeSend")
-              : t("readOnlyNoSend")}
+            : replyInsufficient
+              ? t("insufficientKnowledgeFooter")
+              : t("reviewBeforeSend")}
         </footer>
       ) : null}
     </section>
