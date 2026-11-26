@@ -236,6 +236,7 @@
   "aiAssistant": {
     "readOnlyTitle": "只读模式",
     "readOnlyBody": "你可以查看服务配置和当前默认项，但不能新增、编辑或切换默认项。",
+    "demoActionUnavailable": "演示模式下无法执行此操作",
     "noAccessTitle": "无权访问 AI 助手设置",
     "noAccessBody": "只有 Admin 可以查看和管理模型供应商。Agent 账户的侧栏不会显示这个入口。",
     "backToTickets": "返回工单",

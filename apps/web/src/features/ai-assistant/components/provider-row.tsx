@@ -8,21 +8,18 @@ import { Button } from "@/components/ui/button";
 export function ProviderRow({
   provider,
   providerType,
-  readOnly,
   activationPending,
   onEdit,
   onSetDefault,
 }: {
   provider: ProviderConfiguration;
   providerType: ProviderType;
-  readOnly: boolean;
   activationPending: boolean;
   onEdit: (provider: ProviderConfiguration) => void;
   onSetDefault: (provider: ProviderConfiguration) => void;
 }) {
   const t = useTranslations("aiAssistant");
   const isVector = providerType === "embedding";
-  const disabledTitle = readOnly ? t("readOnlyBody") : undefined;
   const Icon = isVector ? Layers : Sparkles;
 
   return (
@@ -121,10 +118,9 @@ export function ProviderRow({
                 aria-label={`${t("edit")} ${provider.displayName}`}
                 className="text-[13px]! font-semibold!"
                 data-edit-provider={provider.id}
-                disabled={readOnly || activationPending}
+                disabled={activationPending}
                 onClick={() => onEdit(provider)}
                 size="sm"
-                title={disabledTitle}
                 type="button"
                 variant="outline"
               >
@@ -135,10 +131,9 @@ export function ProviderRow({
                 aria-label={`${t("setAsDefault")} ${provider.displayName}`}
                 className="text-[13px]! font-semibold!"
                 data-set-default={provider.id}
-                disabled={readOnly || activationPending}
+                disabled={activationPending}
                 onClick={() => onSetDefault(provider)}
                 size="sm"
-                title={disabledTitle}
                 type="button"
                 variant="outline"
               >

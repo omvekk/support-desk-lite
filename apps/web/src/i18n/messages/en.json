@@ -236,6 +236,7 @@
   "aiAssistant": {
     "readOnlyTitle": "Read-only mode",
     "readOnlyBody": "You can view provider configuration and the current default, but you cannot add, edit, or change the default.",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "noAccessTitle": "No access to AI assistant settings",
     "noAccessBody": "Only Admins can view and manage model providers. Agent accounts do not see this entry in the sidebar.",
     "backToTickets": "Back to tickets",

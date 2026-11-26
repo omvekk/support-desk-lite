@@ -1,5 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { ProviderConfiguration } from "@repo/contracts";
+import type {
+  EmbeddingRebuildSummary,
+  ProviderConfiguration,
+  ProviderConfigurationList,
+} from "@repo/contracts";
 import { expectNoHorizontalOverflow } from "./layout-helpers";
 
 const apiOrigin = "http://127.0.0.1:4410";
@@ -69,6 +73,140 @@ function providerRow(page: Page, name: string) {
 }
 
 test.describe("AI assistant settings", () => {
+  test("Actual Demo Mode reads the seeded Analysis provider and keeps add local", async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.E2E_BUSINESS_READ_ONLY !== "true",
+      "Run with E2E_BUSINESS_READ_ONLY=true for actual Demo Mode acceptance.",
+    );
+    test.setTimeout(150_000);
+    await page.waitForTimeout(10_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await signIn(page, demoAdmin.email, demoAdmin.password);
+
+    const providerResponse = await page.request.get(
+      `${apiOrigin}/api/v1/providers`,
+    );
+    expect(providerResponse.status()).toBe(200);
+    const providerBody = (await providerResponse.json()) as {
+      data: ProviderConfigurationList;
+    };
+    const seededAnalysisProvider = providerBody.data.items.find(
+      (provider) => provider.displayName === "Demo AI Analysis",
+    );
+    expect(seededAnalysisProvider).toMatchObject({
+      providerType: "analysis",
+      isDefault: false,
+    });
+    expect(providerBody.data.defaults.analysis).toBeNull();
+
+    const summaryResponse = await page.request.get(
+      `${apiOrigin}/api/v1/providers/embedding-rebuild`,
+    );
+    expect(summaryResponse.status()).toBe(200);
+    const summaryBody = (await summaryResponse.json()) as {
+      data: EmbeddingRebuildSummary;
+    };
+    expect(summaryBody.data.status).toMatch(
+      /^(not_configured|empty|rebuilding|completed|completed_with_failures)$/,
+    );
+    const readPayload = JSON.stringify([providerBody, summaryBody]);
+    expect(readPayload).not.toMatch(
+      /apiKey|ciphertext|demo-synthetic-analysis-key/i,
+    );
+
+    const businessWrites: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.url().includes("/api/v1/providers") &&
+        request.method() !== "GET"
+      ) {
+        businessWrites.push(`${request.method()} ${request.url()}`);
+      }
+    });
+    await page.goto("/desk/ai/analysis");
+    await expect(
+      page.getByRole("heading", { name: "Demo AI Analysis" }),
+    ).toBeVisible();
+    const analysisSampleRow = providerRow(page, "Demo AI Analysis");
+    await expect(analysisSampleRow).toContainText("Candidate");
+    await expect(
+      page.getByRole("button", { name: "Add analysis provider" }).first(),
+    ).toBeEnabled();
+
+    await analysisSampleRow.getByRole("button", { name: /Edit/ }).click();
+    const editAnalysis = openProviderDialog(page, /Edit analysis provider/);
+    await editAnalysis
+      .getByLabel(/Display name/)
+      .fill("Prepared demo analysis");
+    await editAnalysis.getByRole("button", { name: "Save provider" }).click();
+    await expect(editAnalysis.getByRole("alert")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(editAnalysis.getByLabel(/Display name/)).toHaveValue(
+      "Prepared demo analysis",
+    );
+    await editAnalysis.getByRole("button", { name: "Cancel" }).click();
+
+    await analysisSampleRow
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "This action is unavailable in demo mode." }),
+    ).toContainText("This action is unavailable in demo mode.");
+    await expect(analysisSampleRow).toHaveAttribute("data-default", "false");
+
+    await page
+      .getByRole("button", { name: "Switch to Simplified Chinese" })
+      .click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await page.goto("/desk/ai/vector");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(page, 390);
+    await expect(
+      page.getByRole("heading", { name: "向量数据处理" }),
+    ).toBeVisible();
+    const rebuildSummary = page.getByTestId("ai-rebuild-summary");
+    await expect(rebuildSummary).toBeVisible();
+    await expect(rebuildSummary).toHaveAttribute(
+      "data-status",
+      /^(not_configured|empty|rebuilding|completed|completed_with_failures)$/,
+    );
+    await expect(
+      providerRow(page, "Demo deterministic embedding"),
+    ).toHaveAttribute("data-default", "true");
+
+    await page.getByRole("button", { name: "新增向量服务" }).first().click();
+    const addVector = openProviderDialog(page, /新增向量服务/);
+    await fillProvider(page, {
+      name: "准备好的向量服务",
+      baseUrl: "https://vector-prepared.example/v1",
+      modelId: "vector-prepared-model",
+      key: "demo-only-vector-key",
+    });
+    await addVector.getByRole("button", { name: "保存服务" }).click();
+    await expect(addVector.getByRole("alert")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
+    await expect(addVector.getByLabel(/显示名称/)).toHaveValue(
+      "准备好的向量服务",
+    );
+    await expect(addVector.getByLabel(/API Base URL/)).toHaveValue(
+      "https://vector-prepared.example/v1",
+    );
+    await expect(addVector.getByLabel(/模型 ID/)).toHaveValue(
+      "vector-prepared-model",
+    );
+    await expect(addVector.getByLabel(/API 密钥/)).toHaveValue(
+      "demo-only-vector-key",
+    );
+    await expectNoHorizontalOverflow(page, 390);
+    expect(businessWrites).toEqual([]);
+  });
+
   test("Admin navigation, breadcrumb, mobile drawer, and locale parity", async ({
     page,
   }) => {
@@ -1447,12 +1585,22 @@ test.describe("AI assistant settings", () => {
     expect(providerRequests).toEqual([]);
   });
 
-  test("Read-only Admins can read providers but cannot write", async ({
+  test("Demo Admins can prepare provider changes and are stopped at the final action", async ({
     page,
   }) => {
     test.setTimeout(150_000);
     await page.waitForTimeout(10_000);
     await page.setViewportSize({ width: 1440, height: 1000 });
+
+    const businessWrites: string[] = [];
+    page.on("request", (request) => {
+      if (
+        request.url().includes("/api/v1/providers") &&
+        request.method() !== "GET"
+      ) {
+        businessWrites.push(`${request.method()} ${request.url()}`);
+      }
+    });
 
     await page.route("**/api/v1/me", async (route) => {
       const response = await route.fetch();
@@ -1468,6 +1616,10 @@ test.describe("AI assistant settings", () => {
       });
     });
     await page.route("**/api/v1/providers", async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.fulfill({ status: 403, body: "Unexpected provider write" });
+        return;
+      }
       await route.fulfill({
         contentType: "application/json",
         body: JSON.stringify(
@@ -1523,66 +1675,193 @@ test.describe("AI assistant settings", () => {
         contentType: "application/json",
         body: JSON.stringify(
           apiSuccess({
-            activationId: null,
-            providerConfigurationId: null,
-            status: "not_configured",
+            activationId: "44444444-4444-4444-8444-444444444444",
+            providerConfigurationId: mockDefaultId,
+            status: "empty",
             totalArticles: 0,
             completedArticles: 0,
             failedArticles: 0,
             superseded: false,
             eligibleArticleCount: 0,
-            activatedAt: null,
+            activatedAt: "2026-11-20T00:00:00.000Z",
           }),
         ),
       });
     });
 
-    const businessWrites: string[] = [];
-    page.on("request", (request) => {
-      if (
-        request.url().includes("/api/v1/") &&
-        request.method() !== "GET" &&
-        !request.url().includes("/api/v1/me")
-      ) {
-        businessWrites.push(`${request.method()} ${request.url()}`);
+    await page.route("**/api/v1/providers/**", async (route) => {
+      if (route.request().method() !== "GET") {
+        await route.fulfill({ status: 403, body: "Unexpected provider write" });
+        return;
       }
+      await route.continue();
     });
 
     await signIn(page, demoAdmin.email, demoAdmin.password);
     await page.goto("/desk/ai/analysis");
-    await expect(page.getByText("Read-only mode")).toBeVisible();
-    await expect(
-      page.getByText(
-        "You can view provider configuration and the current default, but you cannot add, edit, or change the default.",
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Current default")).toBeVisible();
+    await expect(page.getByText("Read-only mode")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Add analysis provider" }).first(),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await expect(
       providerRow(page, "Read-only candidate").getByRole("button", {
         name: /Edit/,
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await expect(
       providerRow(page, "Read-only candidate").getByRole("button", {
         name: /Set as default/,
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
+    await expect(providerRow(page, "Read-only default")).toContainText(
+      "Current default",
+    );
+    await expect(
+      providerRow(page, "Read-only default").getByRole("button", {
+        name: /Edit/,
+      }),
+    ).toHaveCount(0);
+
+    await providerRow(page, "Read-only candidate")
+      .getByRole("button", { name: /Set as default/ })
+      .click();
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: "This action is unavailable in demo mode." }),
+    ).toContainText("This action is unavailable in demo mode.");
     await expect(providerRow(page, "Read-only default")).toContainText(
       "Current default",
     );
 
+    await page
+      .getByRole("button", { name: "Add analysis provider" })
+      .first()
+      .click();
+    const addAnalysis = openProviderDialog(page, /Add analysis provider/);
+    await fillProvider(page, {
+      name: "Prepared analysis provider",
+      baseUrl: "https://analysis-prepared.example/v1",
+      modelId: "analysis-prepared-model",
+      key: "demo-only-analysis-key",
+    });
+    await addAnalysis.getByLabel(/Model ID/).press("Enter");
+    await expect(addAnalysis.getByRole("alert")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(addAnalysis.getByLabel(/Display name/)).toHaveValue(
+      "Prepared analysis provider",
+    );
+    await expect(addAnalysis.getByLabel(/API Base URL/)).toHaveValue(
+      "https://analysis-prepared.example/v1",
+    );
+    await expect(addAnalysis.getByLabel(/Model ID/)).toHaveValue(
+      "analysis-prepared-model",
+    );
+    await expect(addAnalysis.getByLabel(/API key/)).toHaveValue(
+      "demo-only-analysis-key",
+    );
+    await addAnalysis.getByRole("button", { name: "Cancel" }).click();
+
+    await providerRow(page, "Read-only candidate")
+      .getByRole("button", { name: /Edit/ })
+      .click();
+    const editAnalysis = openProviderDialog(page, /Edit analysis provider/);
+    await editAnalysis
+      .getByLabel(/Display name/)
+      .fill("Prepared analysis edit");
+    await editAnalysis.getByLabel(/Display name/).press("Enter");
+    await expect(editAnalysis.getByRole("alert")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(editAnalysis.getByLabel(/Display name/)).toHaveValue(
+      "Prepared analysis edit",
+    );
+    await editAnalysis.getByRole("button", { name: "Cancel" }).click();
+
     await page.goto("/desk/ai/vector");
-    await expect(page.getByText("Read-only mode")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Switch to Simplified Chinese" })
+      .click();
     await expect(
-      page.getByRole("button", { name: "Add vector provider" }).first(),
-    ).toBeDisabled();
+      page.getByRole("heading", { name: "向量数据处理" }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(page, 390);
+    await expect(
+      page.getByRole("button", { name: "新增向量服务" }).first(),
+    ).toBeEnabled();
     await expect(
       providerRow(page, "Read-only vector candidate").getByRole("button", {
-        name: /Set as default/,
+        name: /编辑/,
       }),
-    ).toBeDisabled();
+    ).toBeEnabled();
+    await expect(
+      providerRow(page, "Read-only vector candidate").getByRole("button", {
+        name: /设为默认/,
+      }),
+    ).toBeEnabled();
+    await expect(
+      providerRow(page, "Read-only vector default").getByRole("button", {
+        name: /编辑/,
+      }),
+    ).toHaveCount(0);
+
+    await page.getByRole("button", { name: "新增向量服务" }).first().click();
+    const addVector = openProviderDialog(page, /新增向量服务/);
+    await fillProvider(page, {
+      name: "准备好的向量服务",
+      baseUrl: "https://vector-prepared.example/v1",
+      modelId: "vector-prepared-model",
+      key: "demo-only-vector-key",
+    });
+    await addVector.getByRole("button", { name: "保存服务" }).click();
+    await expect(addVector.getByRole("alert")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
+    await expect(addVector.getByLabel(/显示名称/)).toHaveValue(
+      "准备好的向量服务",
+    );
+    await expect(addVector.getByLabel(/API Base URL/)).toHaveValue(
+      "https://vector-prepared.example/v1",
+    );
+    await expect(addVector.getByLabel(/模型 ID/)).toHaveValue(
+      "vector-prepared-model",
+    );
+    await expect(addVector.getByLabel(/API 密钥/)).toHaveValue(
+      "demo-only-vector-key",
+    );
+    await addVector.getByRole("button", { name: "取消" }).click();
+
+    await providerRow(page, "Read-only vector candidate")
+      .getByRole("button", { name: /编辑/ })
+      .click();
+    const editVector = openProviderDialog(page, /编辑向量服务/);
+    await editVector.getByLabel(/显示名称/).fill("准备好的向量编辑");
+    await editVector.getByLabel(/显示名称/).press("Enter");
+    await expect(editVector.getByRole("alert")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
+    await expect(editVector.getByLabel(/显示名称/)).toHaveValue(
+      "准备好的向量编辑",
+    );
+    await editVector.getByRole("button", { name: "取消" }).click();
+
+    await providerRow(page, "Read-only vector candidate")
+      .getByRole("button", { name: /设为默认/ })
+      .click();
+    const switchDialog = page.getByRole("dialog", { name: "确认切换向量服务" });
+    await expect(switchDialog).toBeVisible();
+    await switchDialog.getByRole("checkbox").check();
+    await switchDialog.getByRole("button", { name: "确认切换并重建" }).click();
+    await expect(switchDialog.getByRole("alert")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
+    await expect(switchDialog).toBeVisible();
+    await expect(switchDialog).toContainText("Read-only vector default");
+    await expectNoHorizontalOverflow(page, 390);
+
     expect(businessWrites).toEqual([]);
   });
 });

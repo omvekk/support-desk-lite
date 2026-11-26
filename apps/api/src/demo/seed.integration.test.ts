@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiKeyCipher } from '../providers/api-key-cipher.js';
 import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
+import { demoAnalysisProviderConfigurationId } from './demo-analysis-provider-fixture.js';
 import { allDemoTicketIds, demoTicketFixtureKeys, demoTicketId } from './demo-fixture-ids.js';
 import {
   demoKnowledgeArticleFixtures,
@@ -273,6 +274,31 @@ if (!testDatabaseUrl) {
       expect(new Set(replyStates.map((entry) => entry.replyStatus))).toEqual(
         new Set(['ready', 'not_started', 'insufficient_knowledge', 'failed']),
       );
+
+      const analysisProviderSamples = await database.db
+        .select({
+          id: providerConfiguration.id,
+          providerType: providerConfiguration.providerType,
+          apiKeyEncrypted: providerConfiguration.apiKeyEncrypted,
+        })
+        .from(providerConfiguration)
+        .where(eq(providerConfiguration.id, demoAnalysisProviderConfigurationId));
+      const analysisDefaults = await database.db
+        .select({ providerConfigurationId: providerDefault.providerConfigurationId })
+        .from(providerDefault)
+        .where(eq(providerDefault.providerType, 'analysis'));
+
+      expect(analysisProviderSamples).toHaveLength(1);
+      expect(analysisProviderSamples[0]?.providerType).toBe('analysis');
+      expect(analysisProviderSamples[0]?.apiKeyEncrypted).toMatch(/^v1\./);
+      expect(analysisProviderSamples[0]?.apiKeyEncrypted).not.toContain(
+        'demo-synthetic-analysis-key',
+      );
+      expect(
+        analysisDefaults.every(
+          (entry) => entry.providerConfigurationId !== demoAnalysisProviderConfigurationId,
+        ),
+      ).toBe(true);
     });
 
     it('preserves an Admin-selected Embedding default when the demo seed runs again', async () => {

@@ -12,7 +12,6 @@ import { ProviderFormDialog } from "@/features/ai-assistant/components/provider-
 import { ProviderListSection } from "@/features/ai-assistant/components/provider-list-section";
 import {
   NoAccessPanel,
-  ReadOnlyBanner,
   SettingsAlert,
   type SettingsFeedback,
 } from "@/features/ai-assistant/components/settings-feedback";
@@ -43,7 +42,7 @@ export function AnalysisSettingsWorkspace() {
   const currentUser = useQuery(currentUserQueryOptions());
   const accountId = currentUser.data?.id ?? "";
   const isAdmin = currentUser.data?.role === "admin";
-  const readOnly = currentUser.data?.businessWritesAllowed === false;
+  const demoMode = currentUser.data?.businessWritesAllowed === false;
   const [dialogTarget, setDialogTarget] = useState<DialogTarget | null>(null);
   const [feedback, setFeedback] = useState<SettingsFeedback>(null);
   const [pendingDefaultId, setPendingDefaultId] = useState<string | null>(null);
@@ -141,9 +140,7 @@ export function AnalysisSettingsWorkspace() {
         isAdmin ? (
           <Button
             className="h-9 border border-foreground bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
-            disabled={readOnly}
             onClick={() => setDialogTarget({ mode: "add" })}
-            title={readOnly ? t("readOnlyBody") : undefined}
             type="button"
           >
             <Plus aria-hidden size={16} />
@@ -202,7 +199,6 @@ export function AnalysisSettingsWorkspace() {
     <main className={aiAssistantPageMainClass}>
       {header}
       <SettingsAlert feedback={feedback} onDismiss={() => setFeedback(null)} />
-      {readOnly ? <ReadOnlyBanner /> : null}
 
       {providersQuery.data ? (
         <SummaryGrid>
@@ -235,13 +231,19 @@ export function AnalysisSettingsWorkspace() {
         }
         onRetry={() => void providersQuery.refetch()}
         onSetDefault={(provider) => {
-          if (readOnly || provider.isDefault) return;
+          if (provider.isDefault) return;
+          if (demoMode) {
+            setFeedback({
+              tone: "error",
+              message: t("demoActionUnavailable"),
+            });
+            return;
+          }
           setPendingDefaultId(provider.id);
           activation.mutate(provider);
         }}
         providerType="analysis"
         providers={providers}
-        readOnly={readOnly}
       />
 
       <p className="mt-3.5 flex items-start gap-1.5 text-[12.5px] leading-normal text-muted-foreground">
@@ -250,6 +252,7 @@ export function AnalysisSettingsWorkspace() {
       </p>
 
       <ProviderFormDialog
+        demoMode={demoMode}
         onOpenChange={(open) => {
           if (!open) setDialogTarget(null);
         }}
