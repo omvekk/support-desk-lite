@@ -303,12 +303,12 @@ test.describe("Demo Mode knowledge management", () => {
       hasText: "演示 · 账户与邀请",
     });
     await renameRow.getByRole("button", { name: /Rename|重命名/ }).click();
-    const renameName = page.getByLabel(/Category name|分类名称/);
+    const renameName = page.getByLabel("Category name", { exact: true });
     const renameFormRow = page
       .getByRole("listitem")
       .filter({ has: renameName });
     await renameName.fill("Renamed category draft");
-    await page.getByRole("button", { name: /^Save$|^保存$/ }).click();
+    await renameName.press("Enter");
     await expect(renameFormRow.getByRole("status")).toHaveText(
       "This action is unavailable in demo mode.",
     );
@@ -319,15 +319,43 @@ test.describe("Demo Mode knowledge management", () => {
     ).toHaveCount(2);
     await expect(renameName).toHaveValue("Renamed category draft");
 
-    await page
-      .getByRole("button", { name: "Switch to Simplified Chinese" })
-      .click();
     await expect(renameFormRow.getByRole("status")).toHaveText(
-      "演示模式下无法执行此操作",
+      "This action is unavailable in demo mode.",
     );
-    await expect(page.getByLabel("分类名称", { exact: true })).toHaveValue(
-      "Renamed category draft",
+
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: /Category management|分类管理/ }),
+    ).toBeVisible();
+    const demoActionFeedbackText =
+      /This action is unavailable in demo mode\.|演示模式下无法执行此操作/;
+    const clickRenameRow = page.locator("li").filter({
+      hasText: "演示 · 账户与邀请",
+    });
+    await expect(
+      clickRenameRow
+        .getByRole("status")
+        .filter({ hasText: demoActionFeedbackText }),
+    ).toHaveCount(0);
+    await clickRenameRow.getByRole("button", { name: /Rename|重命名/ }).click();
+    const clickRenameName = page.getByLabel("Category name", { exact: true });
+    const clickRenameFormRow = page
+      .getByRole("listitem")
+      .filter({ has: clickRenameName });
+    await clickRenameName.fill("Renamed category draft by click");
+    await expect(
+      clickRenameFormRow.getByRole("status").filter({
+        hasText: demoActionFeedbackText,
+      }),
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: /^Save$|^保存$/ }).click();
+    await expect(clickRenameFormRow.getByRole("status")).toContainText(
+      demoActionFeedbackText,
     );
+    await expect(clickRenameName).toHaveValue(
+      "Renamed category draft by click",
+    );
+
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, 390);
     expect(writes).toEqual([]);

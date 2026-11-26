@@ -103,7 +103,7 @@ AI Provider 的 Base URL、模型 ID 与 API Key 不再出现在编排参数中�
 | --- | --- | --- |
 | `API_IMAGE` | `api.image`、`worker.image`；本机构建标签 | 必填，API runner 的完整镜像标签；Worker 复用它。 |
 | `WEB_IMAGE` | `web.image`；本机构建标签 | 必填，Web runner 的完整镜像标签。 |
-| `COMPOSE_PROFILES` | Compose 服务选择 | 完整业务填 `analysis`；公开只读留空，不注入容器。 |
+| `COMPOSE_PROFILES` | Compose 服务选择 | 生产模板默认 `analysis`；可写展示库可清空以只运行 API/Web；公开只读必须留空，不注入容器。 |
 | `SYSTEM_NETWORK` | `networks.system.name` | 必填，现有 1Panel 公共网络，PostgreSQL、Redis 已加入；仅 API、Worker 接入。 |
 | `API_HOST_PORT` | `api.ports` | 必填，模板为 `127.0.0.1:4000`，Compose 追加 `:4000`。 |
 | `WEB_HOST_PORT` | `web.ports` | 必填，模板为 `127.0.0.1:3000`，Compose 追加 `:3000`。 |
@@ -126,6 +126,8 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 
 `NEXT_PUBLIC_API_URL` 只供本机构建，`MAINTENANCE_IMAGE` 只供一次性迁移使用；当前 Compose 不读取这两个变量。Web 运行时只需要内部 API 地址，数据库、Redis 和认证密钥留在 API/Worker。
 
+生产模板默认设置 `COMPOSE_PROFILES=analysis`，因此原样使用模板会在可写模式中选中 `worker`。正式业务库通常需要分析与知识索引；可写展示库若暂时只运行 API/Web，应将 profile 清空。公开只读 Demo 必须清空该值。
+
 先保存配置，完成下一节迁移后再启动业务服务。如果 1Panel 保存编排时已经自动启动，请先停止 `web`、`api`、`worker`，直到迁移和首次数据初始化完成。不要启动尚未迁移的新版本服务。
 
 ### 3.1 从环境变量 Provider 升级（一次性切换）
@@ -141,11 +143,11 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 7. **首次受管重建。**确认已发布 Public 知识进入后台重建；设置页显示当前重建状态与完成/失败计数，文章级状态和失败重试仍在 Knowledge 列表。重建期间阅读与关键词搜索保持可用，但新建检索可能暂时返回「知识不足」；旧版没有 activation 身份的分块在首次受管重建完成前永远不参与检索。文章重建完成则逐篇恢复检索资格。
 8. **恢复 Worker。**设置 `COMPOSE_PROFILES=analysis`、`BUSINESS_READ_ONLY=false` 并启动 Worker；用一个测试工单确认后续分析走新默认配置，再发布或重试一篇 Public 知识确认向量索引可用。最后才在服务商侧吊销旧 Key。
 
-全新安装没有 Provider 行：完成迁移后，直接以 `AI_PROVIDER_ENCRYPTION_KEY` 启动 API/Web，验证健康、登录和授权读取；AI 分析与发布索引会按缺少默认配置的技术失败路径显示可重试状态，Worker 启动不会崩溃也不会发起外发调用。随后按第 6 步配置默认项并触发首次重建。没有 Worker 的只读部署见第 7 节。
+全新安装没有 Provider 行：完成迁移后，先按第 4 节选择并完成数据库初始化——真实业务库运行首位 Admin CLI，可写展示库和公开 Demo 运行 Demo Seed；然后再启动 API/Web 并验证健康、登录和授权读取。AI 分析与发布索引会按缺少默认配置的技术失败路径显示可重试状态。若保留生产模板的 `analysis` profile，Worker 可以启动且不会因缺少默认项发起 Provider 调用；不需要 Worker 时清空 profile。随后按第 6 节配置默认项并触发首次重建。公开只读部署只运行 API/Web，见第 7 节。
 
-## 4. 执行迁移并初始化演示数据
+## 4. 执行迁移并按部署模式初始化
 
-首位管理员交互式初始化按 [Demo Mode Spec](../.scratch/demo-mode/spec.md#first-admin-initialization) 执行。完整业务环境按迁移、初始化管理员、可选 Demo Seed、启动应用的顺序部署。公开 Demo 使用 Demo Seed 创建虚构账号，不运行首位管理员命令。
+首次部署先迁移数据库，再按数据库用途选择一种初始化路径：正式业务库运行首位 Admin CLI；可写展示库和公开演示库运行 Demo Seed。不要在同一个展示库先运行 Admin CLI 再运行 Demo Seed。初始化边界见 [Demo Mode Spec](../.scratch/demo-mode/spec.md#first-admin-initialization)。
 
 首次部署必须迁移数据库；后续发布在启动新版本前应用该版本已有迁移。迁移前备份目标数据库，并停止应用与 Worker，避免迁移期间继续写入。从旧版环境变量 Provider 升级时，必须先停止并移除旧 Worker 再迁移或移除 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`；只删除 Compose profile 不会终止已运行的旧进程。
 
@@ -174,9 +176,9 @@ node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
 
 只填 `drizzle-kit migrate` 时，入口脚本会将其交给 Node 执行，导致 `Cannot find module '/repo/packages/db/drizzle-kit'`，迁移不会运行。上述完整命令只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
 
-### 完整业务环境初始化首位 Admin
+### 正式业务库：初始化首位 Admin
 
-新建的完整业务数据库在迁移后、启动 `api`/`web`/`worker` 前，使用本次 API runner 镜像再运行一次交互式初始化。命令连接的 `DATABASE_URL` 必须与刚迁移的目标库和后续 API 完全一致，并设置 `BUSINESS_READ_ONLY=false`。如果完整业务展示环境还需要虚构工单和知识库 fixture，先初始化自己的 Admin，再按下一节运行 Demo Seed；Seed 会保留现有账号。
+仅为存放真实业务数据的正式业务库执行此初始化。数据库迁移后、启动 `api`/`web`（以及启用分析功能时的 `worker`）前，使用本次 API runner 镜像运行一次交互式初始化。命令连接的 `DATABASE_URL` 必须与刚迁移的目标库和后续 API 完全一致，并设置 `BUSINESS_READ_ONLY=false`。这条路径不运行 Demo Seed。
 
 在 1Panel 通过 **容器列表 → 创建容器** 创建普通的一次性容器：
 
@@ -192,9 +194,13 @@ corepack pnpm --filter @repo/api build
 corepack pnpm --filter @repo/api initialize:admin
 ```
 
-如果数据库里已有任意 Admin（包括 Disabled Admin），命令会说明初始化已完成并保留现有数据。它只接受交互终端；Demo Mode 和非交互执行都会拒绝。初始化后的 Admin 使用普通登录页登录。公开只读 Demo 仍按下一节迁移后执行 Seed 的路径准备虚构登录账号。
+如果数据库里已有任意 Admin（包括 Disabled Admin），命令会说明初始化已完成并保留现有数据。它只接受交互终端；Demo Mode 和非交互执行都会拒绝。初始化后的 Admin 使用普通登录页登录。
 
-首次需要演示账号、工单与知识库 fixture 时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
+### 可写展示库与公开演示库：准备演示数据
+
+可写展示库和公开演示库在迁移后均通过 Demo Seed 创建预设虚构账号、工单、知识库和 Provider 样例。不要先运行首位 Admin CLI；Seed 会建立演示用 Admin，公开环境通过演示登录卡进入。可写展示库按完整业务模式启动，公开演示库按[只读模式](#7-公开只读部署)启动。
+
+通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，只接入 `system` 公共网络，将命令覆盖为：
 
 ```sh
 node dist/demo/seed-cli.js
@@ -238,7 +244,15 @@ location /api/ {
 
 客服管理交付应在合并前确认完整业务和公开只读 Demo 的 API 都启用了 Better Auth 限流。检查交付配置已移除隔离评审时的临时关闭设置。 [客服管理评审与合并要求](../.scratch/agent-management/spec.md#review-and-merge-readiness)
 
-迁移及首次 Seed 成功后，在 1Panel 部署编排，确认 `api`、`web`、`worker` 均已运行，API 健康检查通过。当前 Compose 未配置自动重启策略；如需要进程退出或 VPS 重启后自动恢复，可在 1Panel 编排中为三个常驻服务添加 `restart: unless-stopped`。
+完成迁移和对应模式的初始化后，按以下清单启动常驻服务：
+
+| 部署模式 | 初始化 | 启动服务 |
+| --- | --- | --- |
+| 正式业务库（真实业务数据） | 首位 Admin CLI | `api`、`web`；生产模板默认设置 `COMPOSE_PROFILES=analysis`，因此也会启动 `worker`。 |
+| 可写展示库（虚构演示数据） | Demo Seed；不运行首位 Admin CLI | `api`、`web`；生产模板默认同样会选中 `worker`。若暂不运行 Worker，设置 `COMPOSE_PROFILES=`；启用实际分析或索引前配置真实 Provider。 |
+| 公开只读 Demo（虚构演示数据） | Demo Seed；不运行首位 Admin CLI | 仅 `api`、`web`；设置 `BUSINESS_READ_ONLY=true` 并清空 `COMPOSE_PROFILES`，不启动 `worker`。 |
+
+在 1Panel 部署编排后，确认表中对应服务运行且 API 健康检查通过。当前 Compose 未配置自动重启策略；如需要进程退出或 VPS 重启后自动恢复，可在 1Panel 编排中为该模式实际启用的常驻服务添加 `restart: unless-stopped`。
 
 如果通过 SSH 管理同一个项目，进入 1Panel 实际编排目录，使用相同项目名称和环境文件：
 
@@ -247,18 +261,20 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env pull
 docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env up -d
 docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env ps
-docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env logs --tail=100 api web worker
+docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-project.env logs --tail=100 api web
 ```
+
+仅在启用了 `analysis` profile 的模式中，再将 `worker` 加到 `logs` 命令查看日志。
 
 替换实际项目名称和文件路径。1Panel 网页配置不会自动导出到 SSH Shell；若使用自己的环境文件，将它放在仓库之外、限制读取权限，并填入与 1Panel 一致的值。`config --quiet` 仅检查解析，不输出完整密钥配置。
 
-检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式再用测试工单验证创建、Worker 分析、客服回复和 Customer 关闭，并发布一篇公开知识文章确认索引从 pending/processing 进入 available；真实 AI 分析与 Embedding 会消耗账户额度。
+检查 `https://support.example.com/login`、`/api/v1/health`、`/api/v1/openapi.json`；配置了可选文档代理时再检查 `/reference`。健康接口不检查 PostgreSQL 或 Redis，仍需实际登录并读取工单来确认数据库、认证、CORS 和 Cookie 正常。完整业务模式用测试工单验证创建、客服回复和 Customer 关闭。只有在启用了 `analysis` Worker 并配置了对应的真实 Analysis 与 Embedding Provider 时，才要求进一步验证 Worker 分析完成及公开知识文章索引进入 available；真实 AI 分析与 Embedding 会消耗账户额度。
 
 ## 7. 公开只读部署
 
 公开演示连接只含虚构业务数据的数据库。如果原完整业务环境包含真实数据，公开前先将 `DATABASE_URL` 指向演示数据库。数据展示和客服目录的后续规则见 [Demo Mode Spec](../.scratch/demo-mode/spec.md)。
 
-公开演示使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，保持 `BUSINESS_READ_ONLY=true`，并移除已废弃的 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`。`AI_PROVIDER_ENCRYPTION_KEY` 可留空或删除；只读 API 与误启动的只读 Worker 都不需要它，也不会访问 Provider。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
+公开演示在迁移后通过 Demo Seed 准备虚构数据，使用相同镜像和编排，将编排环境调整如下，清空 `COMPOSE_PROFILES`，保持 `BUSINESS_READ_ONLY=true`，并移除已废弃的 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`。公开演示只启动 API 和 Web，不运行首位 Admin CLI 或 Worker。`AI_PROVIDER_ENCRYPTION_KEY` 可留空或删除；只读 API 不会访问 Provider。其他镜像、端口、网络、数据库、认证和 Web 参数保持有效：
 
 ```dotenv
 COMPOSE_PROFILES=
@@ -279,7 +295,7 @@ docker compose --project-name support-desk-lite-prod --env-file /path/to/1panel-
 
 ## 8. 后续发布和备份
 
-后续发布先在本地电脑构建并推送三个新标签。然后在 VPS 上按顺序操作：备份数据库 → 停止 Web/API/Worker → 拉取新 maintenance 镜像并迁移 → 更新 `API_IMAGE`、`WEB_IMAGE` → 拉取并重新创建常驻服务 → 验证登录、工单、知识库索引和 Worker。迁移失败时不要启动新版本。保留上一版本标签；数据库迁移可能不向后兼容，不能仅回退镜像就认定完成回滚。
+后续发布先在本地电脑构建并推送三个新标签。然后在 VPS 上按顺序操作：备份数据库 → 停止 Web/API（启用分析 profile 时也停止 Worker）→ 拉取新 maintenance 镜像并迁移 → 更新 `API_IMAGE`、`WEB_IMAGE` → 拉取并重新创建当前模式需要的服务 → 验证登录、工单和相应的分析/知识库流程。迁移失败时不要启动新版本。保留上一版本标签；数据库迁移可能不向后兼容，不能仅回退镜像就认定完成回滚。
 
 由 1Panel 管理 PostgreSQL 一致性备份和 Redis 持久化数据备份，并单独保存受访问控制的部署配置、`BETTER_AUTH_SECRET`、`AI_PROVIDER_ENCRYPTION_KEY` 与必要凭据。`AI_PROVIDER_ENCRYPTION_KEY` 必须与数据库备份配套保存；丢失后数据库中的 Provider API Key 无法解密。当前没有密钥轮换流程，升级或迁移时应保持同一密钥。应用容器不保存附件或业务文件，替换它们不会替代或清空外部数据库。不要删除 PostgreSQL/Redis 的持久卷。
 

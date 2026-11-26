@@ -92,10 +92,34 @@ function CategoryRow({
   const pending = renameMutation.isPending || deleteMutation.isPending;
   const canDelete = category.referenceCount === 0;
 
+  function submitRename() {
+    onActionStart();
+    setDemoActionUnavailable(false);
+    runBusinessWriteGate(
+      writesAllowed,
+      () => {
+        const parsed = knowledgeCategoryFormSchema.safeParse({ name });
+        if (!parsed.success) {
+          onError(t("validation.name"));
+          return;
+        }
+        renameMutation.mutate(parsed.data.name);
+      },
+      () => setDemoActionUnavailable(true),
+    );
+  }
+
   if (editing) {
     return (
       <li className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-1 transition-colors hover:border-input max-[640px]:grid-cols-1">
-        <div className="col-span-full flex flex-wrap items-center gap-2">
+        <form
+          className="col-span-full flex flex-wrap items-center gap-2"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitRename();
+          }}
+        >
           <Input
             aria-label={t("renameLabel")}
             className={`h-[34px] max-w-[320px] flex-[1_1_200px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
@@ -106,27 +130,9 @@ function CategoryRow({
           />
           <Button
             disabled={pending}
-            onClick={() => {
-              onActionStart();
-              setDemoActionUnavailable(false);
-              runBusinessWriteGate(
-                writesAllowed,
-                () => {
-                  const parsed = knowledgeCategoryFormSchema.safeParse({
-                    name,
-                  });
-                  if (!parsed.success) {
-                    onError(t("validation.name"));
-                    return;
-                  }
-                  renameMutation.mutate(parsed.data.name);
-                },
-                () => setDemoActionUnavailable(true),
-              );
-            }}
             className="text-[13px]! font-semibold!"
             size="sm"
-            type="button"
+            type="submit"
           >
             {renameMutation.isPending ? (
               <LoaderCircle aria-hidden className="animate-spin" size={16} />
@@ -147,7 +153,7 @@ function CategoryRow({
           >
             {t("cancel")}
           </Button>
-        </div>
+        </form>
         {demoActionUnavailable ? (
           <p
             aria-live="polite"

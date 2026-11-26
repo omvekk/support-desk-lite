@@ -1729,10 +1729,8 @@ test.describe("AI assistant settings", () => {
       .getByRole("button", { name: /Set as default/ })
       .click();
     await expect(
-      page
-        .getByRole("alert")
-        .filter({ hasText: "This action is unavailable in demo mode." }),
-    ).toContainText("This action is unavailable in demo mode.");
+      providerRow(page, "Read-only candidate").getByRole("status"),
+    ).toHaveText("This action is unavailable in demo mode.");
     await expect(providerRow(page, "Read-only default")).toContainText(
       "Current default",
     );

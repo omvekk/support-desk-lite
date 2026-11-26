@@ -72,17 +72,13 @@ async function createFirstAdmin(
       if (existingUser) throw new Error('first_admin_email_in_use');
 
       const transactionAuth = auth.forDatabaseTransaction(transaction);
-      const authContext = await transactionAuth.$context;
-      const createdUser = await authContext.internalAdapter.createUser(
-        { name: 'Admin', email, role: 'admin', banned: false, emailVerified: false },
-        { method: 'admin' },
-      );
-      const passwordHash = await authContext.password.hash(password);
-      await authContext.internalAdapter.linkAccount({
-        providerId: 'credential',
-        accountId: createdUser.id,
-        userId: createdUser.id,
-        password: passwordHash,
+      await transactionAuth.api.createUser({
+        body: {
+          name: 'Admin',
+          email,
+          password,
+          role: 'admin',
+        },
       });
     });
     return 'created';

@@ -119,7 +119,7 @@ Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处�
 
 ### 首位 Admin 初始化（Demo Mode Ticket 06）
 
-完整业务部署通过 API runner 的 `node dist/auth/initialize-first-admin-cli.js` 在迁移后、启动应用前创建首位 Admin。命令要求交互终端与显式的 `BUSINESS_READ_ONLY=false`，并在接收密码前拒绝已有 Admin；事务内再次检查已有 Admin 和跨角色、大小写无关的邮箱唯一性。首位账号尚无可调用 Admin 插件的会话，因此初始化在 transaction-scoped Better Auth 实例上通过 `internalAdapter.createUser`、`password.hash` 与 `internalAdapter.linkAccount` 创建用户和标准 credential。写入失败会回滚两条记录。CLI 不新增 Better Auth HTTP 入口，已有登录、退出和 session-check allowlist 保持不变。
+完整业务部署通过 API runner 的 `node dist/auth/initialize-first-admin-cli.js` 在迁移后、启动应用前创建首位 Admin。命令要求交互终端与显式的 `BUSINESS_READ_ONLY=false`，并在接收密码前拒绝已有 Admin；事务内再次检查已有 Admin 和跨角色、大小写无关的邮箱唯一性。首位账号尚无 Admin 会话，因此 CLI 在 transaction-scoped Better Auth 实例上调用公开的 `auth.api.createUser` 服务端方法，不传入会话 headers；该方法统一创建用户和标准 credential，并与外层事务原子提交。写入失败会回滚账号和凭证。CLI 不新增 Better Auth HTTP 入口，已有登录、退出和 session-check allowlist 保持不变。
 
 ### 客服管理（Ticket 03：编辑资料与重置凭证）
 
