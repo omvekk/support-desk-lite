@@ -59,7 +59,7 @@ Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负�
 
 语言偏好保存在浏览器 Cookie 中，与 Better Auth 账号无关；切换 Customer、Agent、Admin 身份仍保留当前语言。不增加数据库用户语言字段、跨设备同步或语言偏好 API。首次没有已保存偏好时按浏览器的 `Accept-Language` 偏好匹配中文或英文，中文映射为 `zh-CN`，没有匹配项时默认 `en`；用户手动选择并保存后，以该偏好为准。
 
-翻译范围包括导航、标题、按钮、状态/优先级/分类的显示名称，表单标签、占位符与校验错误，空状态、加载状态、操作反馈、确认弹窗和 Demo 只读提示。Web 根据稳定 API 错误码映射用户可读的本地化提示，保持错误契约不变，不依赖翻译任意服务端消息。工单标题和描述、公开回复、内部备注及 AI 生成内容保留原文，不提供自动翻译；API 枚举、数据库值和业务规则不随界面语言改变。中英文共用已确认的 `DESIGN.md` 视觉系统，并适应英文文案长度。
+翻译范围包括导航、标题、按钮、状态/优先级/分类的显示名称，表单标签、占位符与校验错误，空状态、加载状态、操作反馈、确认弹窗，以及 Demo Mode 标识和受限操作反馈。Web 根据稳定 API 错误码映射用户可读的本地化提示，保持错误契约不变，不依赖翻译任意服务端消息。工单标题和描述、公开回复、内部备注及 AI 生成内容保留原文，不提供自动翻译；API 枚举、数据库值和业务规则不随界面语言改变。中英文共用已确认的 `DESIGN.md` 视觉系统，并适应英文文案长度。
 
 五个工单状态统一由 next-intl 翻译资源管理：Open / 待处理、In Progress / 进行中、Waiting Customer / 待客户回复、Resolved / 已解决、Closed / 已关闭。具体名称已确认，不再由各组件自行调整；列表、详情、筛选项、状态变更记录和状态操作入口复用同一套翻译。历史事件保存原始状态值，展示时按当前 UI Locale 翻译，不保存本地化标签。语言切换同步更新各处状态显示，数据库枚举、API 返回值、业务逻辑和用户原始内容保持不变；Resolved 与 Closed 的业务区别及既有状态流转规则继续生效。完整显示名称表见 Spec。
 
@@ -103,9 +103,9 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 ### 客服管理（Ticket 01：Agent 列表）
 
-Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。API 对每次请求检查当前 Active Admin 及 `BUSINESS_READ_ONLY` 部署设置；公开只读 Demo 即使使用 Admin 会话也不能读取目录。授权以服务端配置和会话为准，不接受浏览器传来的角色或模式。
+Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。Active Admin 在完整业务和 Demo 两种模式都可读取及筛选目录；Demo 的 `BUSINESS_READ_ONLY` 边界只阻止账号、凭证和状态变更。Agent 与 Customer 仍被拒绝访问。授权以服务端会话和部署配置为准，不接受浏览器传来的角色或模式。
 
-Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳只在 `/api/v1/me` 返回当前账号为 Admin 且 `businessWritesAllowed` 为 true 时显示入口；直接访问页面的本地提示只用于导航体验，API 仍独立执行授权和部署模式检查。后续编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳在 `/api/v1/me` 确认当前账号为 Active Admin 时显示入口，不依赖 `businessWritesAllowed`；Active Admin 在两种部署模式下都可打开页面并读取目录。`businessWritesAllowed` 只控制账号变更动作在最终交互处的 Demo 反馈，API 仍独立执行每项读写授权及只读写入限制。后续编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ### 客服管理（Ticket 02：创建 Active Agent）
 
