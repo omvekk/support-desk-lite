@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
+import { runKnowledgeWriteAction } from "@/features/knowledge/demo-action";
 import {
   knowledgeFieldFocusClass,
   knowledgePageMainClass as pageMainClass,
@@ -30,6 +31,7 @@ import { ApiHttpError } from "@/lib/api/http-client";
 type Feedback =
   | { tone: "success"; message: string }
   | { tone: "error"; message: string }
+  | { tone: "error"; messageKey: "demoActionUnavailable" }
   | null;
 
 function resolveMutationError(error: unknown, fallback: string) {
@@ -44,6 +46,7 @@ function CategoryRow({
   onRenamed,
   onDeleted,
   onError,
+  onDemoActionUnavailable,
   onSuccess,
 }: {
   category: KnowledgeCategory;
@@ -52,6 +55,7 @@ function CategoryRow({
   onRenamed: () => Promise<void>;
   onDeleted: () => Promise<void>;
   onError: (message: string) => void;
+  onDemoActionUnavailable: () => void;
   onSuccess: (message: string) => void;
 }) {
   const t = useTranslations("knowledgeCategories");
@@ -101,12 +105,20 @@ function CategoryRow({
           <Button
             disabled={pending}
             onClick={() => {
-              const parsed = knowledgeCategoryFormSchema.safeParse({ name });
-              if (!parsed.success) {
-                onError(t("validation.name"));
-                return;
-              }
-              renameMutation.mutate(parsed.data.name);
+              runKnowledgeWriteAction(
+                writesAllowed,
+                () => {
+                  const parsed = knowledgeCategoryFormSchema.safeParse({
+                    name,
+                  });
+                  if (!parsed.success) {
+                    onError(t("validation.name"));
+                    return;
+                  }
+                  renameMutation.mutate(parsed.data.name);
+                },
+                onDemoActionUnavailable,
+              );
             }}
             className="text-[13px]! font-semibold!"
             size="sm"
@@ -146,7 +158,7 @@ function CategoryRow({
           {t("referenceCount", { count: category.referenceCount })}
         </div>
       </div>
-      {canManage && writesAllowed ? (
+      {canManage ? (
         <div className="flex flex-wrap items-center justify-end gap-1.5 max-[640px]:justify-start">
           <Button
             aria-label={t("renameAction", { name: category.name })}
@@ -163,7 +175,13 @@ function CategoryRow({
             aria-label={t("deleteAction", { name: category.name })}
             className="border-destructive/30 text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
             disabled={pending || !canDelete}
-            onClick={() => deleteMutation.mutate()}
+            onClick={() =>
+              runKnowledgeWriteAction(
+                writesAllowed,
+                () => deleteMutation.mutate(),
+                onDemoActionUnavailable,
+              )
+            }
             size="sm"
             type="button"
             variant="outline"
@@ -173,7 +191,7 @@ function CategoryRow({
           </Button>
         </div>
       ) : null}
-      {canManage && writesAllowed && !canDelete ? (
+      {canManage && !canDelete ? (
         <p className="col-span-full m-0 max-w-[34ch] text-[12.5px] leading-normal text-muted-foreground max-[640px]:max-w-none">
           {t("deleteBlocked")}
         </p>
@@ -184,6 +202,7 @@ function CategoryRow({
 
 export function KnowledgeCategoryManagementWorkspace() {
   const t = useTranslations("knowledgeCategories");
+  const tWorkspace = useTranslations("workspace");
   const queryClient = useQueryClient();
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const currentUser = useQuery(currentUserQueryOptions());
@@ -286,7 +305,7 @@ export function KnowledgeCategoryManagementWorkspace() {
     );
   }
 
-  const addDisabled = createMutation.isPending || !writesAllowed;
+  const addDisabled = createMutation.isPending;
 
   return (
     <main className={pageMainClass}>
@@ -308,18 +327,12 @@ export function KnowledgeCategoryManagementWorkspace() {
                   ? "rounded-[7px] border border-success-line bg-success-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-success"
                   : "rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
               }
+              aria-live="polite"
               role="status"
             >
-              {feedback.message}
-            </div>
-          ) : null}
-
-          {!writesAllowed ? (
-            <div
-              className="rounded-[7px] border border-warning-line bg-warning-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-warning"
-              role="status"
-            >
-              {t("readOnlyNotice")}
+              {"messageKey" in feedback
+                ? tWorkspace(feedback.messageKey)
+                : feedback.message}
             </div>
           ) : null}
 
@@ -338,17 +351,27 @@ export function KnowledgeCategoryManagementWorkspace() {
               className="h-9 bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
               disabled={addDisabled}
               onClick={() => {
-                const parsed = knowledgeCategoryFormSchema.safeParse({
-                  name: newName,
-                });
-                if (!parsed.success) {
-                  setFeedback({
-                    tone: "error",
-                    message: t("validation.name"),
-                  });
-                  return;
-                }
-                createMutation.mutate(parsed.data);
+                runKnowledgeWriteAction(
+                  writesAllowed,
+                  () => {
+                    const parsed = knowledgeCategoryFormSchema.safeParse({
+                      name: newName,
+                    });
+                    if (!parsed.success) {
+                      setFeedback({
+                        tone: "error",
+                        message: t("validation.name"),
+                      });
+                      return;
+                    }
+                    createMutation.mutate(parsed.data);
+                  },
+                  () =>
+                    setFeedback({
+                      tone: "error",
+                      messageKey: "demoActionUnavailable",
+                    }),
+                );
               }}
               type="button"
             >
@@ -376,6 +399,12 @@ export function KnowledgeCategoryManagementWorkspace() {
                 key={category.id}
                 onDeleted={refreshCategories}
                 onError={(message) => setFeedback({ tone: "error", message })}
+                onDemoActionUnavailable={() =>
+                  setFeedback({
+                    tone: "error",
+                    messageKey: "demoActionUnavailable",
+                  })
+                }
                 onRenamed={refreshCategories}
                 onSuccess={(message) =>
                   setFeedback({ tone: "success", message })

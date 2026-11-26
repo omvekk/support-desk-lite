@@ -78,6 +78,7 @@
     "workspace": "工作区",
     "workspaceName": "Northwind 支持中心",
     "demoMode": "演示模式",
+    "demoActionUnavailable": "演示模式下无法执行此操作",
     "overview": "概览",
     "agentManagement": "客服管理",
     "allAuthorizedScope": "显示所有已授权工单",

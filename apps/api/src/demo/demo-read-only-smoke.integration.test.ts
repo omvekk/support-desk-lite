@@ -1,4 +1,9 @@
-import { apiErrorResponseSchema, type CurrentUser } from '@repo/contracts';
+import {
+  apiErrorResponseSchema,
+  type CurrentUser,
+  knowledgeArticleManagementSuccessResponseSchema,
+  knowledgeCategoryListSuccessResponseSchema,
+} from '@repo/contracts';
 import { createDbClient, knowledgeArticle, ticketAnalysis } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -94,29 +99,72 @@ if (!testDatabaseUrl) {
       expect(detail.status).toBe(200);
     });
 
-    it('blocks knowledge mutations and queue enqueue in read-only demo mode', async () => {
+    it('blocks every knowledge write without changing records or enqueueing work', async () => {
       const categoryId = demoKnowledgeCategoryId('accounts');
-      const articleId = demoKnowledgeArticleId('workspace-export-wip');
+      const draftId = demoKnowledgeArticleId('workspace-export-wip');
+      const publishedId = demoKnowledgeArticleId('csv-utf8-export');
+      const archivedId = demoKnowledgeArticleId('legacy-report-migration');
+      const failedIndexId = demoKnowledgeArticleId('invitation-deliverability');
+      const headers = {
+        'content-type': 'application/json',
+        'x-demo-user': admin.id,
+      };
+      const readArticle = async (articleId: string) => {
+        const response = await readOnlyApp.request(
+          `/api/v1/knowledge/articles/${articleId}?presentation=management`,
+          { headers },
+        );
+        expect(response.status).toBe(200);
+        return knowledgeArticleManagementSuccessResponseSchema.parse(await response.json()).data;
+      };
+      const readCategories = async () => {
+        const response = await readOnlyApp.request('/api/v1/knowledge/categories', {
+          headers,
+        });
+        expect(response.status).toBe(200);
+        return knowledgeCategoryListSuccessResponseSchema.parse(await response.json()).data.items;
+      };
+      const expectReadOnly = async (response: Response) => {
+        expect(response.status).toBe(403);
+        expect(apiErrorResponseSchema.parse(await response.json()).error.code).toBe(
+          'READ_ONLY_MODE',
+        );
+      };
+
+      const before = {
+        categories: await readCategories(),
+        draft: await readArticle(draftId),
+        published: await readArticle(publishedId),
+        archived: await readArticle(archivedId),
+        failedIndex: await readArticle(failedIndexId),
+      };
 
       const createCategory = await readOnlyApp.request('/api/v1/knowledge/categories', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-demo-user': admin.id,
-        },
+        headers,
         body: JSON.stringify({ name: `Read only ${crypto.randomUUID()}` }),
       });
-      expect(createCategory.status).toBe(403);
-      expect(apiErrorResponseSchema.parse(await createCategory.json()).error.code).toBe(
-        'READ_ONLY_MODE',
+      await expectReadOnly(createCategory);
+
+      const renameCategory = await readOnlyApp.request(
+        `/api/v1/knowledge/categories/${categoryId}`,
+        {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ name: `Renamed ${crypto.randomUUID()}` }),
+        },
       );
+      await expectReadOnly(renameCategory);
+
+      const deleteCategory = await readOnlyApp.request(
+        `/api/v1/knowledge/categories/${categoryId}`,
+        { method: 'DELETE', headers },
+      );
+      await expectReadOnly(deleteCategory);
 
       const createArticle = await readOnlyApp.request('/api/v1/knowledge/articles', {
         method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-demo-user': admin.id,
-        },
+        headers,
         body: JSON.stringify({
           title: 'Blocked',
           body: 'read-only',
@@ -124,31 +172,63 @@ if (!testDatabaseUrl) {
           visibility: 'public',
         }),
       });
-      expect(createArticle.status).toBe(403);
+      await expectReadOnly(createArticle);
 
-      const publish = await readOnlyApp.request(`/api/v1/knowledge/articles/${articleId}/publish`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          'x-demo-user': admin.id,
-        },
-        body: JSON.stringify({ expectedEditVersion: 1 }),
+      const saveDraft = await readOnlyApp.request(`/api/v1/knowledge/articles/${draftId}/draft`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          ...before.draft.draft,
+          title: 'Blocked draft update',
+          expectedEditVersion: before.draft.editVersion,
+        }),
       });
-      expect(publish.status).toBe(403);
-      expect(knowledgeIndexQueue.add).not.toHaveBeenCalled();
+      await expectReadOnly(saveDraft);
 
-      const resubmit = await readOnlyApp.request(
-        `/api/v1/knowledge/articles/${demoKnowledgeArticleId('invitation-deliverability')}/index-submissions`,
+      const publish = await readOnlyApp.request(`/api/v1/knowledge/articles/${draftId}/publish`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ expectedEditVersion: before.draft.editVersion }),
+      });
+      await expectReadOnly(publish);
+
+      const archive = await readOnlyApp.request(
+        `/api/v1/knowledge/articles/${publishedId}/archive`,
         {
           method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            'x-demo-user': admin.id,
-          },
-          body: JSON.stringify({ expectedEditVersion: 1 }),
+          headers,
+          body: JSON.stringify({ expectedEditVersion: before.published.editVersion }),
         },
       );
-      expect(resubmit.status).toBe(403);
+      await expectReadOnly(archive);
+
+      const restore = await readOnlyApp.request(
+        `/api/v1/knowledge/articles/${archivedId}/restore`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ expectedEditVersion: before.archived.editVersion }),
+        },
+      );
+      await expectReadOnly(restore);
+
+      const resubmit = await readOnlyApp.request(
+        `/api/v1/knowledge/articles/${failedIndexId}/index-submissions`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            expectedEditVersion: before.failedIndex.editVersion,
+          }),
+        },
+      );
+      await expectReadOnly(resubmit);
+
+      expect(await readCategories()).toEqual(before.categories);
+      expect(await readArticle(draftId)).toEqual(before.draft);
+      expect(await readArticle(publishedId)).toEqual(before.published);
+      expect(await readArticle(archivedId)).toEqual(before.archived);
+      expect(await readArticle(failedIndexId)).toEqual(before.failedIndex);
       expect(knowledgeIndexQueue.add).not.toHaveBeenCalled();
     });
 
