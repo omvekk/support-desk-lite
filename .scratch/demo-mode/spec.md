@@ -1,6 +1,6 @@
 # Support Desk Lite Demo Mode
 
-Status: Product behavior confirmed. Implementation pending.
+Status: Implemented on `feature/demo-mode`; Tickets 01–07 are resolved and final code review findings are fixed.
 
 ## Problem Statement
 
