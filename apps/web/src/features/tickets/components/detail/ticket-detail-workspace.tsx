@@ -13,7 +13,7 @@ import {
   ticketNoticeClass,
 } from "../ticket-card-classes";
 import { CloseTicketDialog } from "./close-ticket-dialog";
-import type { TicketDemoAction } from "./ticket-detail-action-gate";
+import type { TicketDemoAction } from "./ticket-demo-action";
 import { TicketDetailError } from "./ticket-detail-error";
 import {
   actionErrorMessage,

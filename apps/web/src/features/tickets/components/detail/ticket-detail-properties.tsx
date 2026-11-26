@@ -6,7 +6,7 @@ import type {
   TicketStatus,
 } from "@repo/contracts";
 import { useTranslations } from "next-intl";
-import type { TicketDemoAction } from "./ticket-detail-action-gate";
+import type { TicketDemoAction } from "./ticket-demo-action";
 import {
   actionErrorMessage,
   assignmentErrorMessage,

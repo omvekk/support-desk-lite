@@ -46,6 +46,9 @@ export function AnalysisSettingsWorkspace() {
   const [dialogTarget, setDialogTarget] = useState<DialogTarget | null>(null);
   const [feedback, setFeedback] = useState<SettingsFeedback>(null);
   const [pendingDefaultId, setPendingDefaultId] = useState<string | null>(null);
+  const [blockedDefaultProviderId, setBlockedDefaultProviderId] = useState<
+    string | null
+  >(null);
 
   const providersQuery = useQuery({
     ...providerConfigurationListQueryOptions(accountId),
@@ -215,6 +218,14 @@ export function AnalysisSettingsWorkspace() {
       ) : null}
 
       <ProviderListSection
+        actionFeedback={
+          blockedDefaultProviderId
+            ? {
+                providerId: blockedDefaultProviderId,
+                message: t("demoActionUnavailable"),
+              }
+            : null
+        }
         activationPendingId={pendingDefaultId}
         addLabel={tAnalysis("addButton")}
         currentDefault={currentDefault}
@@ -232,11 +243,9 @@ export function AnalysisSettingsWorkspace() {
         onRetry={() => void providersQuery.refetch()}
         onSetDefault={(provider) => {
           if (provider.isDefault) return;
+          setBlockedDefaultProviderId(null);
           if (demoMode) {
-            setFeedback({
-              tone: "error",
-              message: t("demoActionUnavailable"),
-            });
+            setBlockedDefaultProviderId(provider.id);
             return;
           }
           setPendingDefaultId(provider.id);
