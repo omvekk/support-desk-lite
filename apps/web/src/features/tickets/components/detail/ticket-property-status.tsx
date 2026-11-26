@@ -23,6 +23,7 @@ export function TicketPropertyStatus({
   choices,
   isSaving,
   errorMessage,
+  demoActionMessage,
   onSelect,
 }: {
   status: TicketStatus;
@@ -31,6 +32,7 @@ export function TicketPropertyStatus({
   choices: TicketStatus[];
   isSaving: boolean;
   errorMessage: string | null;
+  demoActionMessage: string | null;
   onSelect: (next: TicketStatus) => void;
 }) {
   const t = useTranslations("tickets");
@@ -88,6 +90,14 @@ export function TicketPropertyStatus({
                 role="alert"
               >
                 {errorMessage}
+              </span>
+            ) : null}
+            {demoActionMessage ? (
+              <span
+                className="ticket-status-hint mt-1.5 block text-[12px] leading-[1.45] text-muted-foreground"
+                role="status"
+              >
+                {demoActionMessage}
               </span>
             ) : null}
           </>

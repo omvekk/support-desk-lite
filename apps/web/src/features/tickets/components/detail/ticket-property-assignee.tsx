@@ -27,6 +27,7 @@ export function TicketPropertyAssignee({
   agentsError,
   isSaving,
   errorMessage,
+  demoActionMessage,
   onChange,
 }: {
   customerView: boolean;
@@ -40,6 +41,7 @@ export function TicketPropertyAssignee({
   agentsError: boolean;
   isSaving: boolean;
   errorMessage: string | null;
+  demoActionMessage: string | null;
   onChange: (assigneeId: string | null) => void;
 }) {
   const t = useTranslations("tickets");
@@ -131,6 +133,14 @@ export function TicketPropertyAssignee({
                 role="alert"
               >
                 {errorMessage}
+              </span>
+            ) : null}
+            {demoActionMessage ? (
+              <span
+                className="ticket-status-hint mt-1.5 block text-[12px] leading-[1.45] text-muted-foreground"
+                role="status"
+              >
+                {demoActionMessage}
               </span>
             ) : null}
           </>

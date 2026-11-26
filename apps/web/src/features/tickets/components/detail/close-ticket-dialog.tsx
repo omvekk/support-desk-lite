@@ -25,12 +25,14 @@ export function CloseTicketDialog({
   open,
   isPending,
   errorMessage,
+  demoActionMessage,
   onConfirm,
   onDismiss,
 }: {
   open: boolean;
   isPending: boolean;
   errorMessage: string | null;
+  demoActionMessage: string | null;
   onConfirm: () => void;
   onDismiss: () => void;
 }) {
@@ -48,6 +50,14 @@ export function CloseTicketDialog({
         <DialogTitle>{t("confirmResolvedTitle")}</DialogTitle>
         <DialogDescription>{t("confirmResolvedDescription")}</DialogDescription>
         {errorMessage ? <DialogError>{errorMessage}</DialogError> : null}
+        {demoActionMessage ? (
+          <p
+            className="m-0 text-[13px] leading-[1.5] text-muted-foreground"
+            role="status"
+          >
+            {demoActionMessage}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button
             className={ticketButtonQuietClass}

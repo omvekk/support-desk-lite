@@ -31,6 +31,7 @@ export function TicketPropertyCategory({
   showFieldState,
   isSaving,
   errorMessage,
+  demoActionMessage,
   onDraftChange,
   onConfirm,
 }: {
@@ -44,6 +45,7 @@ export function TicketPropertyCategory({
   showFieldState: boolean;
   isSaving: boolean;
   errorMessage: string | null;
+  demoActionMessage: string | null;
   onDraftChange: (value: TicketCategory) => void;
   onConfirm: () => void;
 }) {
@@ -87,6 +89,7 @@ export function TicketPropertyCategory({
               isSaving={isSaving}
               onConfirm={onConfirm}
               pendingChanged={pendingValue !== null && pendingValue !== value}
+              demoActionMessage={demoActionMessage}
               ticketStatus={ticketStatus}
               value={draftValue}
             />
@@ -112,6 +115,7 @@ export function TicketPropertyCategory({
                 isSaving={false}
                 onConfirm={() => {}}
                 pendingChanged={false}
+                demoActionMessage={null}
                 ticketStatus={ticketStatus}
                 value={value}
               />
