@@ -130,7 +130,10 @@ test("Admin overview localizes global counts and unassigned tickets in read-only
     page.locator(".support-overview-ticket").first().locator("time"),
   ).toContainText("Nov 3");
   await expect(page.locator("main").getByRole("button")).toHaveCount(0);
-  await expect(page.getByText("Public read-only demo.")).toBeVisible();
+  const modeIndicator = page.locator(".workspace-demo-indicator");
+  await expect(modeIndicator).toHaveCount(1);
+  await expect(modeIndicator).toHaveText("Demo Mode");
+  await expect(page.getByText("Public read-only demo.")).toHaveCount(0);
   await page.screenshot({
     path: "test-results/support-overview-admin-en-desktop.png",
     fullPage: true,
@@ -142,6 +145,8 @@ test("Admin overview localizes global counts and unassigned tickets in read-only
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
   await expect(page.getByRole("heading", { name: "工作台概览" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "未分配工单" })).toBeVisible();
+  await expect(modeIndicator).toHaveText("演示模式");
+  await expect(page.getByText("公开只读演示", { exact: true })).toHaveCount(0);
   await expect(
     page.locator(".support-overview-ticket").first().locator("time"),
   ).toContainText("11月3日");

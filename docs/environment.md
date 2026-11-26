@@ -59,7 +59,7 @@ API PORT 必须为 1–65535 整数。DATABASE_URL 只接受 postgres/postgresql
 API 启动时会创建惰性 PostgreSQL 连接池供 Better Auth 使用，不代表已检查数据库连通性。
 Better Auth 使用 email/password 登录；首次启用前需将 `packages/db/drizzle` 中的迁移应用到目标数据库。
 迁移目标应由操作者明确选择，不会自动执行迁移或连接检查。
-`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单与知识库业务写入（含索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。Web 使用相同服务端配置，在公开只读 Demo 登录页显示预填凭证和演示账号卡片；设为 `false` 时，登录邮箱和密码为空且不提供 Demo 账号。该值只由 Web 服务端读取，不使用浏览器公开变量、URL 参数或登录者身份推断。
+`BUSINESS_READ_ONLY=true` 时，Hono API 拒绝工单、Agent 账号、知识库和 Provider 配置等业务写入（含分析和索引入队），并向 `/api/v1/me` 报告只读能力；登录、退出和已授权读取仍可用。Active Admin 仍可读取和筛选 Agent 目录。Web 使用相同服务端配置，在公开只读 Demo 登录页显示预填凭证和演示账号卡片；设为 `false` 时，登录邮箱和密码为空且不提供 Demo 账号。该值只由 Web 服务端读取，不使用浏览器公开变量、URL 参数或登录者身份推断。
 **开发环境 fake-IP 代理提示：** 如果本机使用 Clash/Surge 等 fake-IP 代理，Provider 域名可能被解析到 `198.18.0.0/15`。Worker 的出站防护会将其判为非公网地址并拒绝，表现为 AI 调用或知识索引统一 `provider_unavailable`。请将 Provider 域名配置为 real-IP/直连 DNS，或确认 `getent ahosts <provider-host>` 返回公网地址；不要为了本地开发放宽生产出站防护。
 
 `AI_PROVIDER_ENCRYPTION_KEY` 只通过服务端进程环境读取，不能放入 `NEXT_PUBLIC_*`、浏览器、构建参数、日志或仓库。使用 `openssl rand -base64 32` 生成固定的 base64 编码 32 字节值，并在可写 API 与 Worker 使用同一值；API 与 Worker 共享该密钥以加密/解密 Provider API Key。可写启动必须提供它，只读 API/Worker 可以不提供或传空字符串（生产 Compose 使用 `${AI_PROVIDER_ENCRYPTION_KEY:-}`）；空值会在校验前归一化为未配置；丢失该密钥后已保存的 Provider API Key 无法解密，必须把密钥与数据库一起备份，且当前没有密钥轮换流程。Provider Base URL 必须是公开可路由的 HTTPS 地址，运行时 Worker 还会拒绝解析到私有网络的目标。

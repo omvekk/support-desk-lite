@@ -419,12 +419,46 @@ test("customer creates a ticket and both roles open its localized responsive det
     await route.fulfill({ response, body: JSON.stringify(payload) });
   });
   await staff.page.reload();
+  const demoModeIndicator = staff.page.locator(".workspace-demo-indicator");
+  await expect(demoModeIndicator).toHaveCount(1);
+  await expect(demoModeIndicator).toHaveText("Demo Mode");
   await expect(
-    staff.page.getByRole("status").filter({
-      hasText: "Replies and internal notes are disabled in this deployment.",
-    }),
+    staff.page.getByText(
+      "Replies and internal notes are disabled in this deployment.",
+    ),
+  ).toHaveCount(0);
+  await expect(staff.page.getByRole("tab")).toHaveCount(2);
+  const demoBusinessPosts: string[] = [];
+  staff.page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST" && path.startsWith("/api/v1/tickets/")) {
+      demoBusinessPosts.push(path);
+    }
+  });
+  const blockedDemoReply = "A reply prepared for the read-only Demo.";
+  await staff.page.getByRole("tab", { name: "Public reply" }).click();
+  await staffReplyInput.fill(blockedDemoReply);
+  await staff.page
+    .getByRole("button", { name: "Send reply", exact: true })
+    .click();
+  await expect(
+    staff.page
+      .getByRole("status")
+      .filter({ hasText: "This action is unavailable in demo mode." }),
   ).toBeVisible();
-  await expect(staff.page.getByRole("tab")).toHaveCount(0);
+  await expect(staffReplyInput).toHaveValue(blockedDemoReply);
+
+  const blockedDemoNote = "An internal note prepared for the read-only Demo.";
+  await staff.page.getByRole("tab", { name: "Internal note" }).click();
+  await staffNoteInput.fill(blockedDemoNote);
+  await staff.page.getByRole("button", { name: "Add internal note" }).click();
+  await expect(
+    staff.page
+      .getByRole("status")
+      .filter({ hasText: "This action is unavailable in demo mode." }),
+  ).toBeVisible();
+  await expect(staffNoteInput).toHaveValue(blockedDemoNote);
+  expect(demoBusinessPosts).toEqual([]);
   await staff.page.unroute("**/api/v1/me");
 
   await staff.page.route(`**/api/v1/tickets/${ticketId}`, async (route) => {
