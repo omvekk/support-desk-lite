@@ -114,8 +114,8 @@ export function SendIntentMenu({
   );
 }
 
-/** Read-only / Closed replacement for the whole composer. */
-export function ComposerReadOnly({ closed }: { closed: boolean }) {
+/** Closed-ticket replacement for the whole composer. */
+export function ComposerReadOnly() {
   const t = useTranslations("tickets");
 
   return (
@@ -125,10 +125,8 @@ export function ComposerReadOnly({ closed }: { closed: boolean }) {
     >
       <LockKeyhole aria-hidden="true" size={16} />
       <p>
-        <strong>{closed ? t("closedReplyTitle") : t("readOnlyTitle")}</strong>{" "}
-        {closed
-          ? t("closedStaffComposerDescription")
-          : t("internalNoteReadOnlyDescription")}
+        <strong>{t("closedReplyTitle")}</strong>{" "}
+        {t("closedStaffComposerDescription")}
       </p>
     </div>
   );

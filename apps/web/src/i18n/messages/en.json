@@ -77,8 +77,7 @@
     "allTickets": "All tickets",
     "workspace": "Workspace",
     "workspaceName": "Northwind Support",
-    "fictionalData": "Fictional demo data",
-    "fictionalDataDescription": "Tickets and customer details are fictional demo content.",
+    "demoMode": "Demo Mode",
     "overview": "Overview",
     "agentManagement": "Agent management",
     "allAuthorizedScope": "All authorized tickets",
@@ -479,8 +478,6 @@
     "title": "Overview",
     "agentIntro": "See your assigned ticket counts, recent updates, and high-priority tickets.",
     "adminIntro": "See global ticket counts and tickets without an assignee.",
-    "readOnlyTitle": "Public read-only demo.",
-    "readOnlyDescription": "You can browse this authorized overview and ticket details; business changes are unavailable.",
     "statusCounts": "Tickets by status",
     "recentTickets": "Recently updated",
     "highPriorityTickets": "High-priority tickets",
@@ -497,6 +494,7 @@
     "viewTickets": "View all tickets"
   },
   "tickets": {
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "createTicket": "Create ticket",
     "backToTickets": "Back to my tickets",
     "createHeading": "Create a ticket",
@@ -522,9 +520,6 @@
     "conversationDescription": "Public replies and ticket updates appear in the ticket details.",
     "privacyTitle": "Privacy",
     "privacyDescription": "Internal notes are visible only to the support team. Demo data is fictional; do not submit real sensitive information.",
-    "readOnlyTitle": "Public read-only demo.",
-    "readOnlyBanner": "Ticket creation is disabled in this deployment.",
-    "readOnlyReturn": "Return to your tickets to browse demo content.",
     "loading": "Loading ticket details…",
     "loadError": "Could not load this ticket. Try again later.",
     "detailRefreshError": "Could not refresh this ticket. Showing the last loaded details; your unsent message is kept below.",
@@ -560,7 +555,6 @@
     "sendingInternalNote": "Saving…",
     "internalNoteSent": "Internal note added.",
     "internalNoteInvalid": "Enter an internal note between 2 and 4,000 characters.",
-    "internalNoteReadOnlyDescription": "Replies and internal notes are disabled in this deployment.",
     "closedStaffComposerDescription": "Closed tickets cannot receive replies or internal notes.",
     "sendReply": "Send reply",
     "replyStatusActions": "Send reply and change status",
@@ -575,7 +569,6 @@
     "sendingReply": "Sending…",
     "replySent": "Your reply was sent.",
     "replyInvalid": "Enter a reply between 2 and 4,000 characters.",
-    "replyReadOnlyDescription": "Replies are disabled in this deployment.",
     "resolvedReplyNotice": "Support marked this ticket resolved. Confirming will close it and make it read-only; if the issue is not resolved, reply below to reopen it as In Progress.",
     "closedReplyTitle": "This ticket is closed.",
     "closedReplyDescription": "Closed tickets cannot receive replies. Create a new ticket if you need help with a new issue.",
@@ -632,7 +625,6 @@
         "resolved": "Support marked this ticket resolved",
         "closed": "You confirmed this ticket was resolved"
       },
-      "readOnlyMessage": "You can browse your tickets; updates are disabled in this public demo.",
       "emptyHeading": "No tickets yet",
       "emptyDescription": "Your support requests will appear here.",
       "noMatches": "No tickets match these filters",
@@ -754,7 +746,6 @@
       "sourceNote": "Based only on the ticket subject and original description. Later replies and internal notes are excluded.",
       "reviewBeforeSend": "Review and edit this suggestion before sending it to the customer.",
       "closedReviewOnly": "This closed ticket keeps its analysis. Its official fields are not updated.",
-      "readOnlyNoSend": "This deployment is read-only; replies cannot be sent.",
       "footer": "AI suggestions do not send messages to customers."
     },
     "events": {

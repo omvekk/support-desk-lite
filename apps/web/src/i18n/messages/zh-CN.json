@@ -77,8 +77,7 @@
     "allTickets": "全部范围",
     "workspace": "工作区",
     "workspaceName": "Northwind 支持中心",
-    "fictionalData": "虚构演示数据",
-    "fictionalDataDescription": "工单与客户信息仅用于演示，均为虚构内容。",
+    "demoMode": "演示模式",
     "overview": "概览",
     "agentManagement": "客服管理",
     "allAuthorizedScope": "显示所有已授权工单",
@@ -479,8 +478,6 @@
     "title": "工作台概览",
     "agentIntro": "查看分配给你的工单数量、最近更新和高优先级工单。",
     "adminIntro": "查看全局工单数量及尚未分配负责人的工单。",
-    "readOnlyTitle": "公开只读演示。",
-    "readOnlyDescription": "你可以浏览当前授权范围内的工作台概览与工单详情；业务变更不可用。",
     "statusCounts": "工单状态",
     "recentTickets": "最近更新",
     "highPriorityTickets": "高优先级工单",
@@ -497,6 +494,7 @@
     "viewTickets": "查看全部工单"
   },
   "tickets": {
+    "demoActionUnavailable": "演示模式下无法执行此操作",
     "createTicket": "创建工单",
     "backToTickets": "返回我的工单",
     "createHeading": "创建工单",
@@ -522,9 +520,6 @@
     "conversationDescription": "客服的公开回复和工单更新会显示在工单详情中。",
     "privacyTitle": "隐私说明",
     "privacyDescription": "内部备注只有客服团队可见。演示数据均为虚构内容，请勿提交真实敏感信息。",
-    "readOnlyTitle": "公开只读演示。",
-    "readOnlyBanner": "当前部署不允许创建工单，表单已停用。",
-    "readOnlyReturn": "返回工单列表浏览演示内容。",
     "loading": "正在加载工单详情…",
     "loadError": "无法加载这张工单，请稍后重试。",
     "detailRefreshError": "无法刷新这张工单。当前显示上次加载的内容，下方未发送的内容会保留。",
@@ -560,7 +555,6 @@
     "sendingInternalNote": "正在保存…",
     "internalNoteSent": "内部备注已添加。",
     "internalNoteInvalid": "请输入 2 到 4,000 个字符的内部备注。",
-    "internalNoteReadOnlyDescription": "当前部署已停用公开回复和内部备注。",
     "closedStaffComposerDescription": "已关闭工单无法继续回复或添加内部备注。",
     "sendReply": "发送回复",
     "replyStatusActions": "发送回复并更新状态",
@@ -575,7 +569,6 @@
     "sendingReply": "正在发送…",
     "replySent": "回复已发送。",
     "replyInvalid": "请输入 2 到 4,000 个字符的回复。",
-    "replyReadOnlyDescription": "当前部署已停用回复功能。",
     "resolvedReplyNotice": "客服已将问题标记为已解决。确认后工单会关闭并进入只读；如果问题仍未解决，请在下方回复，工单会重新进入处理中。",
     "closedReplyTitle": "这张工单已关闭。",
     "closedReplyDescription": "已关闭工单无法继续回复。如有新问题，请创建新工单。",
@@ -632,7 +625,6 @@
         "resolved": "客服已标记问题解决",
         "closed": "你已确认问题解决"
       },
-      "readOnlyMessage": "你可以浏览自己的工单；此公开演示环境已停用工单更新。",
       "emptyHeading": "还没有工单",
       "emptyDescription": "你的支持请求会显示在这里。",
       "noMatches": "没有符合这些筛选条件的工单",
@@ -754,7 +746,6 @@
       "sourceNote": "仅根据工单标题和初始描述生成，不包含后续回复或内部备注。",
       "reviewBeforeSend": "发送给客户前，请先检查并编辑这条建议。",
       "closedReviewOnly": "已关闭工单仍保留分析结果，正式字段不会再更新。",
-      "readOnlyNoSend": "当前为只读部署，无法发送回复。",
       "footer": "AI 建议不会自动发送给客户。"
     },
     "events": {

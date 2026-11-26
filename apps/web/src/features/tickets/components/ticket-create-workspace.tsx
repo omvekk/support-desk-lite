@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   LifeBuoy,
   LoaderCircle,
-  LockKeyhole,
   MessageSquare,
   Send,
   Users,
@@ -19,7 +18,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,9 +47,6 @@ import {
  * `.ticket-field input/textarea` rendering (39px minimum, 7px radius, accent
  * focus ring) on top of the shared Input/Textarea primitives.
  */
-const readonlyBannerClass =
-  "ticket-readonly-banner mb-5 flex items-start gap-2 rounded-[8px] border border-warning-line bg-warning-soft px-[13px] py-[11px] text-[12.5px] leading-[1.55] text-warning [&>svg]:mt-px [&>svg]:flex-none [&_strong]:font-[650] [&_a]:font-[550] [&_a]:text-inherit [&_a]:underline [&_a]:underline-offset-2";
-
 const createHeadingClass =
   "ticket-create-heading mb-5 [&_h1]:text-[clamp(22px,2.4vw,28px)] [&_h1]:font-semibold [&_h1]:tracking-[-0.02em] [&_h1]:leading-[1.25] [&_h1]:text-foreground";
 
@@ -112,6 +108,7 @@ export function TicketCreateWorkspace() {
   const currentUser = useQuery(currentUserQueryOptions());
   const businessWritesAllowed =
     currentUser.data?.businessWritesAllowed ?? false;
+  const [demoBlocked, setDemoBlocked] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
   const form = useForm<CreateTicketRequest>({
     defaultValues: { subject: "", description: "" },
@@ -144,10 +141,10 @@ export function TicketCreateWorkspace() {
   });
   const subject = form.watch("subject");
   const description = form.watch("description");
-  const disabled =
-    !businessWritesAllowed || currentUser.isPending || mutation.isPending;
+  const disabled = currentUser.isPending || mutation.isPending;
 
   function submit(values: CreateTicketRequest) {
+    setDemoBlocked(false);
     setSubmitError(undefined);
     mutation.mutate({
       subject: values.subject.trim(),
@@ -155,17 +152,17 @@ export function TicketCreateWorkspace() {
     });
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!businessWritesAllowed) {
+      event.preventDefault();
+      setDemoBlocked(true);
+      return;
+    }
+    void form.handleSubmit(submit)(event);
+  }
+
   return (
     <main className="mx-auto w-full max-w-[1080px] flex-1 px-6 pt-[30px] pb-16 max-[820px]:px-4 max-[820px]:pt-[22px] max-[820px]:pb-[52px]">
-      {!businessWritesAllowed ? (
-        <div className={readonlyBannerClass} role="status">
-          <LockKeyhole aria-hidden="true" size={16} />
-          <span>
-            <strong>{t("readOnlyTitle")}</strong> {t("readOnlyBanner")}{" "}
-            <Link href="/portal/tickets">{t("readOnlyReturn")}</Link>
-          </span>
-        </div>
-      ) : null}
       <div className={`portal-head ${createHeadingClass}`}>
         <div>
           <p className={backLinkClass}>
@@ -192,7 +189,7 @@ export function TicketCreateWorkspace() {
             <span className="ticket-card__spacer flex-1" />
             <span className={ticketSoftTagClass}>{t("completionTime")}</span>
           </header>
-          <form onSubmit={form.handleSubmit(submit)}>
+          <form onSubmit={handleFormSubmit}>
             <fieldset className={createFieldsClass} disabled={disabled}>
               <legend className="sr-only">{t("issueDetails")}</legend>
               {submitError ? (
@@ -265,6 +262,11 @@ export function TicketCreateWorkspace() {
               </div>
             </fieldset>
             <div className={formActionsClass}>
+              {demoBlocked ? (
+                <p className={`${formAlertClass} mr-auto`} role="status">
+                  {t("demoActionUnavailable")}
+                </p>
+              ) : null}
               <Link className={ticketButtonQuietClass} href="/portal/tickets">
                 {t("cancel")}
               </Link>
