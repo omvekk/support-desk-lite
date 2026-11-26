@@ -145,7 +145,7 @@ Redis 未启用认证时，将 `REDIS_URL` 改为 `redis://redis:6379/0`；启�
 
 ## 4. 执行迁移并初始化演示数据
 
-首位管理员交互式初始化已在 [Demo Mode Spec](../.scratch/demo-mode/spec.md#first-admin-initialization) 中确认，功能待实现。交付后，正式的完整业务环境按迁移、初始化管理员、启动应用的顺序部署。需要虚构账号和案例数据的展示环境使用本节的 Demo Seed。
+首位管理员交互式初始化按 [Demo Mode Spec](../.scratch/demo-mode/spec.md#first-admin-initialization) 执行。完整业务环境按迁移、初始化管理员、可选 Demo Seed、启动应用的顺序部署。公开 Demo 使用 Demo Seed 创建虚构账号，不运行首位管理员命令。
 
 首次部署必须迁移数据库；后续发布在启动新版本前应用该版本已有迁移。迁移前备份目标数据库，并停止应用与 Worker，避免迁移期间继续写入。从旧版环境变量 Provider 升级时，必须先停止并移除旧 Worker 再迁移或移除 `OPENDESIGN_*`、`QWEN_EMBEDDING_*`；只删除 Compose profile 不会终止已运行的旧进程。
 
@@ -173,6 +173,26 @@ node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts
 ```
 
 只填 `drizzle-kit migrate` 时，入口脚本会将其交给 Node 执行，导致 `Cannot find module '/repo/packages/db/drizzle-kit'`，迁移不会运行。上述完整命令只应用镜像中已有的 SQL 迁移，不生成迁移或执行 schema push。当前 Compose 没有 maintenance 服务，迁移通过上述一次性容器执行。
+
+### 完整业务环境初始化首位 Admin
+
+新建的完整业务数据库在迁移后、启动 `api`/`web`/`worker` 前，使用本次 API runner 镜像再运行一次交互式初始化。命令连接的 `DATABASE_URL` 必须与刚迁移的目标库和后续 API 完全一致，并设置 `BUSINESS_READ_ONLY=false`。如果完整业务展示环境还需要虚构工单和知识库 fixture，先初始化自己的 Admin，再按下一节运行 Demo Seed；Seed 会保留现有账号。
+
+在 1Panel 通过 **容器列表 → 创建容器** 创建普通的一次性容器：
+
+1. 镜像使用本次发布的 API runner，例如 `gitea.example.com/owner/support-desk-lite-api:release-tag`；选择与 PostgreSQL 相连的 `SYSTEM_NETWORK`，不发布端口，重启策略选择 `no`。
+2. 命令填写 `node dist/auth/initialize-first-admin-cli.js`，工作目录使用镜像默认值 `/app`，入口使用镜像默认值，用户使用 `node`。
+3. 注入后续 API 使用的 `DATABASE_URL`、`WEB_ORIGIN`、`BETTER_AUTH_URL`、`BETTER_AUTH_SECRET`，并显式设置 `BUSINESS_READ_ONLY=false`。不要把密码放在命令或环境变量中；API runner 的其他可选环境变量不需要为这条命令配置。
+4. 在控制台交互中同时启用标准输入 `-i` 和伪终端 `-t`。启动后按提示输入登录邮箱、密码和密码确认；密码不会回显。成功后确认退出码为 `0`，删除一次性容器，再启动应用服务。失败时命令会给出不含密码的原因，不会留下半个账号。
+
+也可在本地 API 包先构建，再从 API 包运行同一命令：
+
+```sh
+corepack pnpm --filter @repo/api build
+corepack pnpm --filter @repo/api initialize:admin
+```
+
+如果数据库里已有任意 Admin（包括 Disabled Admin），命令会说明初始化已完成并保留现有数据。它只接受交互终端；Demo Mode 和非交互执行都会拒绝。初始化后的 Admin 使用普通登录页登录。公开只读 Demo 仍按下一节迁移后执行 Seed 的路径准备虚构登录账号。
 
 首次需要演示账号、工单与知识库 fixture 时，同样通过 **容器列表 → 创建容器** 创建一个普通容器，使用本次 API runner 镜像，不自动重启，同样只接入 `system` 公共网络，将命令覆盖为：
 
