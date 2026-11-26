@@ -78,6 +78,7 @@
     "workspace": "Workspace",
     "workspaceName": "Northwind Support",
     "demoMode": "Demo Mode",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "overview": "Overview",
     "agentManagement": "Agent management",
     "allAuthorizedScope": "All authorized tickets",

@@ -28,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
+import { runKnowledgeWriteAction } from "@/features/knowledge/demo-action";
 import { isKnowledgeArticleManagement } from "@/features/knowledge/knowledge-article-guards";
 import { formatKnowledgeDateTime } from "@/features/knowledge/knowledge-format";
 import {
@@ -59,6 +60,12 @@ type SavePhase = "idle" | "saving" | "saved" | "error";
 type PublishPhase = "idle" | "publishing" | "published" | "error";
 type ArchivePhase = "idle" | "archiving" | "archived" | "error";
 type RestorePhase = "idle" | "restoring" | "restored" | "error";
+type DemoBlockedAction =
+  | "save"
+  | "publish"
+  | "retryIndex"
+  | "restore"
+  | "archive";
 
 const emptyValues: KnowledgeArticleEditorValues = {
   title: "",
@@ -86,6 +93,7 @@ export function KnowledgeArticleEditorWorkspace({
   articleId?: string;
 }) {
   const t = useTranslations("knowledgeEditor");
+  const tWorkspace = useTranslations("workspace");
   const router = useRouter();
   const queryClient = useQueryClient();
   const currentUser = useQuery(currentUserQueryOptions());
@@ -113,6 +121,8 @@ export function KnowledgeArticleEditorWorkspace({
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [restorePhase, setRestorePhase] = useState<RestorePhase>("idle");
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [demoBlockedAction, setDemoBlockedAction] =
+    useState<DemoBlockedAction | null>(null);
   const hydratedRef = useRef(false);
   const lastSavedKeyRef = useRef<string>("");
   const saveRequestKeyRef = useRef<string>("");
@@ -511,6 +521,16 @@ export function KnowledgeArticleEditorWorkspace({
     "text-[13px] font-semibold leading-[1.4] text-[var(--ink-2)]";
   const hintClass = "m-0 text-[12.5px] leading-normal text-muted-foreground";
   const inputClass = `h-[38px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`;
+  const demoActionFeedback = (action: DemoBlockedAction) =>
+    demoBlockedAction === action ? (
+      <p
+        aria-live="polite"
+        className="m-0 rounded-[7px] border border-warning-line bg-warning-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-warning"
+        role="status"
+      >
+        {tWorkspace("demoActionUnavailable")}
+      </p>
+    ) : null;
 
   return (
     <main className={pageMainClass}>
@@ -638,13 +658,18 @@ export function KnowledgeArticleEditorWorkspace({
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <Button
-                  disabled={
-                    isArchived ||
-                    !user.businessWritesAllowed ||
-                    saveMutation.isPending
-                  }
+                  disabled={isArchived || saveMutation.isPending}
                   className="text-[13px]! font-semibold!"
-                  onClick={() => saveMutation.mutate()}
+                  onClick={() =>
+                    runKnowledgeWriteAction(
+                      user.businessWritesAllowed,
+                      () => {
+                        setDemoBlockedAction(null);
+                        saveMutation.mutate();
+                      },
+                      () => setDemoBlockedAction("save"),
+                    )
+                  }
                   size="sm"
                   type="button"
                   variant="secondary"
@@ -653,10 +678,7 @@ export function KnowledgeArticleEditorWorkspace({
                 </Button>
                 <span className={hintClass}>{t("saveHint")}</span>
               </div>
-
-              {!user.businessWritesAllowed ? (
-                <p className={hintClass}>{t("readOnlyNotice")}</p>
-              ) : null}
+              {demoActionFeedback("save")}
             </div>
           </section>
         </div>
@@ -782,12 +804,18 @@ export function KnowledgeArticleEditorWorkspace({
                 <Button
                   className="w-full bg-foreground text-[14px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
                   disabled={
-                    !effectiveArticleId ||
-                    !user.businessWritesAllowed ||
-                    isDirty ||
-                    publishMutation.isPending
+                    !effectiveArticleId || isDirty || publishMutation.isPending
                   }
-                  onClick={() => publishMutation.mutate()}
+                  onClick={() =>
+                    runKnowledgeWriteAction(
+                      user.businessWritesAllowed,
+                      () => {
+                        setDemoBlockedAction(null);
+                        publishMutation.mutate();
+                      },
+                      () => setDemoBlockedAction("publish"),
+                    )
+                  }
                   type="button"
                 >
                   <Send aria-hidden size={15} />
@@ -795,6 +823,7 @@ export function KnowledgeArticleEditorWorkspace({
                     ? t("publish.publishing")
                     : t("publish.action")}
                 </Button>
+                {demoActionFeedback("publish")}
                 {isDirty ? (
                   <p
                     className="m-0 flex items-start gap-1.5 text-[12.5px] leading-normal text-warning"
@@ -873,11 +902,17 @@ export function KnowledgeArticleEditorWorkspace({
                         </p>
                         <Button
                           className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
-                          disabled={
-                            !user.businessWritesAllowed ||
-                            retryIndexMutation.isPending
+                          disabled={retryIndexMutation.isPending}
+                          onClick={() =>
+                            runKnowledgeWriteAction(
+                              user.businessWritesAllowed,
+                              () => {
+                                setDemoBlockedAction(null);
+                                retryIndexMutation.mutate();
+                              },
+                              () => setDemoBlockedAction("retryIndex"),
+                            )
                           }
-                          onClick={() => retryIndexMutation.mutate()}
                           size="sm"
                           type="button"
                           variant="secondary"
@@ -887,6 +922,7 @@ export function KnowledgeArticleEditorWorkspace({
                             ? t("indexing.retrying")
                             : t("indexing.retry")}
                         </Button>
+                        {demoActionFeedback("retryIndex")}
                       </>
                     ) : null}
                   </>
@@ -901,10 +937,17 @@ export function KnowledgeArticleEditorWorkspace({
               <div className={panelBodyClass}>
                 <Button
                   className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
-                  disabled={
-                    !user.businessWritesAllowed || restoreMutation.isPending
+                  disabled={restoreMutation.isPending}
+                  onClick={() =>
+                    runKnowledgeWriteAction(
+                      user.businessWritesAllowed,
+                      () => {
+                        setDemoBlockedAction(null);
+                        restoreMutation.mutate();
+                      },
+                      () => setDemoBlockedAction("restore"),
+                    )
                   }
-                  onClick={() => restoreMutation.mutate()}
                   size="sm"
                   type="button"
                   variant="outline"
@@ -913,6 +956,7 @@ export function KnowledgeArticleEditorWorkspace({
                     ? t("archived.restoring")
                     : t("archived.restoreAction")}
                 </Button>
+                {demoActionFeedback("restore")}
                 {restoreError ? (
                   <p
                     className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
@@ -930,12 +974,17 @@ export function KnowledgeArticleEditorWorkspace({
               <div className={panelBodyClass}>
                 <Button
                   className="w-fit justify-self-start border-destructive/30 bg-card text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  disabled={
-                    !user.businessWritesAllowed ||
-                    isDirty ||
-                    archiveMutation.isPending
+                  disabled={isDirty || archiveMutation.isPending}
+                  onClick={() =>
+                    runKnowledgeWriteAction(
+                      user.businessWritesAllowed,
+                      () => {
+                        setDemoBlockedAction(null);
+                        archiveMutation.mutate();
+                      },
+                      () => setDemoBlockedAction("archive"),
+                    )
                   }
-                  onClick={() => archiveMutation.mutate()}
                   size="sm"
                   type="button"
                   variant="outline"
@@ -944,6 +993,7 @@ export function KnowledgeArticleEditorWorkspace({
                     ? t("archived.archiving")
                     : t("archived.archiveAction")}
                 </Button>
+                {demoActionFeedback("archive")}
                 {archiveError ? (
                   <p
                     className="m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"

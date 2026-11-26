@@ -171,7 +171,7 @@ export function KnowledgeArticlesListWorkspace() {
             {intro}
           </p>
         </div>
-        {isAdmin && user.businessWritesAllowed ? (
+        {isAdmin ? (
           <Link
             className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-[7px] border border-foreground bg-foreground px-3 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-foreground/85"
             href="/desk/knowledge/articles/new"
@@ -346,10 +346,7 @@ export function KnowledgeArticlesListWorkspace() {
               {t("resetFilters")}
             </Button>
           ) : null}
-          {!hasContentFilters &&
-          !stateOnlyEmpty &&
-          isAdmin &&
-          user.businessWritesAllowed ? (
+          {!hasContentFilters && !stateOnlyEmpty && isAdmin ? (
             <Link
               className="inline-flex h-7 items-center justify-center rounded-[7px] border border-border bg-card px-2.5 text-[0.8rem] font-medium text-foreground transition-colors hover:bg-secondary"
               href="/desk/knowledge/articles/new"
