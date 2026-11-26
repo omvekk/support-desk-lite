@@ -53,20 +53,18 @@ const customerAvatarClass =
   "ticket-customer-avatar inline-flex size-5 flex-none items-center justify-center rounded-full bg-avatar-summary text-[9.5px] font-semibold text-avatar-summary-ink";
 
 /**
- * Shared Customer/Support detail header. Staff-only affordances are gated by
- * the API-provided viewer role and the deployment write flag.
+ * Shared Customer/Support detail header. Staff-only affordances follow the
+ * API-provided viewer role and current ticket state.
  */
 export function TicketDetailHeader({
   detail,
   locale,
-  writesAllowed,
   copyLinkStatus,
   onCopyLink,
   onOpenCloseDialog,
 }: {
   detail: TicketDetail;
   locale: string;
-  writesAllowed: boolean;
   copyLinkStatus: CopyLinkStatus;
   onCopyLink: () => void;
   onOpenCloseDialog: () => void;
@@ -147,7 +145,7 @@ export function TicketDetailHeader({
           <CircleDot aria-hidden="true" size={11} />
           {statusLabel}
         </span>
-        {staffData && writesAllowed && ticket.status !== "closed" ? (
+        {staffData && ticket.status !== "closed" ? (
           <Link className={inkSmallActionClass} href="#ticket-public-reply">
             <MessageSquare aria-hidden="true" size={14} />
             {t("replyToCustomer")}
@@ -168,7 +166,7 @@ export function TicketDetailHeader({
                 : t("copyTicketLink")}
           </Button>
         ) : null}
-        {customerView && ticket.status === "resolved" && writesAllowed ? (
+        {customerView && ticket.status === "resolved" ? (
           <Button
             className={ticketButtonInkClass}
             onClick={onOpenCloseDialog}

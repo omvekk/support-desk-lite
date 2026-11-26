@@ -484,16 +484,35 @@ test("staff detail displays safe AI analysis states in both locales and responsi
     await route.fulfill({ response, body: JSON.stringify(payload) });
   });
   await adminPage.reload();
-  await expect(
-    panel.getByText("Read-only deployment", { exact: true }),
-  ).toBeVisible();
-  await expect(panel.getByTestId("retry-analysis")).toHaveCount(0);
-  await expect(panel.getByText("Read-only deployment")).toBeVisible();
+  await expect(adminPage.getByText("Demo Mode", { exact: true })).toHaveCount(
+    1,
+  );
+  await expect(panel.getByText("Read-only deployment")).toHaveCount(0);
+  const demoRetryButton = panel.getByTestId("retry-analysis");
+  await expect(demoRetryButton).toBeVisible();
   await expect(
     panel.getByRole("button", { name: "Insert into reply" }),
   ).toHaveCount(0);
+  let demoRetryRequests = 0;
+  adminPage.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      request.url().includes(`/api/v1/tickets/${ticketId}/analysis-submissions`)
+    ) {
+      demoRetryRequests += 1;
+    }
+  });
+  await demoRetryButton.click();
+  await expect(
+    panel.getByText("This action is unavailable in demo mode.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(demoRetryButton).toBeEnabled();
+  await expect(panel.getByText("Waiting for the Worker")).toHaveCount(0);
+  expect(demoRetryRequests).toBe(0);
   await adminPage.screenshot({
-    path: "test-results/ticket-analysis-readonly-en-desktop.png",
+    path: "test-results/ticket-analysis-demo-mode-en-desktop.png",
     fullPage: true,
   });
   await adminPage.unroute("**/api/v1/me");

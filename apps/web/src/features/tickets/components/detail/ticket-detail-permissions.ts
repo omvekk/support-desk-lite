@@ -19,7 +19,6 @@ export type TicketDetailAccess = {
 export function ticketDetailAccess(
   detail: TicketDetail | undefined,
   userId: string,
-  writesAllowed: boolean,
 ): TicketDetailAccess {
   if (!detail || detail.viewerRole === "customer") {
     return {
@@ -36,16 +35,16 @@ export function ticketDetailAccess(
   const staffData = detail.ticket;
   const assignedToCurrentUser =
     detail.viewerRole === "admin" || staffData.assigneeId === userId;
-  const writable = writesAllowed && staffData.status !== "closed";
+  const actionable = staffData.status !== "closed" && assignedToCurrentUser;
 
   return {
     customerView: false,
     staffData,
     staffAnalysis: detail.analysis,
-    canChangeStatus: writable && assignedToCurrentUser,
-    canResubmitAnalysis: writable && assignedToCurrentUser,
-    canUpdateFields: writable && assignedToCurrentUser,
-    canAssign: detail.viewerRole === "admin" && writable,
+    canChangeStatus: actionable,
+    canResubmitAnalysis: actionable,
+    canUpdateFields: actionable,
+    canAssign: detail.viewerRole === "admin" && actionable,
   };
 }
 
@@ -63,4 +62,12 @@ export function ticketStatusChoices(status: TicketStatus): TicketStatus[] {
     return ["resolved", "in_progress"];
   }
   return ["closed"];
+}
+
+export function canReadAssignableAgents(
+  detail: TicketDetail | undefined,
+): boolean {
+  return Boolean(
+    detail?.viewerRole === "admin" && detail.ticket.status !== "closed",
+  );
 }

@@ -9,6 +9,8 @@ import {
   resubmitTicketAnalysis,
   startOrReopenTicket,
 } from "../../requests";
+import type { TicketDemoAction } from "./ticket-detail-action-gate";
+import { runTicketAction } from "./ticket-detail-action-gate";
 
 /**
  * Owns ticket lifecycle writes and their refresh contracts. Closing is
@@ -17,11 +19,15 @@ import {
 export function useTicketLifecycleActions({
   ticketId,
   userId,
+  writesAllowed,
+  onDemoActionBlocked,
   onTicketClosed,
   onAnalysisRefetch,
 }: {
   ticketId: string;
   userId: string;
+  writesAllowed: boolean;
+  onDemoActionBlocked: (action: TicketDemoAction) => void;
   onTicketClosed: () => void;
   onAnalysisRefetch: () => Promise<unknown>;
 }) {
@@ -57,12 +63,40 @@ export function useTicketLifecycleActions({
     },
   });
 
+  const reopenTicket = useCallback(
+    () =>
+      runTicketAction(
+        writesAllowed,
+        () => statusMutation.mutate(),
+        () => onDemoActionBlocked("status"),
+      ),
+    [onDemoActionBlocked, statusMutation, writesAllowed],
+  );
+  const closeTicket = useCallback(
+    () =>
+      runTicketAction(
+        writesAllowed,
+        () => closeMutation.mutate(),
+        () => onDemoActionBlocked("closure"),
+      ),
+    [closeMutation, onDemoActionBlocked, writesAllowed],
+  );
+  const retryAnalysis = useCallback(
+    () =>
+      runTicketAction(
+        writesAllowed,
+        () => resubmitAnalysisMutation.mutate(),
+        () => onDemoActionBlocked("analysis"),
+      ),
+    [onDemoActionBlocked, resubmitAnalysisMutation, writesAllowed],
+  );
+
   return {
     statusMutation,
     closeMutation,
     resubmitAnalysisMutation,
-    reopenTicket: () => statusMutation.mutate(),
-    closeTicket: () => closeMutation.mutate(),
-    retryAnalysis: () => resubmitAnalysisMutation.mutate(),
+    reopenTicket,
+    closeTicket,
+    retryAnalysis,
   };
 }

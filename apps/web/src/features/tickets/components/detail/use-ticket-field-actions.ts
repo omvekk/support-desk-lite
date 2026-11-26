@@ -11,6 +11,8 @@ import { useCallback, useState } from "react";
 import { clientEnv } from "@/config/env.client";
 import { invalidateTicketData } from "../../query-keys";
 import { updateTicketAssignee, updateTicketFields } from "../../requests";
+import type { TicketDemoAction } from "./ticket-detail-action-gate";
+import { runTicketAction } from "./ticket-detail-action-gate";
 
 type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
@@ -25,12 +27,16 @@ export function useTicketFieldActions({
   staffData,
   staffAnalysis,
   assignableAgents,
+  writesAllowed,
+  onDemoActionBlocked,
 }: {
   ticketId: string;
   userId: string;
   staffData: StaffDetail["ticket"] | null;
   staffAnalysis: StaffDetail["analysis"] | null;
   assignableAgents: TicketAssignableAgents | undefined;
+  writesAllowed: boolean;
+  onDemoActionBlocked: (action: TicketDemoAction) => void;
 }) {
   const queryClient = useQueryClient();
   const invalidateTicket = useCallback(
@@ -91,21 +97,53 @@ export function useTicketFieldActions({
   const assign = useCallback(
     (assigneeId: string | null) => {
       if (assigneeId === (staffData?.assigneeId ?? null)) return;
-      setPendingAssignee({ ticketId, assigneeId });
-      assignmentMutation.mutate(assigneeId);
+      runTicketAction(
+        writesAllowed,
+        () => {
+          setPendingAssignee({ ticketId, assigneeId });
+          assignmentMutation.mutate(assigneeId);
+        },
+        () => onDemoActionBlocked("assignment"),
+      );
     },
-    [assignmentMutation, staffData?.assigneeId, ticketId],
+    [
+      assignmentMutation,
+      onDemoActionBlocked,
+      staffData?.assigneeId,
+      ticketId,
+      writesAllowed,
+    ],
   );
 
   const confirmCategory = useCallback(() => {
     if (!staffData) return;
-    categoryMutation.mutate(pendingCategory ?? staffData.category);
-  }, [categoryMutation, pendingCategory, staffData]);
+    runTicketAction(
+      writesAllowed,
+      () => categoryMutation.mutate(pendingCategory ?? staffData.category),
+      () => onDemoActionBlocked("category"),
+    );
+  }, [
+    categoryMutation,
+    onDemoActionBlocked,
+    pendingCategory,
+    staffData,
+    writesAllowed,
+  ]);
 
   const confirmPriority = useCallback(() => {
     if (!staffData) return;
-    priorityMutation.mutate(pendingPriority ?? staffData.priority);
-  }, [pendingPriority, priorityMutation, staffData]);
+    runTicketAction(
+      writesAllowed,
+      () => priorityMutation.mutate(pendingPriority ?? staffData.priority),
+      () => onDemoActionBlocked("priority"),
+    );
+  }, [
+    onDemoActionBlocked,
+    pendingPriority,
+    priorityMutation,
+    staffData,
+    writesAllowed,
+  ]);
 
   return {
     pendingCategory,

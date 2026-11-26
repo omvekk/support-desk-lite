@@ -107,8 +107,8 @@ export function TicketAnalysisPanel({
   isResubmitting,
   onRetryAnalysis,
   retryError,
+  demoActionMessage,
   status,
-  writesAllowed,
 }: {
   analysis: StaffDetail["analysis"];
   onInsertSuggestion: (suggestion: string) => void;
@@ -116,8 +116,8 @@ export function TicketAnalysisPanel({
   isResubmitting: boolean;
   onRetryAnalysis: () => void;
   retryError: string | null;
+  demoActionMessage: string | null;
   status: TicketStatus;
-  writesAllowed: boolean;
 }) {
   const t = useTranslations("tickets.analysis");
   const locale = useLocale();
@@ -255,12 +255,15 @@ export function TicketAnalysisPanel({
                 </Button>
               </div>
             ) : null}
+            {demoActionMessage ? (
+              <p className={`${noteClass} mt-2`} aria-live="polite">
+                {demoActionMessage}
+              </p>
+            ) : null}
           </div>
           <p className={noteClass}>{t("failedFootnote")}</p>
           {status === "closed" ? (
             <p className={noteClass}>{t("closedNotice")}</p>
-          ) : !writesAllowed ? (
-            <p className={noteClass}>{t("readOnlyNotice")}</p>
           ) : null}
           {retryError ? (
             <p className={noteClass} role="alert">
@@ -331,6 +334,11 @@ export function TicketAnalysisPanel({
                       {t(isResubmitting ? "retrySubmitting" : "retryAnalysis")}
                     </Button>
                   </div>
+                ) : null}
+                {demoActionMessage ? (
+                  <p className={`${noteClass} mt-2`} aria-live="polite">
+                    {demoActionMessage}
+                  </p>
                 ) : null}
               </div>
               <p className={noteClass}>{t("basicRetainedFootnote")}</p>

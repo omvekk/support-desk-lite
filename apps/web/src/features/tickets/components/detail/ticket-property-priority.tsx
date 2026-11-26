@@ -31,6 +31,7 @@ export function TicketPropertyPriority({
   showFieldState,
   isSaving,
   errorMessage,
+  demoActionMessage,
   onDraftChange,
   onConfirm,
 }: {
@@ -44,6 +45,7 @@ export function TicketPropertyPriority({
   showFieldState: boolean;
   isSaving: boolean;
   errorMessage: string | null;
+  demoActionMessage: string | null;
   onDraftChange: (value: TicketPriority) => void;
   onConfirm: () => void;
 }) {
@@ -87,6 +89,7 @@ export function TicketPropertyPriority({
               isSaving={isSaving}
               onConfirm={onConfirm}
               pendingChanged={pendingValue !== null && pendingValue !== value}
+              demoActionMessage={demoActionMessage}
               ticketStatus={ticketStatus}
               value={draftValue}
             />
@@ -112,6 +115,7 @@ export function TicketPropertyPriority({
                 isSaving={false}
                 onConfirm={() => {}}
                 pendingChanged={false}
+                demoActionMessage={null}
                 ticketStatus={ticketStatus}
                 value={value}
               />
