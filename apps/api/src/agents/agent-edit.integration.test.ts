@@ -330,6 +330,7 @@ if (!testDatabaseUrl) {
         body,
       });
       expect(readOnly.status).toBe(403);
+      expect((await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
     });
 
     it('limits password resets to full-business Admins targeting Agent accounts', async () => {
@@ -368,6 +369,7 @@ if (!testDatabaseUrl) {
         body,
       });
       expect(readOnly.status).toBe(403);
+      expect((await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
     });
 
     it('allows edits and password resets on a Disabled Agent without enabling the account', async () => {

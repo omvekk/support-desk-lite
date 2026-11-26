@@ -7,6 +7,7 @@ import {
   account,
   createDbClient,
   roundRobinState,
+  session,
   ticket,
   user,
   userAccountStatus,
@@ -533,7 +534,7 @@ if (!testDatabaseUrl) {
       }
     });
 
-    it('limits disablement to full-business Admins targeting Agent accounts', async () => {
+    it('denies disablement to non-Admins and read-only Admins without changing Agent sessions or tickets', async () => {
       const anonymous = await app.request(`/api/v1/agents/${beforeAgentId}/disable`, {
         method: 'POST',
       });
@@ -562,11 +563,52 @@ if (!testDatabaseUrl) {
         expect(notAgent.status).toBe(404);
       }
 
+      const protectedTicketId = await createTicketFixture(
+        'read-only-disable',
+        beforeAgentId,
+        'open',
+      );
+      const agentEmail = fixtures.find((entry) => entry.id === beforeAgentId)?.email;
+      if (!agentEmail) throw new Error('Read-only Agent fixture was not found');
+      const existingSessionIds = await database.db
+        .select({ id: session.id })
+        .from(session)
+        .where(eq(session.userId, beforeAgentId));
+      const agentCookie = await signIn(agentEmail);
+      const sessionIdsBefore = await database.db
+        .select({ id: session.id })
+        .from(session)
+        .where(eq(session.userId, beforeAgentId));
+
       const readOnly = await readOnlyApp.request(`/api/v1/agents/${beforeAgentId}/disable`, {
         method: 'POST',
         headers: headers(adminId),
       });
       expect(readOnly.status).toBe(403);
+      expect((await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
+
+      const currentUserResponse = await readOnlyApp.request('/api/v1/me', {
+        headers: { Cookie: agentCookie, Origin: webOrigin },
+      });
+      expect(currentUserResponse.status).toBe(200);
+      const sessionIdsAfter = await database.db
+        .select({ id: session.id })
+        .from(session)
+        .where(eq(session.userId, beforeAgentId));
+      expect(sessionIdsAfter).toEqual(sessionIdsBefore);
+      const protectedTicket = await database.db
+        .select({ assigneeId: ticket.assigneeId, status: ticket.status })
+        .from(ticket)
+        .where(eq(ticket.id, protectedTicketId));
+      expect(protectedTicket).toEqual([{ assigneeId: beforeAgentId, status: 'open' }]);
+      const sessionIdsCreatedByTest = sessionIdsBefore
+        .filter(({ id }) => !existingSessionIds.some((existing) => existing.id === id))
+        .map(({ id }) => id);
+      if (sessionIdsCreatedByTest.length > 0) {
+        await database.db.delete(session).where(inArray(session.id, sessionIdsCreatedByTest));
+      }
+      await database.db.delete(ticket).where(eq(ticket.id, protectedTicketId));
+      ticketIds.splice(ticketIds.indexOf(protectedTicketId), 1);
 
       const documentResponse = await app.request('/api/v1/openapi.json');
       const document = (await documentResponse.json()) as {

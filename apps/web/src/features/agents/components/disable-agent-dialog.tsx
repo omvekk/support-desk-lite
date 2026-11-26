@@ -4,7 +4,7 @@ import type { AgentAccount, AgentAccountDisable } from "@repo/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,17 +21,20 @@ import { ApiNetworkError } from "@/lib/api/http-client";
 
 export function DisableAgentDialog({
   agent,
+  businessWritesAllowed,
   onOpenChange,
   onDisabled,
   onNetworkError,
 }: {
   agent: AgentAccount | null;
+  businessWritesAllowed: boolean;
   onOpenChange: (open: boolean) => void;
   onDisabled: (result: AgentAccountDisable) => void | Promise<void>;
   onNetworkError: () => void | Promise<void>;
 }) {
   const t = useTranslations("agentManagement");
   const alertRef = useRef<HTMLParagraphElement>(null);
+  const [demoBlocked, setDemoBlocked] = useState(false);
   const mutation = useMutation({
     mutationFn: () => {
       if (!agent) throw new Error("No Agent is selected for disablement");
@@ -45,11 +48,12 @@ export function DisableAgentDialog({
   useEffect(() => {
     if (!agent) return;
     resetMutation();
+    setDemoBlocked(false);
   }, [agent, resetMutation]);
 
   useEffect(() => {
-    if (error) alertRef.current?.focus();
-  }, [error]);
+    if (error || demoBlocked) alertRef.current?.focus();
+  }, [demoBlocked, error]);
 
   function dismiss() {
     if (saving) return;
@@ -58,6 +62,10 @@ export function DisableAgentDialog({
   }
 
   async function submit() {
+    if (!businessWritesAllowed) {
+      setDemoBlocked(true);
+      return;
+    }
     try {
       const result = await mutation.mutateAsync();
       await onDisabled(result);
@@ -67,15 +75,17 @@ export function DisableAgentDialog({
     }
   }
 
-  const errorMessage = error
-    ? t(
-        agentAccountActionErrorMessageKey(error, {
-          fallback: "errors.disableGeneric",
-          forbidden: "errors.disableForbidden",
-          network: "errors.disableNetwork",
-        }),
-      )
-    : undefined;
+  const errorMessage = demoBlocked
+    ? t("demoActionUnavailable")
+    : error
+      ? t(
+          agentAccountActionErrorMessageKey(error, {
+            fallback: "errors.disableGeneric",
+            forbidden: "errors.disableForbidden",
+            network: "errors.disableNetwork",
+          }),
+        )
+      : undefined;
 
   return (
     <Dialog

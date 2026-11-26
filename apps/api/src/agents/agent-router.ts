@@ -18,6 +18,7 @@ import type { MiddlewareHandler } from 'hono';
 import { type CurrentUserResolver, requireActiveUser } from '../auth/identity.js';
 import type { AuthInstance } from '../auth/index.js';
 import { defineBusinessAbility } from '../authorization/ability.js';
+import { readOnlyBusinessWriteResponse } from '../http/business-write.js';
 import { type ApiEnv, createdResponse, errorResponse, successResponse } from '../http/responses.js';
 import { apiValidationHook } from '../http/validation.js';
 import { createAgentAccount } from './create-agent-account.js';
@@ -45,13 +46,12 @@ export function createAgentRouter(options: AgentRouterOptions) {
       if (!defineBusinessAbility(currentUser).can(action, 'AgentAccount')) {
         return errorResponse(context, 403, 'FORBIDDEN', 'Access is forbidden');
       }
-      if (!options.businessWritesAllowed) {
-        return errorResponse(
+      if (action !== 'read') {
+        const readOnlyResponse = readOnlyBusinessWriteResponse(
           context,
-          403,
-          'FORBIDDEN',
-          'Agent management is available only in full-business mode',
+          options.businessWritesAllowed,
         );
+        if (readOnlyResponse) return readOnlyResponse;
       }
       await next();
     };
@@ -66,7 +66,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'List Agent accounts',
     description:
-      'Full-business Admins can search Agent names and login emails and filter by account status. The response contains no credential data or account totals.',
+      'Active Admins in either deployment mode can search Agent names and login emails and filter by account status. The response contains only the Agent identity projection and no credential data or account totals.',
     request: {
       query: agentAccountListQuerySchema,
     },
@@ -85,7 +85,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can read Agent accounts.',
+        description: 'Only Active Admins can read Agent accounts.',
       },
       500: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -110,7 +110,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'Create an Active Agent account',
     description:
-      'A full-business Admin creates an Active Agent with an initial password. The password is used only to create the Better Auth credential and is never returned.',
+      'An Active Admin in full-business mode creates an Active Agent with an initial password. Demo Mode rejects this mutation with READ_ONLY_MODE. The password is used only to create the Better Auth credential and is never returned.',
     request: {
       body: {
         content: { 'application/json': { schema: agentAccountCreateRequestSchema } },
@@ -132,7 +132,8 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can create Agent accounts.',
+        description:
+          'The caller is not an Active Admin, or business writes are disabled in Demo Mode.',
       },
       409: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -166,7 +167,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'Update an Agent profile',
     description:
-      'A full-business Admin can update the name or login email of an Active or Disabled Agent. A login email change invalidates all of the Agent’s existing sessions; a name-only change preserves them.',
+      'An Active Admin in full-business mode can update the name or login email of an Active or Disabled Agent. Demo Mode rejects this mutation with READ_ONLY_MODE. A login email change invalidates all of the Agent’s existing sessions; a name-only change preserves them.',
     request: {
       params: agentAccountIdParamsSchema,
       body: {
@@ -189,7 +190,8 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can update Agent profiles.',
+        description:
+          'The caller is not an Active Admin, or business writes are disabled in Demo Mode.',
       },
       404: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -228,7 +230,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'Reset an Agent password',
     description:
-      'A full-business Admin sets a replacement password on an Active or Disabled Agent. The password is write-only and all existing sessions are invalidated after the reset succeeds.',
+      'An Active Admin in full-business mode sets a replacement password on an Active or Disabled Agent. Demo Mode rejects this mutation with READ_ONLY_MODE. The password is write-only and all existing sessions are invalidated after the reset succeeds.',
     request: {
       params: agentAccountIdParamsSchema,
       body: {
@@ -251,7 +253,8 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can reset Agent passwords.',
+        description:
+          'The caller is not an Active Admin, or business writes are disabled in Demo Mode.',
       },
       404: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -272,7 +275,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'Disable an Agent and release non-Closed tickets',
     description:
-      'A full-business Admin disables an Active Agent, revokes the Agent’s database sessions, and unassigns every ticket still assigned to that Agent in a non-Closed state. The account, sessions, assignments, and internal handoff events commit in one database transaction. A repeated request for an already Disabled Agent reports zero newly released tickets.',
+      'An Active Admin in full-business mode disables an Active Agent, revokes the Agent’s database sessions, and unassigns every ticket still assigned to that Agent in a non-Closed state. Demo Mode rejects this mutation with READ_ONLY_MODE. The account, sessions, assignments, and internal handoff events commit in one database transaction. A repeated request for an already Disabled Agent reports zero newly released tickets.',
     request: { params: agentAccountIdParamsSchema },
     responses: {
       200: {
@@ -289,7 +292,8 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can disable Agent accounts.',
+        description:
+          'The caller is not an Active Admin, or business writes are disabled in Demo Mode.',
       },
       404: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
@@ -326,7 +330,7 @@ export function createAgentRouter(options: AgentRouterOptions) {
     tags: ['Agent Management'],
     summary: 'Re-enable a Disabled Agent',
     description:
-      'A full-business Admin can re-enable a Disabled Agent. The operation restores sign-in and eligibility for future manual and Round Robin assignments. The Agent must sign in again; previously revoked sessions stay invalid, and existing ticket assignments and history are unchanged.',
+      'An Active Admin in full-business mode can re-enable a Disabled Agent. Demo Mode rejects this mutation with READ_ONLY_MODE. The operation restores sign-in and eligibility for future manual and Round Robin assignments. The Agent must sign in again; previously revoked sessions stay invalid, and existing ticket assignments and history are unchanged.',
     request: { params: agentAccountIdParamsSchema },
     responses: {
       200: {
@@ -343,7 +347,8 @@ export function createAgentRouter(options: AgentRouterOptions) {
       },
       403: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },
-        description: 'Only Admins in full-business mode can re-enable Agent accounts.',
+        description:
+          'The caller is not an Active Admin, or business writes are disabled in Demo Mode.',
       },
       404: {
         content: { 'application/json': { schema: apiErrorResponseSchema } },

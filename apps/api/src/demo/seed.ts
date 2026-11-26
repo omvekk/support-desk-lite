@@ -29,6 +29,7 @@ type DemoIdentity = {
   email: string;
   role: UserRole;
   password: string;
+  disabled?: boolean;
 };
 
 const displayedAccounts: DemoIdentity[] = [
@@ -200,6 +201,12 @@ function privateCustomerPassword(secret: string): string {
     .digest('base64url');
 }
 
+function privateDisabledAgentPassword(secret: string): string {
+  return createHmac('sha256', secret)
+    .update('support-desk-lite/private-agent/credential/v1')
+    .digest('base64url');
+}
+
 function demoIdentities(secret: string): DemoIdentity[] {
   return [
     ...displayedAccounts,
@@ -209,6 +216,14 @@ function demoIdentities(secret: string): DemoIdentity[] {
       email: 'isolation.customer@northwind.example',
       role: 'customer',
       password: privateCustomerPassword(secret),
+    },
+    {
+      id: 'demo-agent-disabled',
+      name: '沈知遥',
+      email: 'demo.disabled-agent@supportdesk.example',
+      role: 'agent',
+      password: privateDisabledAgentPassword(secret),
+      disabled: true,
     },
   ];
 }
@@ -222,7 +237,7 @@ export async function seedDemoAccounts(
   await database.transaction(async (transaction) => {
     for (const identity of identities) {
       const [existingUser] = await transaction
-        .select({ id: user.id, name: user.name, role: user.role })
+        .select({ id: user.id, name: user.name, role: user.role, banned: user.banned })
         .from(user)
         .where(eq(user.email, identity.email))
         .limit(1);
@@ -230,10 +245,19 @@ export async function seedDemoAccounts(
       let userId = identity.id;
       if (existingUser) {
         userId = existingUser.id;
-        if (existingUser.name !== identity.name || existingUser.role !== identity.role) {
+        if (
+          existingUser.name !== identity.name ||
+          existingUser.role !== identity.role ||
+          (identity.disabled && !existingUser.banned)
+        ) {
           await transaction
             .update(user)
-            .set({ name: identity.name, role: identity.role, updatedAt: new Date() })
+            .set({
+              name: identity.name,
+              role: identity.role,
+              ...(identity.disabled ? { banned: true } : {}),
+              updatedAt: new Date(),
+            })
             .where(eq(user.id, existingUser.id));
         }
       } else {
@@ -243,7 +267,7 @@ export async function seedDemoAccounts(
           name: identity.name,
           email: identity.email,
           role: identity.role,
-          banned: false,
+          banned: identity.disabled ?? false,
           emailVerified: true,
           createdAt: now,
           updatedAt: now,

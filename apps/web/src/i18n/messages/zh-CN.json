@@ -113,6 +113,7 @@
     "title": "客服管理",
     "intro": "按姓名、登录邮箱或账号状态查找客服。",
     "addButton": "新增客服",
+    "demoActionUnavailable": "演示模式下无法执行此操作",
     "edit": {
       "title": "编辑客服",
       "description": "更改登录邮箱会结束所有现有会话；仅修改姓名不会影响会话。",
@@ -232,7 +233,7 @@
     "noMatchesBody": "调整或清除筛选条件，可查看符合条件的客服账号。",
     "clearFilters": "清除筛选",
     "noAccessTitle": "无法访问客服管理",
-    "noAccessBody": "只有完整业务模式下的 Admin 可以查看客服账号。"
+    "noAccessBody": "只有 Admin 可以查看客服账号。"
   },
   "aiAssistant": {
     "readOnlyTitle": "只读模式",

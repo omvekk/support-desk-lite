@@ -129,6 +129,7 @@ function AgentAccountActions({
   onDisable,
   onEnable,
   enabling,
+  demoActionBlocked,
   placement,
 }: {
   agent: AgentAccount;
@@ -137,6 +138,7 @@ function AgentAccountActions({
   onDisable: (agent: AgentAccount) => void;
   onEnable: (agent: AgentAccount) => void;
   enabling: boolean;
+  demoActionBlocked: boolean;
   placement: "desktop" | "mobile";
 }) {
   const t = useTranslations("agentManagement");
@@ -208,6 +210,14 @@ function AgentAccountActions({
       {editButton}
       {placement === "desktop" ? passwordButton : statusButton}
       {placement === "desktop" ? statusButton : passwordButton}
+      {demoActionBlocked ? (
+        <span
+          className="basis-full text-right text-[11.5px] leading-[1.4] text-danger"
+          role="status"
+        >
+          {t("demoActionUnavailable")}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -220,6 +230,7 @@ function AgentAccountRow({
   onDisable,
   onEnable,
   enabling,
+  demoActionBlocked,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
@@ -228,6 +239,7 @@ function AgentAccountRow({
   onDisable: (agent: AgentAccount) => void;
   onEnable: (agent: AgentAccount) => void;
   enabling: boolean;
+  demoActionBlocked: boolean;
 }) {
   return (
     <TableRow
@@ -253,6 +265,7 @@ function AgentAccountRow({
           onEdit={onEdit}
           onEnable={onEnable}
           onResetPassword={onResetPassword}
+          demoActionBlocked={demoActionBlocked}
           placement="desktop"
         />
       </TableCell>
@@ -268,6 +281,7 @@ function AgentAccountCard({
   onDisable,
   onEnable,
   enabling,
+  demoActionBlocked,
 }: {
   agent: AgentAccount;
   highlighted: boolean;
@@ -276,6 +290,7 @@ function AgentAccountCard({
   onDisable: (agent: AgentAccount) => void;
   onEnable: (agent: AgentAccount) => void;
   enabling: boolean;
+  demoActionBlocked: boolean;
 }) {
   const t = useTranslations("agentManagement");
   return (
@@ -312,6 +327,7 @@ function AgentAccountCard({
             onEdit={onEdit}
             onEnable={onEnable}
             onResetPassword={onResetPassword}
+            demoActionBlocked={demoActionBlocked}
             placement="mobile"
           />
         </div>
@@ -388,7 +404,7 @@ export function AgentManagementWorkspace() {
   const user = currentUser.data;
   const identityKey = user ? `${user.id}:${user.role}` : null;
   const isAdmin = user?.role === "admin";
-  const canManageAgents = isAdmin && user.businessWritesAllowed;
+  const canReadAgentDirectory = isAdmin;
   const { filters, appliedFilters, updateFilters, clearFilters, canReset } =
     useAgentAccountListFilters(identityKey);
   const filtersRef = useRef(filters);
@@ -399,7 +415,7 @@ export function AgentManagementWorkspace() {
   );
   const accounts = useQuery({
     ...agentAccountListQueryOptions(user?.id ?? "", request),
-    enabled: Boolean(user?.id) && canManageAgents,
+    enabled: Boolean(user?.id) && canReadAgentDirectory,
   });
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<AgentAccount | null>(null);
@@ -409,6 +425,9 @@ export function AgentManagementWorkspace() {
     null,
   );
   const [enablingAgentId, setEnablingAgentId] = useState<string | null>(null);
+  const [demoEnableFeedbackAgentId, setDemoEnableFeedbackAgentId] = useState<
+    string | null
+  >(null);
   const [enableFailure, setEnableFailure] = useState<AgentEnableFailure | null>(
     null,
   );
@@ -513,6 +532,11 @@ export function AgentManagementWorkspace() {
   }
 
   async function handleAgentEnabled(agent: AgentAccount) {
+    if (!user?.businessWritesAllowed) {
+      setDemoEnableFeedbackAgentId(agent.id);
+      return;
+    }
+    setDemoEnableFeedbackAgentId(null);
     if (enablingAgentId !== null) return;
     setEnablingAgentId(agent.id);
     setEnableFailure(null);
@@ -561,7 +585,7 @@ export function AgentManagementWorkspace() {
     );
   }
 
-  if (!user || !canManageAgents) {
+  if (!user || !isAdmin) {
     return (
       <main className={pageMainClass}>
         <section className="agent-management-forbidden grid min-h-[200px] content-center justify-items-center gap-2 rounded-[14px] border border-border bg-card p-6 text-center">
@@ -804,6 +828,7 @@ export function AgentManagementWorkspace() {
                     onDisable={setDisablingAgent}
                     onEnable={(agent) => void handleAgentEnabled(agent)}
                     enabling={enablingAgentId === agent.id}
+                    demoActionBlocked={demoEnableFeedbackAgentId === agent.id}
                     onResetPassword={setPasswordResetAgent}
                   />
                 ))}
@@ -820,6 +845,7 @@ export function AgentManagementWorkspace() {
                 onDisable={setDisablingAgent}
                 onEnable={(agent) => void handleAgentEnabled(agent)}
                 enabling={enablingAgentId === agent.id}
+                demoActionBlocked={demoEnableFeedbackAgentId === agent.id}
                 onResetPassword={setPasswordResetAgent}
               />
             ))}
@@ -827,12 +853,14 @@ export function AgentManagementWorkspace() {
         </>
       )}
       <CreateAgentDialog
+        businessWritesAllowed={user.businessWritesAllowed}
         onCreated={handleAgentCreated}
         onOpenChange={setCreateDialogOpen}
         open={createDialogOpen}
       />
       <EditAgentDialog
         agent={editingAgent}
+        businessWritesAllowed={user.businessWritesAllowed}
         onOpenChange={(open) => {
           if (!open) setEditingAgent(null);
         }}
@@ -841,6 +869,7 @@ export function AgentManagementWorkspace() {
       />
       <ResetAgentPasswordDialog
         agent={passwordResetAgent}
+        businessWritesAllowed={user.businessWritesAllowed}
         onOpenChange={(open) => {
           if (!open) setPasswordResetAgent(null);
         }}
@@ -849,6 +878,7 @@ export function AgentManagementWorkspace() {
       />
       <DisableAgentDialog
         agent={disablingAgent}
+        businessWritesAllowed={user.businessWritesAllowed}
         onDisabled={handleAgentDisabled}
         onNetworkError={refreshAccountAndTicketLists}
         onOpenChange={(open) => {
