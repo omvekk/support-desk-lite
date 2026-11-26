@@ -2,6 +2,7 @@ import {
   apiErrorResponseSchema,
   type CurrentUser,
   currentUserSchema,
+  embeddingRebuildSummarySuccessResponseSchema,
   type ProviderConfiguration,
   providerConfigurationActivationSuccessResponseSchema,
   providerConfigurationListSuccessResponseSchema,
@@ -36,6 +37,7 @@ if (!testDatabaseUrl) {
     const agentId = `ai-01-agent-${suffix}`;
     const customerId = `ai-01-customer-${suffix}`;
     const disabledAdminId = `ai-01-disabled-admin-${suffix}`;
+    let readOnlyQueueCalls = 0;
     const fixtures: CurrentUser[] = [
       {
         id: adminId,
@@ -97,7 +99,16 @@ if (!testDatabaseUrl) {
       webOrigin,
       async () => new Response(null, { status: 404 }),
       currentUserResolver,
-      { database: database.db, businessWritesAllowed: false, apiKeyCipher: cipher },
+      {
+        database: database.db,
+        businessWritesAllowed: false,
+        apiKeyCipher: cipher,
+        knowledgeIndexQueue: {
+          add: async () => {
+            readOnlyQueueCalls += 1;
+          },
+        },
+      },
     );
 
     beforeAll(async () => {
@@ -321,6 +332,44 @@ if (!testDatabaseUrl) {
         headers: headers(adminId),
       });
       expect(readOnlyList.status).toBe(200);
+      const readOnlyListBody = await parseSuccess(
+        readOnlyList,
+        providerConfigurationListSuccessResponseSchema,
+      );
+      expect(readOnlyListBody.data.items.some((item) => item.id === configuration.id)).toBe(true);
+      expect(readOnlyListBody.data.defaults.analysis).toBeNull();
+      expect(JSON.stringify(readOnlyListBody)).not.toMatch(/apiKey|ciphertext/i);
+
+      const readOnlyRebuild = await readOnlyApp.request('/api/v1/providers/embedding-rebuild', {
+        headers: headers(adminId),
+      });
+      expect(readOnlyRebuild.status).toBe(200);
+      const readOnlyRebuildBody = await parseSuccess(
+        readOnlyRebuild,
+        embeddingRebuildSummarySuccessResponseSchema,
+      );
+      expect(readOnlyRebuildBody.data.status).toMatch(
+        /^(not_configured|empty|rebuilding|completed|completed_with_failures)$/,
+      );
+
+      const configurationsBeforeWrites = await database.db
+        .select({ id: providerConfiguration.id })
+        .from(providerConfiguration);
+      const configurationBeforeWrite = await database.db
+        .select({
+          displayName: providerConfiguration.displayName,
+          baseUrl: providerConfiguration.baseUrl,
+          modelId: providerConfiguration.modelId,
+          apiKeyEncrypted: providerConfiguration.apiKeyEncrypted,
+        })
+        .from(providerConfiguration)
+        .where(eq(providerConfiguration.id, configuration.id));
+      const defaultsBeforeWrites = await database.db
+        .select({
+          providerType: providerDefault.providerType,
+          providerConfigurationId: providerDefault.providerConfigurationId,
+        })
+        .from(providerDefault);
 
       const readOnlyCreate = await readOnlyApp.request('/api/v1/providers', {
         method: 'POST',
@@ -351,6 +400,30 @@ if (!testDatabaseUrl) {
         expect(response.status).toBe(403);
         expect((await parseError(response)).error.code).toBe('READ_ONLY_MODE');
       }
+
+      expect(
+        await database.db.select({ id: providerConfiguration.id }).from(providerConfiguration),
+      ).toEqual(configurationsBeforeWrites);
+      expect(
+        await database.db
+          .select({
+            displayName: providerConfiguration.displayName,
+            baseUrl: providerConfiguration.baseUrl,
+            modelId: providerConfiguration.modelId,
+            apiKeyEncrypted: providerConfiguration.apiKeyEncrypted,
+          })
+          .from(providerConfiguration)
+          .where(eq(providerConfiguration.id, configuration.id)),
+      ).toEqual(configurationBeforeWrite);
+      expect(
+        await database.db
+          .select({
+            providerType: providerDefault.providerType,
+            providerConfigurationId: providerDefault.providerConfigurationId,
+          })
+          .from(providerDefault),
+      ).toEqual(defaultsBeforeWrites);
+      expect(readOnlyQueueCalls).toBe(0);
     });
 
     it('rejects HTTP, credentials, localhost, and non-public literal destinations', async () => {

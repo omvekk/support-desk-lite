@@ -16,7 +16,6 @@ import { ProviderFormDialog } from "@/features/ai-assistant/components/provider-
 import { ProviderListSection } from "@/features/ai-assistant/components/provider-list-section";
 import {
   NoAccessPanel,
-  ReadOnlyBanner,
   SettingsAlert,
   type SettingsFeedback,
 } from "@/features/ai-assistant/components/settings-feedback";
@@ -54,7 +53,7 @@ export function VectorSettingsWorkspace() {
   const currentUser = useQuery(currentUserQueryOptions());
   const accountId = currentUser.data?.id ?? "";
   const isAdmin = currentUser.data?.role === "admin";
-  const readOnly = currentUser.data?.businessWritesAllowed === false;
+  const demoMode = currentUser.data?.businessWritesAllowed === false;
   const [dialogTarget, setDialogTarget] = useState<DialogTarget | null>(null);
   const [switchTargetId, setSwitchTargetId] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -227,9 +226,7 @@ export function VectorSettingsWorkspace() {
           <Button
             className="h-9 border border-foreground bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
             data-add-provider
-            disabled={readOnly}
             onClick={() => setDialogTarget({ mode: "add" })}
-            title={readOnly ? t("readOnlyBody") : undefined}
             type="button"
           >
             <Plus aria-hidden size={16} />
@@ -323,7 +320,6 @@ export function VectorSettingsWorkspace() {
     <main className={aiAssistantPageMainClass}>
       {header}
       <SettingsAlert feedback={feedback} onDismiss={() => setFeedback(null)} />
-      {readOnly ? <ReadOnlyBanner /> : null}
 
       <div className="grid items-start gap-4 min-[1121px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="grid min-w-0 gap-4">
@@ -360,7 +356,7 @@ export function VectorSettingsWorkspace() {
             }
             onRetry={() => void providersQuery.refetch()}
             onSetDefault={(provider) => {
-              if (readOnly || provider.isDefault) return;
+              if (provider.isDefault) return;
               setSwitchError(null);
               setSwitchTargetId(provider.id);
               // The confirmation must not rely on a cached impact count:
@@ -369,7 +365,6 @@ export function VectorSettingsWorkspace() {
             }}
             providerType="embedding"
             providers={providers}
-            readOnly={readOnly}
           />
         </div>
         <IndexAside
@@ -386,6 +381,7 @@ export function VectorSettingsWorkspace() {
       </p>
 
       <ProviderFormDialog
+        demoMode={demoMode}
         onOpenChange={(open) => {
           if (!open) setDialogTarget(null);
         }}
@@ -420,6 +416,10 @@ export function VectorSettingsWorkspace() {
         eligibleArticleCount={eligibleArticleCount}
         errorMessage={switchError}
         onConfirm={() => {
+          if (demoMode) {
+            setSwitchError(t("demoActionUnavailable"));
+            return;
+          }
           if (
             !switchTarget ||
             summaryQuery.isError ||

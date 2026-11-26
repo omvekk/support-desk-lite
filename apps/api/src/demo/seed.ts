@@ -10,6 +10,7 @@ import type {
 import {
   account,
   type DatabaseClient,
+  providerConfiguration,
   ticket,
   ticketAnalysis,
   ticketEvent,
@@ -18,6 +19,7 @@ import {
 } from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq, inArray } from 'drizzle-orm';
+import { createDemoAnalysisProviderConfiguration } from './demo-analysis-provider-fixture.js';
 import { demoFixtureUuid, demoTicketFixtureKeys } from './demo-fixture-ids.js';
 import { type DemoKnowledgeSeedOptions, seedDemoKnowledge } from './seed-knowledge.js';
 
@@ -276,6 +278,11 @@ export async function seedDemoData(
   options: DemoKnowledgeSeedOptions = {},
 ): Promise<void> {
   await seedDemoAccounts(database, authSecret);
+
+  await database
+    .insert(providerConfiguration)
+    .values(createDemoAnalysisProviderConfiguration(options.apiKeyCipher))
+    .onConflictDoNothing();
 
   const identities = await database
     .select({ id: user.id, email: user.email })

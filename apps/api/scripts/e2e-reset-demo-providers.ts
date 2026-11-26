@@ -5,6 +5,7 @@ import {
   providerDefault,
 } from '@repo/db';
 import { and, eq, ne } from 'drizzle-orm';
+import { demoAnalysisProviderConfigurationId } from '../src/demo/demo-analysis-provider-fixture.js';
 import {
   demoEmbeddingActivationId,
   demoEmbeddingProviderConfigurationId,
@@ -32,7 +33,12 @@ try {
 
     await transaction
       .delete(providerConfiguration)
-      .where(ne(providerConfiguration.id, demoEmbeddingProviderConfigurationId));
+      .where(
+        and(
+          ne(providerConfiguration.id, demoEmbeddingProviderConfigurationId),
+          ne(providerConfiguration.id, demoAnalysisProviderConfigurationId),
+        ),
+      );
 
     await transaction
       .insert(providerDefault)
