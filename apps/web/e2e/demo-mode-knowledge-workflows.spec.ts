@@ -276,23 +276,55 @@ test.describe("Demo Mode knowledge management", () => {
     });
     await expect(deleteButton).toBeEnabled();
     await deleteButton.click();
-    await expectDemoActionFeedback(page, "en");
+    await expect(categoryRow.getByRole("status")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "This action is unavailable in demo mode." }),
+    ).toHaveCount(1);
     await expect(categoryRow).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Switch to Simplified Chinese" })
+      .click();
+    await expect(categoryRow.getByRole("status")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
+    await page
+      .getByRole("button", { name: /Switch to English|切换到英文/ })
+      .click();
+    await expect(categoryRow.getByRole("status")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
 
     const renameRow = page.locator("li").filter({
       hasText: "演示 · 账户与邀请",
     });
     await renameRow.getByRole("button", { name: /Rename|重命名/ }).click();
     const renameName = page.getByLabel(/Category name|分类名称/);
+    const renameFormRow = page
+      .getByRole("listitem")
+      .filter({ has: renameName });
     await renameName.fill("Renamed category draft");
     await page.getByRole("button", { name: /^Save$|^保存$/ }).click();
-    await expectDemoActionFeedback(page, "en");
+    await expect(renameFormRow.getByRole("status")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(
+      page
+        .getByRole("status")
+        .filter({ hasText: "This action is unavailable in demo mode." }),
+    ).toHaveCount(2);
     await expect(renameName).toHaveValue("Renamed category draft");
 
     await page
       .getByRole("button", { name: "Switch to Simplified Chinese" })
       .click();
-    await expectDemoActionFeedback(page, "zh");
+    await expect(renameFormRow.getByRole("status")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
     await expect(page.getByLabel("分类名称", { exact: true })).toHaveValue(
       "Renamed category draft",
     );

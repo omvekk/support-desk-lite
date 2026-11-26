@@ -3,14 +3,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { clientEnv } from "@/config/env.client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 import { invalidateTicketData } from "../../query-keys";
 import {
   closeResolvedTicket,
   resubmitTicketAnalysis,
   startOrReopenTicket,
 } from "../../requests";
-import type { TicketDemoAction } from "./ticket-detail-action-gate";
-import { runTicketAction } from "./ticket-detail-action-gate";
+import type { TicketDemoAction } from "./ticket-demo-action";
 
 /**
  * Owns ticket lifecycle writes and their refresh contracts. Closing is
@@ -65,7 +65,7 @@ export function useTicketLifecycleActions({
 
   const reopenTicket = useCallback(
     () =>
-      runTicketAction(
+      runBusinessWriteGate(
         writesAllowed,
         () => statusMutation.mutate(),
         () => onDemoActionBlocked("status"),
@@ -74,7 +74,7 @@ export function useTicketLifecycleActions({
   );
   const closeTicket = useCallback(
     () =>
-      runTicketAction(
+      runBusinessWriteGate(
         writesAllowed,
         () => closeMutation.mutate(),
         () => onDemoActionBlocked("closure"),
@@ -83,7 +83,7 @@ export function useTicketLifecycleActions({
   );
   const retryAnalysis = useCallback(
     () =>
-      runTicketAction(
+      runBusinessWriteGate(
         writesAllowed,
         () => resubmitAnalysisMutation.mutate(),
         () => onDemoActionBlocked("analysis"),

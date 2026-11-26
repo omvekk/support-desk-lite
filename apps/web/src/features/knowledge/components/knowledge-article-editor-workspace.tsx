@@ -28,7 +28,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
-import { runKnowledgeWriteAction } from "@/features/knowledge/demo-action";
 import { isKnowledgeArticleManagement } from "@/features/knowledge/knowledge-article-guards";
 import { formatKnowledgeDateTime } from "@/features/knowledge/knowledge-format";
 import {
@@ -53,6 +52,7 @@ import {
   knowledgeArticleEditorSchema,
 } from "@/features/knowledge/schemas";
 import { ApiHttpError } from "@/lib/api/http-client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 
 type EditorTab = "edit" | "preview";
 
@@ -661,7 +661,7 @@ export function KnowledgeArticleEditorWorkspace({
                   disabled={isArchived || saveMutation.isPending}
                   className="text-[13px]! font-semibold!"
                   onClick={() =>
-                    runKnowledgeWriteAction(
+                    runBusinessWriteGate(
                       user.businessWritesAllowed,
                       () => {
                         setDemoBlockedAction(null);
@@ -807,7 +807,7 @@ export function KnowledgeArticleEditorWorkspace({
                     !effectiveArticleId || isDirty || publishMutation.isPending
                   }
                   onClick={() =>
-                    runKnowledgeWriteAction(
+                    runBusinessWriteGate(
                       user.businessWritesAllowed,
                       () => {
                         setDemoBlockedAction(null);
@@ -904,7 +904,7 @@ export function KnowledgeArticleEditorWorkspace({
                           className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
                           disabled={retryIndexMutation.isPending}
                           onClick={() =>
-                            runKnowledgeWriteAction(
+                            runBusinessWriteGate(
                               user.businessWritesAllowed,
                               () => {
                                 setDemoBlockedAction(null);
@@ -939,7 +939,7 @@ export function KnowledgeArticleEditorWorkspace({
                   className="w-fit justify-self-start bg-card text-[13px]! font-semibold!"
                   disabled={restoreMutation.isPending}
                   onClick={() =>
-                    runKnowledgeWriteAction(
+                    runBusinessWriteGate(
                       user.businessWritesAllowed,
                       () => {
                         setDemoBlockedAction(null);
@@ -976,7 +976,7 @@ export function KnowledgeArticleEditorWorkspace({
                   className="w-fit justify-self-start border-destructive/30 bg-card text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
                   disabled={isDirty || archiveMutation.isPending}
                   onClick={() =>
-                    runKnowledgeWriteAction(
+                    runBusinessWriteGate(
                       user.businessWritesAllowed,
                       () => {
                         setDemoBlockedAction(null);

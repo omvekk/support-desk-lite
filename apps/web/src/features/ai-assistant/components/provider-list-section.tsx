@@ -32,6 +32,7 @@ export function ProviderListSection({
   onEdit,
   onSetDefault,
   onRetry,
+  actionFeedback,
 }: {
   id: string;
   providerType: ProviderType;
@@ -49,6 +50,7 @@ export function ProviderListSection({
   onEdit: (provider: ProviderConfiguration) => void;
   onSetDefault: (provider: ProviderConfiguration) => void;
   onRetry: () => void;
+  actionFeedback?: { providerId: string; message: string } | null;
 }) {
   const t = useTranslations("aiAssistant");
   const headingId = `${id}-heading`;
@@ -151,6 +153,11 @@ export function ProviderListSection({
           <ul className="grid list-none gap-2.5 p-0">
             {providers.map((provider) => (
               <ProviderRow
+                actionFeedback={
+                  actionFeedback?.providerId === provider.id
+                    ? actionFeedback.message
+                    : null
+                }
                 activationPending={activationPendingId === provider.id}
                 key={provider.id}
                 onEdit={onEdit}

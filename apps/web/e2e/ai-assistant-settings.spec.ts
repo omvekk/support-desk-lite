@@ -152,17 +152,19 @@ test.describe("AI assistant settings", () => {
     await analysisSampleRow
       .getByRole("button", { name: /Set as default/ })
       .click();
-    await expect(
-      page
-        .getByRole("alert")
-        .filter({ hasText: "This action is unavailable in demo mode." }),
-    ).toContainText("This action is unavailable in demo mode.");
+    await expect(analysisSampleRow.getByRole("status")).toHaveText(
+      "This action is unavailable in demo mode.",
+    );
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
     await expect(analysisSampleRow).toHaveAttribute("data-default", "false");
 
     await page
       .getByRole("button", { name: "Switch to Simplified Chinese" })
       .click();
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+    await expect(analysisSampleRow.getByRole("status")).toHaveText(
+      "演示模式下无法执行此操作",
+    );
     await page.goto("/desk/ai/vector");
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, 390);

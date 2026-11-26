@@ -9,12 +9,14 @@ export function ProviderRow({
   provider,
   providerType,
   activationPending,
+  actionFeedback,
   onEdit,
   onSetDefault,
 }: {
   provider: ProviderConfiguration;
   providerType: ProviderType;
   activationPending: boolean;
+  actionFeedback: string | null;
   onEdit: (provider: ProviderConfiguration) => void;
   onSetDefault: (provider: ProviderConfiguration) => void;
 }) {
@@ -152,6 +154,15 @@ export function ProviderRow({
           )}
         </div>
       </div>
+      {actionFeedback ? (
+        <p
+          aria-live="polite"
+          className="mt-2 rounded-[7px] border border-danger-line bg-danger-soft px-3 py-2.5 text-[13px] leading-[1.5] text-danger"
+          role="status"
+        >
+          {actionFeedback}
+        </p>
+      ) : null}
     </li>
   );
 }

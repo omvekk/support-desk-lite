@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
 import { currentUserQueryOptions } from "@/features/auth/queries";
-import { runKnowledgeWriteAction } from "@/features/knowledge/demo-action";
 import {
   knowledgeFieldFocusClass,
   knowledgePageMainClass as pageMainClass,
@@ -27,6 +26,7 @@ import {
   knowledgeCategoryFormSchema,
 } from "@/features/knowledge/schemas";
 import { ApiHttpError } from "@/lib/api/http-client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 
 type Feedback =
   | { tone: "success"; message: string }
@@ -45,8 +45,8 @@ function CategoryRow({
   writesAllowed,
   onRenamed,
   onDeleted,
+  onActionStart,
   onError,
-  onDemoActionUnavailable,
   onSuccess,
 }: {
   category: KnowledgeCategory;
@@ -54,14 +54,16 @@ function CategoryRow({
   writesAllowed: boolean;
   onRenamed: () => Promise<void>;
   onDeleted: () => Promise<void>;
+  onActionStart: () => void;
   onError: (message: string) => void;
-  onDemoActionUnavailable: () => void;
   onSuccess: (message: string) => void;
 }) {
   const t = useTranslations("knowledgeCategories");
+  const tWorkspace = useTranslations("workspace");
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
+  const [demoActionUnavailable, setDemoActionUnavailable] = useState(false);
 
   const renameMutation = useMutation({
     mutationFn: (nextName: string) =>
@@ -105,7 +107,9 @@ function CategoryRow({
           <Button
             disabled={pending}
             onClick={() => {
-              runKnowledgeWriteAction(
+              onActionStart();
+              setDemoActionUnavailable(false);
+              runBusinessWriteGate(
                 writesAllowed,
                 () => {
                   const parsed = knowledgeCategoryFormSchema.safeParse({
@@ -117,7 +121,7 @@ function CategoryRow({
                   }
                   renameMutation.mutate(parsed.data.name);
                 },
-                onDemoActionUnavailable,
+                () => setDemoActionUnavailable(true),
               );
             }}
             className="text-[13px]! font-semibold!"
@@ -144,6 +148,15 @@ function CategoryRow({
             {t("cancel")}
           </Button>
         </div>
+        {demoActionUnavailable ? (
+          <p
+            aria-live="polite"
+            className="col-span-full m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+            role="status"
+          >
+            {tWorkspace("demoActionUnavailable")}
+          </p>
+        ) : null}
       </li>
     );
   }
@@ -163,7 +176,11 @@ function CategoryRow({
           <Button
             aria-label={t("renameAction", { name: category.name })}
             disabled={pending}
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              onActionStart();
+              setDemoActionUnavailable(false);
+              setEditing(true);
+            }}
             size="sm"
             type="button"
             variant="outline"
@@ -175,13 +192,15 @@ function CategoryRow({
             aria-label={t("deleteAction", { name: category.name })}
             className="border-destructive/30 text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
             disabled={pending || !canDelete}
-            onClick={() =>
-              runKnowledgeWriteAction(
+            onClick={() => {
+              onActionStart();
+              setDemoActionUnavailable(false);
+              runBusinessWriteGate(
                 writesAllowed,
                 () => deleteMutation.mutate(),
-                onDemoActionUnavailable,
-              )
-            }
+                () => setDemoActionUnavailable(true),
+              );
+            }}
             size="sm"
             type="button"
             variant="outline"
@@ -190,6 +209,15 @@ function CategoryRow({
             {deleteMutation.isPending ? t("deleting") : t("delete")}
           </Button>
         </div>
+      ) : null}
+      {demoActionUnavailable ? (
+        <p
+          aria-live="polite"
+          className="col-span-full m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+          role="status"
+        >
+          {tWorkspace("demoActionUnavailable")}
+        </p>
       ) : null}
       {canManage && !canDelete ? (
         <p className="col-span-full m-0 max-w-[34ch] text-[12.5px] leading-normal text-muted-foreground max-[640px]:max-w-none">
@@ -351,7 +379,7 @@ export function KnowledgeCategoryManagementWorkspace() {
               className="h-9 bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
               disabled={addDisabled}
               onClick={() => {
-                runKnowledgeWriteAction(
+                runBusinessWriteGate(
                   writesAllowed,
                   () => {
                     const parsed = knowledgeCategoryFormSchema.safeParse({
@@ -397,14 +425,9 @@ export function KnowledgeCategoryManagementWorkspace() {
                 canManage={isAdmin}
                 category={category}
                 key={category.id}
+                onActionStart={() => setFeedback(null)}
                 onDeleted={refreshCategories}
                 onError={(message) => setFeedback({ tone: "error", message })}
-                onDemoActionUnavailable={() =>
-                  setFeedback({
-                    tone: "error",
-                    messageKey: "demoActionUnavailable",
-                  })
-                }
                 onRenamed={refreshCategories}
                 onSuccess={(message) =>
                   setFeedback({ tone: "success", message })

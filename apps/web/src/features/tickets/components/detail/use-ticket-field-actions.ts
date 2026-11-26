@@ -9,10 +9,10 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { clientEnv } from "@/config/env.client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 import { invalidateTicketData } from "../../query-keys";
 import { updateTicketAssignee, updateTicketFields } from "../../requests";
-import type { TicketDemoAction } from "./ticket-detail-action-gate";
-import { runTicketAction } from "./ticket-detail-action-gate";
+import type { TicketDemoAction } from "./ticket-demo-action";
 
 type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
@@ -97,7 +97,7 @@ export function useTicketFieldActions({
   const assign = useCallback(
     (assigneeId: string | null) => {
       if (assigneeId === (staffData?.assigneeId ?? null)) return;
-      runTicketAction(
+      runBusinessWriteGate(
         writesAllowed,
         () => {
           setPendingAssignee({ ticketId, assigneeId });
@@ -117,7 +117,7 @@ export function useTicketFieldActions({
 
   const confirmCategory = useCallback(() => {
     if (!staffData) return;
-    runTicketAction(
+    runBusinessWriteGate(
       writesAllowed,
       () => categoryMutation.mutate(pendingCategory ?? staffData.category),
       () => onDemoActionBlocked("category"),
@@ -132,7 +132,7 @@ export function useTicketFieldActions({
 
   const confirmPriority = useCallback(() => {
     if (!staffData) return;
-    runTicketAction(
+    runBusinessWriteGate(
       writesAllowed,
       () => priorityMutation.mutate(pendingPriority ?? staffData.priority),
       () => onDemoActionBlocked("priority"),
