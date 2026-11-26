@@ -346,7 +346,7 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
-      {user.role === "admin" && user.businessWritesAllowed ? (
+      {user.role === "admin" ? (
         <Link
           aria-current={isAgentManagement ? "page" : undefined}
           className={deskNavItemClass}

@@ -228,6 +228,7 @@ if (!testDatabaseUrl) {
         body,
       });
       expect(readOnly.status).toBe(403);
+      expect((await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
     });
 
     it('validates the name, email, and initial password through the shared contract', async () => {

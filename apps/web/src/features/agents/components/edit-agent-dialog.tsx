@@ -5,7 +5,7 @@ import type { AgentAccount } from "@repo/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { LoaderCircle, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,17 +52,20 @@ function fieldErrorMessage(
 
 export function EditAgentDialog({
   agent,
+  businessWritesAllowed,
   onOpenChange,
   onUpdated,
   open,
 }: {
   agent: AgentAccount | null;
+  businessWritesAllowed: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdated: (agent: AgentAccount) => void | Promise<void>;
   open: boolean;
 }) {
   const t = useTranslations("agentManagement");
   const alertRef = useRef<HTMLDivElement>(null);
+  const [demoBlocked, setDemoBlocked] = useState(false);
   const form = useForm<AgentAccountEditFormValues>({
     resolver: zodResolver(agentAccountEditFormSchema),
     mode: "onSubmit",
@@ -86,21 +89,24 @@ export function EditAgentDialog({
     if (!open || !agent) return;
     form.reset({ name: agent.name, email: agent.email });
     resetMutation();
+    setDemoBlocked(false);
     window.setTimeout(() => form.setFocus("name"), 0);
   }, [agent, form, open, resetMutation]);
 
   useEffect(() => {
-    if (alert) alertRef.current?.focus();
-  }, [alert]);
+    if (alert || demoBlocked) alertRef.current?.focus();
+  }, [alert, demoBlocked]);
 
   function dismiss() {
     if (saving) return;
     form.reset({ name: "", email: "" });
     resetMutation();
+    setDemoBlocked(false);
     onOpenChange(false);
   }
 
   async function submit(values: AgentAccountEditFormValues) {
+    setDemoBlocked(false);
     form.clearErrors();
     try {
       const updated = await mutation.mutateAsync(values);
@@ -113,16 +119,27 @@ export function EditAgentDialog({
     }
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!businessWritesAllowed) {
+      setDemoBlocked(true);
+      return;
+    }
+    void form.handleSubmit(submit)(event);
+  }
+
   const nameError = fieldErrorMessage(form.formState.errors.name?.message, t);
   const emailError = fieldErrorMessage(form.formState.errors.email?.message, t);
-  const alertMessage = alert
-    ? t(
-        agentAccountActionErrorMessageKey(alert, {
-          fallback: "errors.updateGeneric",
-          conflict: "errors.emailInUse",
-        }),
-      )
-    : undefined;
+  const alertMessage = demoBlocked
+    ? t("demoActionUnavailable")
+    : alert
+      ? t(
+          agentAccountActionErrorMessageKey(alert, {
+            fallback: "errors.updateGeneric",
+            conflict: "errors.emailInUse",
+          }),
+        )
+      : undefined;
 
   return (
     <Dialog
@@ -134,11 +151,7 @@ export function EditAgentDialog({
       open={open}
     >
       <DialogContent className="top-1/2! left-[50vw]! w-[min(520px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!">
-        <form
-          className="grid gap-0"
-          noValidate
-          onSubmit={form.handleSubmit(submit)}
-        >
+        <form className="grid gap-0" noValidate onSubmit={handleFormSubmit}>
           <header className="flex items-start gap-3 border-b border-line-soft px-5 py-4">
             <div className="min-w-0 flex-1">
               <DialogTitle>{t("edit.title")}</DialogTitle>

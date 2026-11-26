@@ -838,7 +838,7 @@ test("Agent has no Agent Management entry and direct access is denied by the pag
   ).toBeVisible();
 });
 
-test("Admin in public read-only mode has no entry and cannot open the directory page", async ({
+test("Admin in public read-only mode can open and filter the directory page", async ({
   page,
 }) => {
   await page.route("**/api/v1/me", async (route) => {
@@ -856,11 +856,20 @@ test("Admin in public read-only mode has no entry and cannot open the directory 
   });
 
   await signIn(page, ticketAdminFixture.email, ticketAdminFixture.password);
-  await expect(
-    page.getByRole("link", { name: "Agent management" }),
-  ).toHaveCount(0);
+  const navigationEntry = page.getByRole("link", { name: "Agent management" });
+  await expect(navigationEntry).toBeVisible();
+  await navigationEntry.click();
+  await expect(page).toHaveURL(/\/desk\/agents$/);
   await page.goto("/desk/agents");
   await expect(
-    page.getByRole("heading", { name: "Agent management is unavailable" }),
+    page.getByRole("heading", { name: "Agent management", level: 1 }),
+  ).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search Agents" });
+  await search.fill("chen.mu@supportdesk.example");
+  await page.getByRole("button", { name: "Active", exact: true }).click();
+  await expect(
+    page
+      .locator(".agent-account-table")
+      .getByText("chen.mu@supportdesk.example", { exact: true }),
   ).toBeVisible();
 });

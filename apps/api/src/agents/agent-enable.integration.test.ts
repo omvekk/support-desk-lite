@@ -256,14 +256,12 @@ if (!testDatabaseUrl) {
           ).status,
         ).toBe(404);
       }
-      expect(
-        (
-          await readOnlyApp.request(`/api/v1/agents/${agentId}/enable`, {
-            method: 'POST',
-            headers: headers(adminId),
-          })
-        ).status,
-      ).toBe(403);
+      const readOnly = await readOnlyApp.request(`/api/v1/agents/${agentId}/enable`, {
+        method: 'POST',
+        headers: headers(adminId),
+      });
+      expect(readOnly.status).toBe(403);
+      expect((await readOnly.json()).error.code).toBe('READ_ONLY_MODE');
 
       const oldSessions = [
         await signIn(fixtureUsers.find((fixture) => fixture.id === agentId)?.email ?? ''),

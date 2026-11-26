@@ -62,6 +62,7 @@ const publicDemoEmails = [
   'lin.zhixia@northwind.example',
 ];
 const privateCustomerEmail = 'isolation.customer@northwind.example';
+const disabledAgentEmail = 'demo.disabled-agent@supportdesk.example';
 const publicCustomerId = 'demo-customer-lin';
 const privateCustomerId = 'demo-customer-isolation';
 
@@ -122,12 +123,25 @@ if (!testDatabaseUrl) {
         .delete(ticketAnalysis)
         .where(inArray(ticketAnalysis.ticketId, allDemoTicketIds()));
       await seedDemoData(database.db, seedSecret);
+      const [disabledAgentBeforeReseed] = await database.db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, disabledAgentEmail));
+      if (!disabledAgentBeforeReseed) {
+        throw new Error('The disabled Demo Agent was not created by the first seed.');
+      }
+      await database.db
+        .update(user)
+        .set({ banned: false })
+        .where(eq(user.id, disabledAgentBeforeReseed.id));
       await seedDemoData(database.db, seedSecret);
 
       const users = await database.db
-        .select({ email: user.email, role: user.role, status: userAccountStatus })
+        .select({ id: user.id, email: user.email, role: user.role, status: userAccountStatus })
         .from(user)
-        .where(inArray(user.email, [...publicDemoEmails, privateCustomerEmail]));
+        .where(
+          inArray(user.email, [...publicDemoEmails, privateCustomerEmail, disabledAgentEmail]),
+        );
       const preserved = await database.db
         .select({ status: userAccountStatus })
         .from(user)
@@ -169,11 +183,22 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.customerId, preservedUserId));
 
-      expect(users).toHaveLength(5);
+      expect(users).toHaveLength(6);
       expect(users.filter((entry) => entry.role === 'customer')).toHaveLength(2);
-      expect(users.filter((entry) => entry.role === 'agent')).toHaveLength(2);
+      expect(users.filter((entry) => entry.role === 'agent')).toHaveLength(3);
       expect(users.filter((entry) => entry.role === 'admin')).toHaveLength(1);
-      expect(users.every((entry) => entry.status === 'active')).toBe(true);
+      expect(users.find((entry) => entry.email === disabledAgentEmail)).toEqual({
+        id: disabledAgentBeforeReseed.id,
+        email: disabledAgentEmail,
+        role: 'agent',
+        status: 'disabled',
+      });
+      expect(publicDemoEmails).not.toContain(disabledAgentEmail);
+      expect(
+        users
+          .filter((entry) => entry.email !== disabledAgentEmail)
+          .every((entry) => entry.status === 'active'),
+      ).toBe(true);
       expect(preserved).toEqual([{ status: 'disabled' }]);
       expect(fixtures).toHaveLength(7);
       expect(

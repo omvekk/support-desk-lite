@@ -5,7 +5,7 @@ import type { AgentAccount } from "@repo/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { Eye, EyeOff, KeyRound, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -53,17 +53,20 @@ function fieldErrorMessage(
 
 export function ResetAgentPasswordDialog({
   agent,
+  businessWritesAllowed,
   onOpenChange,
   onReset,
   open,
 }: {
   agent: AgentAccount | null;
+  businessWritesAllowed: boolean;
   onOpenChange: (open: boolean) => void;
   onReset: (agent: AgentAccount) => void | Promise<void>;
   open: boolean;
 }) {
   const t = useTranslations("agentManagement");
   const [showPassword, setShowPassword] = useState(false);
+  const [demoBlocked, setDemoBlocked] = useState(false);
   const alertRef = useRef<HTMLDivElement>(null);
   const form = useForm<AgentAccountPasswordResetFormValues>({
     resolver: zodResolver(agentAccountPasswordResetFormSchema),
@@ -90,23 +93,26 @@ export function ResetAgentPasswordDialog({
     if (!open || !agent) return;
     form.reset(emptyValues);
     resetMutation();
+    setDemoBlocked(false);
     setShowPassword(false);
     window.setTimeout(() => form.setFocus("password"), 0);
   }, [agent, form, open, resetMutation]);
 
   useEffect(() => {
-    if (alert) alertRef.current?.focus();
-  }, [alert]);
+    if (alert || demoBlocked) alertRef.current?.focus();
+  }, [alert, demoBlocked]);
 
   function dismiss() {
     if (saving) return;
     form.reset(emptyValues);
     resetMutation();
+    setDemoBlocked(false);
     setShowPassword(false);
     onOpenChange(false);
   }
 
   async function submit(values: AgentAccountPasswordResetFormValues) {
+    setDemoBlocked(false);
     form.clearErrors();
     try {
       const updated = await mutation.mutateAsync(values.password);
@@ -119,6 +125,15 @@ export function ResetAgentPasswordDialog({
     }
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!businessWritesAllowed) {
+      setDemoBlocked(true);
+      return;
+    }
+    void form.handleSubmit(submit)(event);
+  }
+
   const passwordError = fieldErrorMessage(
     form.formState.errors.password?.message,
     t,
@@ -127,13 +142,15 @@ export function ResetAgentPasswordDialog({
     form.formState.errors.confirmation?.message,
     t,
   );
-  const alertMessage = alert
-    ? t(
-        agentAccountActionErrorMessageKey(alert, {
-          fallback: "errors.passwordResetGeneric",
-        }),
-      )
-    : undefined;
+  const alertMessage = demoBlocked
+    ? t("demoActionUnavailable")
+    : alert
+      ? t(
+          agentAccountActionErrorMessageKey(alert, {
+            fallback: "errors.passwordResetGeneric",
+          }),
+        )
+      : undefined;
 
   return (
     <Dialog
@@ -145,11 +162,7 @@ export function ResetAgentPasswordDialog({
       open={open}
     >
       <DialogContent className="top-1/2! left-[50vw]! w-[min(460px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!">
-        <form
-          className="grid gap-0"
-          noValidate
-          onSubmit={form.handleSubmit(submit)}
-        >
+        <form className="grid gap-0" noValidate onSubmit={handleFormSubmit}>
           <header className="flex items-start gap-3 border-b border-line-soft px-5 py-4">
             <div className="min-w-0 flex-1">
               <DialogTitle>{t("passwordReset.title")}</DialogTitle>

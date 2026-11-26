@@ -5,7 +5,7 @@ import type { AgentAccount } from "@repo/contracts";
 import { useMutation } from "@tanstack/react-query";
 import { Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,10 +63,12 @@ function fieldErrorMessage(
 }
 
 export function CreateAgentDialog({
+  businessWritesAllowed,
   open,
   onOpenChange,
   onCreated,
 }: {
+  businessWritesAllowed: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (agent: AgentAccount) => void | Promise<void>;
@@ -138,6 +140,15 @@ export function CreateAgentDialog({
     }
   }
 
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!businessWritesAllowed) {
+      setAlert(t("demoActionUnavailable"));
+      return;
+    }
+    void form.handleSubmit(submit)(event);
+  }
+
   return (
     <Dialog
       dismissOnEscape={!saving}
@@ -148,11 +159,7 @@ export function CreateAgentDialog({
       open={open}
     >
       <DialogContent className="top-1/2! left-[50vw]! w-[min(520px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!">
-        <form
-          className="grid gap-0"
-          noValidate
-          onSubmit={form.handleSubmit(submit)}
-        >
+        <form className="grid gap-0" noValidate onSubmit={handleFormSubmit}>
           <header className="flex items-start gap-3 border-b border-line-soft px-5 py-4">
             <div className="min-w-0 flex-1">
               <DialogTitle>{t("create.title")}</DialogTitle>

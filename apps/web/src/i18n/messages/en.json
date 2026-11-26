@@ -113,6 +113,7 @@
     "title": "Agent management",
     "intro": "Find an Agent by name, login email, or account status.",
     "addButton": "Add Agent",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "edit": {
       "title": "Edit Agent",
       "description": "Changing the login email ends all existing sessions. A name-only change leaves sessions valid.",
@@ -232,7 +233,7 @@
     "noMatchesBody": "Adjust or clear the filters to view the Agent accounts that match.",
     "clearFilters": "Clear filters",
     "noAccessTitle": "Agent management is unavailable",
-    "noAccessBody": "Only Admins in full-business mode can view Agent accounts."
+    "noAccessBody": "Only Admins can view Agent accounts."
   },
   "aiAssistant": {
     "readOnlyTitle": "Read-only mode",
