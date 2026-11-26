@@ -132,11 +132,10 @@
       "submitting": "正在重置…"
     },
     "disable": {
-      "title": "禁用该客服？",
-      "description": "禁用{name}的账号后，其将无法继续访问客服工作台。",
-      "impactTitle": "工单影响",
-      "impactBody": "该客服负责的所有 Open、In Progress、Waiting Customer 和 Resolved 工单都会变为未分配；Closed 工单保留当前负责人。",
-      "confirm": "禁用客服",
+      "title": "禁用客服账号",
+      "description": "此操作会立即结束该客服的会话，并释放其名下未关闭工单。",
+      "impactBody": "禁用后，{name} 将立即无法登录、失去现有会话，也不再接收新的工单分配。其名下所有未关闭工单会变为未分配；已关闭工单保留原负责人。",
+      "confirm": "确认禁用",
       "submitting": "正在禁用…",
       "successBody": "已禁用{name}，释放了 {count} 张未关闭工单。",
       "successFilteredBody": "已禁用{name}，释放了 {count} 张未关闭工单。该客服已不符合当前筛选条件。",

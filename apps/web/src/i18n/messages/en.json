@@ -132,11 +132,10 @@
       "submitting": "Resetting…"
     },
     "disable": {
-      "title": "Disable this Agent?",
-      "description": "Disable {name}'s account and end their access to the support desk.",
-      "impactTitle": "Tickets affected",
-      "impactBody": "All Open, In Progress, Waiting Customer, and Resolved tickets assigned to this Agent will become unassigned. Closed tickets keep their current Assignee.",
-      "confirm": "Disable Agent",
+      "title": "Disable agent account",
+      "description": "This immediately ends the agent's sessions and releases their non-Closed tickets.",
+      "impactBody": "After disabling, {name} can't sign in, loses existing sessions, and stops receiving new assignments. All of their non-Closed tickets become unassigned; Closed tickets keep their assignee.",
+      "confirm": "Disable account",
       "submitting": "Disabling…",
       "successBody": "Disabled {name} and released {count} non-Closed tickets.",
       "successFilteredBody": "Disabled {name} and released {count} non-Closed tickets. This Agent no longer matches the current filters.",

@@ -109,6 +109,8 @@ export function ticketListQueryOptions(
         },
         signal,
       ),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === userId ? previousData : undefined,
     enabled: Boolean(userId),
     retry: false,
   });

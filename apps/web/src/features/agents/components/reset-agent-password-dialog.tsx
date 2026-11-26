@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { AgentAccount } from "@repo/contracts";
 import { useMutation } from "@tanstack/react-query";
-import { Eye, EyeOff, KeyRound, LoaderCircle, X } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -275,30 +275,33 @@ export function ResetAgentPasswordDialog({
             </div>
           </div>
 
-          <DialogFooter className="flex flex-wrap items-center justify-end gap-2 border-t border-line-soft bg-muted/30 px-5 py-3.5">
+          <DialogFooter className="mt-0 flex flex-wrap items-center justify-end gap-2 border-t border-line-soft bg-secondary px-5 py-3.5">
             <Button
+              className="min-h-[36px] rounded-[7px]! border-input! bg-card! px-3 text-[12.5px]! font-medium! text-secondary-foreground! transition-colors hover:bg-secondary! hover:text-foreground! active:not-aria-[haspopup]:translate-y-0"
               disabled={saving}
               onClick={dismiss}
               type="button"
-              variant="outline"
+              variant="ghost"
             >
               {t("cancel")}
             </Button>
-            <Button className="min-w-[122px]" disabled={saving} type="submit">
+            <Button
+              className="min-h-[36px] rounded-[7px]! border-primary! bg-primary! px-3.5 text-[12.5px]! font-semibold! text-white! transition-colors hover:border-primary-hover! hover:bg-primary-hover! active:not-aria-[haspopup]:translate-y-0 disabled:cursor-wait disabled:opacity-70"
+              disabled={saving}
+              type="submit"
+              variant="ghost"
+            >
               {saving ? (
                 <>
                   <LoaderCircle
                     aria-hidden
-                    className="animate-spin"
-                    size={14}
+                    className="size-[13px] animate-spin"
+                    size={13}
                   />
                   {t("passwordReset.submitting")}
                 </>
               ) : (
-                <>
-                  <KeyRound aria-hidden size={14} />
-                  {t("passwordReset.submit")}
-                </>
+                t("passwordReset.submit")
               )}
             </Button>
           </DialogFooter>

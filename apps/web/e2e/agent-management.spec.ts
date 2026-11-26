@@ -380,8 +380,8 @@ test("Admin can cancel, retry, and complete Agent disablement with a filtered ha
   await expect(row).toBeVisible();
 
   await row.getByRole("button", { name: `Disable ${name}` }).click();
-  let dialog = page.getByRole("dialog", { name: "Disable this Agent?" });
-  await expect(dialog).toContainText("All Open, In Progress, Waiting Customer");
+  let dialog = page.getByRole("dialog", { name: "Disable agent account" });
+  await expect(dialog).toContainText("All of their non-Closed tickets");
   await expect(dialog).toContainText(
     "Closed tickets keep their current Assignee",
   );
@@ -423,8 +423,8 @@ test("Admin can cancel, retry, and complete Agent disablement with a filtered ha
     .locator(".agent-account-table .agent-account-row")
     .filter({ hasText: email });
   await chineseRow.getByRole("button", { name: `禁用 ${name}` }).click();
-  dialog = page.getByRole("dialog", { name: "禁用该客服？" });
-  const disableButton = dialog.getByRole("button", { name: "禁用客服" });
+  dialog = page.getByRole("dialog", { name: "禁用客服账号" });
+  const disableButton = dialog.getByRole("button", { name: "确认禁用" });
   await disableButton.click();
   await disableRequestStarted;
   await expect(
@@ -436,7 +436,7 @@ test("Admin can cancel, retry, and complete Agent disablement with a filtered ha
   );
   await expect(dialog).toBeVisible();
 
-  await dialog.getByRole("button", { name: "禁用客服" }).click();
+  await dialog.getByRole("button", { name: "确认禁用" }).click();
   await expect(dialog).toBeHidden();
   await page.unroute("**/api/v1/agents/*/disable");
   expect(disableRequests).toBe(2);

@@ -178,9 +178,10 @@ function CategoryRow({
         </div>
       </div>
       {canManage ? (
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-[640px]:justify-start">
+        <div className="flex flex-wrap items-center justify-end gap-1 max-[640px]:justify-start">
           <Button
             aria-label={t("renameAction", { name: category.name })}
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
             disabled={pending}
             onClick={() => {
               onActionStart();
@@ -189,14 +190,14 @@ function CategoryRow({
             }}
             size="sm"
             type="button"
-            variant="outline"
+            variant="ghost"
           >
-            <Tag aria-hidden size={14} />
+            <Tag aria-hidden size={13} />
             {t("rename")}
           </Button>
           <Button
             aria-label={t("deleteAction", { name: category.name })}
-            className="border-destructive/30 text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger transition-colors duration-[140ms] hover:bg-danger-soft hover:text-danger active:not-aria-[haspopup]:translate-y-0"
             disabled={pending || !canDelete}
             onClick={() => {
               onActionStart();
@@ -209,9 +210,9 @@ function CategoryRow({
             }}
             size="sm"
             type="button"
-            variant="outline"
+            variant="ghost"
           >
-            <X aria-hidden size={14} />
+            <X aria-hidden size={13} />
             {deleteMutation.isPending ? t("deleting") : t("delete")}
           </Button>
         </div>

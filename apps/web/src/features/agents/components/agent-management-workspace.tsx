@@ -10,7 +10,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
   AlertTriangle,
-  Ban,
   CheckCircle2,
   KeyRound,
   LoaderCircle,
@@ -59,7 +58,7 @@ const stateCardClass =
   "grid min-h-[200px] content-center justify-items-center gap-[9px] rounded-[14px] border border-border bg-card p-6 text-center shadow-3";
 
 const statusFilterClass =
-  "h-8! rounded-[7px]! border-border! px-2.5! text-[12.5px]! font-medium! text-muted-foreground! hover:border-input-hover! hover:bg-card! hover:text-foreground! aria-pressed:border-foreground! aria-pressed:bg-foreground! aria-pressed:text-primary-foreground!";
+  "agent-account-status-filter cursor-pointer bg-clip-border gap-[7px] rounded-[7px] border-border bg-card px-2.5 text-[12.5px]! text-muted-foreground hover:border-input hover:bg-card hover:text-foreground aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-white aria-pressed:hover:border-foreground aria-pressed:hover:bg-foreground aria-pressed:hover:text-white";
 
 const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
   active: "border-accent-line bg-accent-soft text-accent-foreground",
@@ -142,10 +141,14 @@ function AgentAccountActions({
   placement: "desktop" | "mobile";
 }) {
   const t = useTranslations("agentManagement");
+  const actionButtonPadding = placement === "desktop" ? "px-1.5!" : "";
   const editButton = (
     <Button
       aria-label={`${t("actionButtons.edit")} ${agent.name}`}
-      className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+      className={cn(
+        "h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground",
+        actionButtonPadding,
+      )}
       onClick={() => onEdit(agent)}
       size="sm"
       type="button"
@@ -158,7 +161,10 @@ function AgentAccountActions({
   const passwordButton = (
     <Button
       aria-label={`${t("actionButtons.resetPassword")} ${agent.name}`}
-      className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
+      className={cn(
+        "h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground",
+        actionButtonPadding,
+      )}
       onClick={() => onResetPassword(agent)}
       size="sm"
       type="button"
@@ -172,19 +178,24 @@ function AgentAccountActions({
     agent.status === "active" ? (
       <Button
         aria-label={`${t("actionButtons.disable")} ${agent.name}`}
-        className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger"
+        className={cn(
+          "h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger transition-colors duration-[140ms] hover:bg-danger-soft hover:text-danger active:not-aria-[haspopup]:translate-y-0",
+          actionButtonPadding,
+        )}
         onClick={() => onDisable(agent)}
         size="sm"
         type="button"
         variant="ghost"
       >
-        <Ban aria-hidden size={13} />
         {t("actionButtons.disable")}
       </Button>
     ) : (
       <Button
         aria-label={`${t("actionButtons.enable")} ${agent.name}`}
-        className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground"
+        className={cn(
+          "h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-accent-foreground",
+          actionButtonPadding,
+        )}
         disabled={enabling}
         onClick={() => onEnable(agent)}
         size="sm"
@@ -204,7 +215,7 @@ function AgentAccountActions({
     <div
       className={cn(
         "agent-account-actions flex flex-wrap gap-1",
-        placement === "desktop" ? "items-center" : "justify-end",
+        placement === "desktop" ? "items-center gap-0.5" : "justify-end",
       )}
     >
       {editButton}
@@ -621,7 +632,7 @@ export function AgentManagementWorkspace() {
           </p>
         </div>
         <Button
-          className="agent-account-add h-[38px] shrink-0 border border-foreground bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85 max-[620px]:w-full"
+          className="agent-account-add h-[38px] shrink-0 rounded-[7px]! border border-foreground bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85 max-[620px]:w-full"
           onClick={() => setCreateDialogOpen(true)}
           type="button"
         >
@@ -727,7 +738,7 @@ export function AgentManagementWorkspace() {
           />
           <Input
             autoComplete="off"
-            className="agent-account-search h-[38px] rounded-[7px]! border-input px-2.5 pl-8 text-[13px]! text-secondary-foreground placeholder:text-muted-foreground hover:border-input-hover focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/10"
+            className="agent-account-search min-h-[38px] w-full rounded-[7px] border border-input bg-card py-0 pr-2.5 pl-8 text-[13px]! text-secondary-foreground focus:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/[0.11] focus:outline-none!"
             id="agent-account-search"
             onChange={(event) =>
               updateFilters({ search: event.currentTarget.value })
@@ -794,7 +805,10 @@ export function AgentManagementWorkspace() {
         <AgentListEmptyState hasFilters={hasFilters} onClear={clearFilters} />
       ) : (
         <>
-          <div className="agent-account-table hidden overflow-hidden rounded-[14px] border border-border bg-card shadow-3 min-[821px]:block">
+          <div
+            aria-busy={accounts.isFetching}
+            className="agent-account-table hidden overflow-hidden rounded-[14px] border border-border bg-card shadow-3 aria-busy:pointer-events-none aria-busy:opacity-[0.72] min-[821px]:block"
+          >
             <Table className="table-fixed border-collapse">
               <colgroup>
                 <col className="w-[28%]" />
@@ -803,7 +817,7 @@ export function AgentManagementWorkspace() {
                 <col className="w-[22%]" />
               </colgroup>
               <TableHeader className="bg-surface-raised">
-                <TableRow className="hover:bg-transparent">
+                <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="h-10 px-[14px] text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
                     {t("table.name")}
                   </TableHead>
@@ -835,7 +849,10 @@ export function AgentManagementWorkspace() {
               </TableBody>
             </Table>
           </div>
-          <ul className="agent-account-mobile m-0 grid min-w-0 list-none gap-2 p-0 min-[821px]:hidden">
+          <ul
+            aria-busy={accounts.isFetching}
+            className="agent-account-mobile m-0 grid min-w-0 list-none gap-2 p-0 aria-busy:pointer-events-none aria-busy:opacity-[0.72] min-[821px]:hidden"
+          >
             {list.map((agent) => (
               <AgentAccountCard
                 agent={agent}

@@ -13,5 +13,10 @@ export function agentAccountListQueryOptions(
     queryKey: [...agentAccountListQueryKey, accountId, query] as const,
     queryFn: ({ signal }) =>
       fetchAgentAccounts(clientEnv.NEXT_PUBLIC_API_URL, query, signal),
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === accountId &&
+      previousQuery.queryKey[2].search === query.search
+        ? previousData
+        : undefined,
   });
 }
