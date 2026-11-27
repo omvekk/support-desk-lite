@@ -51,6 +51,14 @@ describe('Redis connection configuration', () => {
     expect(() => redisConnectionOptions(url)).toThrow(/query parameter/);
   });
 
+  it('does not echo untrusted unsupported query parameter names', () => {
+    expect(() =>
+      redisConnectionOptions('redis://redis.internal/?unknown%0Aparameter=value'),
+    ).toThrowError(
+      /^REDIS_URL has an unsupported query parameter; supported parameters are connectTimeout and family$/,
+    );
+  });
+
   it.each([
     'redis://redis.internal/?connectTimeout=',
     'redis://redis.internal/?connectTimeout=2500ms',

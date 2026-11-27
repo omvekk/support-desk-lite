@@ -38,7 +38,9 @@ export function redisConnectionOptions(redisUrl: string): RedisOptions {
 
   url.searchParams.forEach((_value, name) => {
     if (name !== 'maxRetriesPerRequest' && !supportedQueryParameters.has(name)) {
-      throw new Error(`REDIS_URL query parameter ${name} is not supported`);
+      throw new Error(
+        'REDIS_URL has an unsupported query parameter; supported parameters are connectTimeout and family',
+      );
     }
   });
 

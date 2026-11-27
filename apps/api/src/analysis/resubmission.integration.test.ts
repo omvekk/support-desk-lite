@@ -558,6 +558,7 @@ if (!testDatabaseUrl) {
       const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
         await response.json(),
       ).data;
+      expect(submission.submissionId).not.toBe(fixture.failedSubmissionId);
       expect(submission).toMatchObject({
         status: 'failed',
         failureReason: 'provider_unavailable',

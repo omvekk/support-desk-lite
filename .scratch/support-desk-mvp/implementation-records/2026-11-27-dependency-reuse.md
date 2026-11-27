@@ -52,3 +52,9 @@
 - 17 项 Redis URL 测试覆盖允许、拒绝、重复和边界参数。使用锁定版 ioredis 与隔离 Redis 实测 `PING -> PONG`；Rediss TLS、路径 DB、默认端口/DB、超时数值类型、family 和重试设置均符合预期。
 - 本轮验收：lint 通过（15 条既存警告）、typecheck 通过、contracts 42 项 / API 474 项 / Web 94 项测试通过、build 4 个任务通过。
 - 全量测试首次暴露一条既有 PostgreSQL 集成断言依赖未排序查询的返回顺序；单文件重跑通过后，将断言改为无序集合校验。最终全量 API 474 项通过。
+
+## `ed3580f` 后复核修正（2026-11-27）
+
+- 未知 Redis 查询参数现在返回固定配置错误，只列出 `connectTimeout` 和 `family`；不会把 URL 解码后的参数名写入启动日志。新增 `%0A` 参数名回归测试，先复现换行回显，再验证固定文案。
+- 重提交集成测试保留无序记录校验，并明确断言响应的 `submissionId` 与旧失败记录 ID 不同，防止旧 ID 误通过重复匹配。
+- 验收：lint 通过（15 条既存警告）、typecheck 通过（7 个任务）、隔离 PostgreSQL/Redis 全量测试通过（contracts 42、API 475、Web 94），build 通过（4 个任务）。Redis 单测 18 项和重提交集成 11 项也单独通过；隔离服务已清理。
