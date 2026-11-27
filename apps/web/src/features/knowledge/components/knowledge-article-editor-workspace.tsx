@@ -1,5 +1,6 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { KnowledgeArticleManagement } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -110,8 +112,12 @@ export function KnowledgeArticleEditorWorkspace({
   });
 
   const [tab, setTab] = useState<EditorTab>("edit");
-  const [values, setValues] =
-    useState<KnowledgeArticleEditorValues>(emptyValues);
+  const form = useForm<KnowledgeArticleEditorValues>({
+    defaultValues: emptyValues,
+    resolver: zodResolver(knowledgeArticleEditorSchema),
+    mode: "onSubmit",
+  });
+  const values = form.watch();
   const [baselineVersion, setBaselineVersion] = useState(1);
   const [savePhase, setSavePhase] = useState<SavePhase>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -124,40 +130,34 @@ export function KnowledgeArticleEditorWorkspace({
   const [demoBlockedAction, setDemoBlockedAction] =
     useState<DemoBlockedAction | null>(null);
   const hydratedRef = useRef(false);
-  const lastSavedKeyRef = useRef<string>("");
-  const saveRequestKeyRef = useRef<string>("");
+  const saveRequestValuesRef =
+    useRef<KnowledgeArticleEditorValues>(emptyValues);
 
   useEffect(() => {
     const first = categories.data?.items[0]?.id;
     if (!first || values.categoryId) {
       return;
     }
-    setValues((current) => ({ ...current, categoryId: first }));
-    if (!articleId && lastSavedKeyRef.current === valuesKey(emptyValues)) {
-      lastSavedKeyRef.current = valuesKey({
-        ...emptyValues,
-        categoryId: first,
-      });
+    form.setValue("categoryId", first);
+    if (!articleId && !createdArticleIdRef.current) {
+      form.resetDefaultValues({ ...emptyValues, categoryId: first });
     }
-  }, [articleId, categories.data?.items, values.categoryId]);
+  }, [articleId, categories.data?.items, form, values.categoryId]);
 
   useEffect(() => {
     if (!articleId && !createdArticleIdRef.current) {
       hydratedRef.current = true;
-      lastSavedKeyRef.current = valuesKey(emptyValues);
       return;
     }
     if (!article.data || !isKnowledgeArticleManagement(article.data)) return;
     if (hydratedRef.current) return;
     const fromServer = valuesFromArticle(article.data);
-    setValues(fromServer);
+    form.reset(fromServer);
     setBaselineVersion(article.data.editVersion);
-    lastSavedKeyRef.current = valuesKey(fromServer);
     hydratedRef.current = true;
-  }, [articleId, article.data]);
+  }, [articleId, article.data, form]);
 
-  const currentKey = valuesKey(values);
-  const isDirty = currentKey !== lastSavedKeyRef.current;
+  const isDirty = form.formState.isDirty;
 
   const unsavedWarning = useCallback(
     (event: BeforeUnloadEvent) => {
@@ -271,9 +271,8 @@ export function KnowledgeArticleEditorWorkspace({
     onSuccess: async (restored) => {
       setRestorePhase("restored");
       const nextValues = valuesFromArticle(restored);
-      setValues(nextValues);
+      form.reset(nextValues);
       setBaselineVersion(restored.editVersion);
-      lastSavedKeyRef.current = valuesKey(nextValues);
       hydratedRef.current = true;
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
@@ -295,19 +294,6 @@ export function KnowledgeArticleEditorWorkspace({
       }
     },
   });
-
-  useEffect(() => {
-    if (!effectiveArticleId) return;
-    if (indexing?.status !== "pending" && indexing?.status !== "processing") {
-      return;
-    }
-    const interval = window.setInterval(() => {
-      void queryClient.invalidateQueries({
-        queryKey: ["knowledge-article", effectiveArticleId],
-      });
-    }, 3000);
-    return () => window.clearInterval(interval);
-  }, [effectiveArticleId, indexing?.status, queryClient]);
 
   const publishMutation = useMutation({
     mutationFn: async () => {
@@ -373,12 +359,7 @@ export function KnowledgeArticleEditorWorkspace({
   });
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
-      const parsed = knowledgeArticleEditorSchema.safeParse(values);
-      if (!parsed.success) {
-        throw new Error(t("validation.form"));
-      }
-      const payload = parsed.data;
+    mutationFn: async (payload: KnowledgeArticleEditorValues) => {
       if (effectiveArticleId) {
         return updateKnowledgeArticleDraft(
           clientEnv.NEXT_PUBLIC_API_URL,
@@ -394,24 +375,23 @@ export function KnowledgeArticleEditorWorkspace({
     onMutate: () => {
       setSavePhase("saving");
       setSaveError(null);
-      saveRequestKeyRef.current = valuesKey(values);
     },
     onSuccess: async (saved) => {
       const nextValues = valuesFromArticle(saved);
       setBaselineVersion(saved.editVersion);
       setArchivePhase("idle");
       setRestorePhase("idle");
-      lastSavedKeyRef.current = valuesKey(nextValues);
-      if (valuesKey(values) === saveRequestKeyRef.current) {
-        setValues(nextValues);
-      }
+      form.resetDefaultValues(nextValues);
+      const unchangedSinceSubmission =
+        valuesKey(form.getValues()) === valuesKey(saveRequestValuesRef.current);
+      if (unchangedSinceSubmission) form.reset(nextValues);
       setSavePhase("saved");
       await queryClient.invalidateQueries({
         queryKey: knowledgeArticleListQueryKey,
       });
       if (!articleId) {
         createdArticleIdRef.current = saved.id;
-        if (valuesKey(values) === saveRequestKeyRef.current) {
+        if (unchangedSinceSubmission) {
           router.replace(`/desk/knowledge/articles/${saved.id}/edit`);
         }
       } else {
@@ -587,12 +567,7 @@ export function KnowledgeArticleEditorWorkspace({
                   disabled={isArchived}
                   id="kb-title"
                   maxLength={120}
-                  onChange={(event) =>
-                    setValues((current) => ({
-                      ...current,
-                      title: event.target.value,
-                    }))
-                  }
+                  {...form.register("title")}
                   value={values.title}
                 />
               </div>
@@ -628,12 +603,7 @@ export function KnowledgeArticleEditorWorkspace({
                     disabled={isArchived}
                     id="kb-body"
                     maxLength={20000}
-                    onChange={(event) =>
-                      setValues((current) => ({
-                        ...current,
-                        body: event.target.value,
-                      }))
-                    }
+                    {...form.register("body")}
                     value={values.body}
                   />
                   <span className={hintClass}>{t("bodyHint")}</span>
@@ -665,7 +635,13 @@ export function KnowledgeArticleEditorWorkspace({
                       user.businessWritesAllowed,
                       () => {
                         setDemoBlockedAction(null);
-                        saveMutation.mutate();
+                        void form.handleSubmit(
+                          (submittedValues) => {
+                            saveRequestValuesRef.current = form.getValues();
+                            saveMutation.mutate(submittedValues);
+                          },
+                          () => setSaveError(t("validation.form")),
+                        )();
                       },
                       () => setDemoBlockedAction("save"),
                     )
@@ -701,10 +677,7 @@ export function KnowledgeArticleEditorWorkspace({
                   }))}
                   onValueChange={(value) => {
                     if (!value) return;
-                    setValues((current) => ({
-                      ...current,
-                      categoryId: value,
-                    }));
+                    form.setValue("categoryId", value, { shouldDirty: true });
                   }}
                   value={effectiveCategoryId}
                 >
@@ -737,10 +710,9 @@ export function KnowledgeArticleEditorWorkspace({
                     disabled={isArchived}
                     name="visibility"
                     onChange={() =>
-                      setValues((current) => ({
-                        ...current,
-                        visibility: "public",
-                      }))
+                      form.setValue("visibility", "public", {
+                        shouldDirty: true,
+                      })
                     }
                     type="radio"
                     value="public"
@@ -759,10 +731,9 @@ export function KnowledgeArticleEditorWorkspace({
                     disabled={isArchived}
                     name="visibility"
                     onChange={() =>
-                      setValues((current) => ({
-                        ...current,
-                        visibility: "internal",
-                      }))
+                      form.setValue("visibility", "internal", {
+                        shouldDirty: true,
+                      })
                     }
                     type="radio"
                     value="internal"

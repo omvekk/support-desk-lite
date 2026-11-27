@@ -142,6 +142,7 @@ test("Admin can create an Agent, retry a duplicate email, and reset the list", a
   await page.getByRole("button", { name: "Add Agent" }).click();
   const dialog = page.getByRole("dialog", { name: "Add Agent" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Name")).toBeFocused();
   await dialog.getByRole("button", { name: "Create Agent" }).click();
   await expect(dialog.getByText("Enter a name.")).toBeVisible();
   await expect(dialog.getByText("Enter a valid login email.")).toBeVisible();
@@ -225,6 +226,7 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
   const originalEmail = `agent-management-edit-${randomUUID()}@example.test`;
   await page.getByRole("button", { name: "Add Agent" }).click();
   const createDialog = page.getByRole("dialog", { name: "Add Agent" });
+  await expect(createDialog.getByLabel("Name")).toBeFocused();
   await createDialog.getByLabel("Name").fill("Agent To Edit");
   await createDialog.getByLabel("Login email").fill(originalEmail);
   await createDialog
@@ -241,6 +243,7 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Edit Agent To Edit" }).click();
   const editDialog = page.getByRole("dialog", { name: "Edit Agent" });
+  await expect(editDialog.getByLabel("Name")).toBeFocused();
   await expect(editDialog.getByLabel("Name")).toHaveValue("Agent To Edit");
   await expect(editDialog.getByLabel("Login email")).toHaveValue(originalEmail);
 
@@ -330,6 +333,7 @@ test("Admin can edit Agent details and reset the password with bilingual feedbac
 
   const passwordDialog = page.getByRole("dialog", { name: "重置登录密码" });
   const newPassword = passwordDialog.locator("#agent-reset-password");
+  await expect(newPassword).toBeFocused();
   await expect(newPassword).toHaveValue("");
   await newPassword.fill("agent-management-replacement-password");
   await passwordDialog
@@ -382,9 +386,7 @@ test("Admin can cancel, retry, and complete Agent disablement with a filtered ha
   await row.getByRole("button", { name: `Disable ${name}` }).click();
   let dialog = page.getByRole("dialog", { name: "Disable agent account" });
   await expect(dialog).toContainText("All of their non-Closed tickets");
-  await expect(dialog).toContainText(
-    "Closed tickets keep their current Assignee",
-  );
+  await expect(dialog).toContainText("Closed tickets keep their assignee");
   await expect(dialog).not.toContainText("tickets will be released");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toBeHidden();

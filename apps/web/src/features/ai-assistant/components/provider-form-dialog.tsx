@@ -142,7 +142,6 @@ export function ProviderFormDialog({
     setAlert(null);
     setShowKey(false);
     setSaving(false);
-    window.setTimeout(() => form.setFocus("displayName"), 0);
   }, [form, open, provider?.id]);
 
   useEffect(() => {
@@ -277,6 +276,7 @@ export function ProviderFormDialog({
     >
       <DialogContent
         className={`${aiAssistantDialogClass} max-h-[calc(100dvh-48px)]!`}
+        initialFocus={() => document.getElementById("ai-provider-name")}
       >
         <form
           className="grid gap-0"

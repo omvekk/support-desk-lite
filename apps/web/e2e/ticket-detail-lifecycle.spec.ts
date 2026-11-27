@@ -102,5 +102,75 @@ test("status select reopens a ticket and only sends a reply intent for waiting o
   expect(statusWrites).toBe(1);
   await expect(publicReply).toHaveValue("");
 
+  const sendMenuToggle = adminPage.getByRole("button", {
+    name: "Send reply and change status",
+  });
+  await sendMenuToggle.click();
+  const sendMenu = adminPage.getByRole("menu", {
+    name: "Send reply and change status",
+  });
+  await expect(sendMenu).toBeVisible();
+  const waitingAction = sendMenu.getByRole("menuitem", {
+    name: "Send and mark Waiting Customer",
+  });
+  await waitingAction.click();
+  await expect(adminPage.locator("#ticket-public-reply-validation")).toHaveText(
+    "Enter a reply between 2 and 4,000 characters.",
+  );
+  await expect(sendMenu).toBeVisible();
+
+  const draft = "A reply that can be retried after the server recovers.";
+  await publicReply.fill(draft);
+  await adminPage.getByRole("heading", { level: 1 }).click();
+  await expect(sendMenu).toBeHidden();
+  await expect(publicReply).toHaveValue(draft);
+
+  await sendMenuToggle.click();
+  await adminPage.keyboard.press("Escape");
+  await expect(sendMenu).toBeHidden();
+  await expect(publicReply).toHaveValue(draft);
+
+  await sendMenuToggle.click();
+  await adminPage.route(
+    `**/api/v1/tickets/${ticketId}/messages`,
+    async (route) => {
+      if (route.request().method() !== "POST") {
+        await route.continue();
+        return;
+      }
+      const requestId = "ticket-reply-menu-failure";
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        headers: { "X-Request-Id": requestId },
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Unexpected server failure",
+          },
+          meta: { requestId },
+        }),
+      });
+    },
+  );
+  await waitingAction.click();
+  await expect(adminPage.locator("#ticket-public-reply-error")).toHaveText(
+    "Could not send the reply. Your text is still here; please try again.",
+  );
+  await expect(sendMenu).toBeVisible();
+  await expect(publicReply).toHaveValue(draft);
+
+  await adminPage.unroute(`**/api/v1/tickets/${ticketId}/messages`);
+  await waitingAction.click();
+  await expect(sendMenu).toBeHidden();
+  await expect(publicReply).toHaveValue("");
+  await expect(
+    adminPage.locator(".ticket-detail-head .ticket-status"),
+  ).toHaveText(/Waiting Customer/);
+  await expect(
+    adminPage.getByText("Your reply was sent.", { exact: true }),
+  ).toBeVisible();
+
   await adminContext.close();
 });

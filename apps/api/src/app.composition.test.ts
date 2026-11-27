@@ -103,7 +103,7 @@ describe('composed business subrouters', () => {
     const schemaError = apiErrorResponseSchema.parse(await schemaFailure.json());
 
     expect(malformed.status).toBe(400);
-    expect(malformedError.error.code).toBe('BAD_REQUEST');
+    expect(malformedError.error.code).toBe('INVALID_JSON');
     expect(schemaError.error.code).toBe('VALIDATION_ERROR');
     expect(expectRequestId(malformed)).toBe(malformedError.meta.requestId);
     expect(malformed.headers.get('Access-Control-Allow-Origin')).toBe(webOrigin);

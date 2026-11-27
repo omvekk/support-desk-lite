@@ -1,11 +1,13 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { KnowledgeCategory } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Lock, Plus, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
@@ -62,8 +64,12 @@ function CategoryRow({
   const tWorkspace = useTranslations("workspace");
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(category.name);
   const [demoActionUnavailable, setDemoActionUnavailable] = useState(false);
+  const form = useForm<KnowledgeCategoryFormValues>({
+    defaultValues: { name: category.name },
+    resolver: zodResolver(knowledgeCategoryFormSchema),
+    mode: "onSubmit",
+  });
 
   const renameMutation = useMutation({
     mutationFn: (nextName: string) =>
@@ -97,14 +103,11 @@ function CategoryRow({
     setDemoActionUnavailable(false);
     runBusinessWriteGate(
       writesAllowed,
-      () => {
-        const parsed = knowledgeCategoryFormSchema.safeParse({ name });
-        if (!parsed.success) {
-          onError(t("validation.name"));
-          return;
-        }
-        renameMutation.mutate(parsed.data.name);
-      },
+      () =>
+        void form.handleSubmit(
+          (values) => renameMutation.mutate(values.name),
+          () => onError(t("validation.name")),
+        )(),
       () => setDemoActionUnavailable(true),
     );
   }
@@ -125,8 +128,7 @@ function CategoryRow({
             className={`h-[34px] max-w-[320px] flex-[1_1_200px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
             disabled={pending}
             maxLength={40}
-            onChange={(event) => setName(event.target.value)}
-            value={name}
+            {...form.register("name")}
           />
           <Button
             disabled={pending}
@@ -143,7 +145,7 @@ function CategoryRow({
           <Button
             disabled={pending}
             onClick={() => {
-              setName(category.name);
+              form.reset({ name: category.name });
               setEditing(false);
             }}
             className="text-[13px]! font-semibold!"
@@ -186,6 +188,7 @@ function CategoryRow({
             onClick={() => {
               onActionStart();
               setDemoActionUnavailable(false);
+              form.reset({ name: category.name });
               setEditing(true);
             }}
             size="sm"
@@ -246,7 +249,11 @@ export function KnowledgeCategoryManagementWorkspace() {
     ...knowledgeCategoryListQueryOptions(accountId),
     enabled: Boolean(accountId),
   });
-  const [newName, setNewName] = useState("");
+  const createForm = useForm<KnowledgeCategoryFormValues>({
+    defaultValues: { name: "" },
+    resolver: zodResolver(knowledgeCategoryFormSchema),
+    mode: "onSubmit",
+  });
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const isAdmin = currentUser.data?.role === "admin";
@@ -259,7 +266,7 @@ export function KnowledgeCategoryManagementWorkspace() {
       await queryClient.invalidateQueries({
         queryKey: knowledgeCategoryListQueryKey,
       });
-      setNewName("");
+      createForm.reset({ name: "" });
       setFeedback({ tone: "success", message: t("createSuccess") });
     },
     onError: (error) => {
@@ -371,44 +378,44 @@ export function KnowledgeCategoryManagementWorkspace() {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-start gap-2">
+          <form
+            className="flex flex-wrap items-start gap-2"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              setFeedback(null);
+              runBusinessWriteGate(
+                writesAllowed,
+                () =>
+                  void createForm.handleSubmit(
+                    (values) => createMutation.mutate(values),
+                    () =>
+                      setFeedback({
+                        tone: "error",
+                        message: t("validation.name"),
+                      }),
+                  )(),
+                () =>
+                  setFeedback({
+                    tone: "error",
+                    messageKey: "demoActionUnavailable",
+                  }),
+              );
+            }}
+          >
             <Input
               aria-label={t("newCategoryLabel")}
               className={`h-[38px] max-w-[420px] flex-[1_1_260px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
               disabled={addDisabled}
               maxLength={40}
-              onChange={(event) => setNewName(event.target.value)}
               placeholder={t("newCategoryPlaceholder")}
-              value={newName}
+              {...createForm.register("name")}
             />
             <Button
               aria-busy={createMutation.isPending}
               className="h-9 bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
               disabled={addDisabled}
-              onClick={() => {
-                runBusinessWriteGate(
-                  writesAllowed,
-                  () => {
-                    const parsed = knowledgeCategoryFormSchema.safeParse({
-                      name: newName,
-                    });
-                    if (!parsed.success) {
-                      setFeedback({
-                        tone: "error",
-                        message: t("validation.name"),
-                      });
-                      return;
-                    }
-                    createMutation.mutate(parsed.data);
-                  },
-                  () =>
-                    setFeedback({
-                      tone: "error",
-                      messageKey: "demoActionUnavailable",
-                    }),
-                );
-              }}
-              type="button"
+              type="submit"
             >
               {createMutation.isPending ? (
                 <LoaderCircle aria-hidden className="animate-spin" size={16} />
@@ -417,7 +424,7 @@ export function KnowledgeCategoryManagementWorkspace() {
               )}
               {createMutation.isPending ? t("creating") : t("addCategory")}
             </Button>
-          </div>
+          </form>
 
           <ul className="grid gap-2.5">
             {sortedItems.length === 0 ? (

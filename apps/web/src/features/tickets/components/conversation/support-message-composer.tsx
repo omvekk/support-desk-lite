@@ -169,15 +169,6 @@ export function SupportMessageComposer({
     }
   }, [mode, replyForm, replyRequiredStatus]);
 
-  useEffect(() => {
-    if (!sendMenuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSendMenuOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [sendMenuOpen]);
-
   const invalidateTicket = () =>
     invalidateTicketData(queryClient, userId ?? "", ticketId);
 
@@ -345,7 +336,7 @@ export function SupportMessageComposer({
                 <SendIntentMenu
                   disabled={disabled}
                   onSend={sendWithIntent}
-                  onToggle={() => setSendMenuOpen((open) => !open)}
+                  onOpenChange={setSendMenuOpen}
                   open={sendMenuOpen}
                 />
               </div>

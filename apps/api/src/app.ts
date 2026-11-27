@@ -17,6 +17,7 @@ import {
   handleApiError,
   notFoundResponse,
   requestIdMiddleware,
+  trackJsonParseFailuresMiddleware,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
 import type { KnowledgeIndexQueue } from './knowledge/enqueue-knowledge-index.js';
@@ -73,6 +74,7 @@ export function createApp(
     }),
   );
   app.use('/api/*', apiErrorBoundaryMiddleware);
+  app.use('/api/v1/*', trackJsonParseFailuresMiddleware);
   app.onError(handleApiError);
   app.notFound(notFoundResponse);
   app.all('/api/auth/*', createBetterAuthEntrypoint(authHandler));

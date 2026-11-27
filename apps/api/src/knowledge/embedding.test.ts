@@ -108,7 +108,9 @@ describe('knowledge embedding protocol', () => {
   });
 
   it('batches 45 inputs into 20/20/5 requests', async () => {
-    const { calls, fetch } = createFetch({});
+    const { calls, fetch } = createFetch({
+      vectors: (inputs) => inputs.map((input) => vector(Number(input.slice('input-'.length)))),
+    });
     const embed = createEmbedder(fetch, false);
 
     const result = await embed(Array.from({ length: 45 }, (_, index) => `input-${index}`));
@@ -119,6 +121,7 @@ describe('knowledge embedding protocol', () => {
       knowledgeEmbeddingBatchSize,
       5,
     ]);
+    expect(result).toEqual(Array.from({ length: 45 }, (_, index) => vector(index)));
   });
 
   it('keeps at most two batch requests in flight', async () => {

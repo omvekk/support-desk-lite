@@ -183,6 +183,7 @@ test.describe("AI assistant settings", () => {
 
     await page.getByRole("button", { name: "新增向量服务" }).first().click();
     const addVector = openProviderDialog(page, /新增向量服务/);
+    await expect(addVector.getByLabel(/显示名称/)).toBeFocused();
     await fillProvider(page, {
       name: "准备好的向量服务",
       baseUrl: "https://vector-prepared.example/v1",
@@ -333,13 +334,17 @@ test.describe("AI assistant settings", () => {
     page.on("request", (request) => requestUrls.push(request.url()));
     await signIn(page, demoAdmin.email, demoAdmin.password);
     await page.goto("/desk/ai/analysis");
-    await expect(page.getByText("No AI analysis providers yet")).toBeVisible();
+    await expect(providerRow(page, "Demo AI Analysis")).toContainText(
+      "Candidate",
+    );
+    await expect(page.getByText("1 saved providers")).toBeVisible();
 
     await page
       .getByRole("button", { name: "Add analysis provider" })
       .first()
       .click();
     const addDialog = openProviderDialog(page, /Add analysis provider/);
+    await expect(addDialog.getByLabel(/Display name/)).toBeFocused();
     const addDialogBox = await addDialog.boundingBox();
     expect(addDialogBox).not.toBeNull();
     expect(Math.abs((addDialogBox?.width ?? 0) - 600)).toBeLessThan(2);
@@ -388,7 +393,7 @@ test.describe("AI assistant settings", () => {
     await expect(providerRow(page, "E2E Analysis A")).toContainText(
       "Candidate",
     );
-    await expect(page.getByText("1 saved providers")).toBeVisible();
+    await expect(page.getByText("2 saved providers")).toBeVisible();
     await expect(page.getByText("sk-e2e-secret-one")).toHaveCount(0);
 
     await providerRow(page, "E2E Analysis A")
@@ -436,7 +441,7 @@ test.describe("AI assistant settings", () => {
     ).toHaveCount(0);
     await expect(
       page.getByText(
-        "Only one provider, “E2E Analysis A”, exists and it is the default, so it cannot be edited (including its name and key). Add a provider, set it as the default, and then edit the former default.",
+        "The default “E2E Analysis A” cannot be edited (including its display name and key). Set another provider as the default first; the former default then becomes editable, and saving does not make it the default again.",
       ),
     ).toBeVisible();
 

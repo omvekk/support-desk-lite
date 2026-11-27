@@ -93,7 +93,6 @@ export function CreateAgentDialog({
     form.reset(emptyValues);
     setAlert(undefined);
     setShowPassword(false);
-    window.setTimeout(() => form.setFocus("name"), 0);
   }, [form, open]);
 
   useEffect(() => {
@@ -158,7 +157,10 @@ export function CreateAgentDialog({
       }}
       open={open}
     >
-      <DialogContent className="top-1/2! left-[50vw]! w-[min(520px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!">
+      <DialogContent
+        className="top-1/2! left-[50vw]! w-[min(520px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!"
+        initialFocus={() => document.getElementById("agent-create-name")}
+      >
         <form className="grid gap-0" noValidate onSubmit={handleFormSubmit}>
           <header className="flex items-start gap-3 border-b border-line-soft px-5 py-4">
             <div className="min-w-0 flex-1">

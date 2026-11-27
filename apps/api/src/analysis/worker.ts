@@ -3,6 +3,7 @@ import type { DatabaseClient } from '@repo/db';
 import { ticket, ticketAnalysis, ticketMessage } from '@repo/db';
 import { type Job, Worker, type WorkerOptions } from 'bullmq';
 import { and, asc, desc, eq } from 'drizzle-orm';
+import { redisConnectionOptions } from '../config/redis-connection.js';
 import {
   buildTicketRetrievalQueryText,
   type RetrievedPublicKnowledgeChunk,
@@ -21,7 +22,6 @@ import {
   ticketReplyAnalysisOutputSchema,
 } from './analyzer.js';
 import {
-  redisConnectionOptions,
   type TicketAnalysisJobData,
   ticketAnalysisJobName,
   ticketAnalysisQueueName,

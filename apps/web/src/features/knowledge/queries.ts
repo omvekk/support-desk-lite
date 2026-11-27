@@ -1,5 +1,6 @@
-import { keepPreviousData } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { clientEnv } from "@/config/env.client";
+import { isKnowledgeArticleManagement } from "@/features/knowledge/knowledge-article-guards";
 import type { KnowledgeArticleListRequest } from "@/features/knowledge/knowledge-article-list-request";
 import {
   knowledgeArticleDetailQueryKey,
@@ -67,7 +68,7 @@ export function knowledgeArticleDetailQueryOptions(
   articleId: string,
   presentation: "management" | "reading" = "management",
 ) {
-  return {
+  return queryOptions({
     queryKey: knowledgeArticleDetailQueryKey(articleId, presentation),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
       fetchKnowledgeArticle(
@@ -76,5 +77,18 @@ export function knowledgeArticleDetailQueryOptions(
         signal,
         presentation === "management" ? undefined : presentation,
       ),
-  };
+    refetchInterval: (query) => {
+      const article = query.state.data;
+      if (
+        presentation !== "management" ||
+        !article ||
+        !isKnowledgeArticleManagement(article)
+      ) {
+        return false;
+      }
+      const status = article.indexing.status;
+      return status === "pending" || status === "processing" ? 3000 : false;
+    },
+    refetchIntervalInBackground: true,
+  });
 }

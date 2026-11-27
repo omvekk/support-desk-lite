@@ -95,7 +95,6 @@ export function ResetAgentPasswordDialog({
     resetMutation();
     setDemoBlocked(false);
     setShowPassword(false);
-    window.setTimeout(() => form.setFocus("password"), 0);
   }, [agent, form, open, resetMutation]);
 
   useEffect(() => {
@@ -161,7 +160,10 @@ export function ResetAgentPasswordDialog({
       }}
       open={open}
     >
-      <DialogContent className="top-1/2! left-[50vw]! w-[min(460px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!">
+      <DialogContent
+        className="top-1/2! left-[50vw]! w-[min(460px,calc(100vw-2rem))]! -translate-x-1/2! -translate-y-1/2! rounded-[14px]! p-0! max-h-[min(90dvh,820px)]!"
+        initialFocus={() => document.getElementById("agent-reset-password")}
+      >
         <form className="grid gap-0" noValidate onSubmit={handleFormSubmit}>
           <header className="flex items-start gap-3 border-b border-line-soft px-5 py-4">
             <div className="min-w-0 flex-1">
