@@ -11,6 +11,7 @@ import {
   knowledgeCategory,
   knowledgeChunk,
   user,
+  userAccountStatus,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,7 +57,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, id))
@@ -91,7 +92,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: 'KB 07 Admin',
           email: `kb-07-admin-${suffix}@example.test`,
           role: 'admin',
-          status: 'active',
+          banned: false,
           emailVerified: true,
         },
         {
@@ -99,7 +100,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: 'KB 07 Agent',
           email: `kb-07-agent-${suffix}@example.test`,
           role: 'agent',
-          status: 'active',
+          banned: false,
           emailVerified: true,
         },
       ]);

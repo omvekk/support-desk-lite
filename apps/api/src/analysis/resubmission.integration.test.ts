@@ -11,6 +11,7 @@ import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { createTicketAnalysisQueue } from './queue.js';
 import { resubmitTicketAnalysis } from './resubmit-ticket-analysis.js';
@@ -122,8 +123,10 @@ if (!testDatabaseUrl) {
     beforeAll(async () => {
       await database.db.insert(user).values(
         identities.map((identity) => ({
-          ...identity,
-          status: identity.id === disabledAtExecutionId ? 'disabled' : identity.status,
+          ...userDatabaseFixture({
+            ...identity,
+            status: identity.id === disabledAtExecutionId ? 'disabled' : identity.status,
+          }),
           emailVerified: true,
         })),
       );
@@ -555,6 +558,7 @@ if (!testDatabaseUrl) {
       const submission = ticketAnalysisSubmissionSuccessResponseSchema.parse(
         await response.json(),
       ).data;
+      expect(submission.submissionId).not.toBe(fixture.failedSubmissionId);
       expect(submission).toMatchObject({
         status: 'failed',
         failureReason: 'provider_unavailable',
@@ -569,10 +573,13 @@ if (!testDatabaseUrl) {
         .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
         .from(ticketAnalysis)
         .where(eq(ticketAnalysis.ticketId, fixture.ticketId));
-      expect(records).toEqual([
-        { id: fixture.failedSubmissionId, status: 'failed' },
-        { id: submission.submissionId, status: 'failed' },
-      ]);
+      expect(records).toHaveLength(2);
+      expect(records).toEqual(
+        expect.arrayContaining([
+          { id: fixture.failedSubmissionId, status: 'failed' },
+          { id: submission.submissionId, status: 'failed' },
+        ]),
+      );
       expect(JSON.stringify(submission)).not.toContain('private');
     });
 

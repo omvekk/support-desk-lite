@@ -108,7 +108,9 @@ describe('knowledge embedding protocol', () => {
   });
 
   it('batches 45 inputs into 20/20/5 requests', async () => {
-    const { calls, fetch } = createFetch({});
+    const { calls, fetch } = createFetch({
+      vectors: (inputs) => inputs.map((input) => vector(Number(input.slice('input-'.length)))),
+    });
     const embed = createEmbedder(fetch, false);
 
     const result = await embed(Array.from({ length: 45 }, (_, index) => `input-${index}`));
@@ -119,6 +121,7 @@ describe('knowledge embedding protocol', () => {
       knowledgeEmbeddingBatchSize,
       5,
     ]);
+    expect(result).toEqual(Array.from({ length: 45 }, (_, index) => vector(index)));
   });
 
   it('keeps at most two batch requests in flight', async () => {
@@ -129,6 +132,53 @@ describe('knowledge embedding protocol', () => {
     await embed(Array.from({ length: 40 }, (_, index) => `parallel-${index}`));
 
     expect(maxConcurrent.value).toBe(2);
+  });
+
+  it('classifies a malformed batch before the SDK starts a later batch', async () => {
+    const requestedBatches: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      const body = (await request.clone().json()) as CapturedRequest['body'];
+      const firstInput = body.input[0];
+      requestedBatches.push(firstInput ?? '');
+
+      if (firstInput === 'input-40') {
+        return new Response(JSON.stringify({ error: { message: 'provider failed' } }), {
+          status: 503,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+
+      const embeddings = body.input.map(() => vector());
+      if (firstInput === 'input-0') embeddings[0] = Array.from({ length: 512 }, () => 0);
+
+      return new Response(
+        JSON.stringify({
+          object: 'list',
+          model: body.model,
+          data: embeddings.map((embedding, index) => ({
+            object: 'embedding',
+            index,
+            embedding,
+          })),
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as typeof fetch;
+    const embed = createEmbedder(fetchImpl, false);
+
+    const outcome = await embed(Array.from({ length: 45 }, (_, index) => `input-${index}`)).then(
+      () => ({ failureReason: 'none', requestedBatches }),
+      (error: unknown) => ({
+        failureReason: error instanceof KnowledgeEmbeddingError ? error.failureReason : 'unknown',
+        requestedBatches,
+      }),
+    );
+
+    expect(outcome).toEqual({
+      failureReason: 'invalid_response',
+      requestedBatches: ['input-0', 'input-20'],
+    });
   });
 
   it('does not retry a failed provider call in the SDK', async () => {

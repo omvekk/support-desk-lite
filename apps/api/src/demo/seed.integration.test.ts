@@ -13,6 +13,7 @@ import {
   ticketEvent,
   ticketMessage,
   user,
+  userAccountStatus,
 } from '@repo/db';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
@@ -20,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApiKeyCipher } from '../providers/api-key-cipher.js';
 import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
 import { purgeOversizedKnowledgeTestCategories } from '../testing/purge-oversized-knowledge-test-categories.js';
+import { demoAnalysisProviderConfigurationId } from './demo-analysis-provider-fixture.js';
 import { allDemoTicketIds, demoTicketFixtureKeys, demoTicketId } from './demo-fixture-ids.js';
 import {
   demoKnowledgeArticleFixtures,
@@ -60,6 +62,7 @@ const publicDemoEmails = [
   'lin.zhixia@northwind.example',
 ];
 const privateCustomerEmail = 'isolation.customer@northwind.example';
+const disabledAgentEmail = 'demo.disabled-agent@supportdesk.example';
 const publicCustomerId = 'demo-customer-lin';
 const privateCustomerId = 'demo-customer-isolation';
 
@@ -78,7 +81,7 @@ if (!testDatabaseUrl) {
         name: 'Unrelated Disabled User',
         email: preservedUserEmail,
         role: 'customer',
-        status: 'disabled',
+        banned: true,
         emailVerified: true,
         createdAt: now,
         updatedAt: now,
@@ -120,14 +123,27 @@ if (!testDatabaseUrl) {
         .delete(ticketAnalysis)
         .where(inArray(ticketAnalysis.ticketId, allDemoTicketIds()));
       await seedDemoData(database.db, seedSecret);
+      const [disabledAgentBeforeReseed] = await database.db
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.email, disabledAgentEmail));
+      if (!disabledAgentBeforeReseed) {
+        throw new Error('The disabled Demo Agent was not created by the first seed.');
+      }
+      await database.db
+        .update(user)
+        .set({ banned: false })
+        .where(eq(user.id, disabledAgentBeforeReseed.id));
       await seedDemoData(database.db, seedSecret);
 
       const users = await database.db
-        .select({ email: user.email, role: user.role, status: user.status })
+        .select({ id: user.id, email: user.email, role: user.role, status: userAccountStatus })
         .from(user)
-        .where(inArray(user.email, [...publicDemoEmails, privateCustomerEmail]));
+        .where(
+          inArray(user.email, [...publicDemoEmails, privateCustomerEmail, disabledAgentEmail]),
+        );
       const preserved = await database.db
-        .select({ status: user.status })
+        .select({ status: userAccountStatus })
         .from(user)
         .where(eq(user.id, preservedUserId));
       const fixtures = await database.db
@@ -167,11 +183,22 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.customerId, preservedUserId));
 
-      expect(users).toHaveLength(5);
+      expect(users).toHaveLength(6);
       expect(users.filter((entry) => entry.role === 'customer')).toHaveLength(2);
-      expect(users.filter((entry) => entry.role === 'agent')).toHaveLength(2);
+      expect(users.filter((entry) => entry.role === 'agent')).toHaveLength(3);
       expect(users.filter((entry) => entry.role === 'admin')).toHaveLength(1);
-      expect(users.every((entry) => entry.status === 'active')).toBe(true);
+      expect(users.find((entry) => entry.email === disabledAgentEmail)).toEqual({
+        id: disabledAgentBeforeReseed.id,
+        email: disabledAgentEmail,
+        role: 'agent',
+        status: 'disabled',
+      });
+      expect(publicDemoEmails).not.toContain(disabledAgentEmail);
+      expect(
+        users
+          .filter((entry) => entry.email !== disabledAgentEmail)
+          .every((entry) => entry.status === 'active'),
+      ).toBe(true);
       expect(preserved).toEqual([{ status: 'disabled' }]);
       expect(fixtures).toHaveLength(7);
       expect(
@@ -272,6 +299,31 @@ if (!testDatabaseUrl) {
       expect(new Set(replyStates.map((entry) => entry.replyStatus))).toEqual(
         new Set(['ready', 'not_started', 'insufficient_knowledge', 'failed']),
       );
+
+      const analysisProviderSamples = await database.db
+        .select({
+          id: providerConfiguration.id,
+          providerType: providerConfiguration.providerType,
+          apiKeyEncrypted: providerConfiguration.apiKeyEncrypted,
+        })
+        .from(providerConfiguration)
+        .where(eq(providerConfiguration.id, demoAnalysisProviderConfigurationId));
+      const analysisDefaults = await database.db
+        .select({ providerConfigurationId: providerDefault.providerConfigurationId })
+        .from(providerDefault)
+        .where(eq(providerDefault.providerType, 'analysis'));
+
+      expect(analysisProviderSamples).toHaveLength(1);
+      expect(analysisProviderSamples[0]?.providerType).toBe('analysis');
+      expect(analysisProviderSamples[0]?.apiKeyEncrypted).toMatch(/^v1\./);
+      expect(analysisProviderSamples[0]?.apiKeyEncrypted).not.toContain(
+        'demo-synthetic-analysis-key',
+      );
+      expect(
+        analysisDefaults.every(
+          (entry) => entry.providerConfigurationId !== demoAnalysisProviderConfigurationId,
+        ),
+      ).toBe(true);
     });
 
     it('preserves an Admin-selected Embedding default when the demo seed runs again', async () => {

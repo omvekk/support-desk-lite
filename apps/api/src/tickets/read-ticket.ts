@@ -181,6 +181,13 @@ export async function readTicketDetail(
                   assigneeName: event.assigneeName,
                 }
               : {}),
+            ...(event.type === 'agent_disabled'
+              ? {
+                  actorName: event.actorName,
+                  formerAssigneeName: event.previousAssigneeName,
+                  reason: 'agent_disabled' as const,
+                }
+              : {}),
             ...(event.type === 'status_changed'
               ? {
                   previousValue: ticketStatusSchema.parse(event.previousValue),

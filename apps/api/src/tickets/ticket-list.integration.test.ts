@@ -1,12 +1,14 @@
 import {
   apiErrorResponseSchema,
   type CurrentUser,
+  currentUserSchema,
   ticketListSuccessResponseSchema,
 } from '@repo/contracts';
-import { createDbClient, ticket, user } from '@repo/db';
+import { createDbClient, ticket, user, userAccountStatus } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -115,12 +117,12 @@ if (!testDatabaseUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, id))
         .limit(1);
-      return record ?? null;
+      return record ? currentUserSchema.parse(record) : null;
     };
     const authHandler = async () => new Response(null, { status: 404 });
     const app = createApp(webOrigin, authHandler, currentUserResolver, { database: database.db });
@@ -148,7 +150,7 @@ if (!testDatabaseUrl) {
     beforeAll(async () => {
       await database.db.insert(user).values(
         users.map((entry) => ({
-          ...entry,
+          ...userDatabaseFixture(entry),
           emailVerified: true,
           createdAt: new Date(),
           updatedAt: new Date(),

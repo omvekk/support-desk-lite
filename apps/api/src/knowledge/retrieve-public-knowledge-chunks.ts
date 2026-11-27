@@ -1,4 +1,5 @@
-import type { DatabaseClient } from '@repo/db';
+import { type DatabaseClient, knowledgeArticle, knowledgeChunk } from '@repo/db';
+import { and, cosineDistance, eq, isNotNull, lte } from 'drizzle-orm';
 import { knowledgeEmbeddingDimensions } from './embedding.js';
 
 export type RetrievedPublicKnowledgeChunk = {
@@ -27,17 +28,16 @@ export function buildTicketRetrievalQueryText(input: {
   return `${input.subject.trim()}\n\n${input.description.trim()}`;
 }
 
-export function formatPgvectorLiteral(embedding: number[]): string {
+export function assertValidQueryEmbedding(embedding: number[]): void {
   if (
     embedding.length !== knowledgeEmbeddingDimensions ||
     !embedding.every((value) => typeof value === 'number' && Number.isFinite(value))
   ) {
     throw new Error('Query embedding has unexpected dimensions or values');
   }
-  return `[${embedding.join(',')}]`;
 }
 
-type RetrievalPool = Pick<DatabaseClient, 'pool'>;
+type RetrievalDatabase = Pick<DatabaseClient, 'db'>;
 
 type RetrievalOptions = {
   maxDistance?: number;
@@ -45,44 +45,43 @@ type RetrievalOptions = {
 };
 
 export async function retrieveEligiblePublicKnowledgeChunks(
-  database: RetrievalPool,
+  database: RetrievalDatabase,
   activeActivationId: string,
   queryEmbedding: number[],
   options: RetrievalOptions = {},
 ): Promise<RetrievedPublicKnowledgeChunk[]> {
   const maxDistance = options.maxDistance ?? publicKnowledgeRetrievalMaxCosineDistance;
   const limit = options.limit ?? publicKnowledgeRetrievalMaxResults;
-  const vectorLiteral = formatPgvectorLiteral(queryEmbedding);
+  assertValidQueryEmbedding(queryEmbedding);
+  const distance = cosineDistance(knowledgeChunk.embedding, queryEmbedding);
+  const rows = await database.db
+    .select({
+      content: knowledgeChunk.content,
+      sectionContext: knowledgeChunk.sectionContext,
+      distance,
+    })
+    .from(knowledgeChunk)
+    .innerJoin(knowledgeArticle, eq(knowledgeArticle.id, knowledgeChunk.articleId))
+    .where(
+      and(
+        eq(knowledgeArticle.publicationState, 'published'),
+        eq(knowledgeArticle.publishedVisibility, 'public'),
+        eq(knowledgeArticle.indexState, 'available'),
+        isNotNull(knowledgeArticle.publishedRevision),
+        isNotNull(knowledgeArticle.indexSubmissionId),
+        eq(knowledgeArticle.indexActivationId, activeActivationId),
+        eq(knowledgeChunk.activationId, activeActivationId),
+        eq(knowledgeChunk.publishedRevision, knowledgeArticle.publishedRevision),
+        eq(knowledgeChunk.indexSubmissionId, knowledgeArticle.indexSubmissionId),
+        lte(distance, maxDistance),
+      ),
+    )
+    .orderBy(distance)
+    .limit(limit);
 
-  const result = await database.pool.query<{
-    content: string;
-    section_context: string;
-    distance: string;
-  }>(
-    `SELECT
-      kc.content AS content,
-      kc.section_context AS section_context,
-      (kc.embedding <=> $1::vector) AS distance
-    FROM knowledge_chunk kc
-    INNER JOIN knowledge_article ka ON ka.id = kc.article_id
-    WHERE ka.publication_state = 'published'
-      AND ka.published_visibility = 'public'
-      AND ka.index_state = 'available'
-      AND ka.published_revision IS NOT NULL
-      AND ka.index_submission_id IS NOT NULL
-      AND ka.index_activation_id = $4
-      AND kc.activation_id = $4
-      AND kc.published_revision = ka.published_revision
-      AND kc.index_submission_id = ka.index_submission_id
-      AND (kc.embedding <=> $1::vector) <= $2
-    ORDER BY kc.embedding <=> $1::vector
-    LIMIT $3`,
-    [vectorLiteral, maxDistance, limit, activeActivationId],
-  );
-
-  return result.rows.map((row) => ({
+  return rows.map((row) => ({
     content: row.content,
-    sectionContext: row.section_context,
+    sectionContext: row.sectionContext,
     distance: Number(row.distance),
   }));
 }

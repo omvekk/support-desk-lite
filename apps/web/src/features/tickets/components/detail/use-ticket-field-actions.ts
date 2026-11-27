@@ -9,8 +9,10 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { clientEnv } from "@/config/env.client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 import { invalidateTicketData } from "../../query-keys";
 import { updateTicketAssignee, updateTicketFields } from "../../requests";
+import type { TicketDemoAction } from "./ticket-demo-action";
 
 type StaffDetail = Extract<TicketDetail, { viewerRole: "agent" | "admin" }>;
 
@@ -25,12 +27,16 @@ export function useTicketFieldActions({
   staffData,
   staffAnalysis,
   assignableAgents,
+  writesAllowed,
+  onDemoActionBlocked,
 }: {
   ticketId: string;
   userId: string;
   staffData: StaffDetail["ticket"] | null;
   staffAnalysis: StaffDetail["analysis"] | null;
   assignableAgents: TicketAssignableAgents | undefined;
+  writesAllowed: boolean;
+  onDemoActionBlocked: (action: TicketDemoAction) => void;
 }) {
   const queryClient = useQueryClient();
   const invalidateTicket = useCallback(
@@ -91,21 +97,53 @@ export function useTicketFieldActions({
   const assign = useCallback(
     (assigneeId: string | null) => {
       if (assigneeId === (staffData?.assigneeId ?? null)) return;
-      setPendingAssignee({ ticketId, assigneeId });
-      assignmentMutation.mutate(assigneeId);
+      runBusinessWriteGate(
+        writesAllowed,
+        () => {
+          setPendingAssignee({ ticketId, assigneeId });
+          assignmentMutation.mutate(assigneeId);
+        },
+        () => onDemoActionBlocked("assignment"),
+      );
     },
-    [assignmentMutation, staffData?.assigneeId, ticketId],
+    [
+      assignmentMutation,
+      onDemoActionBlocked,
+      staffData?.assigneeId,
+      ticketId,
+      writesAllowed,
+    ],
   );
 
   const confirmCategory = useCallback(() => {
     if (!staffData) return;
-    categoryMutation.mutate(pendingCategory ?? staffData.category);
-  }, [categoryMutation, pendingCategory, staffData]);
+    runBusinessWriteGate(
+      writesAllowed,
+      () => categoryMutation.mutate(pendingCategory ?? staffData.category),
+      () => onDemoActionBlocked("category"),
+    );
+  }, [
+    categoryMutation,
+    onDemoActionBlocked,
+    pendingCategory,
+    staffData,
+    writesAllowed,
+  ]);
 
   const confirmPriority = useCallback(() => {
     if (!staffData) return;
-    priorityMutation.mutate(pendingPriority ?? staffData.priority);
-  }, [pendingPriority, priorityMutation, staffData]);
+    runBusinessWriteGate(
+      writesAllowed,
+      () => priorityMutation.mutate(pendingPriority ?? staffData.priority),
+      () => onDemoActionBlocked("priority"),
+    );
+  }, [
+    onDemoActionBlocked,
+    pendingPriority,
+    priorityMutation,
+    staffData,
+    writesAllowed,
+  ]);
 
   return {
     pendingCategory,

@@ -36,6 +36,48 @@ const expectedOperations = [
   },
   {
     method: 'get',
+    path: '/api/v1/agents',
+    operationId: 'listAgentAccounts',
+    statuses: ['200', '400', '401', '403', '500'],
+    parameters: ['query:search:false', 'query:status:false'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/agents',
+    operationId: 'createAgentAccount',
+    statuses: ['201', '400', '401', '403', '409', '500'],
+    parameters: [],
+  },
+  {
+    method: 'patch',
+    path: '/api/v1/agents/{agentId}',
+    operationId: 'updateAgentAccount',
+    statuses: ['200', '400', '401', '403', '404', '409', '500'],
+    parameters: ['path:agentId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/agents/{agentId}/password',
+    operationId: 'resetAgentAccountPassword',
+    statuses: ['200', '400', '401', '403', '404', '500'],
+    parameters: ['path:agentId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/agents/{agentId}/disable',
+    operationId: 'disableAgentAccount',
+    statuses: ['200', '400', '401', '403', '404', '500'],
+    parameters: ['path:agentId:true'],
+  },
+  {
+    method: 'post',
+    path: '/api/v1/agents/{agentId}/enable',
+    operationId: 'enableAgentAccount',
+    statuses: ['200', '400', '401', '403', '404', '500'],
+    parameters: ['path:agentId:true'],
+  },
+  {
+    method: 'get',
     path: '/api/v1/tickets',
     operationId: 'listTickets',
     statuses: ['200', '400', '401', '403', '500'],
@@ -292,7 +334,7 @@ function resolveReference(document: OpenApiDocument, reference: string): boolean
 }
 
 describe('composed OpenAPI document', () => {
-  it('publishes the complete unchanged operation inventory exactly once', async () => {
+  it('publishes the complete operation inventory exactly once', async () => {
     const document = await readDocument();
     const operations = Object.entries(document.paths).flatMap(([path, methods]) =>
       Object.entries(methods).map(([method, operation]) => ({
@@ -315,7 +357,7 @@ describe('composed OpenAPI document', () => {
 
     expect(keyedOperations).toEqual(keyedExpected);
     expect(new Set(operations.map(({ operationId }) => operationId)).size).toBe(operations.length);
-    expect(operations).toHaveLength(32);
+    expect(operations).toHaveLength(38);
   });
 
   it('keeps declared responses and component references resolvable', async () => {

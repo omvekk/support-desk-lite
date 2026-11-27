@@ -5,6 +5,7 @@ import {
   InvalidResponseDataError,
   JSONParseError,
   TypeValidationError,
+  wrapEmbeddingModel,
 } from 'ai';
 
 export const knowledgeEmbeddingDimensions = 1024;
@@ -95,52 +96,47 @@ export function createKnowledgeEmbedder(options: {
   const model = options.model ?? defaultQwenEmbeddingModel;
   const requestDimensions = options.requestDimensions ?? false;
   const timeoutMs = options.timeoutMs ?? knowledgeEmbeddingTimeoutMs;
+  const embeddingModel = wrapEmbeddingModel({
+    model: provider.embeddingModel(model),
+    middleware: {
+      overrideMaxEmbeddingsPerCall: () => knowledgeEmbeddingBatchSize,
+      transformParams: async ({ params }) => ({
+        ...params,
+        abortSignal: AbortSignal.timeout(timeoutMs),
+      }),
+      wrapEmbed: async ({ doEmbed, params }) => {
+        const result = await doEmbed();
+        if (
+          result.embeddings.length !== params.values.length ||
+          !result.embeddings.every(isValidKnowledgeVector)
+        ) {
+          throw new KnowledgeEmbeddingError('invalid_response');
+        }
+        return result;
+      },
+    },
+  });
 
   return async (inputs: string[]) => {
     if (inputs.length === 0) return [];
 
-    const embeddings: number[][] = [];
     try {
-      for (
-        let offset = 0;
-        offset < inputs.length;
-        offset += knowledgeEmbeddingBatchSize * knowledgeEmbeddingMaxParallelCalls
-      ) {
-        const window = inputs.slice(
-          offset,
-          offset + knowledgeEmbeddingBatchSize * knowledgeEmbeddingMaxParallelCalls,
-        );
-        const batches: string[][] = [];
-        for (let index = 0; index < window.length; index += knowledgeEmbeddingBatchSize) {
-          batches.push(window.slice(index, index + knowledgeEmbeddingBatchSize));
-        }
-        const batchResults = await Promise.all(
-          batches.map(async (batch) => {
-            const result = await embedMany({
-              model: provider.embeddingModel(model),
-              values: batch,
-              maxRetries: knowledgeEmbeddingSdkMaxRetries,
-              abortSignal: AbortSignal.timeout(timeoutMs),
-              // The property must be absent, not undefined, when the
-              // configuration does not explicitly request 1024 dimensions.
-              ...(requestDimensions ? { dimensions: knowledgeEmbeddingDimensions } : {}),
-            });
-            return result.embeddings;
-          }),
-        );
-        for (const result of batchResults) {
-          for (const vector of result) {
-            if (!isValidKnowledgeVector(vector)) {
-              throw new KnowledgeEmbeddingError('invalid_response');
-            }
-            embeddings.push(vector);
-          }
-        }
-      }
-      if (embeddings.length !== inputs.length) {
+      const result = await embedMany({
+        model: embeddingModel,
+        values: inputs,
+        maxParallelCalls: knowledgeEmbeddingMaxParallelCalls,
+        maxRetries: knowledgeEmbeddingSdkMaxRetries,
+        // The property must be absent, not undefined, when the configuration
+        // does not explicitly request 1024 dimensions.
+        ...(requestDimensions ? { dimensions: knowledgeEmbeddingDimensions } : {}),
+      });
+      if (result.embeddings.length !== inputs.length) {
         throw new KnowledgeEmbeddingError('invalid_response');
       }
-      return embeddings;
+      if (!result.embeddings.every(isValidKnowledgeVector)) {
+        throw new KnowledgeEmbeddingError('invalid_response');
+      }
+      return result.embeddings;
     } catch (error) {
       throw new KnowledgeEmbeddingError(failureReason(error));
     }

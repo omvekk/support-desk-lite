@@ -2,12 +2,13 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import type { DatabaseClient } from '@repo/db';
 import { Scalar } from '@scalar/hono-api-reference';
 import { cors } from 'hono/cors';
+import { createAgentRouter } from './agents/agent-router.js';
 import { createTicketAnalysisRouter } from './analysis/analysis-router.js';
 import type { TicketAnalysisQueue } from './analysis/enqueue-ticket-analysis.js';
 import { createBetterAuthEntrypoint } from './auth/better-auth-entrypoint.js';
 import { createCurrentUserRouter } from './auth/current-user-router.js';
 import type { CurrentUserResolver } from './auth/identity.js';
-import type { AuthHandler } from './auth/index.js';
+import type { AuthHandler, AuthInstance } from './auth/index.js';
 import { createHealthRouter } from './health/health-router.js';
 import { infrastructureHealthHandler } from './health/infrastructure-health.js';
 import {
@@ -16,6 +17,7 @@ import {
   handleApiError,
   notFoundResponse,
   requestIdMiddleware,
+  trackJsonParseFailuresMiddleware,
 } from './http/responses.js';
 import { apiValidationHook } from './http/validation.js';
 import type { KnowledgeIndexQueue } from './knowledge/enqueue-knowledge-index.js';
@@ -26,6 +28,7 @@ import { createProvidersRouter } from './providers/provider-router.js';
 import { createTicketsRouter } from './tickets/ticket-router.js';
 
 type CreateAppOptions = {
+  auth?: AuthInstance;
   database?: DatabaseClient['db'];
   businessWritesAllowed?: boolean;
   analysisQueue?: TicketAnalysisQueue;
@@ -50,6 +53,7 @@ export function createApp(
   const app = new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook });
   const businessWritesAllowed = options.businessWritesAllowed ?? true;
   const routerOptions = {
+    ...(options.auth ? { auth: options.auth } : {}),
     ...(options.database ? { database: options.database } : {}),
     businessWritesAllowed,
     analysisQueue: options.analysisQueue,
@@ -70,6 +74,7 @@ export function createApp(
     }),
   );
   app.use('/api/*', apiErrorBoundaryMiddleware);
+  app.use('/api/v1/*', trackJsonParseFailuresMiddleware);
   app.onError(handleApiError);
   app.notFound(notFoundResponse);
   app.all('/api/auth/*', createBetterAuthEntrypoint(authHandler));
@@ -79,6 +84,7 @@ export function createApp(
     .route(apiMountPath, createHealthRouter())
     .route(apiMountPath, createCurrentUserRouter(routerOptions))
     .route(apiMountPath, createSupportOverviewRouter(routerOptions))
+    .route(apiMountPath, createAgentRouter(routerOptions))
     .route(apiMountPath, createTicketsRouter(routerOptions))
     .route(apiMountPath, createKnowledgeRouter(routerOptions))
     .route(apiMountPath, createTicketAnalysisRouter(routerOptions))
@@ -105,6 +111,11 @@ export function createApp(
         name: 'Tickets',
         description:
           'Role-scoped ticket retrieval, creation, assignment, and manually confirmed fields.',
+      },
+      {
+        name: 'Agent Management',
+        description:
+          'Full-business Admin management of Agent accounts, including identity, credentials, disablement, and non-Closed ticket handoff.',
       },
       {
         name: 'Conversations',

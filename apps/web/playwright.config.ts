@@ -10,13 +10,17 @@ if (!testDatabaseUrl) {
 
 const webOrigin = "http://127.0.0.1:3410";
 const apiOrigin = "http://127.0.0.1:4410";
+const businessReadOnly = process.env.E2E_BUSINESS_READ_ONLY ?? "false";
+
+if (businessReadOnly !== "true" && businessReadOnly !== "false") {
+  throw new Error('E2E_BUSINESS_READ_ONLY must be "true" or "false".');
+}
 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
-  // Better Auth's production IP limiter is shared across browser contexts.
-  // Keep browser journeys sequential so they cannot consume each other's
-  // sign-in allowance.
+  // Browser journeys share the isolated database and seeded demo fixtures.
+  // Keep them sequential so one flow cannot mutate another flow's setup.
   workers: 1,
   reporter: "list",
   globalSetup: "./e2e/global-setup.ts",
@@ -36,6 +40,7 @@ export default defineConfig({
         AI_PROVIDER_ENCRYPTION_KEY: e2eProviderEncryptionKey,
         BETTER_AUTH_SECRET: e2eAuthSecret,
         BETTER_AUTH_URL: apiOrigin,
+        BUSINESS_READ_ONLY: businessReadOnly,
         DATABASE_URL: testDatabaseUrl,
         HOST: "127.0.0.1",
         NODE_ENV: "production",
@@ -51,6 +56,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         API_INTERNAL_URL: apiOrigin,
+        BUSINESS_READ_ONLY: businessReadOnly,
         E2E_ENABLE_FIXTURES: "true",
         HOSTNAME: "127.0.0.1",
         NEXT_PUBLIC_API_URL: apiOrigin,

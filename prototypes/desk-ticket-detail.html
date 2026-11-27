@@ -10,7 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <link rel="stylesheet" href="assets/theme.css">
 </head>
-<body data-shell="desk" data-page="ticket" data-role="admin" data-crumb="SD-1042" data-crumb-parent="工单" data-crumb-parent-href="desk-tickets.html" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+<body data-shell="desk" data-page="ticket" data-role="admin" data-crumb="SD-1042" data-ticket="SD-1042" data-crumb-parent="工单" data-crumb-parent-href="desk-tickets.html" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
   <div class="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[1024px]:grid-cols-1">
     <aside id="app-sidebar" aria-label="工作台导航" class="sticky top-0 z-40 flex h-screen flex-col border-r border-[var(--sidebar-line)] bg-[var(--sidebar)] px-3 pb-3.5 pt-4 text-[var(--sidebar-ink)] max-[1024px]:fixed max-[1024px]:left-0 max-[1024px]:-translate-x-[102%] max-[1024px]:w-[260px] max-[1024px]:shadow-[var(--shadow-3)] max-[1024px]:transition-transform max-[1024px]:duration-200"></aside>
 
@@ -107,6 +107,15 @@
                   <svg class="icon flex-none text-[13px] text-[var(--muted-2)]" aria-hidden="true"><use href="#i-clock"></use></svg>
                   <span>状态从待处理变更为进行中</span>
                   <span class="ml-auto font-mono text-[10.5px] whitespace-nowrap text-[var(--muted-2)]">11:20</span>
+                </li>
+
+                <li id="handoff-event" hidden class="flex items-start gap-2 border-t border-t-[var(--line-soft)] bg-[var(--surface-note)] py-2.5 pr-[18px] pl-[54px] text-[11.5px] leading-[1.5] text-[var(--muted)] max-[620px]:px-3">
+                  <svg class="icon mt-px flex-none text-[13px] text-[var(--accent-ink)]" aria-hidden="true"><use href="#i-lock"></use></svg>
+                  <span class="min-w-0">
+                    <span class="font-semibold text-[var(--ink-2)]">内部事件</span>
+                    <span data-handoff-text class="block text-[var(--ink-2)] [overflow-wrap:anywhere]"></span>
+                  </span>
+                  <span class="ml-auto font-mono text-[10.5px] whitespace-nowrap text-[var(--muted-2)]">刚刚</span>
                 </li>
               </ol>
 
@@ -270,6 +279,7 @@
   <script src="assets/shell.js"></script>
   <script src="assets/i18n-extra.js"></script>
   <script src="assets/i18n.js"></script>
+  <script src="assets/agent-handoff.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

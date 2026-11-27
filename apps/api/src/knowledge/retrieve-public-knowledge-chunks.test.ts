@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { knowledgeEmbeddingDimensions } from './embedding.js';
 import {
+  assertValidQueryEmbedding,
   buildTicketRetrievalQueryText,
-  formatPgvectorLiteral,
   publicKnowledgeRetrievalMaxResults,
 } from './retrieve-public-knowledge-chunks.js';
 
@@ -16,15 +16,17 @@ describe('public knowledge retrieval helpers', () => {
     ).toBe('Export issue\n\nFilter fails');
   });
 
-  it('formats pgvector literals with the configured dimensions', () => {
+  it('validates query vectors before building the retrieval query', () => {
     const vector = Array.from(
       { length: knowledgeEmbeddingDimensions },
       (_, index) => index * 0.001,
     );
-    expect(formatPgvectorLiteral(vector)).toBe(`[${vector.join(',')}]`);
-    expect(() => formatPgvectorLiteral([1, 2, 3])).toThrow(/dimensions/);
+    expect(() => assertValidQueryEmbedding(vector)).not.toThrow();
+    expect(() => assertValidQueryEmbedding([1, 2, 3])).toThrow(/dimensions/);
     expect(() =>
-      formatPgvectorLiteral(Array.from({ length: knowledgeEmbeddingDimensions }, () => Number.NaN)),
+      assertValidQueryEmbedding(
+        Array.from({ length: knowledgeEmbeddingDimensions }, () => Number.NaN),
+      ),
     ).toThrow(/dimensions/);
   });
 

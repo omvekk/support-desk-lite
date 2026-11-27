@@ -1,0 +1,1 @@
+ALTER TYPE "ticket_event_type" ADD VALUE 'agent_disabled' BEFORE 'status_changed';

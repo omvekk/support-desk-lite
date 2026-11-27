@@ -145,5 +145,11 @@ export default async function globalSetup() {
     },
   );
 
-  startE2eWorker();
+  if (process.env.E2E_BUSINESS_READ_ONLY === "true") {
+    console.log(
+      "[e2e global-setup] read-only mode: skipping deterministic analysis and indexing Workers",
+    );
+  } else {
+    startE2eWorker();
+  }
 }

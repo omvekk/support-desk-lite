@@ -20,6 +20,20 @@
 
   function deskSidebar(user, role) {
     var admin = role === "admin";
+    var demoMode = document.body.dataset.mode === "demo";
+    try {
+      if (sessionStorage.getItem("odk-demo-mode") === "1") demoMode = true;
+    } catch (error) {
+      /* storage may be unavailable */
+    }
+    var sessionRole = "";
+    try {
+      var session = JSON.parse(localStorage.getItem("odk-session") || "null");
+      if (session && (session.role === "admin" || session.role === "agent")) sessionRole = session.role;
+    } catch (error) {
+      sessionRole = "";
+    }
+    var canManage = admin && !demoMode && sessionRole !== "agent";
     var page = document.body.dataset.page || "";
     var onKb = page.indexOf("kb-") === 0;
     var onAi = page.indexOf("ai-") === 0;
@@ -38,6 +52,9 @@
           '<p class="mx-0 mb-1.5 mt-2 px-[9px] text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--sidebar-muted)]">工作台</p>' +
           navItem({ href: "desk-overview.html", icon: "chart", label: "概览", active: page === "overview" }) +
           navItem({ href: "desk-tickets.html", icon: "ticket", label: "工单", active: page === "tickets" || page === "ticket" }) +
+          (canManage
+            ? navItem({ href: "agent-management.html", icon: "users", label: "客服管理", active: page === "agents" })
+            : "") +
           '<div class="mt-0.5" data-kb-nav>' +
             '<button type="button" data-kb-toggle aria-expanded="' + (onKb ? "true" : "false") + '" aria-controls="desk-knowledge-subnav" class="flex h-9 w-full items-center gap-[9px] rounded-[7px] px-[9px] text-[13.5px] font-medium text-[var(--sidebar-link)] transition-colors">' +
               I("book", "text-[16px] text-[var(--sidebar-icon)]") +

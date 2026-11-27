@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客服管理 · Support Desk Lite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="assets/theme.css">
+  <style>
+    dialog.od-dialog {
+      width: min(92vw, 520px);
+      max-width: 520px;
+      max-height: min(90vh, 820px);
+      margin: auto;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      overflow: auto;
+    }
+    dialog.od-dialog.od-dialog-sm { width: min(92vw, 460px); max-width: 460px; }
+    dialog.od-dialog::backdrop { background: var(--drawer-scrim); }
+    dialog.od-dialog .od-dialog-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: var(--shadow-dialog);
+      animation: sd-fade-in 0.18s ease-out both;
+    }
+    @keyframes agent-highlight {
+      0% { background-color: var(--accent-soft); }
+      100% { background-color: transparent; }
+    }
+    .agent-row-new { animation: agent-highlight 1.8s ease-out both; }
+    @media (width < 820px) {
+      #agent-table, #agent-table tbody { display: block; }
+      #agent-table colgroup { display: none; }
+      #agent-table [data-agent-row] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "name status" "email email" "actions actions";
+        align-items: center;
+        gap: 8px 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line-soft);
+      }
+      #agent-table [data-agent-row]:last-child { border-bottom: 0; }
+      #agent-table [data-agent-row] > td { min-width: 0; height: auto; padding: 0; border: 0; }
+      .agent-name-cell { grid-area: name; }
+      .agent-email-cell { grid-area: email; }
+      .agent-status-cell { grid-area: status; }
+      .agent-actions-cell { grid-area: actions; }
+    }
+  </style>
+</head>
+<body data-shell="desk" data-page="agents" data-role="admin" data-crumb="客服管理" data-role-tag="管理员 · 仅管理客服账号" class="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
+  <div class="grid min-h-screen grid-cols-[236px_minmax(0,1fr)] max-[1024px]:grid-cols-1">
+    <aside id="app-sidebar" aria-label="工作台导航" class="sticky top-0 z-40 flex h-screen flex-col border-r border-[var(--sidebar-line)] bg-[var(--sidebar)] px-3 pb-3.5 pt-4 text-[var(--sidebar-ink)] max-[1024px]:fixed max-[1024px]:left-0 max-[1024px]:-translate-x-[102%] max-[1024px]:w-[260px] max-[1024px]:shadow-[var(--shadow-3)] max-[1024px]:transition-transform max-[1024px]:duration-200"></aside>
+
+    <div class="flex min-w-0 flex-col">
+      <header id="app-topbar" class="sticky top-0 z-30 flex min-h-14 items-center gap-3 border-b border-[var(--line)] bg-[var(--topbar-surface)] px-6 backdrop-blur-[10px] max-[820px]:px-4"></header>
+
+      <main class="mx-auto w-full min-w-0 max-w-[1480px] flex-1 px-7 pb-14 pt-[26px] max-[820px]:px-4 max-[820px]:pb-[44px] max-[820px]:pt-5">
+        <header class="mb-[18px] flex flex-wrap items-end justify-between gap-3.5 max-[620px]:items-start">
+          <div class="min-w-0">
+            <h1 class="text-[clamp(22px,2.4vw,28px)] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--ink)]">客服管理</h1>
+            <p class="mt-[5px] text-[13.5px] leading-[1.55] text-[var(--muted)]">管理客服账号、登录凭证与工单交接。仅管理员可见。</p>
+          </div>
+          <button type="button" id="agent-add" class="inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center gap-[7px] rounded-[7px] border border-[var(--ink)] bg-[var(--ink)] px-3 text-[13px] font-semibold text-white transition-colors duration-[140ms] ease-[var(--ease)] hover:border-[var(--ink-2)] hover:bg-[var(--ink-2)] max-[620px]:w-full">
+            <svg class="icon text-[15px]" aria-hidden="true"><use href="#i-plus"></use></svg>
+            新增客服
+          </button>
+        </header>
+
+        <div class="mb-4 flex items-start gap-2.5 rounded-[10px] border border-[var(--accent-line)] bg-[var(--accent-soft)] px-3.5 py-3 text-[12.5px] leading-[1.55] text-[var(--accent-ink)]">
+          <svg class="icon mt-px flex-none text-[15px]" aria-hidden="true"><use href="#i-shield"></use></svg>
+          <p class="m-0">仅完整业务模式的管理员可见。普通客服与公开只读 Demo 的导航中不显示此入口。</p>
+        </div>
+
+        <div id="page-alert" hidden></div>
+
+        <div class="mb-2.5 grid w-full max-w-[560px] min-w-0 gap-1 max-[620px]:max-w-none">
+          <label class="text-[11.5px] leading-[1.3] text-[var(--muted)]" for="agent-search">搜索客服</label>
+          <div class="flex min-w-0 items-center gap-2">
+            <div class="relative flex min-w-0 flex-1 items-center">
+              <svg class="icon pointer-events-none absolute left-[10px] text-[15px] text-[var(--muted)]" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input id="agent-search" type="search" placeholder="按姓名或登录邮箱搜索" autocomplete="off" class="h-[38px] w-full rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] pl-8 pr-2.5 text-[13px] text-[var(--ink-2)] placeholder:text-[var(--muted-2)] transition-[border-color,box-shadow] duration-[140ms] hover:border-[var(--input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_11%,transparent)]">
+            </div>
+            <button type="button" id="agent-reset" disabled class="inline-flex h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[14px] font-medium text-[var(--ink-2)] transition-colors duration-[140ms] ease-[var(--ease)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] disabled:pointer-events-none disabled:opacity-50">重置</button>
+          </div>
+        </div>
+
+        <div class="mb-[14px] flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="按状态筛选客服">
+          <button type="button" data-status-filter="all" aria-pressed="true" class="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">全部</button>
+          <button type="button" data-status-filter="active" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已启用</button>
+          <button type="button" data-status-filter="disabled" aria-pressed="false" class="inline-flex h-8 cursor-pointer items-center rounded-[7px] border border-[var(--line)] bg-[var(--surface)] px-2.5 text-[12.5px] text-[var(--muted)] transition-colors hover:border-[var(--input-hover)] hover:bg-[var(--surface)] hover:text-[var(--ink)] active:translate-y-px aria-pressed:border-[var(--ink)] aria-pressed:bg-[var(--ink)] aria-pressed:text-white">已禁用</button>
+        </div>
+
+        <div id="agent-loading" hidden>
+          <div class="rounded-[14px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-3)]">
+            <div class="flex min-h-[46px] items-center gap-2 border-b border-[var(--line-soft)] px-[15px] text-[12.5px] text-[var(--muted)]">
+              <svg class="icon anim-spin text-[15px]" aria-hidden="true"><use href="#i-loader"></use></svg>
+              正在加载客服列表…
+            </div>
+            <div class="grid gap-0">
+              <div class="anim-pulse flex items-center gap-3 border-b border-[var(--line-soft)] px-[15px] py-[15px]"><span class="size-8 rounded-full bg-[var(--surface-3)]"></span><span class="h-3 w-24 rounded bg-[var(--surface-3)]"></span><span class="ml-auto h-3 w-40 rounded bg-[var(--surface-3)]"></span></div>
+              <div class="anim-pulse flex items-center gap-3 border-b border-[var(--line-soft)] px-[15px] py-[15px]"><span class="size-8 rounded-full bg-[var(--surface-3)]"></span><span class="h-3 w-20 rounded bg-[var(--surface-3)]"></span><span class="ml-auto h-3 w-48 rounded bg-[var(--surface-3)]"></span></div>
+              <div class="anim-pulse flex items-center gap-3 border-b border-[var(--line-soft)] px-[15px] py-[15px]"><span class="size-8 rounded-full bg-[var(--surface-3)]"></span><span class="h-3 w-28 rounded bg-[var(--surface-3)]"></span><span class="ml-auto h-3 w-36 rounded bg-[var(--surface-3)]"></span></div>
+              <div class="anim-pulse flex items-center gap-3 px-[15px] py-[15px]"><span class="size-8 rounded-full bg-[var(--surface-3)]"></span><span class="h-3 w-24 rounded bg-[var(--surface-3)]"></span><span class="ml-auto h-3 w-44 rounded bg-[var(--surface-3)]"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="agent-error" hidden class="grid min-h-[200px] content-center justify-items-center gap-[9px] rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-[35px_24px] text-center">
+          <span class="grid size-10 place-items-center rounded-[10px] bg-[var(--danger-soft)] text-[var(--danger)]"><svg class="icon text-[19px]" aria-hidden="true"><use href="#i-alert-triangle"></use></svg></span>
+          <h2 class="text-[15px] font-semibold text-[var(--ink)]">暂时无法读取客服列表</h2>
+          <p class="max-w-[360px] text-[13px] leading-[1.6] text-[var(--muted)]">无法连接到账号服务。请检查网络后重试。</p>
+          <button type="button" data-retry-load class="mt-1 inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+            <svg class="icon text-[14px]" aria-hidden="true"><use href="#i-refresh"></use></svg>
+            重试
+          </button>
+        </div>
+
+        <div id="agent-empty" hidden class="grid min-h-[200px] content-center justify-items-center gap-[9px] rounded-[14px] border border-[var(--line)] bg-[var(--surface)] p-[35px_24px] text-center">
+          <span class="grid size-10 place-items-center rounded-[10px] bg-[var(--surface-3)] text-[var(--muted)]"><svg class="icon text-[19px]" aria-hidden="true"><use href="#i-users"></use></svg></span>
+          <h2 class="text-[15px] font-semibold text-[var(--ink)]">没有符合这些筛选条件的客服</h2>
+          <p class="max-w-[360px] text-[13px] leading-[1.6] text-[var(--muted)]">调整或清除筛选条件，可查看当前全部客服账号。</p>
+          <button type="button" data-clear-filters class="mt-1 inline-flex min-h-[34px] items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">清除筛选</button>
+        </div>
+
+        <div id="agent-table-wrap" hidden>
+          <div class="overflow-hidden rounded-[14px] border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-3)]">
+            <table id="agent-table" role="table" class="w-full table-fixed border-collapse text-sm" aria-label="客服账号列表">
+              <colgroup>
+                <col class="w-[28%]"><col class="w-[36%]"><col class="w-[14%]"><col class="w-[22%]">
+              </colgroup>
+              <thead role="rowgroup" class="max-[820px]:sr-only">
+                <tr role="row">
+                  <th scope="col" class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">姓名</th>
+                  <th scope="col" class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">登录邮箱</th>
+                  <th scope="col" class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">状态</th>
+                  <th scope="col" class="border-b border-[var(--line)] bg-[var(--surface-raised)] px-[14px] py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap text-[var(--muted)]">操作</th>
+                </tr>
+              </thead>
+              <tbody id="agent-rows" role="rowgroup" class="[&>tr:last-child>td]:border-b-0"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 flex items-start gap-2 rounded-[9px] border border-dashed border-[var(--line-strong)] bg-[var(--surface-2)] px-3.5 py-3 text-[11.5px] leading-[1.6] text-[var(--muted)]">
+          <svg class="icon mt-px flex-none text-[14px]" aria-hidden="true"><use href="#i-info"></use></svg>
+          <div class="min-w-0">
+            <strong class="block font-semibold text-[var(--ink-2)]">原型模拟说明</strong>
+            <p class="m-0 mt-0.5">禁用「周岚」会返回 0 张释放工单；禁用「韩雪」会演示一次失败；重新启用「苏晚」会演示一次失败。</p>
+            <p class="m-0 mt-0.5">使用 ?demo=loading、?demo=error 或 ?demo=save-error 查看加载、读取失败和保存失败状态。</p>
+            <button type="button" data-reset-prototype class="mt-1.5 inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[11.5px] font-semibold text-[var(--accent-strong)] underline underline-offset-2 hover:text-[var(--accent-ink)]">重置原型数据</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="agent-dialog" class="od-dialog" aria-labelledby="agent-dialog-title" aria-describedby="agent-dialog-desc">
+    <div class="od-dialog-card">
+      <form id="agent-form" class="grid" novalidate>
+        <header class="flex items-start gap-3 border-b border-[var(--line-soft)] px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="agent-dialog-title" class="text-[16px] font-semibold leading-[1.35] text-[var(--ink)]">新增客服</h2>
+            <p id="agent-dialog-desc" class="mt-1 text-[12.5px] leading-[1.55] text-[var(--muted)]">创建后，客服可以立即使用这组凭证登录并接收工单。</p>
+          </div>
+          <button type="button" data-agent-close class="grid size-8 flex-none place-items-center rounded-[7px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--ink)]" aria-label="关闭">
+            <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+
+        <div class="grid gap-4 px-5 py-4">
+          <div id="agent-form-error" hidden role="alert" class="rounded-[7px] border border-[var(--danger-line)] bg-[var(--danger-soft)] px-2.5 py-[9px] text-[12px] leading-[1.5] text-[var(--danger)]"></div>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="agent-name">姓名</label>
+            <input id="agent-name" name="agent-name" type="text" autocomplete="off" maxlength="40" class="block h-[40px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+            <p id="agent-name-error" hidden class="text-[11.5px] leading-[1.45] text-[var(--danger)]"></p>
+          </div>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="agent-email">登录邮箱</label>
+            <input id="agent-email" name="agent-email" type="email" autocomplete="off" class="block h-[40px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+            <p id="agent-email-error" hidden class="text-[11.5px] leading-[1.45] text-[var(--danger)]"></p>
+            <p id="agent-email-note" hidden class="text-[11.5px] leading-[1.45] text-[var(--muted)]">修改登录邮箱会结束该客服的所有现有会话；仅修改姓名不会影响会话。</p>
+          </div>
+
+          <div id="agent-password-field" class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="agent-password">初始密码</label>
+            <div class="relative">
+              <input id="agent-password" name="agent-password" type="password" autocomplete="new-password" class="block h-[40px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] pr-[42px] text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--muted-2)] hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+              <button type="button" data-password-toggle="agent-password" aria-label="显示密码" class="absolute right-1.5 top-1/2 grid size-[30px] -translate-y-1/2 place-items-center rounded-[6px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+                <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+            <p class="text-[11.5px] leading-[1.45] text-[var(--muted)]">至少 8 个字符，保存后不会再次显示。</p>
+            <p id="agent-password-error" hidden class="text-[11.5px] leading-[1.45] text-[var(--danger)]"></p>
+          </div>
+        </div>
+
+        <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line-soft)] bg-[var(--surface-2)] px-5 py-3.5">
+          <button type="button" data-agent-close class="inline-flex min-h-[36px] items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">取消</button>
+          <button type="submit" id="agent-save" class="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[7px] border border-[var(--accent)] bg-[var(--accent)] px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:border-[var(--accent-strong)] hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-70">创建客服</button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="password-dialog" class="od-dialog od-dialog-sm" aria-labelledby="password-dialog-title" aria-describedby="password-dialog-desc">
+    <div class="od-dialog-card">
+      <form id="password-form" class="grid" novalidate>
+        <header class="flex items-start gap-3 border-b border-[var(--line-soft)] px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="password-dialog-title" class="text-[16px] font-semibold leading-[1.35] text-[var(--ink)]">重置登录密码</h2>
+            <p id="password-dialog-desc" class="mt-1 text-[12.5px] leading-[1.55] text-[var(--muted)]">为客服设置新密码。保存后，该客服的现有会话会立即失效。</p>
+          </div>
+          <button type="button" data-password-close class="grid size-8 flex-none place-items-center rounded-[7px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--ink)]" aria-label="关闭">
+            <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </header>
+
+        <div class="grid gap-4 px-5 py-4">
+          <div id="password-form-error" hidden role="alert" class="rounded-[7px] border border-[var(--danger-line)] bg-[var(--danger-soft)] px-2.5 py-[9px] text-[12px] leading-[1.5] text-[var(--danger)]"></div>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="password-new">新密码</label>
+            <div class="relative">
+              <input id="password-new" name="password-new" type="password" autocomplete="new-password" class="block h-[40px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] pr-[42px] text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+              <button type="button" data-password-toggle="password-new" aria-label="显示密码" class="absolute right-1.5 top-1/2 grid size-[30px] -translate-y-1/2 place-items-center rounded-[6px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+                <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+            <p id="password-new-error" hidden class="text-[11.5px] leading-[1.45] text-[var(--danger)]"></p>
+          </div>
+
+          <div class="grid min-w-0 gap-1.5">
+            <label class="text-[12.5px] font-semibold text-[var(--ink-2)]" for="password-confirm">确认新密码</label>
+            <input id="password-confirm" name="password-confirm" type="password" autocomplete="new-password" class="block h-[40px] w-full min-w-0 rounded-[8px] border border-[var(--line-strong)] bg-[var(--surface)] px-[11px] text-[13.5px] text-[var(--ink)] transition-[border-color,box-shadow] duration-150 hover:border-[var(--login-input-hover)] focus-visible:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--accent)_12%,transparent)]">
+            <p id="password-confirm-error" hidden class="text-[11.5px] leading-[1.45] text-[var(--danger)]"></p>
+          </div>
+        </div>
+
+        <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line-soft)] bg-[var(--surface-2)] px-5 py-3.5">
+          <button type="button" data-password-close class="inline-flex min-h-[36px] items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">取消</button>
+          <button type="submit" id="password-save" class="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[7px] border border-[var(--accent)] bg-[var(--accent)] px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:border-[var(--accent-strong)] hover:bg-[var(--accent-strong)] disabled:cursor-wait disabled:opacity-70">重置密码</button>
+        </footer>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="disable-dialog" class="od-dialog od-dialog-sm" aria-labelledby="disable-dialog-title" aria-describedby="disable-dialog-desc">
+    <div class="od-dialog-card">
+      <header class="flex items-start gap-3 border-b border-[var(--line-soft)] px-5 py-4">
+        <div class="min-w-0 flex-1">
+          <h2 id="disable-dialog-title" class="text-[16px] font-semibold leading-[1.35] text-[var(--ink)]">禁用客服账号</h2>
+          <p class="mt-1 text-[12.5px] leading-[1.55] text-[var(--muted)]">此操作会立即结束该客服的会话，并释放其名下未关闭工单。</p>
+        </div>
+        <button type="button" data-disable-close class="grid size-8 flex-none place-items-center rounded-[7px] text-[var(--muted)] transition-colors hover:bg-[var(--surface-3)] hover:text-[var(--ink)]" aria-label="关闭">
+          <svg class="icon text-[16px]" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <div class="grid gap-3.5 px-5 py-4">
+        <div id="disable-error" hidden role="alert" class="rounded-[7px] border border-[var(--danger-line)] bg-[var(--danger-soft)] px-2.5 py-[9px] text-[12px] leading-[1.5] text-[var(--danger)]"></div>
+
+        <div class="flex min-w-0 items-center gap-2.5 rounded-[9px] border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5">
+          <span id="disable-avatar" class="grid size-8 flex-none place-items-center rounded-full bg-[var(--avatar-agent)] text-[11px] font-semibold text-[var(--avatar-agent-ink)]">苏</span>
+          <span class="grid min-w-0 gap-0.5">
+            <span id="disable-name" class="overflow-hidden text-ellipsis whitespace-nowrap text-[13.5px] font-semibold text-[var(--ink)]"></span>
+            <span id="disable-email" class="overflow-hidden text-ellipsis whitespace-nowrap text-[11.5px] text-[var(--muted)]"></span>
+          </span>
+        </div>
+
+        <p id="disable-dialog-desc" class="m-0 text-[13px] leading-[1.65] text-[var(--ink-2)]"></p>
+      </div>
+
+      <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line-soft)] bg-[var(--surface-2)] px-5 py-3.5">
+        <button type="button" data-disable-close class="inline-flex min-h-[36px] items-center justify-center rounded-[7px] border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[12.5px] font-medium text-[var(--ink-2)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">取消</button>
+        <button type="button" id="disable-confirm" class="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-[7px] border border-[var(--danger)] bg-[var(--danger)] px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:border-[color-mix(in_srgb,var(--danger)_88%,black)] hover:bg-[color-mix(in_srgb,var(--danger)_88%,black)] disabled:cursor-wait disabled:opacity-70">确认禁用</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script src="assets/icons.js"></script>
+  <script src="assets/shell.js"></script>
+  <script src="assets/i18n-extra.js"></script>
+  <script src="assets/agent-management-i18n.js"></script>
+  <script src="assets/i18n.js"></script>
+  <script src="assets/app.js"></script>
+  <script src="assets/agent-management.js"></script>
+</body>
+</html>

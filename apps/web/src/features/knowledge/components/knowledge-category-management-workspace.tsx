@@ -1,11 +1,13 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { KnowledgeCategory } from "@repo/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Lock, Plus, Tag, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { clientEnv } from "@/config/env.client";
@@ -26,10 +28,12 @@ import {
   knowledgeCategoryFormSchema,
 } from "@/features/knowledge/schemas";
 import { ApiHttpError } from "@/lib/api/http-client";
+import { runBusinessWriteGate } from "@/lib/business-write-gate";
 
 type Feedback =
   | { tone: "success"; message: string }
   | { tone: "error"; message: string }
+  | { tone: "error"; messageKey: "demoActionUnavailable" }
   | null;
 
 function resolveMutationError(error: unknown, fallback: string) {
@@ -43,6 +47,7 @@ function CategoryRow({
   writesAllowed,
   onRenamed,
   onDeleted,
+  onActionStart,
   onError,
   onSuccess,
 }: {
@@ -51,13 +56,20 @@ function CategoryRow({
   writesAllowed: boolean;
   onRenamed: () => Promise<void>;
   onDeleted: () => Promise<void>;
+  onActionStart: () => void;
   onError: (message: string) => void;
   onSuccess: (message: string) => void;
 }) {
   const t = useTranslations("knowledgeCategories");
+  const tWorkspace = useTranslations("workspace");
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(category.name);
+  const [demoActionUnavailable, setDemoActionUnavailable] = useState(false);
+  const form = useForm<KnowledgeCategoryFormValues>({
+    defaultValues: { name: category.name },
+    resolver: zodResolver(knowledgeCategoryFormSchema),
+    mode: "onSubmit",
+  });
 
   const renameMutation = useMutation({
     mutationFn: (nextName: string) =>
@@ -86,31 +98,43 @@ function CategoryRow({
   const pending = renameMutation.isPending || deleteMutation.isPending;
   const canDelete = category.referenceCount === 0;
 
+  function submitRename() {
+    onActionStart();
+    setDemoActionUnavailable(false);
+    runBusinessWriteGate(
+      writesAllowed,
+      () =>
+        void form.handleSubmit(
+          (values) => renameMutation.mutate(values.name),
+          () => onError(t("validation.name")),
+        )(),
+      () => setDemoActionUnavailable(true),
+    );
+  }
+
   if (editing) {
     return (
       <li className="grid grid-cols-1 items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 shadow-1 transition-colors hover:border-input max-[640px]:grid-cols-1">
-        <div className="col-span-full flex flex-wrap items-center gap-2">
+        <form
+          className="col-span-full flex flex-wrap items-center gap-2"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            submitRename();
+          }}
+        >
           <Input
             aria-label={t("renameLabel")}
             className={`h-[34px] max-w-[320px] flex-[1_1_200px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
             disabled={pending}
             maxLength={40}
-            onChange={(event) => setName(event.target.value)}
-            value={name}
+            {...form.register("name")}
           />
           <Button
             disabled={pending}
-            onClick={() => {
-              const parsed = knowledgeCategoryFormSchema.safeParse({ name });
-              if (!parsed.success) {
-                onError(t("validation.name"));
-                return;
-              }
-              renameMutation.mutate(parsed.data.name);
-            }}
             className="text-[13px]! font-semibold!"
             size="sm"
-            type="button"
+            type="submit"
           >
             {renameMutation.isPending ? (
               <LoaderCircle aria-hidden className="animate-spin" size={16} />
@@ -121,7 +145,7 @@ function CategoryRow({
           <Button
             disabled={pending}
             onClick={() => {
-              setName(category.name);
+              form.reset({ name: category.name });
               setEditing(false);
             }}
             className="text-[13px]! font-semibold!"
@@ -131,7 +155,16 @@ function CategoryRow({
           >
             {t("cancel")}
           </Button>
-        </div>
+        </form>
+        {demoActionUnavailable ? (
+          <p
+            aria-live="polite"
+            className="col-span-full m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+            role="status"
+          >
+            {tWorkspace("demoActionUnavailable")}
+          </p>
+        ) : null}
       </li>
     );
   }
@@ -146,34 +179,57 @@ function CategoryRow({
           {t("referenceCount", { count: category.referenceCount })}
         </div>
       </div>
-      {canManage && writesAllowed ? (
-        <div className="flex flex-wrap items-center justify-end gap-1.5 max-[640px]:justify-start">
+      {canManage ? (
+        <div className="flex flex-wrap items-center justify-end gap-1 max-[640px]:justify-start">
           <Button
             aria-label={t("renameAction", { name: category.name })}
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-secondary-foreground"
             disabled={pending}
-            onClick={() => setEditing(true)}
+            onClick={() => {
+              onActionStart();
+              setDemoActionUnavailable(false);
+              form.reset({ name: category.name });
+              setEditing(true);
+            }}
             size="sm"
             type="button"
-            variant="outline"
+            variant="ghost"
           >
-            <Tag aria-hidden size={14} />
+            <Tag aria-hidden size={13} />
             {t("rename")}
           </Button>
           <Button
             aria-label={t("deleteAction", { name: category.name })}
-            className="border-destructive/30 text-[13px]! font-semibold! text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="h-7 rounded-[6px]! px-2 text-[12px]! font-medium! text-danger transition-colors duration-[140ms] hover:bg-danger-soft hover:text-danger active:not-aria-[haspopup]:translate-y-0"
             disabled={pending || !canDelete}
-            onClick={() => deleteMutation.mutate()}
+            onClick={() => {
+              onActionStart();
+              setDemoActionUnavailable(false);
+              runBusinessWriteGate(
+                writesAllowed,
+                () => deleteMutation.mutate(),
+                () => setDemoActionUnavailable(true),
+              );
+            }}
             size="sm"
             type="button"
-            variant="outline"
+            variant="ghost"
           >
-            <X aria-hidden size={14} />
+            <X aria-hidden size={13} />
             {deleteMutation.isPending ? t("deleting") : t("delete")}
           </Button>
         </div>
       ) : null}
-      {canManage && writesAllowed && !canDelete ? (
+      {demoActionUnavailable ? (
+        <p
+          aria-live="polite"
+          className="col-span-full m-0 rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
+          role="status"
+        >
+          {tWorkspace("demoActionUnavailable")}
+        </p>
+      ) : null}
+      {canManage && !canDelete ? (
         <p className="col-span-full m-0 max-w-[34ch] text-[12.5px] leading-normal text-muted-foreground max-[640px]:max-w-none">
           {t("deleteBlocked")}
         </p>
@@ -184,6 +240,7 @@ function CategoryRow({
 
 export function KnowledgeCategoryManagementWorkspace() {
   const t = useTranslations("knowledgeCategories");
+  const tWorkspace = useTranslations("workspace");
   const queryClient = useQueryClient();
   const apiBaseUrl = clientEnv.NEXT_PUBLIC_API_URL;
   const currentUser = useQuery(currentUserQueryOptions());
@@ -192,7 +249,11 @@ export function KnowledgeCategoryManagementWorkspace() {
     ...knowledgeCategoryListQueryOptions(accountId),
     enabled: Boolean(accountId),
   });
-  const [newName, setNewName] = useState("");
+  const createForm = useForm<KnowledgeCategoryFormValues>({
+    defaultValues: { name: "" },
+    resolver: zodResolver(knowledgeCategoryFormSchema),
+    mode: "onSubmit",
+  });
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const isAdmin = currentUser.data?.role === "admin";
@@ -205,7 +266,7 @@ export function KnowledgeCategoryManagementWorkspace() {
       await queryClient.invalidateQueries({
         queryKey: knowledgeCategoryListQueryKey,
       });
-      setNewName("");
+      createForm.reset({ name: "" });
       setFeedback({ tone: "success", message: t("createSuccess") });
     },
     onError: (error) => {
@@ -286,7 +347,7 @@ export function KnowledgeCategoryManagementWorkspace() {
     );
   }
 
-  const addDisabled = createMutation.isPending || !writesAllowed;
+  const addDisabled = createMutation.isPending;
 
   return (
     <main className={pageMainClass}>
@@ -308,49 +369,53 @@ export function KnowledgeCategoryManagementWorkspace() {
                   ? "rounded-[7px] border border-success-line bg-success-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-success"
                   : "rounded-[7px] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13.5px] leading-[1.55] text-destructive"
               }
+              aria-live="polite"
               role="status"
             >
-              {feedback.message}
+              {"messageKey" in feedback
+                ? tWorkspace(feedback.messageKey)
+                : feedback.message}
             </div>
           ) : null}
 
-          {!writesAllowed ? (
-            <div
-              className="rounded-[7px] border border-warning-line bg-warning-soft px-3 py-2.5 text-[13.5px] leading-[1.55] text-warning"
-              role="status"
-            >
-              {t("readOnlyNotice")}
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-start gap-2">
+          <form
+            className="flex flex-wrap items-start gap-2"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              setFeedback(null);
+              runBusinessWriteGate(
+                writesAllowed,
+                () =>
+                  void createForm.handleSubmit(
+                    (values) => createMutation.mutate(values),
+                    () =>
+                      setFeedback({
+                        tone: "error",
+                        message: t("validation.name"),
+                      }),
+                  )(),
+                () =>
+                  setFeedback({
+                    tone: "error",
+                    messageKey: "demoActionUnavailable",
+                  }),
+              );
+            }}
+          >
             <Input
               aria-label={t("newCategoryLabel")}
               className={`h-[38px] max-w-[420px] flex-[1_1_260px] rounded-[7px] border-input text-[15px]! ${knowledgeFieldFocusClass}`}
               disabled={addDisabled}
               maxLength={40}
-              onChange={(event) => setNewName(event.target.value)}
               placeholder={t("newCategoryPlaceholder")}
-              value={newName}
+              {...createForm.register("name")}
             />
             <Button
               aria-busy={createMutation.isPending}
               className="h-9 bg-foreground px-3 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
               disabled={addDisabled}
-              onClick={() => {
-                const parsed = knowledgeCategoryFormSchema.safeParse({
-                  name: newName,
-                });
-                if (!parsed.success) {
-                  setFeedback({
-                    tone: "error",
-                    message: t("validation.name"),
-                  });
-                  return;
-                }
-                createMutation.mutate(parsed.data);
-              }}
-              type="button"
+              type="submit"
             >
               {createMutation.isPending ? (
                 <LoaderCircle aria-hidden className="animate-spin" size={16} />
@@ -359,7 +424,7 @@ export function KnowledgeCategoryManagementWorkspace() {
               )}
               {createMutation.isPending ? t("creating") : t("addCategory")}
             </Button>
-          </div>
+          </form>
 
           <ul className="grid gap-2.5">
             {sortedItems.length === 0 ? (
@@ -374,6 +439,7 @@ export function KnowledgeCategoryManagementWorkspace() {
                 canManage={isAdmin}
                 category={category}
                 key={category.id}
+                onActionStart={() => setFeedback(null)}
                 onDeleted={refreshCategories}
                 onError={(message) => setFeedback({ tone: "error", message })}
                 onRenamed={refreshCategories}

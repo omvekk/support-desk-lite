@@ -38,6 +38,14 @@
     "demoPasswordHint": "Selecting a demo identity fills in its demo password.",
     "noticeTitle": "Public read-only demo",
     "notice": "Sign-in, sign-out, and demo account switching stay available. Ticket writes and AI actions are controlled by server deployment settings.",
+    "fullBusiness": {
+      "heroFooter": "Authorized accounts only · No public registration",
+      "eyebrow": "Full-business sign-in",
+      "heading": "Sign in to Support Desk Lite",
+      "intro": "Sign in to Support Desk Lite with your account email and password.",
+      "noticeTitle": "Full-business mode",
+      "notice": "Sign in with an account created by an Admin. Demo account cards are not shown in this mode."
+    },
     "sessionLoading": "Checking your session…",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
@@ -69,9 +77,10 @@
     "allTickets": "All tickets",
     "workspace": "Workspace",
     "workspaceName": "Northwind Support",
-    "fictionalData": "Fictional demo data",
-    "fictionalDataDescription": "Tickets and customer details are fictional demo content.",
+    "demoMode": "Demo Mode",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "overview": "Overview",
+    "agentManagement": "Agent management",
     "allAuthorizedScope": "All authorized tickets",
     "assignedScope": "Only tickets assigned to you",
     "role": "{role} · {scope}",
@@ -100,9 +109,135 @@
     "vectorProcessing": "Vector processing",
     "aiNavLabel": "AI assistant navigation"
   },
+  "agentManagement": {
+    "title": "Agent management",
+    "intro": "Find an Agent by name, login email, or account status.",
+    "addButton": "Add Agent",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
+    "edit": {
+      "title": "Edit Agent",
+      "description": "Changing the login email ends all existing sessions. A name-only change leaves sessions valid.",
+      "nameLabel": "Name",
+      "emailLabel": "Login email",
+      "submit": "Save changes",
+      "submitting": "Saving…"
+    },
+    "passwordReset": {
+      "title": "Reset Agent password",
+      "description": "Set a new password for {name}. Existing sessions end when the reset succeeds.",
+      "passwordLabel": "New password",
+      "confirmLabel": "Confirm new password",
+      "passwordHint": "At least 8 characters. The password will not be shown again.",
+      "submit": "Reset password",
+      "submitting": "Resetting…"
+    },
+    "disable": {
+      "title": "Disable agent account",
+      "description": "This immediately ends the agent's sessions and releases their non-Closed tickets.",
+      "impactBody": "After disabling, {name} can't sign in, loses existing sessions, and stops receiving new assignments. All of their non-Closed tickets become unassigned; Closed tickets keep their assignee.",
+      "confirm": "Disable account",
+      "submitting": "Disabling…",
+      "successBody": "Disabled {name} and released {count} non-Closed tickets.",
+      "successFilteredBody": "Disabled {name} and released {count} non-Closed tickets. This Agent no longer matches the current filters.",
+      "openUnassigned": "Open unassigned tickets"
+    },
+    "enable": {
+      "submitting": "Enabling…",
+      "successBody": "Re-enabled {name}. They can sign in again and receive future tickets; existing tickets keep their current assignments.",
+      "successFilteredBody": "Re-enabled {name}. They can sign in again and receive future tickets; existing tickets keep their current assignments. This Agent no longer matches the current filters.",
+      "openActive": "View Active agents",
+      "failureTitle": "Couldn't re-enable {name}"
+    },
+    "close": "Close",
+    "cancel": "Cancel",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "create": {
+      "title": "Add Agent",
+      "description": "The Agent can sign in with these credentials and receive tickets as soon as the account is created.",
+      "nameLabel": "Name",
+      "emailLabel": "Login email",
+      "passwordLabel": "Initial password",
+      "passwordHint": "At least 8 characters. It will not be shown again.",
+      "submit": "Create Agent",
+      "submitting": "Creating…"
+    },
+    "validation": {
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "The name cannot exceed 40 characters.",
+      "emailInvalid": "Enter a valid login email.",
+      "passwordTooShort": "Enter an initial password of at least 8 characters.",
+      "passwordTooLong": "The password cannot exceed 128 characters.",
+      "passwordMismatch": "The passwords do not match."
+    },
+    "errors": {
+      "emailInUse": "This login email is already used by an account. Enter a different email.",
+      "agentNotFound": "This Agent account no longer exists. Refresh the list and try again.",
+      "sessionExpired": "Your session has expired. Sign in again.",
+      "forbidden": "You do not have permission to create Agent accounts.",
+      "network": "Could not reach the account service. Your input is preserved; try again.",
+      "generic": "Could not create the Agent. Your input is preserved; try again.",
+      "updateGeneric": "Could not update the Agent. Your input is preserved; try again.",
+      "passwordResetGeneric": "Could not reset the password. Your input is preserved; try again.",
+      "disableForbidden": "You do not have permission to disable Agent accounts.",
+      "disableNetwork": "The result could not be confirmed. The Agent and ticket lists were refreshed; retrying is safe.",
+      "disableGeneric": "Could not disable the Agent. Refresh the lists and try again.",
+      "enableForbidden": "You do not have permission to re-enable Agent accounts.",
+      "enableNetwork": "Could not confirm the result. Agent accounts were refreshed; retrying is safe.",
+      "enableGeneric": "Could not re-enable the Agent. The account remains Disabled. Try again shortly."
+    },
+    "createdTitle": "Agent created",
+    "createdBody": "{name} joined the team and can sign in with the initial password.",
+    "updatedTitle": "Agent updated",
+    "updatedBody": "Updated the account details for {name}.",
+    "updatedFilteredBody": "Updated the account details for {name}. This Agent no longer matches the current filters.",
+    "passwordResetTitle": "Password reset",
+    "passwordResetBody": "Reset the password for {name}. The Agent's existing sessions are no longer valid.",
+    "disabledTitle": "Agent disabled",
+    "enabledTitle": "Agent re-enabled",
+    "dismissFeedback": "Dismiss success message",
+    "searchLabel": "Search Agents",
+    "searchPlaceholder": "Search by name or login email",
+    "statusFilterLabel": "Filter Agents by status",
+    "filters": {
+      "all": "All",
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "reset": "Reset",
+    "table": {
+      "name": "Name",
+      "email": "Login email",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": "Account actions",
+    "actionButtons": {
+      "edit": "Edit",
+      "resetPassword": "Reset password",
+      "enable": "Re-enable",
+      "disable": "Disable"
+    },
+    "loading": "Loading Agent accounts…",
+    "errorTitle": "Agent accounts could not be loaded",
+    "errorBody": "The account service could not be reached. Check your connection and try again.",
+    "retry": "Try again",
+    "emptyTitle": "No Agent accounts yet",
+    "emptyBody": "Agent accounts will appear here when they are available.",
+    "noMatchesTitle": "No Agents match these filters",
+    "noMatchesBody": "Adjust or clear the filters to view the Agent accounts that match.",
+    "clearFilters": "Clear filters",
+    "noAccessTitle": "Agent management is unavailable",
+    "noAccessBody": "Only Admins can view Agent accounts."
+  },
   "aiAssistant": {
     "readOnlyTitle": "Read-only mode",
     "readOnlyBody": "You can view provider configuration and the current default, but you cannot add, edit, or change the default.",
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "noAccessTitle": "No access to AI assistant settings",
     "noAccessBody": "Only Admins can view and manage model providers. Agent accounts do not see this entry in the sidebar.",
     "backToTickets": "Back to tickets",
@@ -345,8 +480,6 @@
     "title": "Overview",
     "agentIntro": "See your assigned ticket counts, recent updates, and high-priority tickets.",
     "adminIntro": "See global ticket counts and tickets without an assignee.",
-    "readOnlyTitle": "Public read-only demo.",
-    "readOnlyDescription": "You can browse this authorized overview and ticket details; business changes are unavailable.",
     "statusCounts": "Tickets by status",
     "recentTickets": "Recently updated",
     "highPriorityTickets": "High-priority tickets",
@@ -363,6 +496,7 @@
     "viewTickets": "View all tickets"
   },
   "tickets": {
+    "demoActionUnavailable": "This action is unavailable in demo mode.",
     "createTicket": "Create ticket",
     "backToTickets": "Back to my tickets",
     "createHeading": "Create a ticket",
@@ -388,9 +522,6 @@
     "conversationDescription": "Public replies and ticket updates appear in the ticket details.",
     "privacyTitle": "Privacy",
     "privacyDescription": "Internal notes are visible only to the support team. Demo data is fictional; do not submit real sensitive information.",
-    "readOnlyTitle": "Public read-only demo.",
-    "readOnlyBanner": "Ticket creation is disabled in this deployment.",
-    "readOnlyReturn": "Return to your tickets to browse demo content.",
     "loading": "Loading ticket details…",
     "loadError": "Could not load this ticket. Try again later.",
     "detailRefreshError": "Could not refresh this ticket. Showing the last loaded details; your unsent message is kept below.",
@@ -426,7 +557,6 @@
     "sendingInternalNote": "Saving…",
     "internalNoteSent": "Internal note added.",
     "internalNoteInvalid": "Enter an internal note between 2 and 4,000 characters.",
-    "internalNoteReadOnlyDescription": "Replies and internal notes are disabled in this deployment.",
     "closedStaffComposerDescription": "Closed tickets cannot receive replies or internal notes.",
     "sendReply": "Send reply",
     "replyStatusActions": "Send reply and change status",
@@ -441,7 +571,6 @@
     "sendingReply": "Sending…",
     "replySent": "Your reply was sent.",
     "replyInvalid": "Enter a reply between 2 and 4,000 characters.",
-    "replyReadOnlyDescription": "Replies are disabled in this deployment.",
     "resolvedReplyNotice": "Support marked this ticket resolved. Confirming will close it and make it read-only; if the issue is not resolved, reply below to reopen it as In Progress.",
     "closedReplyTitle": "This ticket is closed.",
     "closedReplyDescription": "Closed tickets cannot receive replies. Create a new ticket if you need help with a new issue.",
@@ -498,7 +627,6 @@
         "resolved": "Support marked this ticket resolved",
         "closed": "You confirmed this ticket was resolved"
       },
-      "readOnlyMessage": "You can browse your tickets; updates are disabled in this public demo.",
       "emptyHeading": "No tickets yet",
       "emptyDescription": "Your support requests will appear here.",
       "noMatches": "No tickets match these filters",
@@ -620,7 +748,6 @@
       "sourceNote": "Based only on the ticket subject and original description. Later replies and internal notes are excluded.",
       "reviewBeforeSend": "Review and edit this suggestion before sending it to the customer.",
       "closedReviewOnly": "This closed ticket keeps its analysis. Its official fields are not updated.",
-      "readOnlyNoSend": "This deployment is read-only; replies cannot be sent.",
       "footer": "AI suggestions do not send messages to customers."
     },
     "events": {
@@ -629,7 +756,10 @@
       "assignedWithoutName": "Ticket assigned",
       "reassigned": "Reassigned from {from} to {to}",
       "unassigned": "Unassigned {name}",
-      "statusChanged": "Status changed from {from} to {to}"
+      "statusChanged": "Status changed from {from} to {to}",
+      "agentDisabled": "Unassigned after Admin {actor} disabled {formerAssignee}'s Agent account.",
+      "adminFallback": "an Admin",
+      "formerAssigneeFallback": "the former Assignee"
     },
     "errors": {
       "readOnly": "Ticket creation is disabled in this read-only deployment.",

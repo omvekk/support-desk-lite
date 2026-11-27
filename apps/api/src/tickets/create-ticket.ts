@@ -32,7 +32,7 @@ export async function createTicket(
     const activeAgents = await transaction
       .select({ id: user.id })
       .from(user)
-      .where(and(eq(user.role, 'agent'), eq(user.status, 'active')))
+      .where(and(eq(user.role, 'agent'), eq(user.banned, false)))
       .orderBy(asc(user.id));
     const lastAgentId = state.lastAgentId;
     const assignee = lastAgentId

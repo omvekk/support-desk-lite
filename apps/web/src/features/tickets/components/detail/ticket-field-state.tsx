@@ -39,6 +39,7 @@ export function TicketFieldState({
   pendingChanged,
   isSaving,
   canConfirm,
+  demoActionMessage,
   analysisStatus,
   analysisValue,
   ticketStatus,
@@ -50,6 +51,7 @@ export function TicketFieldState({
   pendingChanged: boolean;
   isSaving: boolean;
   canConfirm: boolean;
+  demoActionMessage: string | null;
   analysisStatus: "pending" | "processing" | "completed" | "failed" | null;
   analysisValue: string | null;
   ticketStatus: TicketStatus;
@@ -145,6 +147,11 @@ export function TicketFieldState({
           ) : null}
           {isSaving ? t("fields.saving") : actionLabel}
         </Button>
+      ) : null}
+      {demoActionMessage ? (
+        <span className="ticket-field-state__note text-muted-foreground">
+          {demoActionMessage}
+        </span>
       ) : null}
     </div>
   );

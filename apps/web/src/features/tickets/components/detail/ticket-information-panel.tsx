@@ -62,18 +62,16 @@ export function TicketInformationPanel({
         <header className={ticketCardHeadClass}>
           <Tag aria-hidden="true" size={15} />
           <h2>{t("ticketInformation")}</h2>
-          {customerView ? null : (
+          {!customerView && (status === "closed" || writesAllowed) ? (
             <>
               <span className="ticket-card__spacer flex-1" />
               <span className={ticketSoftTagClass}>
                 {status === "closed"
                   ? t("closedReadOnly")
-                  : writesAllowed
-                    ? t("changesSaveAutomatically")
-                    : t("ticketReadOnly")}
+                  : t("changesSaveAutomatically")}
               </span>
             </>
-          )}
+          ) : null}
         </header>
         <dl
           className={

@@ -8,13 +8,13 @@ type KnowledgeDatabase =
 import { knowledgeArticle, knowledgeChunk } from '@repo/db';
 import { type Job, Worker, type WorkerOptions } from 'bullmq';
 import { and, eq } from 'drizzle-orm';
+import { redisConnectionOptions } from '../config/redis-connection.js';
 import { chunkPublicKnowledgeMarkdown } from './chunk-markdown.js';
 import { type KnowledgeEmbedder, KnowledgeEmbeddingError } from './embedding.js';
 import {
   type KnowledgeIndexJobData,
   knowledgeIndexJobName,
   knowledgeIndexQueueName,
-  redisConnectionOptions,
 } from './index-queue.js';
 
 export type KnowledgeIndexEmbeddingResolution =

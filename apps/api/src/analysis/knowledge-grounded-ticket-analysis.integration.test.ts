@@ -49,7 +49,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: `KB09 Customer ${label}`,
           email: `kb09-customer-${suffix}-${label}@example.test`,
           role: 'customer',
-          status: 'active',
+          banned: false,
           emailVerified: true,
         },
         {
@@ -57,7 +57,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: `KB09 Agent ${label}`,
           email: `kb09-agent-${suffix}-${label}@example.test`,
           role: 'agent',
-          status: 'active',
+          banned: false,
           emailVerified: true,
         },
       ]);

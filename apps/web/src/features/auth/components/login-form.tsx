@@ -98,7 +98,7 @@ type LoginError =
   | "sessionExpired"
   | "sessionCheckFailed";
 
-export function LoginForm() {
+export function LoginForm({ showDemoAccounts }: { showDemoAccounts: boolean }) {
   const t = useTranslations("login");
   const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
@@ -107,7 +107,7 @@ export function LoginForm() {
   const submitting = useRef(false);
   const busy = phase === "submitting" || phase === "redirecting";
   const [selectedEmail, setSelectedEmail] = useState<string | undefined>(
-    demoAccounts[0].email,
+    showDemoAccounts ? demoAccounts[0].email : undefined,
   );
   const {
     formState: { errors },
@@ -115,7 +115,9 @@ export function LoginForm() {
     register,
     setValue,
   } = useForm<LoginValues>({
-    defaultValues: { email: demoAccounts[0].email, password: "support-demo" },
+    defaultValues: showDemoAccounts
+      ? { email: demoAccounts[0].email, password: "support-demo" }
+      : { email: "", password: "" },
     resolver: zodResolver(loginFormSchema),
   });
 
@@ -365,9 +367,11 @@ export function LoginForm() {
                 {passwordError}
               </p>
             ) : null}
-            <p className="text-[11.5px] leading-[1.4] text-muted-foreground">
-              {t("demoPasswordHint")}
-            </p>
+            {showDemoAccounts ? (
+              <p className="text-[11.5px] leading-[1.4] text-muted-foreground">
+                {t("demoPasswordHint")}
+              </p>
+            ) : null}
           </div>
           <Button
             className={`${loginSubmitClass} login-submit`}
@@ -385,7 +389,7 @@ export function LoginForm() {
         </form>
       )}
 
-      {phase === "ready" || phase === "submitting" ? (
+      {showDemoAccounts && (phase === "ready" || phase === "submitting") ? (
         <section
           aria-labelledby="demo-accounts-heading"
           className="login-demo-accounts mt-6"

@@ -9,6 +9,7 @@ import { createDbClient, roundRobinState, ticket, ticketEvent, user } from '@rep
 import { and, eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 
 function getTestDatabaseUrl(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -157,7 +158,7 @@ if (!testDatabaseUrl) {
         });
       await database.db.insert(user).values(
         users.map((entry) => ({
-          ...entry,
+          ...userDatabaseFixture(entry),
           emailVerified: true,
           createdAt: new Date(),
           updatedAt: new Date(),

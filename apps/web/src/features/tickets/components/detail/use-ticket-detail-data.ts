@@ -8,6 +8,7 @@ import {
   ticketDetailQueryOptions,
   ticketMessagesQueryOptions,
 } from "../../queries";
+import { canReadAssignableAgents } from "./ticket-detail-permissions";
 import { mergeTicketTimeline } from "./ticket-timeline-merge";
 
 /**
@@ -25,11 +26,7 @@ export function useTicketDetailData({ ticketId }: { ticketId: string }) {
     ticketAssignableAgentsQueryOptions(
       userId,
       ticketId,
-      Boolean(
-        detail?.viewerRole === "admin" &&
-          detail.ticket.status !== "closed" &&
-          writesAllowed,
-      ),
+      canReadAssignableAgents(detail),
     ),
   );
   const messagesQuery = useInfiniteQuery(

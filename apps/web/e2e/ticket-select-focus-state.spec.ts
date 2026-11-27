@@ -21,8 +21,6 @@ const INK = "rgb(19, 24, 27)";
 const WHITE = "rgb(255, 255, 255)";
 const SURFACE_2 = "rgb(247, 248, 246)";
 const ACCENT = "rgb(13, 107, 92)";
-const ACCENT_SOFT = "rgb(231, 242, 238)";
-const MUTED_TEXT = "rgb(85, 98, 103)";
 const INPUT_BORDER = "rgb(201, 209, 203)";
 
 async function fillAndSignIn(page: Page) {
@@ -59,25 +57,13 @@ test("selected controls keep their fill on hover and selects keep one focus ring
   await page.goto("/login");
   await expect(page.locator(".language-switch__button").first()).toBeVisible();
 
-  // The login controls keep their pre-migration affordances: the selected demo
-  // account still shows its accent fill at rest, turns grey on hover (the old
-  // `:hover:not(:disabled)` rule outranked `[aria-pressed]`), and the demo,
-  // submit and password-toggle buttons keep the pointer cursor.
-  const demo = page.locator('.login-demo-account[aria-pressed="true"]').first();
-  await expect(demo).toBeVisible();
-  expect((await colors(demo)).background).toBe(ACCENT_SOFT);
-  expect(
-    await demo.evaluate((element) => getComputedStyle(element).borderColor),
-  ).toBe(ACCENT);
-  await demo.hover();
-  await page.waitForTimeout(250);
-  expect(await colors(demo)).toEqual({
-    background: SURFACE_2,
-    color: MUTED_TEXT,
-  });
-  expect(
-    await demo.evaluate((element) => getComputedStyle(element).cursor),
-  ).toBe("pointer");
+  // Full-business mode shows a blank form without demo identities. The normal
+  // submit and password-toggle controls keep the pointer cursor.
+  await expect(page.locator("#email")).toHaveValue("");
+  await expect(page.locator("#password")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Demo accounts" })).toHaveCount(
+    0,
+  );
   for (const locator of [
     page.locator('button[type="submit"]'),
     page

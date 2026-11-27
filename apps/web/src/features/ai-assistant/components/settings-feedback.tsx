@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  Lock,
-  Shield,
-  X,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Shield, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -77,22 +70,6 @@ export function SettingsAlert({
       >
         <X aria-hidden size={15} />
       </Button>
-    </div>
-  );
-}
-
-export function ReadOnlyBanner() {
-  const t = useTranslations("aiAssistant");
-  return (
-    <div
-      className="mb-3.5 flex items-start gap-2.5 rounded-[10px] border border-warning-line bg-warning-soft px-3.5 py-3 text-[13.5px] leading-[1.55] text-warning"
-      role="status"
-    >
-      <Lock aria-hidden className="mt-0.5 shrink-0" size={16} />
-      <div>
-        <strong className="block font-semibold">{t("readOnlyTitle")}</strong>
-        <p className="m-0">{t("readOnlyBody")}</p>
-      </div>
     </div>
   );
 }

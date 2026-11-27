@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { LoaderCircle, LockKeyhole, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsPanel } from "@/components/ui/tabs";
@@ -101,6 +101,8 @@ export function SupportMessageComposer({
   const [mode, setMode] = useState<MessageMode>("reply");
   const [replyError, setReplyError] = useState<string | undefined>();
   const [noteError, setNoteError] = useState<string | undefined>();
+  const [replyDemoBlocked, setReplyDemoBlocked] = useState(false);
+  const [noteDemoBlocked, setNoteDemoBlocked] = useState(false);
   const [replySent, setReplySent] = useState(false);
   const [noteSent, setNoteSent] = useState(false);
   const [sendMenuOpen, setSendMenuOpen] = useState(false);
@@ -130,7 +132,7 @@ export function SupportMessageComposer({
     handledSuggestionId.current = request.id;
     onReplySuggestionHandled?.();
 
-    if (isClosed || !writesAllowed) return;
+    if (isClosed) return;
 
     setMode("reply");
     setFocusReplyAfterSuggestion(true);
@@ -145,13 +147,7 @@ export function SupportMessageComposer({
     replyForm.setValue("body", request.text, { shouldDirty: true });
     replyForm.clearErrors("body");
     setReplySuggestionApplied(true);
-  }, [
-    isClosed,
-    onReplySuggestionHandled,
-    replyForm,
-    replySuggestionRequest,
-    writesAllowed,
-  ]);
+  }, [isClosed, onReplySuggestionHandled, replyForm, replySuggestionRequest]);
 
   useEffect(() => {
     if (!focusReplyAfterSuggestion || mode !== "reply") return;
@@ -172,15 +168,6 @@ export function SupportMessageComposer({
       replyForm.setFocus("body");
     }
   }, [mode, replyForm, replyRequiredStatus]);
-
-  useEffect(() => {
-    if (!sendMenuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSendMenuOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [sendMenuOpen]);
 
   const invalidateTicket = () =>
     invalidateTicketData(queryClient, userId ?? "", ticketId);
@@ -217,22 +204,16 @@ export function SupportMessageComposer({
     },
   });
 
-  const disabled =
-    isClosed ||
-    !writesAllowed ||
-    currentUser.isPending ||
-    replyMutation.isPending;
+  const disabled = isClosed || currentUser.isPending || replyMutation.isPending;
   const noteDisabled =
-    isClosed ||
-    !writesAllowed ||
-    currentUser.isPending ||
-    noteMutation.isPending;
+    isClosed || currentUser.isPending || noteMutation.isPending;
 
-  if (isClosed || (!writesAllowed && !currentUser.isPending)) {
-    return <ComposerReadOnly closed={isClosed} />;
+  if (isClosed) {
+    return <ComposerReadOnly />;
   }
 
   function submitReply(values: CreatePublicReplyRequest, intent?: ReplyIntent) {
+    setReplyDemoBlocked(false);
     setReplyError(undefined);
     setReplySent(false);
     replyMutation.mutate({
@@ -242,12 +223,36 @@ export function SupportMessageComposer({
   }
 
   function submitNote(values: CreateInternalNoteRequest) {
+    setNoteDemoBlocked(false);
     setNoteError(undefined);
     setNoteSent(false);
     noteMutation.mutate({ body: values.body.trim() });
   }
 
+  function handleReplyFormSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!writesAllowed) {
+      event.preventDefault();
+      setReplyDemoBlocked(true);
+      return;
+    }
+    void replyForm.handleSubmit((values) => submitReply(values))(event);
+  }
+
+  function handleNoteFormSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!writesAllowed) {
+      event.preventDefault();
+      setNoteDemoBlocked(true);
+      return;
+    }
+    void noteForm.handleSubmit(submitNote)(event);
+  }
+
   function sendWithIntent(intent: ReplyIntent) {
+    if (!writesAllowed) {
+      setReplyDemoBlocked(true);
+      return;
+    }
+    setReplyDemoBlocked(false);
     void replyForm.handleSubmit((values) => submitReply(values, intent))();
   }
 
@@ -267,11 +272,7 @@ export function SupportMessageComposer({
         <TabsPanel
           className={panelClass}
           keepMounted
-          render={
-            <form
-              onSubmit={replyForm.handleSubmit((values) => submitReply(values))}
-            />
-          }
+          render={<form onSubmit={handleReplyFormSubmit} />}
           value="reply"
         >
           {replySuggestionApplied ? (
@@ -335,7 +336,7 @@ export function SupportMessageComposer({
                 <SendIntentMenu
                   disabled={disabled}
                   onSend={sendWithIntent}
-                  onToggle={() => setSendMenuOpen((open) => !open)}
+                  onOpenChange={setSendMenuOpen}
                   open={sendMenuOpen}
                 />
               </div>
@@ -348,6 +349,11 @@ export function SupportMessageComposer({
               role="alert"
             >
               {t("replyInvalid")}
+            </p>
+          ) : null}
+          {replyDemoBlocked ? (
+            <p className={formAlertClass} role="status">
+              {t("demoActionUnavailable")}
             </p>
           ) : null}
           {replyError ? (
@@ -368,7 +374,7 @@ export function SupportMessageComposer({
         <TabsPanel
           className={panelClass}
           keepMounted
-          render={<form onSubmit={noteForm.handleSubmit(submitNote)} />}
+          render={<form onSubmit={handleNoteFormSubmit} />}
           value="note"
         >
           <div className={noteBoxClass}>
@@ -425,6 +431,11 @@ export function SupportMessageComposer({
               role="alert"
             >
               {t("internalNoteInvalid")}
+            </p>
+          ) : null}
+          {noteDemoBlocked ? (
+            <p className={formAlertClass} role="status">
+              {t("demoActionUnavailable")}
             </p>
           ) : null}
           {noteError ? (

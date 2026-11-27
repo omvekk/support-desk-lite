@@ -8,21 +8,20 @@ import { Button } from "@/components/ui/button";
 export function ProviderRow({
   provider,
   providerType,
-  readOnly,
   activationPending,
+  actionFeedback,
   onEdit,
   onSetDefault,
 }: {
   provider: ProviderConfiguration;
   providerType: ProviderType;
-  readOnly: boolean;
   activationPending: boolean;
+  actionFeedback: string | null;
   onEdit: (provider: ProviderConfiguration) => void;
   onSetDefault: (provider: ProviderConfiguration) => void;
 }) {
   const t = useTranslations("aiAssistant");
   const isVector = providerType === "embedding";
-  const disabledTitle = readOnly ? t("readOnlyBody") : undefined;
   const Icon = isVector ? Layers : Sparkles;
 
   return (
@@ -121,10 +120,9 @@ export function ProviderRow({
                 aria-label={`${t("edit")} ${provider.displayName}`}
                 className="text-[13px]! font-semibold!"
                 data-edit-provider={provider.id}
-                disabled={readOnly || activationPending}
+                disabled={activationPending}
                 onClick={() => onEdit(provider)}
                 size="sm"
-                title={disabledTitle}
                 type="button"
                 variant="outline"
               >
@@ -135,10 +133,9 @@ export function ProviderRow({
                 aria-label={`${t("setAsDefault")} ${provider.displayName}`}
                 className="text-[13px]! font-semibold!"
                 data-set-default={provider.id}
-                disabled={readOnly || activationPending}
+                disabled={activationPending}
                 onClick={() => onSetDefault(provider)}
                 size="sm"
-                title={disabledTitle}
                 type="button"
                 variant="outline"
               >
@@ -157,6 +154,15 @@ export function ProviderRow({
           )}
         </div>
       </div>
+      {actionFeedback ? (
+        <p
+          aria-live="polite"
+          className="mt-2 rounded-[7px] border border-danger-line bg-danger-soft px-3 py-2.5 text-[13px] leading-[1.5] text-danger"
+          role="status"
+        >
+          {actionFeedback}
+        </p>
+      ) : null}
     </li>
   );
 }

@@ -9,6 +9,7 @@ import {
   knowledgeCategory,
   knowledgeChunk,
   user,
+  userAccountStatus,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -53,7 +54,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
           name: user.name,
           email: user.email,
           role: user.role,
-          status: user.status,
+          status: userAccountStatus,
         })
         .from(user)
         .where(eq(user.id, adminId))
@@ -87,7 +88,7 @@ if (!testDatabaseUrl || !testRedisUrl) {
         name: 'KB 06 Admin',
         email: `kb-06-admin-${suffix}@example.test`,
         role: 'admin',
-        status: 'active',
+        banned: false,
         emailVerified: true,
       });
       activation = await createTestEmbeddingActivation(database.db, {

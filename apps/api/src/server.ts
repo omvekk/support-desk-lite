@@ -32,6 +32,7 @@ const app = createApp(
   (request) => auth.handler(request),
   createCurrentUserResolver(auth, database.db),
   {
+    auth,
     database: database.db,
     businessWritesAllowed: !apiEnv.BUSINESS_READ_ONLY,
     ...(analysisQueue ? { analysisQueue } : {}),

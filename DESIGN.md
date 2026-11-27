@@ -1,6 +1,6 @@
 # Support Desk Lite 视觉设计规范
 
-本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md) 为准。工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)。页面参考、共享资源和验收方式见[当前原型与验收](#当前原型与验收)。
+本文件维护全产品共享的视觉与交互原则，是已确认视觉设计的权威规范。业务范围以 [Final Spec](.scratch/support-desk-mvp/spec.md)及对应功能的 [Knowledge Base & RAG Spec](.scratch/knowledge-base-rag/spec.md)、[Agent Management Spec](.scratch/agent-management/spec.md) 为准。工程边界遵循 [AGENTS.md](AGENTS.md)和[架构说明](docs/architecture.md)，领域用语遵循 [GLOSSARY.md](GLOSSARY.md)。页面参考、共享资源和验收方式见[当前原型与验收](#当前原型与验收)。
 
 ## 样式与组件基础
 
@@ -43,16 +43,23 @@
 - 可交互组件覆盖默认、悬停、键盘焦点、选中、禁用、提交中和错误等适用状态，避免布局随状态切换跳动。
 - 表单标签持续可见，错误靠近对应字段；保留用户输入，并提供明确的修正提示。
 - 加载、空内容、操作成功和失败使用明确且适度的反馈。持续错误或需要用户采取动作的信息不只依赖短暂提示。
-- 只读展示与可编辑状态清晰区分；禁用操作说明原因，隐藏操作时仍让用户理解当前界面的用途。完整模式与 Demo 只读模式保持相同视觉语言。
+- 只读展示与可编辑状态清晰区分。业务状态导致的禁用操作应说明原因。完整业务模式与演示模式保持相同视觉语言，部署模式限制的反馈见[演示模式交互](#演示模式交互)。
 - 消息类型和 AI 建议信息以清晰标签、容器层级等方式区分，不只依赖底色；具体可见性和可执行动作由 Spec 决定。
 
 ### 登录提交与跳转（2026-11-04 确认）
 
+- `/login` 按服务端 `BUSINESS_READ_ONLY` 配置呈现两种登录方式：完整业务模式的邮箱、密码为空且不显示演示账号；公开只读 Demo 保留预填账号和演示账号卡片。两种模式都通过原有认证提交、会话检查与角色跳转流程，API 继续负责执行公开只读写入边界。文案、双语表单及响应式参考见 [客服管理登录票据](.scratch/agent-management/issues/06-use-deployment-appropriate-sign-in.md) 与其[两种登录原型](prototypes/login-full.html)、[公开 Demo 原型](prototypes/login.html)。
 - 演示账号卡片只填充邮箱、密码；点击「登录」才开始认证。切换账号通过工作台退出后重新选择。
 - 从提交直到目标页面完成跳转，表单和账号选择保持锁定，显示当前语言的「正在登录…」或跳转反馈。不得在会话刚建立时将表单替换为「进入工作台 / 退出登录」两个按钮，也不得在登录时显示「正在退出」。失败时显示明确错误并恢复可操作的登录状态。
 - 已有有效会话访问登录入口时，显示会话检查或跳转反馈并自动进入默认页，不开放账号选择窗口。Agent/Admin 默认进入 `/desk/overview`，Customer 进入 `/portal/tickets`；直接访问有权限的工单列表和详情保留目标。
 - 产品规则及验收见 [Spec](.scratch/support-desk-mvp/spec.md#confirmed-login-flow-and-default-landing) 和 [Ticket 18](.scratch/support-desk-mvp/issues/18-login-navigation.md)。沿用现有布局、控件与双语规范，不新增概览视觉方案。
 - 登录 HTML 模拟表单提交，员工账号去往[概览](prototypes/desk-overview.html)，客户账号去往[门户工单列表](prototypes/portal-tickets.html)。会话检查、API 错误、角色视图和跳转完成时序在正式应用中验收。
+
+### 演示模式交互
+
+- 客户门户与客服工作台在共享导航显示一个「演示模式」或 `Demo Mode` 标识，窄屏也能找到。业务页面复用既有表单、编辑器和确认弹窗。
+- 访客到达最终提交动作时，在当前操作区域或已打开的弹窗内展示「演示模式下无法执行此操作」或 `This action is unavailable in demo mode.`。用可见文字呈现，并让辅助技术感知反馈。保留输入和弹窗，键盘提交与点击一致。即时生效的操作在触发时使用同一提示。
+- 已关闭工单等业务状态沿用各自的控件和反馈。角色范围、数据边界和提交规则见 [Demo Mode Spec](.scratch/demo-mode/spec.md)。现有 HTML 用于对照正常操作路径，演示模式的提交反馈在正式应用测试环境中验收。
 
 ## 响应式与可访问性
 
@@ -101,7 +108,7 @@
 
 - 图标使用 24×24 viewBox、1.75 描边、圆角线帽的线性图标。HTML 原型由 `icons.js` 生成内联 SVG，正式 React 实现使用 Lucide。
 - 按钮、输入框、下拉、弹窗、标签页、徽标、表格、卡片、下拉菜单按 shadcn/ui 的结构与状态实现；原型保持相同形态，不安装 React 依赖。
-- 状态、优先级、公开回复/内部备注同时用文字、圆点/形状和颜色表达；只读与 Closed 状态隐藏或禁用写入，并保留明确说明。
+- 状态、优先级、公开回复/内部备注同时用文字、圆点/形状和颜色表达。Closed 状态保留明确的关闭说明，并按业务规则限制写入。
 - AI 建议与正式字段分开呈现；人工确认后的字段显示确认状态，AI 不再覆盖。
 
 ### 规范来源与落地边界
@@ -112,9 +119,23 @@
 
 ### 当前原型与验收
 
-- `prototypes/` 中的 HTML 由 OpenDesign 基于 Next.js 源码还原，用于参考现有布局和可演示的交互。[演示入口](prototypes/index.html)直接跳转登录。按 [MVP 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)和[知识库原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)直达各业务页。
+- `prototypes/` 中的 HTML 由 OpenDesign 维护，用于参考现有布局和可演示的交互。[演示入口](prototypes/index.html)直接跳转公开只读登录。各业务页见 [MVP 原型映射](.scratch/support-desk-mvp/spec.md#prototype-and-ticket-map)、[知识库原型映射](.scratch/knowledge-base-rag/spec.md#current-prototype-map)和[客服管理原型映射](.scratch/agent-management/spec.md#current-prototype-map)。
 - 原型使用 Tailwind CSS v4 浏览器版。共享主题、业务交互、导航外壳、图标和翻译分别见 [theme.css](prototypes/assets/theme.css)、[app.js](prototypes/assets/app.js)、[shell.js](prototypes/assets/shell.js)、[icons.js](prototypes/assets/icons.js)、[i18n.js](prototypes/assets/i18n.js) 和 [i18n-extra.js](prototypes/assets/i18n-extra.js)。
-- 在浏览器中用中文、英文及相关桌面和窄屏尺寸对照页面与可演示的交互。原型中的员工页面使用固定 Admin 视图，旧的 `role`、`mode`、`state`、`ai`、`reply`、`index` 和 `id` 参数不会切换场景。角色、只读、已关闭及 AI、知识索引等状态按票据在正式应用的测试环境验收，可复用 [Web E2E](apps/web/e2e/)。原型使用虚构数据和本地模拟交互，正式业务行为以 Spec 为准。
+- 在浏览器中用中文、英文及相关桌面和窄屏尺寸对照页面与可演示的交互。现有员工页主要使用固定 Admin 数据，客服管理侧栏入口另有模拟身份和部署模式的走查路径。旧的 `role`、`mode`、`state`、`ai`、`reply`、`index` 和 `id` 参数不会切换场景。真实角色与只读授权、已关闭及 AI、知识索引等状态按票据在正式应用的测试环境验收，可复用 [Web E2E](apps/web/e2e/)。原型使用虚构数据和本地模拟交互，正式业务行为以 Spec 为准。
+
+### 客服管理原型
+
+- [客服管理](prototypes/agent-management.html)沿用工作台侧栏入口，状态筛选使用「全部 / 已启用 / 已禁用」文字标签，关键词可与状态组合。桌面使用表格，窄屏使用单列账号列表，姓名、登录邮箱、状态和操作直接可见。工作台侧栏沿用窄屏抽屉。
+- 新增和编辑使用表单弹层，重置密码使用独立弹层。新增成功清空关键词并回到「全部」，突出新账号。编辑、禁用及重新启用保留现有筛选，账号因此离开列表时在操作结果中说明。禁用使用危险操作确认，重新启用从行内触发。
+- 禁用确认用于核对当前客服与操作影响。成功后显示实际释放数，入口打开工单列表并选中「未分配」负责人；[工单详情](prototypes/desk-ticket-detail.html)演示对应内部事件。原型的工单样例、`#unassigned` 和本地储存仅供走查，正式应用使用既有工单列表和分配规则。 [交接票据](.scratch/agent-management/issues/04-disable-an-agent-and-release-tickets.md)
+- [完整业务登录](prototypes/login-full.html)和[公开只读登录](prototypes/login.html)分别提供两种表单的视觉参考。两页互链用于原型对照；正式应用在同一登录入口按服务端部署模式展示。完整业务登录文案面向所有可登录的账号，沿用现有认证失败反馈。 [登录票据](.scratch/agent-management/issues/06-use-deployment-appropriate-sign-in.md)
+- 使用 [客服管理交互脚本](prototypes/assets/agent-management.js)、[客服管理翻译](prototypes/assets/agent-management-i18n.js)和[工单交接脚本](prototypes/assets/agent-handoff.js)定位可演示状态。原型内的模拟说明、演示重置控件与验证样例仅供评审。
+- Ticket 01 的正式实现通过 `/desk/agents` 提供完整业务 Admin 的侧栏入口、账号列表、关键词与状态组合筛选、加载/错误/空目录/无匹配反馈；桌面显示表格，窄屏显示单列账号卡片，并为后续账号操作保留 Actions 区域。对照客服管理 HTML 原型检查了中英文桌面与窄屏布局；原型未覆盖的空目录、无匹配、加载和可恢复错误状态由应用测试环境验收。HTTP 授权、响应投影和筛选由 [Agent list integration](apps/api/src/agents/agent-list.integration.test.ts) 验收，Admin/Agent 页面流程由 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 验收。
+- Ticket 02 在客服管理页标题旁提供「新增客服」按钮，并沿用原型的居中表单弹层、姓名/登录邮箱/初始密码字段、逐字段校验、密码显隐、待提交与可恢复错误反馈。成功后关闭表单、清空关键词并选择「全部」，在账号列表突出新 Agent，并显示可使用初始密码登录的成功反馈。对照客服管理原型脚本的中英文文案和提交反馈；HTTP 通过 [Agent creation integration](apps/api/src/agents/agent-create.integration.test.ts) 验证授权、重复邮箱、事务回滚、实际登录、手动分配与 Round Robin，浏览器通过 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 验证待提交、重复邮箱纠正、筛选重置和成功突出显示。
+- Ticket 03 在每个账号行与窄屏账号卡片提供独立的「编辑」和「重置密码」操作。编辑弹窗预填姓名与登录邮箱，不展示密码；重置弹窗每次打开都清空新密码和确认字段。姓名-only 更新保留现有会话，改登录邮箱或重置密码会结束目标 Agent 的全部会话。编辑后保留当前 keyword/status 筛选；账号因此不再匹配时，在成功反馈中说明。HTTP 通过 [Agent edit integration](apps/api/src/agents/agent-edit.integration.test.ts) 验证角色/部署边界、全角色重复邮箱保护、Disabled 账号、历史姓名和多会话凭据边界；浏览器通过 [Agent Management E2E](apps/web/e2e/agent-management.spec.ts) 对照中英文编辑、筛选离开结果反馈与重置反馈。
+- Ticket 04 在 Active Agent 的桌面账号行和窄屏账号卡片提供危险操作确认。确认说明所有未关闭工单会变为未分配且 Closed 保留原负责人，不展示估算数量；成功反馈显示实际释放数、当前筛选下的结果变化，并链接到既有未分配工单列表。释放事件由客服在工单时间线查看，Admin 可从该列表进入工单并使用既有 Assignee 控件分配给 Active Agent。真实浏览器验收使用 `workspace-export` 工单验证释放 1 张、时间线原因文案和后续手动分配；HTTP 集成覆盖生命周期、sessions、回滚/重试、客户事件投影、零释放、最后一个 Agent 及 RR/手动分配/关闭竞态。原型中的样例数据不改变该业务范围。
+- Ticket 05 在 Disabled Agent 的桌面账号行和窄屏账号卡片提供「重新启用」动作，显示提交中状态；失败时账号仍保持可操作，成功反馈说明 Agent 可以重新登录并参与未来分配。重新启用保留关键词和状态筛选；当前 Disabled 结果不再包含该账号时说明原因，并提供切换到 Active 筛选的按钮。HTTP integration 验证旧 session 在重新启用后仍无效、当前凭证重新登录、原工单归属与事件不变、手动和 Round Robin 新分配恢复及指针保持；双语 Playwright 在窄屏验证待提交、失败重试、过滤离开反馈和 Active 结果。
+- 用正式应用走查客服管理和两种登录流程前，启动关闭 Better Auth 限流的隔离 API，使用真实账号完成登录。 [隔离评审配置](docs/environment.md#客服管理评审与测试)
 
 ## 知识库与 RAG 已确认设计（2026-11-15）
 

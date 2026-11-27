@@ -13,6 +13,7 @@ import {
   ticketNoticeClass,
 } from "../ticket-card-classes";
 import { CloseTicketDialog } from "./close-ticket-dialog";
+import type { TicketDemoAction } from "./ticket-demo-action";
 import { TicketDetailError } from "./ticket-detail-error";
 import {
   actionErrorMessage,
@@ -70,7 +71,14 @@ export function TicketDetailWorkspace({
   } | null>(null);
   const replySuggestionRequestId = useRef(0);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [demoActionTarget, setDemoActionTarget] =
+    useState<TicketDemoAction | null>(null);
   const { copyLinkStatus, copyLink } = useCopyTicketLink();
+  const demoActionMessage = t("demoActionUnavailable");
+
+  const onDemoActionBlocked = useCallback((target: TicketDemoAction) => {
+    setDemoActionTarget(target);
+  }, []);
 
   const requestReplySuggestion = useCallback((text: string) => {
     replySuggestionRequestId.current += 1;
@@ -86,17 +94,21 @@ export function TicketDetailWorkspace({
   const lifecycle = useTicketLifecycleActions({
     ticketId,
     userId,
+    writesAllowed,
+    onDemoActionBlocked,
     onTicketClosed: () => setCloseDialogOpen(false),
     onAnalysisRefetch: () => detailQuery.refetch(),
   });
 
-  const access = ticketDetailAccess(detail, userId, writesAllowed);
+  const access = ticketDetailAccess(detail, userId);
   const fieldActions = useTicketFieldActions({
     ticketId,
     userId,
     staffData: access.staffData,
     staffAnalysis: access.staffAnalysis,
     assignableAgents: assignableAgentsQuery.data,
+    writesAllowed,
+    onDemoActionBlocked,
   });
 
   const protectedReadFailure =
@@ -158,6 +170,7 @@ export function TicketDetailWorkspace({
   const customerView = access.customerView;
   const statusChoices = ticketStatusChoices(ticket.status);
   const onStatusChange = (nextStatus: TicketStatus) => {
+    setDemoActionTarget(null);
     if (nextStatus === "waiting_customer" || nextStatus === "resolved") {
       setReplyRequiredStatus(nextStatus);
     } else if (
@@ -175,8 +188,10 @@ export function TicketDetailWorkspace({
       detail={detail}
       locale={locale}
       onCopyLink={() => void copyLink()}
-      onOpenCloseDialog={() => setCloseDialogOpen(true)}
-      writesAllowed={writesAllowed}
+      onOpenCloseDialog={() => {
+        setDemoActionTarget(null);
+        setCloseDialogOpen(true);
+      }}
     />
   );
   const properties = (
@@ -192,6 +207,8 @@ export function TicketDetailWorkspace({
       statusChoices={statusChoices}
       statusError={lifecycle.statusMutation.error}
       statusSaving={lifecycle.statusMutation.isPending}
+      demoActionTarget={demoActionTarget}
+      demoActionMessage={demoActionMessage}
     />
   );
 
@@ -216,8 +233,10 @@ export function TicketDetailWorkspace({
                 )
               : null
           }
+          demoActionMessage={
+            demoActionTarget === "analysis" ? demoActionMessage : null
+          }
           status={ticket.status}
-          writesAllowed={writesAllowed}
         />
       }
       properties={properties}
@@ -293,6 +312,9 @@ export function TicketDetailWorkspace({
             lifecycle.closeMutation.error
               ? actionErrorMessage(t, lifecycle.closeMutation.error)
               : null
+          }
+          demoActionMessage={
+            demoActionTarget === "closure" ? demoActionMessage : null
           }
           isPending={lifecycle.closeMutation.isPending}
           onConfirm={lifecycle.closeTicket}

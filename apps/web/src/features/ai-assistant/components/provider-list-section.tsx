@@ -27,12 +27,12 @@ export function ProviderListSection({
   emptyBody,
   addLabel,
   listHint,
-  readOnly,
   activationPendingId,
   onAdd,
   onEdit,
   onSetDefault,
   onRetry,
+  actionFeedback,
 }: {
   id: string;
   providerType: ProviderType;
@@ -45,12 +45,12 @@ export function ProviderListSection({
   emptyBody: string;
   addLabel: string;
   listHint: string;
-  readOnly: boolean;
   activationPendingId: string | null;
   onAdd: () => void;
   onEdit: (provider: ProviderConfiguration) => void;
   onSetDefault: (provider: ProviderConfiguration) => void;
   onRetry: () => void;
+  actionFeedback?: { providerId: string; message: string } | null;
 }) {
   const t = useTranslations("aiAssistant");
   const headingId = `${id}-heading`;
@@ -119,23 +119,17 @@ export function ProviderListSection({
           </div>
           <Button
             className="h-8 border border-foreground bg-foreground px-2.5 text-[13px]! font-semibold! text-primary-foreground hover:bg-foreground/85"
-            disabled={readOnly}
             onClick={onAdd}
             size="sm"
-            title={readOnly ? t("readOnlyBody") : undefined}
             type="button"
           >
-            {readOnly ? (
-              <Lock aria-hidden size={13} />
-            ) : (
-              <Plus aria-hidden size={13} />
-            )}
+            <Plus aria-hidden size={13} />
             {addLabel}
           </Button>
         </div>
       ) : (
         <>
-          {currentDefault && !readOnly ? (
+          {currentDefault ? (
             <div
               className="mb-2.5 flex items-start gap-2 rounded-[10px] border border-info-line bg-info-soft px-3 py-2.5 text-[12.5px] leading-[1.55] text-[var(--ink-2)]"
               role="note"
@@ -159,13 +153,17 @@ export function ProviderListSection({
           <ul className="grid list-none gap-2.5 p-0">
             {providers.map((provider) => (
               <ProviderRow
+                actionFeedback={
+                  actionFeedback?.providerId === provider.id
+                    ? actionFeedback.message
+                    : null
+                }
                 activationPending={activationPendingId === provider.id}
                 key={provider.id}
                 onEdit={onEdit}
                 onSetDefault={onSetDefault}
                 provider={provider}
                 providerType={providerType}
-                readOnly={readOnly}
               />
             ))}
           </ul>

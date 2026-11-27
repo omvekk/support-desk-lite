@@ -59,7 +59,7 @@ Web 业务代码按既有功能归组在 `apps/web/src/features/`：`auth/` 负�
 
 语言偏好保存在浏览器 Cookie 中，与 Better Auth 账号无关；切换 Customer、Agent、Admin 身份仍保留当前语言。不增加数据库用户语言字段、跨设备同步或语言偏好 API。首次没有已保存偏好时按浏览器的 `Accept-Language` 偏好匹配中文或英文，中文映射为 `zh-CN`，没有匹配项时默认 `en`；用户手动选择并保存后，以该偏好为准。
 
-翻译范围包括导航、标题、按钮、状态/优先级/分类的显示名称，表单标签、占位符与校验错误，空状态、加载状态、操作反馈、确认弹窗和 Demo 只读提示。Web 根据稳定 API 错误码映射用户可读的本地化提示，保持错误契约不变，不依赖翻译任意服务端消息。工单标题和描述、公开回复、内部备注及 AI 生成内容保留原文，不提供自动翻译；API 枚举、数据库值和业务规则不随界面语言改变。中英文共用已确认的 `DESIGN.md` 视觉系统，并适应英文文案长度。
+翻译范围包括导航、标题、按钮、状态/优先级/分类的显示名称，表单标签、占位符与校验错误，空状态、加载状态、操作反馈、确认弹窗，以及 Demo Mode 标识和受限操作反馈。Web 根据稳定 API 错误码映射用户可读的本地化提示，保持错误契约不变，不依赖翻译任意服务端消息。工单标题和描述、公开回复、内部备注及 AI 生成内容保留原文，不提供自动翻译；API 枚举、数据库值和业务规则不随界面语言改变。中英文共用已确认的 `DESIGN.md` 视觉系统，并适应英文文案长度。
 
 五个工单状态统一由 next-intl 翻译资源管理：Open / 待处理、In Progress / 进行中、Waiting Customer / 待客户回复、Resolved / 已解决、Closed / 已关闭。具体名称已确认，不再由各组件自行调整；列表、详情、筛选项、状态变更记录和状态操作入口复用同一套翻译。历史事件保存原始状态值，展示时按当前 UI Locale 翻译，不保存本地化标签。语言切换同步更新各处状态显示，数据库枚举、API 返回值、业务逻辑和用户原始内容保持不变；Resolved 与 Closed 的业务区别及既有状态流转规则继续生效。完整显示名称表见 Spec。
 
@@ -87,6 +87,8 @@ next-intl 选型已确认并在无语言路由方式下实现；语言资源、�
 
 缓存账号隔离、草稿不受刷新影响、表单校验与错误反馈在合适的测试层验证。依赖具体版本、Zod 4/React/Next.js 兼容性和测试文件组织按当前实现维护。已发布票据定义了测试 Compose 和测试代码的交付，均在真实隔离 PostgreSQL/Redis 上执行。
 
+客服管理评审和测试使用关闭 Better Auth 限流的隔离 API，继续通过真实登录验证凭证、会话和授权。应用层依赖 Better Auth 内建限流，交付时检查启用配置。 [客服管理评审与合并要求](../.scratch/agent-management/spec.md#review-and-merge-readiness)
+
 ## 授权方案（已实现）
 
 采用最小化 CASL 方案，在完整业务之外展示声明式授权设计。仅引入 `@casl/ability`；版本经现有 workspace 兼容性验证后固定为 v7。Better Auth 继续负责身份认证、用户角色和账号状态，每个账号只有 Customer、Agent、Admin 中的一个固定角色，不提供自定义角色或权限管理功能。
@@ -98,6 +100,54 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 前端可依据 API 返回的允许操作信息控制 UI；该信息仅用于交互展示，Hono API 始终是授权的权威执行点。所需响应 Schema 放入 `packages/contracts`，授权规则保留在 API。首版不引入 `@casl/react`、CASL-Drizzle 适配器、动态权限管理后台、共享权限包或通用 Policy Engine。
 
 自动化测试必须覆盖跨 Customer、跨 Agent 访问，负责人变更后的权限失效和并发写入，角色操作边界，以及数据库查询范围、条件更新与 CASL 规则的一致性；继续验证账号禁用、Closed、公开只读模式和响应数据隔离。既有业务规则与错误语义保持不变。决策理由见 [ADR](adr/0002-api-local-casl-authorization.md)，验收边界见 [Spec](../.scratch/support-desk-mvp/spec.md)。
+
+### 客服管理（Ticket 01：Agent 列表）
+
+Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。Active Admin 在完整业务和 Demo 两种模式都可读取及筛选目录；Demo 的 `BUSINESS_READ_ONLY` 边界只阻止账号、凭证和状态变更。Agent 与 Customer 仍被拒绝访问。授权以服务端会话和部署配置为准，不接受浏览器传来的角色或模式。
+
+Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳在 `/api/v1/me` 确认当前账号为 Active Admin 时显示入口，不依赖 `businessWritesAllowed`；Active Admin 在两种部署模式下都可打开页面并读取目录。`businessWritesAllowed` 只控制账号变更动作在最终交互处的 Demo 反馈，API 仍独立执行每项读写授权及只读写入限制。后续编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
+### 客服管理（Ticket 02：创建 Active Agent）
+
+`POST /api/v1/agents` 由 API 的 `agents/` 子路由拥有，请求与无凭证响应使用共享 contracts，并在根 OpenAPI 文档中注册。CASL 明确授予 Admin `create AgentAccount`；路由还检查当前账号为 Active Admin 和服务端 `businessWritesAllowed=true`，忽略客户端身份或部署模式输入。邮箱先按小写做全角色、全状态的重复检查，PostgreSQL 的现有唯一约束是并发创建的最终保障。
+
+用户表 `role`、`banned`、`banReason` 和 `banExpires` 使用 Better Auth Admin 插件的原生字段；`admin`、`agent`、`customer` 的能力由插件 `roles` 配置定义，项目仍将可分配角色限制为固定三种，并由 CASL 决定业务访问。对外账号状态是 `banned` 的业务投影：`false` 显示 Active，`true` 显示 Disabled。
+
+创建过程调用 Better Auth 1.7.14 Admin 的公开 `auth.api.createUser` 服务端方法，角色固定为 Agent。邮箱重复检查覆盖所有角色和状态，PostgreSQL 大小写无关唯一索引处理并发冲突并映射为 `409 CONFLICT`。Auth 实例基于当前 Drizzle transaction 创建，插件用户与 credential account 写入共用该事务。响应和后续 Agent 列表只投影 ID、姓名、登录邮箱与业务状态，不返回初始密码或哈希；Better Auth HTTP allowlist 不增加路由。
+
+Web 的 `features/agents/` 拥有创建请求、表单、字段校验、待处理和错误反馈。创建成功后刷新账号列表、清空关键词、选择 All，并突出显示新 Agent。用创建后的真实 Better Auth 凭证登录可立即获得 Agent 身份；现有 Active Agent 查询使其立刻参与 Admin 手动分配与新工单 Round Robin。凭证由 Admin 在应用外交付。
+
+### 首位 Admin 初始化（Demo Mode Ticket 06）
+
+完整业务部署通过 API runner 的 `node dist/auth/initialize-first-admin-cli.js` 在迁移后、启动应用前创建首位 Admin。命令要求交互终端与显式的 `BUSINESS_READ_ONLY=false`，并在接收密码前拒绝已有 Admin；事务内再次检查已有 Admin 和跨角色、大小写无关的邮箱唯一性。首位账号尚无 Admin 会话，因此 CLI 在 transaction-scoped Better Auth 实例上调用公开的 `auth.api.createUser` 服务端方法，不传入会话 headers；该方法统一创建用户和标准 credential，并与外层事务原子提交。写入失败会回滚账号和凭证。CLI 不新增 Better Auth HTTP 入口，已有登录、退出和 session-check allowlist 保持不变。
+
+### 客服管理（Ticket 03：编辑资料与重置凭证）
+
+`PATCH /api/v1/agents/{agentId}` 与 `POST /api/v1/agents/{agentId}/password` 继续由 `agents/` 子路由拥有。CASL、Active Admin 检查、完整业务模式检查和 Agent 目标角色检查仍在 Hono 业务入口执行。资料更新调用公开 `auth.api.adminUpdateUser`；只改姓名时不撤销会话，邮箱实际变化后在同一 Drizzle transaction 内调用 `auth.api.revokeUserSessions`。密码重置调用 `auth.api.setUserPassword` 并在同一事务内撤销所有会话。大小写无关邮箱重复检查和唯一索引属于 Support Desk 业务约束；任何失败都回滚资料、凭证和会话变化。创建事务、编辑事务和邮箱冲突不再使用登录竞态 advisory lock、独立锁池或退避重试。
+
+Better Auth Admin 插件负责邮箱和密码凭证变更及其服务端会话撤销；姓名-only 更新不调用撤销方法。使用 transaction-scoped Auth 实例，并让该实例的 Drizzle adapter 直接使用外层 Drizzle transaction，因而 Admin 方法的多步 adapter 写入与业务写入共用同一事务。认证只使用 PostgreSQL sessions，未配置二级存储、Cookie 缓存或 session cache。Hono 认证入口仍只公开原有登录、登出和 session-check 路由；插件 HTTP 路由不进入 allowlist。Agent 响应只包含账号 `id`、姓名、登录邮箱和业务 `status`；角色、历史引用及凭证或哈希字段均省略。历史 Ticket Message、Ticket Event 和当前 Assignee 展示仍通过原 user ID 读取当前姓名。
+
+Web 的 `features/agents/` 拥有资料编辑与密码重置请求、各自的交互 Schema 和独立弹窗。账号行与窄屏卡片直接显示 Edit / Reset password 操作。编辑成功后保留 keyword 与 status 筛选；如果新资料不再匹配，成功反馈会说明 Agent 已离开当前结果。姓名-only 编辑不会影响该 Agent 的会话；改邮箱或重置密码后要求重新登录。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+
+### 客服管理（Ticket 04：禁用 Agent 并释放非 Closed 工单）
+
+`POST /api/v1/agents/{agentId}/disable` 由 `agents/` 子路由拥有；共享 contract 与 OpenAPI 记录 `disabled` 状态及本次实际释放数。仅 Active Admin 在允许业务写入的部署中可调用。目标必须是 Agent。Active Agent 的禁用、持久 session 删除、非 Closed 工单取消分配及每张工单的一条内部 `agent_disabled` Ticket Event 在同一 PostgreSQL Drizzle 事务提交；重复请求保持 Disabled 且返回 0，不重复释放或补做历史清理。Release 更新 `supportUpdatedAt` 而保留 `customerUpdatedAt`、状态及工单内容；Closed 负责人和其他 Agent 的分配保持原样。
+
+禁用先在一个 Drizzle transaction 内调用 Admin 插件公开 `auth.api.banUser`，由插件写入原生 `banned` 状态并撤销目标会话；随后 Support Desk 释放非 Closed 工单并写内部事件。事务先锁 `round_robin_state` 单行，与新单 Round Robin 创建串行化且不推进指针；然后以 `FOR NO KEY UPDATE` 锁定目标 User，再按工单 ID 升序锁定该 Agent 当前持有的全部非 Closed 工单。该行锁仍与手动分配使用的 User `FOR SHARE` 互斥，同时兼容备注、公开回复和状态事件写入时对作者外键获取的 `FOR KEY SHARE`。时间戳在取得账号和工单锁之后生成，避免事件时间早于禁用等待期间完成的分配。手动分配先对目标 Active Agent 取 `FOR SHARE`，再锁 Ticket；若分配先取得共享锁，禁用等待它提交后会看见新增负责人并释放工单；若禁用先锁 User，分配会在拿 Ticket 锁之前等待，并在复核状态后被拒绝。字段更新和 AI 分析重试也先锁当前 User，再锁 Ticket，避免与禁用形成反向锁序。工单关闭仍只锁 Ticket；先关闭的工单不再匹配释放条件，先禁用的工单提交后才可被 Customer 关闭。真实 PostgreSQL 控件覆盖这些先后顺序，不加通用重试或新的分配层。没有 Active Agent 时，现有 Customer 创建仍生成 Open/unassigned 工单。
+
+Admin 插件 `banUser` 内部依次更新 `banned` 和删除 sessions；transaction-scoped Auth 确保这两个 adapter 操作与工单释放、内部事件处于同一 Drizzle transaction。无法完成任一步时整体回滚。重复禁用不再次调用插件或复制事件。未来若启用 secondary storage、Cookie cache 或 session cache，须为同一事务增加对应失效机制和回滚测试。Better Auth limiter 由正式配置开启；隔离 API 评审设置按 [客服管理 Spec](../.scratch/agent-management/spec.md#review-and-merge-readiness) 管理。
+
+`agent_disabled` Event 对 Staff DTO 返回 Admin、历史负责人和固定禁用原因，Customer DTO 的事件投影仍只含创建与状态变化。Web `features/agents/` 负责确认、可恢复失败、实际释放数量和当前筛选反馈，并链接到既有 `/desk/tickets?assigneeId=unassigned`；工单页从该查询参数初始化现有 Assignee 筛选，再由原来的手动分配控件接管工单。它不引入自动转派或新的仓储/重派抽象。 [Ticket 04 integration](../apps/api/src/agents/agent-disable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+
+### 客服管理（Ticket 05：重新启用 Disabled Agent）
+
+`POST /api/v1/agents/{agentId}/enable` 由 `agents/` 子路由拥有，共享 contract 与 OpenAPI 声明仅返回账号 ID 和 `active` 状态。只有完整业务模式中的 Active Admin 可调用，目标必须是 Agent；重复请求幂等地返回 Active。Disabled → Active 在同一事务内先调用 Admin 插件公开 `auth.api.revokeUserSessions` 清除可能遗留的会话，再调用 `auth.api.unbanUser` 清除原生 ban 状态；已经 Active 的重复请求不撤销当前有效会话。重新启用不创建 session、不访问 Round Robin 状态，也不修改 Ticket 或 Ticket Event。
+
+禁用时已从数据库删除的 sessions 在重新启用后仍不存在；对旧库中禁用但保留未过期 sessions 的账号，重新启用事务也会先撤销遗留会话。Agent 必须使用当前凭证重新登录，旧 Cookie 仍无法认证。现有工单保留当前 Assignee 与历史事件，包括仍未分配或后来已手动转交的工单。手动分配和新工单 Round Robin 沿用查询 `role = agent AND banned = false` 的现有资格规则，重新启用即恢复未来分配资格；重新启用自身不推进 Round Robin pointer。Web `features/agents/` 在 Disabled 行提供重新启用动作，显示待提交和失败反馈；成功后保留 keyword/status 筛选，若账号离开 Disabled 结果则说明原因，并提供显式切换到 Active 筛选的操作。 [Ticket 05 integration](../apps/api/src/agents/agent-enable.integration.test.ts) · [Agent Management E2E](../apps/web/e2e/agent-management.spec.ts) · [客服管理 Spec](../.scratch/agent-management/spec.md)
+
+### 客服管理（Ticket 06：部署模式登录）
+
+两种部署模式共用 `/login` 路由；Web 服务端使用与 API 相同的 `BUSINESS_READ_ONLY` 配置，在认证前决定登录表单：完整业务模式输入为空且不显示 Demo 账号，公开只读 Demo 保留预填账号和选择卡片。公开只读模式的写入限制仍由 API 独立执行。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ## AI 调用方案
 
@@ -127,7 +177,7 @@ OpenAPI 生成采用 `@hono/zod-openapi`，交互式 API 文档与接口调试�
 
 `GET /health` 是基础设施探活；`GET /api/v1/health` 使用共享查询 Schema 校验并返回统一 envelope。两项探活均不访问数据库。业务 JSON 接口返回 `{ success, data | error, meta }`，HTTP 状态码保留语义；错误包含稳定错误码、公开消息及可选字段问题。Better Auth 端点使用 Cookie 凭据和已配置的 Web origin。
 
-每个业务子路由以 `new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook })` 创建并显式配置共享校验 hook；根应用不能假定默认 hook 会自动传递到已挂载的子路由。`apiValidationHook` 将 Schema 校验失败映射为 `VALIDATION_ERROR` 并附标准化字段问题；OpenAPI 路由中无法解析的 JSON 由全局错误边界返回通用 400（当前错误码为 `BAD_REQUEST`），与 Schema 失败保持明确区分。直接使用 `apiValidator` 的附加路由保留 `INVALID_JSON` 解析分类。路由级 middleware（认证、资源授权、只读限制）作为 `createRoute().middleware` 与契约一起定义，保持原有顺序和作用范围；全局 request ID、CORS 与错误边界仍由根应用注册并包围所有子路由。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
+每个业务子路由以 `new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook })` 创建并显式配置共享校验 hook；根应用不能假定默认 hook 会自动传递到已挂载的子路由。`apiValidationHook` 将 Schema 校验失败映射为 `VALIDATION_ERROR` 并附标准化字段问题；OpenAPI 路由的 JSON 解析失败由解析边界记录，并由全局错误边界返回 `400 / INVALID_JSON`，不依赖 Hono 异常文案；可解析但不符合 Schema 的 JSON 返回 `400 / VALIDATION_ERROR`。直接使用 `apiValidator` 的附加路由也保留 `INVALID_JSON` 解析分类。路由级 middleware（认证、资源授权、只读限制）作为 `createRoute().middleware` 与契约一起定义，保持原有顺序和作用范围；全局 request ID、CORS 与错误边界仍由根应用注册并包围所有子路由。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
 
 OpenAPI 与 Scalar 已实现并接入生产构建；根应用提供 `/api/v1/openapi.json` 与 `/reference`，文档调试继续遵守认证、授权及公开只读模式。业务子路由的契约与 handler 同属模块，OpenAPI 文档、RPC 类型推导、共享 Zod Schema、统一错误与响应辅助函数的兼容性由现有测试和组合后文档断言覆盖。
 

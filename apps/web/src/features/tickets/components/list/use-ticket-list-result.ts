@@ -64,22 +64,22 @@ export function useTicketListResult({
   const lastItem = Math.min(page * ticketListPageSize, totalItems);
 
   useEffect(() => {
-    if (!identityKey || !data) return;
+    if (!identityKey || !data || list.isPlaceholderData) return;
     setCountSnapshot({
       identityKey,
       filterScopeKey: countFilterScopeKey,
       counts: data.counts,
     });
-  }, [countFilterScopeKey, data, identityKey]);
+  }, [countFilterScopeKey, data, identityKey, list.isPlaceholderData]);
 
   useEffect(() => {
-    if (!identityKey || !list.data) return;
+    if (!identityKey || !list.data || list.isPlaceholderData) return;
     setListSnapshot({
       identityKey,
       filterScopeKey: listFilterScopeKey,
       data: list.data,
     });
-  }, [identityKey, list.data, listFilterScopeKey]);
+  }, [identityKey, list.data, list.isPlaceholderData, listFilterScopeKey]);
 
   return {
     list,

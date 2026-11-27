@@ -84,6 +84,7 @@ function fieldErrorText(
 
 export function ProviderFormDialog({
   open,
+  demoMode,
   providerType,
   provider,
   onOpenChange,
@@ -91,6 +92,7 @@ export function ProviderFormDialog({
   onRefreshList,
 }: {
   open: boolean;
+  demoMode: boolean;
   providerType: ProviderType;
   provider: ProviderConfiguration | null;
   onOpenChange: (open: boolean) => void;
@@ -140,7 +142,6 @@ export function ProviderFormDialog({
     setAlert(null);
     setShowKey(false);
     setSaving(false);
-    window.setTimeout(() => form.setFocus("displayName"), 0);
   }, [form, open, provider?.id]);
 
   useEffect(() => {
@@ -275,11 +276,19 @@ export function ProviderFormDialog({
     >
       <DialogContent
         className={`${aiAssistantDialogClass} max-h-[calc(100dvh-48px)]!`}
+        initialFocus={() => document.getElementById("ai-provider-name")}
       >
         <form
           className="grid gap-0"
           noValidate
-          onSubmit={form.handleSubmit(submit)}
+          onSubmit={(event) => {
+            if (demoMode) {
+              event.preventDefault();
+              setAlert({ body: t("demoActionUnavailable") });
+              return;
+            }
+            void form.handleSubmit(submit)(event);
+          }}
         >
           <input type="hidden" {...form.register("originalBaseUrl")} />
           <header className="flex items-start gap-3 border-b border-[var(--line-soft)] px-5 py-4">

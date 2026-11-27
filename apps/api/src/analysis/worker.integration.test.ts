@@ -10,6 +10,7 @@ import {
   readIsolatedTestDatabaseUrl,
   readIsolatedTestRedisUrl,
 } from '../testing/isolated-test-env.js';
+import { userDatabaseFixture } from '../testing/user-database-fixture.js';
 import { closeResolvedTicket } from '../tickets/change-ticket-status.js';
 import { readTicketDetail } from '../tickets/read-ticket.js';
 import { updateTicketAssignee } from '../tickets/update-ticket-assignee.js';
@@ -120,7 +121,9 @@ if (!testDatabaseUrl) {
       userIds.push(customerId, agentId, otherAgentId, adminId);
       await database.db
         .insert(user)
-        .values(identities.map((identity) => ({ ...identity, emailVerified: true })));
+        .values(
+          identities.map((identity) => ({ ...userDatabaseFixture(identity), emailVerified: true })),
+        );
       const activityAt = new Date('2026-11-01T10:00:00.000Z');
       const [createdTicket] = await database.db
         .insert(ticket)

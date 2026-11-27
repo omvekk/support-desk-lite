@@ -4,6 +4,9 @@ A single-organization support desk where customers submit tickets and support st
 
 ## Language
 
+**Demo Mode**:
+A deployment mode for exploring role-appropriate workflows with fictional business data. Business changes and live AI execution are unavailable.
+
 **Customer**:
 A user who submits tickets and follows their progress, with access limited to their own tickets and public conversation.
 _Avoid_: Client
@@ -13,7 +16,7 @@ A support user responsible for handling tickets assigned to them.
 _Avoid_: AI Agent
 
 **Admin**:
-A support user with access to all tickets, authority to assign or reassign them to Agents, and responsibility for managing knowledge and AI Assistant settings.
+A support user with access to all tickets, authority to assign or reassign them to **Agents**, and responsibility for managing knowledge and AI Assistant settings. An Admin can view the Agent directory in **Demo Mode** and manage Agent accounts in full-business mode, including creating Active Agents with initial credentials.
 
 **Public Reply**:
 A ticket message visible to the ticket's Customer and the support staff authorized to access that ticket.
@@ -39,7 +42,7 @@ The terminal, read-only ticket state reached when its Customer confirms resoluti
 _Avoid_: Resolved
 
 **Disabled User**:
-A preset user who is not permitted to log in or access protected business functions; a Disabled Agent is also ineligible for assignment.
+A user whose account status blocks sign-in and access to protected business functions. A managed Disabled Agent is ineligible for automatic and manual assignment. When an Active managed Agent is disabled, every assigned non-Closed ticket is released; legacy assignments to an Agent that was already Disabled remain available for the existing Admin handoff controls.
 
 **AI Suggestion**:
 A proposed category, priority, or summary derived from a ticket's subject and original problem description, or a reply based on that input and supported by applicable Public Knowledge. Suggestions are distinct from the ticket's official fields and sent messages.

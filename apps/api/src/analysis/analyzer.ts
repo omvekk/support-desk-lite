@@ -103,7 +103,7 @@ export function createTicketBasicAnalyzer(options: {
         maxRetries: ticketAnalysisSdkMaxRetries,
       });
       if (result.finishReason === 'length') throw new TicketAnalysisError('invalid_response');
-      return ticketBasicAnalysisOutputSchema.parse(result.output);
+      return result.output;
     } catch (error) {
       classifyProviderError(error);
     }
@@ -137,7 +137,7 @@ export function createTicketReplyAnalyzer(options: {
         maxRetries: ticketAnalysisSdkMaxRetries,
       });
       if (result.finishReason === 'length') throw new TicketAnalysisError('invalid_response');
-      return ticketReplyAnalysisOutputSchema.parse(result.output);
+      return result.output;
     } catch (error) {
       classifyProviderError(error);
     }
@@ -175,7 +175,7 @@ export function createTicketAnalyzer(options: {
         maxRetries: ticketAnalysisSdkMaxRetries,
       });
       if (result.finishReason === 'length') throw new TicketAnalysisError('invalid_response');
-      return ticketAnalysisOutputSchema.parse(result.output);
+      return result.output;
     } catch (error) {
       classifyProviderError(error);
     }

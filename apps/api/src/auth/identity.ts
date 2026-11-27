@@ -1,6 +1,6 @@
 import { subject } from '@casl/ability';
 import { type CurrentUser, currentUserSchema } from '@repo/contracts';
-import { type DatabaseClient, user } from '@repo/db';
+import { type DatabaseClient, user, userAccountStatus } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import type { MiddlewareHandler } from 'hono';
 import { defineBusinessAbility } from '../authorization/ability.js';
@@ -25,10 +25,10 @@ export function createCurrentUserResolver(
         name: user.name,
         email: user.email,
         role: user.role,
-        status: user.status,
+        status: userAccountStatus,
       })
       .from(user)
-      .where(and(eq(user.id, session.user.id), eq(user.status, 'active')))
+      .where(and(eq(user.id, session.user.id), eq(user.banned, false)))
       .limit(1);
 
     if (!record) return null;

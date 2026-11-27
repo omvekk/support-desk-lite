@@ -9,6 +9,7 @@ import {
 } from '@repo/contracts';
 import type { Context, MiddlewareHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
+import { requestId } from 'hono/request-id';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { ZodIssue, ZodType } from 'zod';
 
@@ -20,6 +21,7 @@ export type ApiEnv = {
   };
   Variables: {
     requestId: string;
+    jsonParseFailed: boolean;
     currentUser: CurrentUser;
   };
 };
@@ -39,10 +41,28 @@ export class ApiError extends Error {
   }
 }
 
-export const requestIdMiddleware: MiddlewareHandler<ApiEnv> = async (context, next) => {
-  const requestId = randomUUID();
-  context.set('requestId', requestId);
-  context.header('X-Request-Id', requestId);
+export const requestIdMiddleware: MiddlewareHandler<ApiEnv> = requestId({ limitLength: 0 });
+
+/**
+ * Records JSON parser failures at the parser boundary. OpenAPI's generated
+ * validator converts those failures to HTTPException, so the error boundary
+ * must not infer the parse stage from framework-specific exception text.
+ */
+export const trackJsonParseFailuresMiddleware: MiddlewareHandler<ApiEnv> = async (
+  context,
+  next,
+) => {
+  context.set('jsonParseFailed', false);
+  const request = context.req;
+  const parseJson = request.json.bind(request);
+  request.json = async () => {
+    try {
+      return await parseJson();
+    } catch (error) {
+      context.set('jsonParseFailed', true);
+      throw error;
+    }
+  };
   await next();
 };
 
@@ -209,6 +229,10 @@ function logServerError(error: Error, context: Context<ApiEnv>, status: number):
 }
 
 export function handleApiError(error: Error, context: Context<ApiEnv>) {
+  if (context.get('jsonParseFailed')) {
+    return errorResponse(context, 400, 'INVALID_JSON', 'Request body must contain valid JSON');
+  }
+
   let status = 500;
   let code: ApiErrorCode = 'INTERNAL_SERVER_ERROR';
   let message = 'Internal server error';

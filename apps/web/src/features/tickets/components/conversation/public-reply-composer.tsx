@@ -8,7 +8,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, LockKeyhole, Send, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,6 +44,7 @@ export function PublicReplyComposer({
   const userId = currentUser.data?.id;
   const isClosed = status === "closed";
   const writesAllowed = currentUser.data?.businessWritesAllowed ?? false;
+  const [demoBlocked, setDemoBlocked] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
   const [sent, setSent] = useState(false);
   const form = useForm<CreatePublicReplyRequest>({
@@ -78,8 +79,7 @@ export function PublicReplyComposer({
       }
     },
   });
-  const disabled =
-    isClosed || !writesAllowed || currentUser.isPending || mutation.isPending;
+  const disabled = isClosed || currentUser.isPending || mutation.isPending;
   const placeholder =
     kind === "customer" &&
     (status === "resolved" || status === "waiting_customer")
@@ -102,31 +102,27 @@ export function PublicReplyComposer({
     );
   }
 
-  if (!writesAllowed && !currentUser.isPending) {
-    return (
-      <div
-        className="ticket-readonly-composer flex items-start gap-[9px] border-t border-warning-line bg-warning-soft px-5 py-[14px] text-[12.5px] leading-[1.55] text-warning [&>svg]:mt-px [&>svg]:flex-none [&_p]:m-0 [&_strong]:font-[650]"
-        role="status"
-      >
-        <LockKeyhole aria-hidden="true" size={16} />
-        <p>
-          <strong>{t("readOnlyTitle")}</strong> {t("replyReadOnlyDescription")}
-        </p>
-      </div>
-    );
-  }
-
   function submit(values: CreatePublicReplyRequest) {
+    setDemoBlocked(false);
     setSubmitError(undefined);
     setSent(false);
     mutation.mutate({ body: values.body.trim() });
+  }
+
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    if (!writesAllowed) {
+      event.preventDefault();
+      setDemoBlocked(true);
+      return;
+    }
+    void form.handleSubmit(submit)(event);
   }
 
   return (
     <form
       aria-label={t("replyLabel")}
       className={composerSectionClass}
-      onSubmit={form.handleSubmit(submit)}
+      onSubmit={handleFormSubmit}
     >
       <div className={replyBoxClass}>
         <label className="sr-only" htmlFor="ticket-public-reply">
@@ -178,6 +174,11 @@ export function PublicReplyComposer({
           role="alert"
         >
           {t("replyInvalid")}
+        </p>
+      ) : null}
+      {demoBlocked ? (
+        <p className={composerAlertClass} role="status">
+          {t("demoActionUnavailable")}
         </p>
       ) : null}
       {submitError ? (

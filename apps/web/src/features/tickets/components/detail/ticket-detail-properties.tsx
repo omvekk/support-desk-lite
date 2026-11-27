@@ -6,6 +6,7 @@ import type {
   TicketStatus,
 } from "@repo/contracts";
 import { useTranslations } from "next-intl";
+import type { TicketDemoAction } from "./ticket-demo-action";
 import {
   actionErrorMessage,
   assignmentErrorMessage,
@@ -41,6 +42,8 @@ export function TicketDetailProperties({
   assignableAgentsPending,
   assignableAgentsError,
   fieldActions,
+  demoActionTarget,
+  demoActionMessage,
 }: {
   detail: TicketDetail;
   locale: string;
@@ -53,6 +56,8 @@ export function TicketDetailProperties({
   assignableAgentsPending: boolean;
   assignableAgentsError: boolean;
   fieldActions: FieldActions;
+  demoActionTarget: TicketDemoAction | null;
+  demoActionMessage: string;
 }) {
   const t = useTranslations("tickets");
   const ticket = detail.ticket;
@@ -65,6 +70,9 @@ export function TicketDetailProperties({
       customerView={customerView}
       errorMessage={statusError ? actionErrorMessage(t, statusError) : null}
       isSaving={statusSaving}
+      demoActionMessage={
+        demoActionTarget === "status" ? demoActionMessage : null
+      }
       onSelect={onStatusChange}
       status={ticket.status}
     />
@@ -81,6 +89,9 @@ export function TicketDetailProperties({
           : null
       }
       isSaving={fieldActions.categoryMutation.isPending}
+      demoActionMessage={
+        demoActionTarget === "category" ? demoActionMessage : null
+      }
       onConfirm={fieldActions.confirmCategory}
       onDraftChange={fieldActions.setPendingCategory}
       pendingValue={fieldActions.pendingCategory}
@@ -105,6 +116,9 @@ export function TicketDetailProperties({
       }
       hasCurrentAssigneeOption={fieldActions.hasCurrentAssigneeOption}
       isSaving={fieldActions.assignmentMutation.isPending}
+      demoActionMessage={
+        demoActionTarget === "assignment" ? demoActionMessage : null
+      }
       onChange={fieldActions.assign}
       selectedAssigneeId={fieldActions.selectedAssigneeId}
     />
@@ -139,6 +153,9 @@ export function TicketDetailProperties({
             : null
         }
         isSaving={fieldActions.priorityMutation.isPending}
+        demoActionMessage={
+          demoActionTarget === "priority" ? demoActionMessage : null
+        }
         onConfirm={fieldActions.confirmPriority}
         onDraftChange={fieldActions.setPendingPriority}
         pendingValue={fieldActions.pendingPriority}

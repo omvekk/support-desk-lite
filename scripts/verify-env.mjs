@@ -18,6 +18,7 @@ const serverSecrets = {
 const serverSecretNames = ['DATABASE_URL', 'REDIS_URL', 'AI_PROVIDER_ENCRYPTION_KEY'];
 for (const key of [
   'WEB_ORIGIN',
+  'BUSINESS_READ_ONLY',
   'DATABASE_URL',
   'NEXT_PUBLIC_API_URL',
   'API_INTERNAL_URL',
@@ -89,6 +90,14 @@ try {
     }),
     'API_INTERNAL_URL',
   );
+  await rejected(
+    runWeb('node', ['apps/web/.next/standalone/apps/web/scripts/start-server.mjs'], {
+      PORT: '3312',
+      HOSTNAME: '127.0.0.1',
+      API_INTERNAL_URL: 'http://127.0.0.1:4410',
+    }),
+    'BUSINESS_READ_ONLY',
+  );
   const api = runApi({
     WEB_ORIGIN: 'http://localhost:3310',
     DATABASE_URL: 'postgresql://verify_env:test-password@127.0.0.1:5432/verify_env',
@@ -136,9 +145,22 @@ try {
     PORT: '3310',
     HOSTNAME: '127.0.0.1',
     API_INTERNAL_URL: 'http://127.0.0.1:4410',
+    BUSINESS_READ_ONLY: 'false',
   });
   const page = await ready(web, 'http://127.0.0.1:3310/login');
   assert.match(await page.text(), /Sign in|登录/);
+  const readOnlyWeb = runWeb(
+    'node',
+    ['apps/web/.next/standalone/apps/web/scripts/start-server.mjs'],
+    {
+      PORT: '3311',
+      HOSTNAME: '127.0.0.1',
+      API_INTERNAL_URL: 'http://127.0.0.1:4411',
+      BUSINESS_READ_ONLY: 'true',
+    },
+  );
+  const readOnlyPage = await ready(readOnlyWeb, 'http://127.0.0.1:3311/login');
+  assert.match(await readOnlyPage.text(), /Demo accounts|演示账号/);
   for (const [query, status] of [
     ['', 200],
     ['?verbose=invalid', 400],
@@ -156,7 +178,7 @@ try {
     }
   }
   console.log(
-    'PASS: build rejection, API startup rejection, read-only API with absent and empty encryption keys, writable API rejecting absent and empty keys, standalone startup rejection, server-rendered login, success/400, CORS and requestId, Web receives no server secrets',
+    'PASS: build rejection, API startup rejection, read-only API with absent and empty encryption keys, writable API rejecting absent and empty keys, standalone startup rejections, full-business and read-only server-rendered login pages, success/400, CORS and requestId, Web receives no server secrets',
   );
 } finally {
   for (const child of children) if (child.exitCode === null) child.kill('SIGTERM');

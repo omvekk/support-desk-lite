@@ -1,5 +1,6 @@
 "use client";
 
+import { Menu } from "@base-ui/react/menu";
 import {
   CheckCircle2,
   ChevronDown,
@@ -51,71 +52,71 @@ export function SupportComposerTabs() {
 }
 
 const sendMenuClass =
-  "ticket-send-menu absolute right-0 bottom-[calc(100%+6px)] z-50 m-0 grid min-w-[210px] rounded-[9px] border border-input bg-card p-1 shadow-2";
+  "ticket-send-menu z-50 grid min-w-[210px] rounded-[9px] border border-input bg-card p-1 shadow-2";
 
 const sendMenuItemClass =
-  "ticket-send-menu__item h-auto min-h-0 justify-start gap-2 rounded-md border-0 bg-transparent px-[9px] py-2 text-left text-[13px]! text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground focus-visible:bg-secondary disabled:cursor-not-allowed disabled:opacity-[0.56]";
+  "ticket-send-menu__item flex min-h-9 w-full cursor-default items-center justify-start gap-2 rounded-md px-[9px] py-2 text-left text-[13px] text-secondary-foreground outline-none hover:bg-secondary hover:text-secondary-foreground focus-visible:bg-secondary data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[0.56]";
 
 /** Send split-button menu for Public Reply status intents. */
 export function SendIntentMenu({
   open,
   disabled,
-  onToggle,
+  onOpenChange,
   onSend,
 }: {
   open: boolean;
   disabled: boolean;
-  onToggle: () => void;
+  onOpenChange: (open: boolean) => void;
   onSend: (intent: ReplyIntent) => void;
 }) {
   const t = useTranslations("tickets");
 
   return (
-    <>
-      <Button
-        aria-expanded={open}
+    <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
+      <Menu.Trigger
         aria-label={t("replyStatusActions")}
         className={`${ticketButtonPrimaryFootClass} ticket-send-menu-toggle min-w-8 rounded-l-none border-l border-l-[rgb(255_255_255/28%)] px-[7px] active:translate-y-0!`}
         disabled={disabled}
-        onClick={onToggle}
-        type="button"
+        render={<Button type="button" />}
       >
         <ChevronDown aria-hidden="true" size={14} />
-      </Button>
-      {open ? (
-        <fieldset className={sendMenuClass}>
-          <legend className="sr-only">{t("replyStatusActions")}</legend>
-          <div className="ticket-send-menu__note px-[9px] pt-[7px] pb-1 text-[11.5px] leading-[1.4] text-muted-foreground">
-            {t("replyStatusActions")}
-          </div>
-          <Button
-            className={sendMenuItemClass}
-            disabled={disabled}
-            onClick={() => onSend("waiting_customer")}
-            type="button"
-            variant="ghost"
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="end" side="top" sideOffset={6}>
+          <Menu.Popup
+            aria-label={t("replyStatusActions")}
+            className={sendMenuClass}
           >
-            <Clock3 aria-hidden="true" size={14} />
-            {t("sendAndMarkWaiting")}
-          </Button>
-          <Button
-            className={sendMenuItemClass}
-            disabled={disabled}
-            onClick={() => onSend("resolved")}
-            type="button"
-            variant="ghost"
-          >
-            <CheckCircle2 aria-hidden="true" size={14} />
-            {t("sendAndMarkResolved")}
-          </Button>
-        </fieldset>
-      ) : null}
-    </>
+            <div className="ticket-send-menu__note px-[9px] pt-[7px] pb-1 text-[11.5px] leading-[1.4] text-muted-foreground">
+              {t("replyStatusActions")}
+            </div>
+            <Menu.Item
+              className={sendMenuItemClass}
+              closeOnClick={false}
+              disabled={disabled}
+              onClick={() => onSend("waiting_customer")}
+            >
+              <Clock3 aria-hidden="true" size={14} />
+              {t("sendAndMarkWaiting")}
+            </Menu.Item>
+            <Menu.Item
+              className={sendMenuItemClass}
+              closeOnClick={false}
+              disabled={disabled}
+              onClick={() => onSend("resolved")}
+            >
+              <CheckCircle2 aria-hidden="true" size={14} />
+              {t("sendAndMarkResolved")}
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 
-/** Read-only / Closed replacement for the whole composer. */
-export function ComposerReadOnly({ closed }: { closed: boolean }) {
+/** Closed-ticket replacement for the whole composer. */
+export function ComposerReadOnly() {
   const t = useTranslations("tickets");
 
   return (
@@ -125,10 +126,8 @@ export function ComposerReadOnly({ closed }: { closed: boolean }) {
     >
       <LockKeyhole aria-hidden="true" size={16} />
       <p>
-        <strong>{closed ? t("closedReplyTitle") : t("readOnlyTitle")}</strong>{" "}
-        {closed
-          ? t("closedStaffComposerDescription")
-          : t("internalNoteReadOnlyDescription")}
+        <strong>{t("closedReplyTitle")}</strong>{" "}
+        {t("closedStaffComposerDescription")}
       </p>
     </div>
   );

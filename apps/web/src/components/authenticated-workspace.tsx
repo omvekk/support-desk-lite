@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Ticket,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -59,6 +60,9 @@ const deskSubNavItemClass =
 
 const primaryLinkClass =
   "workspace-primary-link inline-flex bg-clip-border min-h-9 items-center justify-center rounded-[7px] bg-primary px-3 text-[13px]! font-[550]! text-white no-underline hover:bg-primary-hover motion-reduce:transition-none";
+
+const demoModeIndicatorClass =
+  "workspace-demo-indicator inline-flex min-h-7 flex-none items-center rounded-full border border-warning-line bg-warning-soft px-2 text-[11.5px] font-medium text-warning [@media(max-width:820px)]:px-1";
 
 export function AuthenticatedWorkspace({
   kind,
@@ -181,6 +185,7 @@ export function AuthenticatedWorkspace({
   );
   const nameInitial = [...user.name][0] ?? "?";
   const isOverview = pathname === "/desk/overview";
+  const isAgentManagement = pathname.startsWith("/desk/agents");
   const isKnowledgeArticles = pathname.startsWith("/desk/knowledge/articles");
   const isKnowledgeCategories = pathname === "/desk/knowledge/categories";
   const isAiRoute = pathname.startsWith("/desk/ai");
@@ -222,6 +227,9 @@ export function AuthenticatedWorkspace({
                 {t("myTickets")}
               </Link>
             </nav>
+            {!user.businessWritesAllowed ? (
+              <span className={demoModeIndicatorClass}>{t("demoMode")}</span>
+            ) : null}
             <span className="portal-nav__spacer flex-1" />
             <div className="portal-user flex items-center gap-2">
               <span
@@ -324,6 +332,7 @@ export function AuthenticatedWorkspace({
       <Link
         aria-current={
           !isOverview &&
+          !isAgentManagement &&
           !isKnowledgeArticles &&
           !isKnowledgeCategories &&
           !isAiRoute
@@ -337,6 +346,17 @@ export function AuthenticatedWorkspace({
         <Ticket aria-hidden="true" size={16} />
         <span>{t("tickets")}</span>
       </Link>
+      {user.role === "admin" ? (
+        <Link
+          aria-current={isAgentManagement ? "page" : undefined}
+          className={deskNavItemClass}
+          href="/desk/agents"
+          onClick={() => setMenuOpen(false)}
+        >
+          <Users aria-hidden="true" size={16} />
+          <span>{t("agentManagement")}</span>
+        </Link>
+      ) : null}
       <Button
         aria-controls="desk-knowledge-subnav"
         aria-expanded={knowledgeOpen}
@@ -473,12 +493,6 @@ export function AuthenticatedWorkspace({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {deskNav}
         </div>
-        <div className="desk-demo-note mx-1 mt-2.5 mb-3 rounded-[8px] border border-sidebar-line p-2.5 text-[11.5px] leading-[1.5] text-sidebar-muted">
-          <strong className="mb-0.5 block font-semibold text-sidebar-link-strong">
-            {t("fictionalData")}
-          </strong>
-          {t("fictionalDataDescription")}
-        </div>
         <div className="desk-user-card flex items-center gap-[9px] border-t border-sidebar-line p-2">
           <span
             aria-hidden="true"
@@ -565,14 +579,19 @@ export function AuthenticatedWorkspace({
                 ? t("overview")
                 : isKnowledgeArticles || isKnowledgeCategories
                   ? t("knowledge")
-                  : isAiAnalysis
-                    ? t("aiAnalysis")
-                    : isAiVector
-                      ? t("vectorProcessing")
-                      : t("tickets")}
+                  : isAgentManagement
+                    ? t("agentManagement")
+                    : isAiAnalysis
+                      ? t("aiAnalysis")
+                      : isAiVector
+                        ? t("vectorProcessing")
+                        : t("tickets")}
             </span>
           )}
           <span className="desk-topbar__spacer flex-1" />
+          {!user.businessWritesAllowed ? (
+            <span className={demoModeIndicatorClass}>{t("demoMode")}</span>
+          ) : null}
           <span className="desk-scope-tag inline-flex min-h-7 items-center gap-[5px] whitespace-nowrap rounded-full border border-border bg-card px-2 text-[11.5px] text-muted-foreground [@media(max-width:820px)]:min-w-0">
             <ShieldCheck
               aria-hidden="true"

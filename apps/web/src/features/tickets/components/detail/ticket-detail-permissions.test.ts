@@ -1,6 +1,7 @@
 import type { TicketDetail } from "@repo/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  canReadAssignableAgents,
   ticketDetailAccess,
   ticketStatusChoices,
 } from "./ticket-detail-permissions";
@@ -48,8 +49,8 @@ const customerDetail: CustomerDetail = {
 };
 
 describe("ticket detail access", () => {
-  it("lets the assigned Agent act while writes are allowed and the ticket is open", () => {
-    const access = ticketDetailAccess(staffDetail, "agent-1", true);
+  it("exposes controls for the assigned Agent on an open ticket", () => {
+    const access = ticketDetailAccess(staffDetail, "agent-1");
 
     expect(access.canChangeStatus).toBe(true);
     expect(access.canUpdateFields).toBe(true);
@@ -58,7 +59,7 @@ describe("ticket detail access", () => {
   });
 
   it("keeps an Agent read-only on someone else's ticket", () => {
-    const access = ticketDetailAccess(staffDetail, "agent-2", true);
+    const access = ticketDetailAccess(staffDetail, "agent-2");
 
     expect(access.customerView).toBe(false);
     expect(access.canChangeStatus).toBe(false);
@@ -71,7 +72,6 @@ describe("ticket detail access", () => {
     const access = ticketDetailAccess(
       { ...staffDetail, viewerRole: "admin" },
       "admin-1",
-      true,
     );
 
     expect(access.canChangeStatus).toBe(true);
@@ -79,12 +79,19 @@ describe("ticket detail access", () => {
     expect(access.canAssign).toBe(true);
   });
 
-  it("removes every write affordance in read-only mode or when closed", () => {
-    const readOnly = ticketDetailAccess(
+  it("exposes eligible Admin actions independently from deployment write policy", () => {
+    const access = ticketDetailAccess(
       { ...staffDetail, viewerRole: "admin" },
       "admin-1",
-      false,
     );
+
+    expect(access.canChangeStatus).toBe(true);
+    expect(access.canUpdateFields).toBe(true);
+    expect(access.canResubmitAnalysis).toBe(true);
+    expect(access.canAssign).toBe(true);
+  });
+
+  it("removes every action for a Closed ticket", () => {
     const closed = ticketDetailAccess(
       {
         ...staffDetail,
@@ -92,19 +99,16 @@ describe("ticket detail access", () => {
         ticket: { ...staffTicket, status: "closed" },
       },
       "admin-1",
-      true,
     );
 
-    for (const access of [readOnly, closed]) {
-      expect(access.canChangeStatus).toBe(false);
-      expect(access.canUpdateFields).toBe(false);
-      expect(access.canResubmitAnalysis).toBe(false);
-      expect(access.canAssign).toBe(false);
-    }
+    expect(closed.canChangeStatus).toBe(false);
+    expect(closed.canUpdateFields).toBe(false);
+    expect(closed.canResubmitAnalysis).toBe(false);
+    expect(closed.canAssign).toBe(false);
   });
 
   it("always treats a Customer detail as read-only presentation", () => {
-    const access = ticketDetailAccess(customerDetail, "customer-1", true);
+    const access = ticketDetailAccess(customerDetail, "customer-1");
 
     expect(access.customerView).toBe(true);
     expect(access.staffData).toBeNull();
@@ -137,5 +141,25 @@ describe("ticket status choices", () => {
       "in_progress",
     ]);
     expect(ticketStatusChoices("closed")).toEqual(["closed"]);
+  });
+});
+
+describe("assignable Agent reads", () => {
+  it("loads the regular Admin options for every non-Closed ticket", () => {
+    expect(
+      canReadAssignableAgents({ ...staffDetail, viewerRole: "admin" }),
+    ).toBe(true);
+    expect(
+      canReadAssignableAgents({
+        ...staffDetail,
+        viewerRole: "admin",
+        ticket: { ...staffTicket, status: "closed" },
+      }),
+    ).toBe(false);
+  });
+
+  it("does not load the Admin assignment directory for other roles", () => {
+    expect(canReadAssignableAgents(staffDetail)).toBe(false);
+    expect(canReadAssignableAgents(customerDetail)).toBe(false);
   });
 });
