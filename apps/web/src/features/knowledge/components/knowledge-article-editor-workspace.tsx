@@ -107,7 +107,11 @@ export function KnowledgeArticleEditorWorkspace({
   const createdArticleIdRef = useRef<string | undefined>(undefined);
   const effectiveArticleId = articleId ?? createdArticleIdRef.current;
   const article = useQuery({
-    ...knowledgeArticleDetailQueryOptions(effectiveArticleId ?? ""),
+    ...knowledgeArticleDetailQueryOptions(
+      effectiveArticleId ?? "",
+      "management",
+      true,
+    ),
     enabled: Boolean(effectiveArticleId),
   });
 

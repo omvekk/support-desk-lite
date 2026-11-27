@@ -19,5 +19,9 @@ export function redisConnectionOptions(redisUrl: string): RedisOptions {
     throw new Error('REDIS_URL credentials must be percent encoded');
   }
 
-  return { url: redisUrl, maxRetriesPerRequest: null };
+  // ioredis only enables TLS when the URL protocol is lowercase. Keep the
+  // worker's blocking-connection retry policy authoritative over URL options.
+  url.searchParams.delete('maxRetriesPerRequest');
+
+  return { url: url.toString(), maxRetriesPerRequest: null };
 }

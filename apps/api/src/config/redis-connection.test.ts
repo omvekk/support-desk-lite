@@ -20,6 +20,23 @@ describe('Redis connection configuration', () => {
     });
   });
 
+  it('normalizes the protocol casing before BullMQ parses the Rediss URL', () => {
+    const options = redisConnectionOptions('REDISS://worker:password@redis.internal:6381/4');
+
+    expect(options.url).toBe('rediss://worker:password@redis.internal:6381/4');
+  });
+
+  it('keeps the worker retry setting authoritative over URI query parameters', () => {
+    const options = redisConnectionOptions(
+      'redis://redis.internal:6379/4?maxRetriesPerRequest=5&connectTimeout=2500',
+    );
+
+    expect(options).toEqual({
+      url: 'redis://redis.internal:6379/4?connectTimeout=2500',
+      maxRetriesPerRequest: null,
+    });
+  });
+
   it.each(['http://redis.internal', 'redis://redis.internal/not-a-database'])(
     'rejects unsupported or malformed Redis URLs: %s',
     (url) => {

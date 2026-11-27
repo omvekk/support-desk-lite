@@ -67,6 +67,7 @@ export function knowledgeArticleStaffListQueryOptions(
 export function knowledgeArticleDetailQueryOptions(
   articleId: string,
   presentation: "management" | "reading" = "management",
+  pollIndexing = false,
 ) {
   return queryOptions({
     queryKey: knowledgeArticleDetailQueryKey(articleId, presentation),
@@ -80,6 +81,7 @@ export function knowledgeArticleDetailQueryOptions(
     refetchInterval: (query) => {
       const article = query.state.data;
       if (
+        !pollIndexing ||
         presentation !== "management" ||
         !article ||
         !isKnowledgeArticleManagement(article)

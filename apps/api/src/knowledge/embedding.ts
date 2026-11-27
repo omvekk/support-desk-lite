@@ -104,6 +104,16 @@ export function createKnowledgeEmbedder(options: {
         ...params,
         abortSignal: AbortSignal.timeout(timeoutMs),
       }),
+      wrapEmbed: async ({ doEmbed, params }) => {
+        const result = await doEmbed();
+        if (
+          result.embeddings.length !== params.values.length ||
+          !result.embeddings.every(isValidKnowledgeVector)
+        ) {
+          throw new KnowledgeEmbeddingError('invalid_response');
+        }
+        return result;
+      },
     },
   });
 

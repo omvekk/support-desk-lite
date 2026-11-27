@@ -36,3 +36,11 @@
 - `corepack pnpm build`（`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410`）：通过，4 个任务成功。
 - Playwright 浏览器 E2E 使用隔离 PostgreSQL/Redis 和临时关闭 Better Auth 限流的隔离 API；验收后已移除临时覆盖。最终 API 源码恢复为 `createAuth(database.db, apiEnv)`，交付配置不含限流绕过。
 - 浏览器测试暴露并修复了 Base UI Menu 默认 modal 会阻断外点操作的问题；另外更新了两条过期 E2E 文案/种子数据断言，没有改变产品行为。
+
+## 终审修正（2026-11-27）
+
+- Redis URL 先经 WHATWG URL 规范化后交给 BullMQ，并从 URI 查询中移除 `maxRetriesPerRequest`，以保留 BullMQ Worker 的 `null` 重试设置；其他查询参数继续传递。锁定的 ioredis 5.11.1 实测确认大写 `REDISS://` 不启 TLS、查询参数会优先于选项对象；修正后 Rediss、凭证、库号、`connectTimeout` 和 `null` 重试均按预期解析。
+- Embedding 模型中间件在每次 SDK batch 返回后立即检查向量数量和维度，错误 batch 会以 `invalid_response` 终止，不再发起后续 batch；`embedMany` 的 20 条上限、2 并发、逐次超时、顺序和关闭重试保留。
+- 索引轮询改为编辑器显式启用，管理员阅读页不再在索引待处理时轮询，避免后台请求失败覆盖已加载的 Published Content。
+- 新增 Redis URL 与 45 条 Embedding 回归测试，以及阅读页轮询失败浏览器回归。红测分别复现了 TLS/重试覆盖、第三批 503 掩盖首批向量错误、阅读页出现第二次请求；修正后针对测试通过。
+- 修正后验收：`corepack pnpm lint`（15 条既存警告，无错误）、`corepack pnpm typecheck`、带隔离 PostgreSQL/Redis 的 `corepack pnpm test`（463 项通过）、`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build`（4 个任务通过）。Playwright 阅读页回归与编辑器发布索引流程均通过（2 项）。
