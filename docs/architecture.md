@@ -177,7 +177,7 @@ OpenAPI 生成采用 `@hono/zod-openapi`，交互式 API 文档与接口调试�
 
 `GET /health` 是基础设施探活；`GET /api/v1/health` 使用共享查询 Schema 校验并返回统一 envelope。两项探活均不访问数据库。业务 JSON 接口返回 `{ success, data | error, meta }`，HTTP 状态码保留语义；错误包含稳定错误码、公开消息及可选字段问题。Better Auth 端点使用 Cookie 凭据和已配置的 Web origin。
 
-每个业务子路由以 `new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook })` 创建并显式配置共享校验 hook；根应用不能假定默认 hook 会自动传递到已挂载的子路由。`apiValidationHook` 将 Schema 校验失败映射为 `VALIDATION_ERROR` 并附标准化字段问题；OpenAPI 路由中无法解析的 JSON 由全局错误边界返回通用 400（当前错误码为 `BAD_REQUEST`），与 Schema 失败保持明确区分。直接使用 `apiValidator` 的附加路由保留 `INVALID_JSON` 解析分类。路由级 middleware（认证、资源授权、只读限制）作为 `createRoute().middleware` 与契约一起定义，保持原有顺序和作用范围；全局 request ID、CORS 与错误边界仍由根应用注册并包围所有子路由。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
+每个业务子路由以 `new OpenAPIHono<ApiEnv>({ defaultHook: apiValidationHook })` 创建并显式配置共享校验 hook；根应用不能假定默认 hook 会自动传递到已挂载的子路由。`apiValidationHook` 将 Schema 校验失败映射为 `VALIDATION_ERROR` 并附标准化字段问题；OpenAPI 路由的 JSON 解析失败由解析边界记录，并由全局错误边界返回 `400 / INVALID_JSON`，不依赖 Hono 异常文案；可解析但不符合 Schema 的 JSON 返回 `400 / VALIDATION_ERROR`。直接使用 `apiValidator` 的附加路由也保留 `INVALID_JSON` 解析分类。路由级 middleware（认证、资源授权、只读限制）作为 `createRoute().middleware` 与契约一起定义，保持原有顺序和作用范围；全局 request ID、CORS 与错误边界仍由根应用注册并包围所有子路由。每个请求生成服务端 requestId，忽略传入 ID；envelope 的 `meta.requestId` 与 `X-Request-Id` 响应头一致。CORS 中间件包围错误边界，因此错误响应也带有允许来源的 CORS 头，且该响应头对浏览器开放。未知异常返回通用 500 并记录脱敏诊断。详细响应决策见 [ADR](adr/0001-unified-api-response-contract.md)。
 
 OpenAPI 与 Scalar 已实现并接入生产构建；根应用提供 `/api/v1/openapi.json` 与 `/reference`，文档调试继续遵守认证、授权及公开只读模式。业务子路由的契约与 handler 同属模块，OpenAPI 文档、RPC 类型推导、共享 Zod Schema、统一错误与响应辅助函数的兼容性由现有测试和组合后文档断言覆盖。
 
