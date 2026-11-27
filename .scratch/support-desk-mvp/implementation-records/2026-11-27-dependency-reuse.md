@@ -55,6 +55,6 @@
 
 ## `ed3580f` 后复核修正（2026-11-27）
 
-- 未知 Redis 查询参数现在返回固定配置错误，只列出 `connectTimeout` 和 `family`；不会把 URL 解码后的参数名写入启动日志。新增 `%0A` 参数名回归测试，先复现换行回显，再验证固定文案。
+- 未知 Redis 查询参数现在返回固定配置错误，只列出由 allowlist 生成的 `connectTimeout` 和 `family`；不会把 URL 解码后的参数名写入启动日志。新增 `%0A` 参数名回归测试，先复现换行回显，再验证固定文案。
 - 重提交集成测试保留无序记录校验，并明确断言响应的 `submissionId` 与旧失败记录 ID 不同，防止旧 ID 误通过重复匹配。
 - 验收：lint 通过（15 条既存警告）、typecheck 通过（7 个任务）、隔离 PostgreSQL/Redis 全量测试通过（contracts 42、API 475、Web 94），build 通过（4 个任务）。Redis 单测 18 项和重提交集成 11 项也单独通过；隔离服务已清理。

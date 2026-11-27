@@ -1,6 +1,7 @@
 import type { RedisOptions } from 'bullmq';
 
 const supportedQueryParameters = new Set(['connectTimeout', 'family']);
+const supportedQueryParameterList = [...supportedQueryParameters].join(' and ');
 const maximumConnectTimeout = 2_147_483_647;
 
 function readSingleIntegerQueryParameter(url: URL, name: string): number | undefined {
@@ -39,7 +40,7 @@ export function redisConnectionOptions(redisUrl: string): RedisOptions {
   url.searchParams.forEach((_value, name) => {
     if (name !== 'maxRetriesPerRequest' && !supportedQueryParameters.has(name)) {
       throw new Error(
-        'REDIS_URL has an unsupported query parameter; supported parameters are connectTimeout and family',
+        `REDIS_URL has an unsupported query parameter; supported parameters are ${supportedQueryParameterList}`,
       );
     }
   });
