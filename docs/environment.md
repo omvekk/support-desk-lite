@@ -38,6 +38,8 @@
 | API_HOST_PORT / WEB_HOST_PORT | 生产 API / Web 映射到宿主机的端口                            | 生产 Compose 必填                                             | Compose 解析           | 否         |
 | COMPOSE_PROFILES              | Compose 服务 profile                                         | 完整业务部署设为 `analysis` 以启动 Worker                     | Compose 解析           | 否         |
 
+`REDIS_URL` 使用 `redis://` 或 `rediss://`。路径中的数据库号决定 Redis DB；省略时使用 DB 0。主机端口决定连接端口；省略时使用 6379。TLS 只由 `rediss://` 决定。查询参数仅支持 `connectTimeout`（1–2147483647 毫秒的整数）和 `family`（`0`、`4` 或 `6`），两者会校验后作为数值连接选项传递。其他查询参数（包括 `db`、`port` 和 `tls`）会被拒绝；`maxRetriesPerRequest` 查询值会被丢弃，BullMQ Worker 始终使用 `null`。这样队列升级不会因 URI 查询改变原有数据库、端口或 TLS 目标。
+
 以下变量只属于显式开发者验证 CLI，**不是** API 或 Worker 的运行时配置，不由 `compose.yaml` 注入，也不写入 `apps/api/.env.example`。需要时在命令前显式设置进程环境，例如：
 
 ```sh

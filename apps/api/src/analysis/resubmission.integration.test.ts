@@ -572,10 +572,13 @@ if (!testDatabaseUrl) {
         .select({ id: ticketAnalysis.id, status: ticketAnalysis.status })
         .from(ticketAnalysis)
         .where(eq(ticketAnalysis.ticketId, fixture.ticketId));
-      expect(records).toEqual([
-        { id: fixture.failedSubmissionId, status: 'failed' },
-        { id: submission.submissionId, status: 'failed' },
-      ]);
+      expect(records).toHaveLength(2);
+      expect(records).toEqual(
+        expect.arrayContaining([
+          { id: fixture.failedSubmissionId, status: 'failed' },
+          { id: submission.submissionId, status: 'failed' },
+        ]),
+      );
       expect(JSON.stringify(submission)).not.toContain('private');
     });
 

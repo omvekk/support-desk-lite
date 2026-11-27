@@ -44,3 +44,11 @@
 - 索引轮询改为编辑器显式启用，管理员阅读页不再在索引待处理时轮询，避免后台请求失败覆盖已加载的 Published Content。
 - 新增 Redis URL 与 45 条 Embedding 回归测试，以及阅读页轮询失败浏览器回归。红测分别复现了 TLS/重试覆盖、第三批 503 掩盖首批向量错误、阅读页出现第二次请求；修正后针对测试通过。
 - 修正后验收：`corepack pnpm lint`（15 条既存警告，无错误）、`corepack pnpm typecheck`、带隔离 PostgreSQL/Redis 的 `corepack pnpm test`（463 项通过）、`NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build`（4 个任务通过）。Playwright 阅读页回归与编辑器发布索引流程均通过（2 项）。
+
+## Redis URL 查询参数复核（2026-11-27）
+
+- 锁定的 ioredis 5.11.1 在 Node 26.13.1 上复现 `connectTimeout` 字符串导致的本地 TCP `ERR_INVALID_ARG_TYPE`；同一探针确认 `tls=` 可覆盖 Rediss TLS，`db` 和 `port` 查询项会覆盖原有 DB 0 / 默认端口。
+- 查询参数现在仅允许数值 `connectTimeout`（1–2147483647）与 `family`（0、4、6）；两者转成数值连接选项。`maxRetriesPerRequest` 查询值丢弃并保持 BullMQ 的 `null`；`tls`、`db`、`port` 及其他未支持参数拒绝。连接目标仍由 URL protocol、host、port 和路径中的 DB 决定，省略端口/DB 时分别沿用 6379/0。规则记录于 `docs/environment.md`。
+- 17 项 Redis URL 测试覆盖允许、拒绝、重复和边界参数。使用锁定版 ioredis 与隔离 Redis 实测 `PING -> PONG`；Rediss TLS、路径 DB、默认端口/DB、超时数值类型、family 和重试设置均符合预期。
+- 本轮验收：lint 通过（15 条既存警告）、typecheck 通过、contracts 42 项 / API 474 项 / Web 94 项测试通过、build 4 个任务通过。
+- 全量测试首次暴露一条既有 PostgreSQL 集成断言依赖未排序查询的返回顺序；单文件重跑通过后，将断言改为无序集合校验。最终全量 API 474 项通过。
