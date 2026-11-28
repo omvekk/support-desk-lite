@@ -5,7 +5,15 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
-import { Table } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   ActivityTime,
   Person,
@@ -27,10 +35,10 @@ const tableClass =
   "ticket-list-table w-full min-w-[946px] table-fixed border-collapse text-sm [:lang(en)_&]:min-w-[1093px] [&>tbody>tr:last-child>td]:border-b-0";
 
 const headCellClass =
-  "border-b border-border bg-surface-raised px-[14px] py-2.5 text-left text-[11.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase";
+  "h-auto border-b border-border bg-surface-raised px-[14px] py-2.5 text-left text-[11.5px] font-semibold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase";
 
 const bodyCellClass =
-  "h-[68px] border-b border-line-soft px-[14px] py-3 align-middle text-[13.5px] text-secondary-foreground";
+  "h-[68px] border-b border-line-soft px-[14px] py-3 align-middle whitespace-normal text-[13.5px] text-secondary-foreground";
 
 const activityCellClass =
   "ticket-list-activity h-[68px] border-b border-line-soft px-[14px] py-3 align-middle text-[12.5px] whitespace-nowrap text-muted-foreground";
@@ -54,7 +62,9 @@ export function TicketListTable({
   return (
     <Card aria-busy={isFetching} className={tableCardClass}>
       <Table className={tableClass}>
-        <caption className="sr-only">{t("list.staffTicketsLabel")}</caption>
+        <TableCaption className="sr-only">
+          {t("list.staffTicketsLabel")}
+        </TableCaption>
         <colgroup>
           <col className="w-[8.38%]" />
           <col />
@@ -65,47 +75,47 @@ export function TicketListTable({
           <col className="w-[10.44%] [:lang(en)_&]:w-[8.92%]" />
           <col className="w-[9.84%] [:lang(en)_&]:w-[11.42%]" />
         </colgroup>
-        <thead>
-          <tr>
-            <th className={headCellClass} scope="col">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={headCellClass} scope="col">
               {t("list.ticketColumn")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("list.subjectColumn")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("customerLabel")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("categoryLabel")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("priorityLabel")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("statusLabel")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("assigneeLabel")}
-            </th>
-            <th className={headCellClass} scope="col">
+            </TableHead>
+            <TableHead className={headCellClass} scope="col">
               {t("list.updatedLabel")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {data.viewerRole !== "customer"
             ? data.items.map((item) => (
-                <tr className={rowClass} key={item.id}>
-                  <td className={bodyCellClass}>
+                <TableRow className={rowClass} key={item.id}>
+                  <TableCell className={bodyCellClass}>
                     <Link
                       className="ticket-list-number shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground no-underline hover:text-accent-foreground hover:underline hover:underline-offset-[3px]"
                       href={`/desk/tickets/${item.id}`}
                     >
                       {item.number}
                     </Link>
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <Link
                       className={tableSubjectClass}
                       title={item.subject}
@@ -113,31 +123,31 @@ export function TicketListTable({
                     >
                       {item.subject}
                     </Link>
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <Person kind="customer" name={item.customerName} />
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <span className="ticket-list-category text-[13px] [overflow-wrap:anywhere]">
                       {t(`category.${item.category}`)}
                     </span>
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <PriorityLabel priority={item.priority} />
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <TicketStatusBadge status={item.status} />
-                  </td>
-                  <td className={bodyCellClass}>
+                  </TableCell>
+                  <TableCell className={bodyCellClass}>
                     <Person kind="agent" name={item.assigneeName} />
-                  </td>
-                  <td className={activityCellClass}>
+                  </TableCell>
+                  <TableCell className={activityCellClass}>
                     <ActivityTime date={item.updatedAt} format="relative" />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))
             : null}
-        </tbody>
+        </TableBody>
       </Table>
       {children}
     </Card>

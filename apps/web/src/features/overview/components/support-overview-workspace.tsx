@@ -10,6 +10,7 @@ import { ArrowRight, Inbox, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { supportOverviewQueryOptions } from "@/features/overview/queries";
@@ -147,15 +148,15 @@ function StatusBadge({ status }: { status: TicketStatus }) {
   const t = useTranslations("tickets");
 
   return (
-    <span
-      className={`support-overview-status inline-flex min-h-[22px] items-center gap-[5px] rounded-[5px] border px-[7px] text-[11px] font-[550] whitespace-nowrap ${statusToneClass[status]}`}
+    <Badge
+      className={`support-overview-status h-auto min-h-[22px] gap-[5px] rounded-[5px] px-[7px] py-0 text-[11px] font-[550] whitespace-nowrap ${statusToneClass[status]}`}
     >
       <span
         aria-hidden="true"
         className="support-overview-status__dot size-1.5 shrink-0 rounded-full bg-current"
       />
       {t(`status.${status}`)}
-    </span>
+    </Badge>
   );
 }
 

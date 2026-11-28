@@ -3,6 +3,7 @@
 import type { ProviderConfiguration, ProviderType } from "@repo/contracts";
 import { Check, Layers, LoaderCircle, Pencil, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export function ProviderRow({
@@ -53,26 +54,26 @@ export function ProviderRow({
                 {provider.displayName}
               </h3>
               {provider.isDefault ? (
-                <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border border-accent-line bg-accent-soft px-1.5 text-[11px] font-semibold text-accent-foreground">
+                <Badge className="h-5 gap-1 rounded-full border-accent-line bg-accent-soft px-1.5 py-0 text-[11px] font-semibold text-accent-foreground">
                   <span
                     aria-hidden
                     className="size-1.5 rounded-full bg-current"
                   />
                   {t("currentDefault")}
-                </span>
+                </Badge>
               ) : (
-                <span className="inline-flex h-5 items-center whitespace-nowrap rounded-full bg-[var(--surface-3)] px-1.5 text-[11px] font-semibold text-muted-foreground">
+                <Badge className="h-5 rounded-full border-0 bg-[var(--surface-3)] px-1.5 py-0 text-[11px] font-semibold text-muted-foreground">
                   {t("candidate")}
-                </span>
+                </Badge>
               )}
-              <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-[5px] bg-[var(--surface-3)] px-1.5 text-[10.5px] font-medium text-muted-foreground">
+              <Badge className="h-5 gap-1 rounded-[5px] border-0 bg-[var(--surface-3)] px-1.5 py-0 text-[10.5px] font-medium text-muted-foreground [&>svg]:size-[10px]!">
                 <Icon aria-hidden size={10} />
                 {isVector
                   ? provider.requestDimensions
                     ? t("requestsDimensions")
                     : t("defaultDimensions")
                   : t("chatCompletions")}
-              </span>
+              </Badge>
             </div>
             <div className="mt-2 grid gap-1 text-[12.5px] leading-[1.45] text-muted-foreground">
               <p className="m-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
@@ -103,13 +104,13 @@ export function ProviderRow({
         <div className="flex flex-wrap items-center gap-1.5 min-[760px]:justify-end">
           {provider.isDefault ? (
             <div className="grid justify-items-end gap-1 max-[760px]:justify-items-start">
-              <span
-                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-accent-soft px-2.5 text-[12.5px] font-semibold text-accent-foreground"
+              <Badge
+                className="h-8 gap-1.5 rounded-[6px] border-0 bg-accent-soft px-2.5 py-0 text-[12.5px] font-semibold text-accent-foreground [&>svg]:size-[13px]!"
                 title={t("defaultRowLocked")}
               >
                 <Check aria-hidden size={13} />
                 {t("inUse")}
-              </span>
+              </Badge>
               <p className="m-0 max-w-[30ch] text-[11.5px] leading-[1.45] text-muted-foreground max-[760px]:max-w-none">
                 {t("defaultRowLocked")}
               </p>

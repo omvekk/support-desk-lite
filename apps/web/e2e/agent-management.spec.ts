@@ -191,6 +191,10 @@ test("Admin can create an Agent, retry a duplicate email, and reset the list", a
     .filter({ hasText: email });
   await expect(createdRow).toBeVisible();
   await expect(createdRow).toHaveClass(/agent-account-created-highlight/);
+  await expect(createdRow).toHaveCSS(
+    "animation-name",
+    "agent-account-highlight",
+  );
 
   await page
     .getByRole("button", { name: "Switch to Simplified Chinese" })

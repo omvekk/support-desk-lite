@@ -125,9 +125,12 @@ test("status select reopens a ticket and only sends a reply intent for waiting o
   await expect(sendMenu).toBeHidden();
   await expect(publicReply).toHaveValue(draft);
 
-  await sendMenuToggle.click();
+  await sendMenuToggle.focus();
+  await adminPage.keyboard.press("ArrowDown");
+  await expect(waitingAction).toBeFocused();
   await adminPage.keyboard.press("Escape");
   await expect(sendMenu).toBeHidden();
+  await expect(sendMenuToggle).toBeFocused();
   await expect(publicReply).toHaveValue(draft);
 
   await sendMenuToggle.click();

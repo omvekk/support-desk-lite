@@ -11,8 +11,9 @@ import {
 import { Eye, EyeOff, Info, LoaderCircle, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { clientEnv } from "@/config/env.client";
 import type {
   ProviderFormAlert,
@@ -125,7 +127,6 @@ export function ProviderFormDialog({
     },
   });
   const keyMode = form.watch("keyMode");
-  const requestDimensions = form.watch("requestDimensions");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Reset only when the dialog opens or switches provider; a list refetch must not discard edits.
   useEffect(() => {
@@ -431,76 +432,97 @@ export function ProviderFormDialog({
             </div>
 
             {isVector ? (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-border bg-card px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--ink-2)] transition-colors hover:border-[var(--input-hover)]">
-                <input
-                  checked={requestDimensions}
-                  className="mt-0.5 accent-[var(--accent)]"
-                  id="ai-provider-dimensions"
-                  type="checkbox"
-                  {...form.register("requestDimensions")}
-                />
-                <span className="grid gap-0.5">
-                  <strong className="text-[13px] font-semibold text-foreground">
-                    {tVector("dimensionsLabel")}
-                  </strong>
-                  <span className="text-[12.5px] leading-normal text-muted-foreground">
-                    {tVector("dimensionsHelperPrefix")}{" "}
-                    <code className="font-mono text-[11.5px]">
-                      dimensions: 1024
-                    </code>
-                    {tVector("dimensionsHelperSuffix")}
-                  </span>
-                </span>
-              </label>
+              <Controller
+                control={form.control}
+                name="requestDimensions"
+                render={({ field }) => (
+                  <label
+                    className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-border bg-card px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--ink-2)] transition-colors hover:border-[var(--input-hover)]"
+                    htmlFor="ai-provider-dimensions"
+                  >
+                    <Checkbox
+                      checked={field.value}
+                      id="ai-provider-dimensions"
+                      inputRef={field.ref}
+                      name={field.name}
+                      onCheckedChange={field.onChange}
+                    />
+                    <span className="grid gap-0.5">
+                      <strong className="text-[13px] font-semibold text-foreground">
+                        {tVector("dimensionsLabel")}
+                      </strong>
+                      <span className="text-[12.5px] leading-normal text-muted-foreground">
+                        {tVector("dimensionsHelperPrefix")}{" "}
+                        <code className="font-mono text-[11.5px]">
+                          dimensions: 1024
+                        </code>
+                        {tVector("dimensionsHelperSuffix")}
+                      </span>
+                    </span>
+                  </label>
+                )}
+              />
             ) : null}
 
             {isEdit ? (
               <div className="grid gap-2">
                 <span className={fieldLabelClass}>{t("keyStatusLabel")}</span>
-                <label
-                  className={`grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[8px] border px-3 py-2.5 text-foreground transition-colors ${
-                    keyMode === "keep"
-                      ? "border-accent bg-accent-soft"
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <input
-                    className="mt-1 accent-[var(--accent)]"
-                    type="radio"
-                    value="keep"
-                    {...form.register("keyMode")}
-                  />
-                  <span className="grid gap-0.5">
-                    <strong className="text-[13.5px] font-semibold">
-                      {t("keepCurrentKey")}
-                    </strong>
-                    <span className="text-[12.5px] leading-normal text-muted-foreground">
-                      {t("keepCurrentKeyHint")}
-                    </span>
-                  </span>
-                </label>
-                <label
-                  className={`grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[8px] border px-3 py-2.5 text-foreground transition-colors ${
-                    keyMode === "replace"
-                      ? "border-accent bg-accent-soft"
-                      : "border-border bg-card"
-                  }`}
-                >
-                  <input
-                    className="mt-1 accent-[var(--accent)]"
-                    type="radio"
-                    value="replace"
-                    {...form.register("keyMode")}
-                  />
-                  <span className="grid gap-0.5">
-                    <strong className="text-[13.5px] font-semibold">
-                      {t("replaceKey")}
-                    </strong>
-                    <span className="text-[12.5px] leading-normal text-muted-foreground">
-                      {t("replaceKeyHint")}
-                    </span>
-                  </span>
-                </label>
+                <Controller
+                  control={form.control}
+                  name="keyMode"
+                  render={({ field }) => (
+                    <RadioGroup
+                      aria-label={t("keyStatusLabel")}
+                      inputRef={field.ref}
+                      name={field.name}
+                      onValueChange={field.onChange}
+                      value={field.value}
+                    >
+                      <label
+                        className={`grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[8px] border px-3 py-2.5 text-foreground transition-colors ${
+                          keyMode === "keep"
+                            ? "border-accent bg-accent-soft"
+                            : "border-border bg-card"
+                        }`}
+                        htmlFor="ai-provider-key-keep"
+                      >
+                        <RadioGroupItem
+                          id="ai-provider-key-keep"
+                          value="keep"
+                        />
+                        <span className="grid gap-0.5">
+                          <strong className="text-[13.5px] font-semibold">
+                            {t("keepCurrentKey")}
+                          </strong>
+                          <span className="text-[12.5px] leading-normal text-muted-foreground">
+                            {t("keepCurrentKeyHint")}
+                          </span>
+                        </span>
+                      </label>
+                      <label
+                        className={`grid cursor-pointer grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 rounded-[8px] border px-3 py-2.5 text-foreground transition-colors ${
+                          keyMode === "replace"
+                            ? "border-accent bg-accent-soft"
+                            : "border-border bg-card"
+                        }`}
+                        htmlFor="ai-provider-key-replace"
+                      >
+                        <RadioGroupItem
+                          id="ai-provider-key-replace"
+                          value="replace"
+                        />
+                        <span className="grid gap-0.5">
+                          <strong className="text-[13.5px] font-semibold">
+                            {t("replaceKey")}
+                          </strong>
+                          <span className="text-[12.5px] leading-normal text-muted-foreground">
+                            {t("replaceKeyHint")}
+                          </span>
+                        </span>
+                      </label>
+                    </RadioGroup>
+                  )}
+                />
               </div>
             ) : null}
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 function badgeClass(tone: "muted" | "accent" | "success" | "danger") {
@@ -153,12 +154,12 @@ export function EmbeddingRebuildPanel({
           {t("indexHeading")}
         </h2>
         <span className="flex-1" />
-        <span
-          className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-[11.5px] font-semibold ${badgeClass(visual.tone)}`}
+        <Badge
+          className={`h-6 gap-1.5 whitespace-nowrap rounded-full px-2 py-0 text-[11.5px] font-semibold [&>svg]:size-[11px]! ${badgeClass(visual.tone)}`}
         >
           {visual.icon}
           {visual.badge}
-        </span>
+        </Badge>
       </header>
       <div className="grid gap-3 px-4 py-3.5">
         <p className="m-0 text-[12.5px] leading-[1.55] text-muted-foreground">

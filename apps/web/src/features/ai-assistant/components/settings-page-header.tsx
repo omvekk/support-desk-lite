@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
 
 export function SettingsPageHeader({
   title,
@@ -33,10 +34,12 @@ export function SettingsChip({
   children,
   tone = "default",
   mono = false,
+  iconSize = 12,
 }: {
   children: ReactNode;
   tone?: "default" | "muted" | "accent";
   mono?: boolean;
+  iconSize?: 11 | 12;
 }) {
   const toneClass =
     tone === "accent"
@@ -44,14 +47,16 @@ export function SettingsChip({
       : tone === "muted"
         ? "border-transparent bg-[var(--surface-3)] text-muted-foreground"
         : "border-border bg-card text-[var(--ink-2)]";
+  const iconSizeClass =
+    iconSize === 11 ? "[&>svg]:size-[11px]!" : "[&>svg]:size-3!";
   return (
-    <span
-      className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-[11.5px] font-medium ${toneClass} ${
+    <Badge
+      className={`h-6 gap-1.5 rounded-full px-2 py-0 text-[11.5px] font-medium ${iconSizeClass} ${toneClass} ${
         mono ? "font-mono text-[11px]" : ""
       }`}
     >
       {children}
-    </span>
+    </Badge>
   );
 }
 

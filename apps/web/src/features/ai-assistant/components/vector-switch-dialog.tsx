@@ -11,6 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -174,14 +175,16 @@ export function VectorSwitchDialog({
             </p>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-border px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--ink-2)] transition-colors hover:border-[var(--input-hover)]">
-            <input
+          <label
+            className="flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-border px-3 py-2.5 text-[13px] leading-[1.5] text-[var(--ink-2)] transition-colors hover:border-[var(--input-hover)]"
+            htmlFor="ai-switch-ack"
+          >
+            <Checkbox
               checked={acknowledged}
-              className="mt-0.5 accent-[var(--accent)]"
+              className="mt-0.5"
               disabled={pending}
               id="ai-switch-ack"
-              onChange={(event) => setAcknowledged(event.target.checked)}
-              type="checkbox"
+              onCheckedChange={setAcknowledged}
             />
             <span>
               {zero ? tVector("switchAckZero") : tVector("switchAck")}

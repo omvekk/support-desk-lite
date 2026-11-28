@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -65,6 +66,9 @@ const statusClass: Record<Exclude<AgentAccountStatusFilter, "all">, string> = {
   disabled: "border-status-closed-line bg-status-closed-soft text-closed",
 };
 
+const createdHighlightClass =
+  "agent-account-created-highlight animate-agent-account-highlight motion-reduce:animate-[agent-account-highlight_0.01ms_ease-out_both]";
+
 const skeletonRows = ["one", "two", "three", "four"] as const;
 
 type AgentManagementFeedback = {
@@ -96,12 +100,12 @@ function agentMatchesCurrentFilters(
 function AgentStatus({ status }: { status: AgentAccount["status"] }) {
   const t = useTranslations("agentManagement");
   return (
-    <span
-      className={`inline-flex min-h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${statusClass[status]}`}
+    <Badge
+      className={`h-auto min-h-6 gap-1.5 rounded-full px-2 py-0 text-xs font-semibold whitespace-nowrap ${statusClass[status]}`}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {t(`status.${status}`)}
-    </span>
+    </Badge>
   );
 }
 
@@ -256,7 +260,7 @@ function AgentAccountRow({
     <TableRow
       className={cn(
         "agent-account-row hover:bg-surface-raised",
-        highlighted && "agent-account-created-highlight",
+        highlighted && createdHighlightClass,
       )}
     >
       <TableCell className="h-[68px] px-[14px] py-3">
@@ -308,7 +312,7 @@ function AgentAccountCard({
     <li
       className={cn(
         "agent-account-card grid min-w-0 gap-3 rounded-[12px] border border-border bg-card p-3.5 shadow-1",
-        highlighted && "agent-account-created-highlight",
+        highlighted && createdHighlightClass,
       )}
     >
       <AgentName agent={agent} />
