@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -42,7 +43,7 @@ const stateCardClass =
   "mt-3.5 grid justify-items-center gap-2 rounded-[14px] border border-border bg-card px-5 py-7 text-center shadow-1";
 
 const tagClass =
-  "inline-flex h-5 items-center gap-1 rounded-[5px] bg-[var(--surface-3)] px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-muted-foreground";
+  "h-5 gap-1 rounded-[5px] border-0 bg-[var(--surface-3)] px-1.5 py-0 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-muted-foreground [&>svg]:size-[11px]!";
 
 const publicationStates = [
   "published",
@@ -242,10 +243,10 @@ export function KnowledgeArticlesListWorkspace() {
         >
           {t("resetFilters")}
         </Button>
-        <span className={tagClass}>
+        <Badge className={tagClass}>
           <Shield aria-hidden size={11} />
           {t("searchNote")}
-        </span>
+        </Badge>
       </div>
 
       {isAdmin ? (
@@ -387,24 +388,24 @@ export function KnowledgeArticlesListWorkspace() {
                         </div>
                       ) : null}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <span
+                        <Badge
                           className={`${tagClass} bg-accent text-accent-foreground`}
                         >
                           {categoryLabel}
-                        </span>
+                        </Badge>
                         <span className="text-[13px] text-muted-foreground">
                           {visibilityLabel}
                         </span>
                         {isAdmin && "publicationState" in item ? (
-                          <span
-                            className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${publicationBadgeClass(item.publicationState)}`}
+                          <Badge
+                            className={`h-6 gap-1.5 rounded-full px-2 py-0 text-xs font-semibold whitespace-nowrap ${publicationBadgeClass(item.publicationState)}`}
                           >
                             <span
                               aria-hidden
                               className="size-1.5 rounded-full bg-current"
                             />
                             {t(`state.${item.publicationState}`)}
-                          </span>
+                          </Badge>
                         ) : null}
                       </div>
                     </div>

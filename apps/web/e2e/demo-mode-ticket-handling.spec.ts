@@ -132,7 +132,7 @@ test.describe("Demo Mode ticket handling", () => {
       .getByRole("button", { name: "Send reply and change status" })
       .click();
     await page
-      .getByRole("button", { name: "Send and mark Waiting Customer" })
+      .getByRole("menuitem", { name: "Send and mark Waiting Customer" })
       .click();
     await expect(publicReply).toHaveValue(replyDraft);
     await expect(page.locator(".ticket-detail-head .ticket-status")).toHaveText(

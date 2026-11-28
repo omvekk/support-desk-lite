@@ -160,7 +160,7 @@ export function AnalysisSettingsWorkspace() {
           <SettingsChip mono tone="muted">
             POST /chat/completions
           </SettingsChip>
-          <SettingsChip>
+          <SettingsChip iconSize={11}>
             <ShieldCheck aria-hidden size={11} />
             {tAnalysis("adminChip")}
           </SettingsChip>

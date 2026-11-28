@@ -11,22 +11,16 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@keyframes agent-account-highlight {
-  from {
-    background-color: var(--accent-soft);
-  }
-  to {
-    background-color: transparent;
-  }
-}
+@theme {
+  --animate-agent-account-highlight: agent-account-highlight 1.8s ease-out both;
 
-.agent-account-created-highlight {
-  animation: agent-account-highlight 1.8s ease-out both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .agent-account-created-highlight {
-    animation-duration: 0.01ms;
+  @keyframes agent-account-highlight {
+    from {
+      background-color: var(--accent-soft);
+    }
+    to {
+      background-color: transparent;
+    }
   }
 }
 
@@ -343,10 +337,9 @@ input:focus-visible {
   }
 }
 
-/* The AI analysis skeleton is the only remaining business animation. Tailwind
-   cannot express a `background-position` keyframe as a utility, so the shared
-   keyframes stay next to the spinner; the skeleton itself opts out under
-   `prefers-reduced-motion` with `motion-reduce:animate-none`. */
+/* Keep the AI analysis skeleton and account-created highlight keyframes in
+   the global theme. The skeleton uses motion-reduce:animate-none; the account
+   highlight shortens its animation with a static motion-reduce utility. */
 @keyframes analysis-shimmer {
   0% {
     background-position: 100% 0;

@@ -175,31 +175,60 @@ test("Admin overview localizes global counts and unassigned tickets in read-only
   ).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect
-    .poll(() =>
-      page
-        .locator("#desk-sidebar")
-        .last()
-        .evaluate((sidebar) => sidebar.getBoundingClientRect().right),
-    )
-    .toBeLessThanOrEqual(0);
+  const openNavigation = page.getByRole("button", { name: "打开导航" });
+  const drawer = page.getByRole("dialog", { name: "工作台导航" });
+  await expect(page.locator("#desk-sidebar")).toBeHidden();
+  await expect(drawer).toBeHidden();
+  await expect(
+    page.getByRole("link", { name: "概览", exact: true }),
+  ).toHaveCount(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  await page.getByRole("button", { name: "打开导航" }).click();
-  await expect(page.getByRole("link", { name: "概览" })).toHaveAttribute(
+  await openNavigation.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "概览" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await page.locator(".desk-sidebar-scrim").click({ force: true });
-  await expect(page.locator(".desk-menu-button")).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  const drawerHasFocus = () =>
+    drawer.evaluate((element) => element.contains(document.activeElement));
+  await expect.poll(drawerHasFocus).toBe(true);
+  await drawer.getByRole("button", { name: "退出登录" }).focus();
+  await page.keyboard.press("Tab");
+  await expect.poll(drawerHasFocus).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(openNavigation).toBeFocused();
+
+  await openNavigation.click();
+  await drawer.getByRole("button", { name: "关闭导航" }).click();
+  await expect(drawer).toBeHidden();
+
+  await openNavigation.click();
+  await expect(drawer).toBeVisible();
+  await expect(page.locator(".desk-sidebar-scrim")).toBeVisible();
+  await page.mouse.click(380, 24);
+  await expect(drawer).toBeHidden();
+  await expect(openNavigation).toHaveAttribute("aria-expanded", "false");
   await page.screenshot({
     path: "test-results/support-overview-admin-zh-narrow.png",
     fullPage: true,
   });
+
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await expect(openNavigation).toBeVisible();
+  await expect(page.locator("#desk-sidebar")).toBeHidden();
+  await expect
+    .poll(() => page.locator(".desk-topbar").evaluate((bar) => bar.clientWidth))
+    .toBeGreaterThan(900);
+  await openNavigation.click();
+  await expect(drawer).toBeVisible();
+  await page.setViewportSize({ width: 1025, height: 844 });
+  await expect(openNavigation).toBeHidden();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator("#desk-sidebar")).toBeVisible();
 
   await page.locator(".support-overview-view-all").click();
   await expect(page).toHaveURL(/\/desk\/tickets$/);

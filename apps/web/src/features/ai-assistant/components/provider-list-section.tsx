@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProviderRow } from "./provider-row";
 
@@ -64,9 +65,9 @@ export function ProviderListSection({
         >
           {t("providersHeading")}
         </h2>
-        <span className="inline-flex h-5 items-center rounded-[5px] bg-[var(--surface-3)] px-1.5 text-[11.5px] font-medium text-muted-foreground">
+        <Badge className="h-5 rounded-[5px] border-0 bg-[var(--surface-3)] px-1.5 py-0 text-[11.5px] font-medium text-muted-foreground">
           {isPending ? "…" : t("savedCount", { n: providers.length })}
-        </span>
+        </Badge>
         <span className="flex-1" />
         <span className="text-[12px] text-muted-foreground">{listHint}</span>
       </div>

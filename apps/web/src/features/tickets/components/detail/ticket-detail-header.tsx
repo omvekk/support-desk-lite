@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { LocalDate } from "@/components/local-date";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   ticketButtonInkClass,
@@ -141,10 +142,12 @@ export function TicketDetailHeader({
         ) : null}
       </div>
       <div className="ticket-detail-actions mt-4 flex flex-wrap items-center gap-2">
-        <span className={statusClass(ticket.status)}>
+        <Badge
+          className={`h-auto py-0 [&>svg]:size-[11px]! ${statusClass(ticket.status)}`}
+        >
           <CircleDot aria-hidden="true" size={11} />
           {statusLabel}
-        </span>
+        </Badge>
         {staffData && ticket.status !== "closed" ? (
           <Link className={inkSmallActionClass} href="#ticket-public-reply">
             <MessageSquare aria-hidden="true" size={14} />

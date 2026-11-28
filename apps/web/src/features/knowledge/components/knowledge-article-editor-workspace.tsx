@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -843,8 +844,8 @@ export function KnowledgeArticleEditorWorkspace({
               <div className={panelBodyClass}>
                 {indexing ? (
                   <>
-                    <span
-                      className={`inline-flex h-6 w-fit items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${indexBadgeClass}`}
+                    <Badge
+                      className={`h-6 w-fit gap-1.5 rounded-full px-2 py-0 text-xs font-semibold whitespace-nowrap ${indexBadgeClass}`}
                     >
                       {indexing.status === "available" ? (
                         <CheckCircle2 aria-hidden size={12} />
@@ -860,7 +861,7 @@ export function KnowledgeArticleEditorWorkspace({
                         <Clock aria-hidden size={12} />
                       )}
                       {t(`indexing.badge.${indexing.status}`)}
-                    </span>
+                    </Badge>
                     <p className={hintClass}>
                       {indexing.status === "not_applicable"
                         ? t("indexing.notApplicable")

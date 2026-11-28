@@ -246,11 +246,11 @@ export function VectorSettingsWorkspace() {
           <SettingsChip mono tone="accent">
             vector(1024)
           </SettingsChip>
-          <SettingsChip>
+          <SettingsChip iconSize={11}>
             <Layers aria-hidden size={11} />
             {t("documentAndQuery")}
           </SettingsChip>
-          <SettingsChip>
+          <SettingsChip iconSize={11}>
             <ShieldCheck aria-hidden size={11} />
             {tVector("adminChip")}
           </SettingsChip>

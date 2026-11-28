@@ -270,32 +270,26 @@ test.describe("AI assistant settings", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, 390);
-    const sidebar = page.locator("#desk-sidebar:visible").last();
-    await expect
-      .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
-      .toBeLessThan(0);
+    const drawer = page.getByRole("dialog", {
+      name: "Support workspace navigation",
+    });
+    await expect(drawer).toBeHidden();
 
     await page.locator(".desk-menu-button:visible").last().click();
-    await expect
-      .poll(async () => (await sidebar.boundingBox())?.x ?? -1)
-      .toBe(0);
+    await expect(drawer).toBeVisible();
     await expect(
       page.getByRole("group", { name: "AI assistant navigation" }),
     ).toBeVisible();
     await page.getByRole("link", { name: "AI analysis" }).click();
     await expect(page).toHaveURL(/\/desk\/ai\/analysis$/);
-    await expect
-      .poll(async () => (await sidebar.boundingBox())?.x ?? 0)
-      .toBeLessThan(0);
+    await expect(drawer).toBeHidden();
 
     await page.setViewportSize({ width: 390, height: 600 });
     await page.locator(".desk-menu-button:visible").last().click();
-    await expect(page.locator(".desk-user-card:visible").last()).toBeVisible();
+    const userCard = drawer.locator(".desk-user-card");
+    await expect(userCard).toBeVisible();
     await expectNoHorizontalOverflow(page, 390);
-    const userCardBox = await page
-      .locator(".desk-user-card:visible")
-      .last()
-      .boundingBox();
+    const userCardBox = await userCard.boundingBox();
     expect(
       (userCardBox?.y ?? 0) + (userCardBox?.height ?? 0),
     ).toBeLessThanOrEqual(600);
@@ -312,11 +306,16 @@ test.describe("AI assistant settings", () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/desk\/ai\/analysis$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-    await expect(page.getByRole("button", { name: "AI 助手" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "AI 分析" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await page.getByRole("button", { name: "打开导航" }).click();
+    const chineseDrawer = page.getByRole("dialog", { name: "工作台导航" });
+    await expect(
+      chineseDrawer.getByRole("button", { name: "AI 助手" }),
+    ).toBeVisible();
+    await expect(
+      chineseDrawer.getByRole("link", { name: "AI 分析" }),
+    ).toHaveAttribute("aria-current", "page");
+    await chineseDrawer.getByRole("button", { name: "关闭导航" }).click();
+    await expect(chineseDrawer).toBeHidden();
     await page.getByRole("button", { name: "新增分析服务" }).first().click();
     await expect(
       page.getByRole("dialog", { name: "新增分析服务" }),
@@ -404,7 +403,7 @@ test.describe("AI assistant settings", () => {
       editDialog.getByText("Keep current key", { exact: false }),
     ).toBeVisible();
     await expect(editDialog.getByLabel(/API key|New API key/)).toHaveCount(0);
-    await editDialog.getByLabel("Replace key").check();
+    await editDialog.getByRole("radio", { name: /^Replace key/ }).check();
     await editDialog.getByRole("button", { name: "Save provider" }).click();
     await expect(editDialog.getByText("Enter an API key.")).toBeVisible();
     await editDialog.getByLabel(/New API key/).fill("sk-e2e-secret-rotated");
@@ -572,7 +571,9 @@ test.describe("AI assistant settings", () => {
       key: "sk-e2e-vector-secret",
     });
     await addDialog
-      .getByLabel("Explicitly request 1024-dimensional vectors")
+      .getByRole("checkbox", {
+        name: /^Explicitly request 1024-dimensional vectors/,
+      })
       .check();
     await addDialog.getByRole("button", { name: "Save provider" }).click();
     await expect(page.getByText("Provider saved")).toBeVisible();
@@ -592,7 +593,9 @@ test.describe("AI assistant settings", () => {
       .click();
     const editDialog = openProviderDialog(page, /Edit vector provider/);
     await expect(
-      editDialog.getByLabel("Explicitly request 1024-dimensional vectors"),
+      editDialog.getByRole("checkbox", {
+        name: /^Explicitly request 1024-dimensional vectors/,
+      }),
     ).toBeChecked();
     await editDialog.getByLabel(/Display name/).fill("E2E Vector A renamed");
     await editDialog.getByRole("button", { name: "Save provider" }).click();
@@ -682,7 +685,9 @@ test.describe("AI assistant settings", () => {
       .getByRole("button", { name: /Edit/ })
       .click();
     const dialog = openProviderDialog(page, /Edit vector provider/);
-    await expect(dialog.getByLabel(/Keep current key/)).toBeChecked();
+    await expect(
+      dialog.getByRole("radio", { name: /^Keep current key/ }),
+    ).toBeChecked();
 
     await dialog
       .getByLabel(/API Base URL/)
@@ -695,7 +700,7 @@ test.describe("AI assistant settings", () => {
     ).toBeVisible();
     expect(patchCount).toBe(0);
 
-    await dialog.getByLabel("Replace key").check();
+    await dialog.getByRole("radio", { name: /^Replace key/ }).check();
     await dialog.getByLabel(/New API key/).fill("sk-replacement-key");
     await dialog.getByRole("button", { name: "Save provider" }).click();
     await expect.poll(() => listHeld).toBe(true);
@@ -899,9 +904,9 @@ test.describe("AI assistant settings", () => {
     });
     await expect(confirm).toBeDisabled();
     await switchDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await expect(confirm).toBeEnabled();
     await confirm.click();
@@ -947,9 +952,9 @@ test.describe("AI assistant settings", () => {
     });
     await expect(zeroConfirm).toBeDisabled();
     await zeroDialog
-      .getByLabel(
-        "I understand that published Public knowledge may be sent to the new service—including articles published before this switch completes—and that knowledge coverage may drop until any rebuild finishes.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that published Public knowledge may be sent to the new service—including articles published before this switch completes—and that knowledge coverage may drop until any rebuild finishes.",
+      })
       .check();
     await expect(zeroConfirm).toBeEnabled();
     await zeroConfirm.click();
@@ -983,9 +988,9 @@ test.describe("AI assistant settings", () => {
       "Until the rebuild finishes, knowledge coverage may drop temporarily and some retrieval may return “Insufficient knowledge”.",
     );
     await freshDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await freshDialog
       .getByRole("button", { name: "Switch and rebuild" })
@@ -1018,9 +1023,9 @@ test.describe("AI assistant settings", () => {
       name: "Switch and rebuild",
     });
     await unavailableDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await expect(unavailableConfirm).toBeDisabled();
     await unavailableDialog.getByRole("button", { name: "Cancel" }).click();
@@ -1050,9 +1055,9 @@ test.describe("AI assistant settings", () => {
       name: "Switch and rebuild",
     });
     await cachedZeroDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await expect(cachedZeroConfirm).toBeDisabled();
     await cachedZeroDialog.getByRole("button", { name: "Cancel" }).click();
@@ -1212,9 +1217,9 @@ test.describe("AI assistant settings", () => {
       name: "Confirm vector provider switch",
     });
     await switchDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await switchDialog
       .getByRole("button", { name: "Switch and rebuild" })
@@ -1371,9 +1376,9 @@ test.describe("AI assistant settings", () => {
       name: "Confirm vector provider switch",
     });
     await switchDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await switchDialog
       .getByRole("button", { name: "Switch and rebuild" })
@@ -1509,9 +1514,9 @@ test.describe("AI assistant settings", () => {
       name: "Confirm vector provider switch",
     });
     await switchDialog
-      .getByLabel(
-        "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
-      )
+      .getByRole("checkbox", {
+        name: "I understand that document indexing and ticket queries will use the new service, and that knowledge coverage may drop temporarily during the rebuild.",
+      })
       .check();
     await switchDialog
       .getByRole("button", { name: "Switch and rebuild" })

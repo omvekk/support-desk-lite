@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu } from "@base-ui/react/menu";
 import {
   CheckCircle2,
   ChevronDown,
@@ -10,6 +9,12 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TabsList, TabsTab } from "@/components/ui/tabs";
 import { ticketButtonPrimaryFootClass } from "../ticket-button-classes";
 
@@ -72,46 +77,45 @@ export function SendIntentMenu({
   const t = useTranslations("tickets");
 
   return (
-    <Menu.Root modal={false} open={open} onOpenChange={onOpenChange}>
-      <Menu.Trigger
+    <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
+      <DropdownMenuTrigger
         aria-label={t("replyStatusActions")}
         className={`${ticketButtonPrimaryFootClass} ticket-send-menu-toggle min-w-8 rounded-l-none border-l border-l-[rgb(255_255_255/28%)] px-[7px] active:translate-y-0!`}
         disabled={disabled}
         render={<Button type="button" />}
       >
         <ChevronDown aria-hidden="true" size={14} />
-      </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner align="end" side="top" sideOffset={6}>
-          <Menu.Popup
-            aria-label={t("replyStatusActions")}
-            className={sendMenuClass}
-          >
-            <div className="ticket-send-menu__note px-[9px] pt-[7px] pb-1 text-[11.5px] leading-[1.4] text-muted-foreground">
-              {t("replyStatusActions")}
-            </div>
-            <Menu.Item
-              className={sendMenuItemClass}
-              closeOnClick={false}
-              disabled={disabled}
-              onClick={() => onSend("waiting_customer")}
-            >
-              <Clock3 aria-hidden="true" size={14} />
-              {t("sendAndMarkWaiting")}
-            </Menu.Item>
-            <Menu.Item
-              className={sendMenuItemClass}
-              closeOnClick={false}
-              disabled={disabled}
-              onClick={() => onSend("resolved")}
-            >
-              <CheckCircle2 aria-hidden="true" size={14} />
-              {t("sendAndMarkResolved")}
-            </Menu.Item>
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        aria-label={t("replyStatusActions")}
+        className={sendMenuClass}
+        side="top"
+        sideOffset={6}
+      >
+        <div className="ticket-send-menu__note px-[9px] pt-[7px] pb-1 text-[11.5px] leading-[1.4] text-muted-foreground">
+          {t("replyStatusActions")}
+        </div>
+        <DropdownMenuItem
+          className={sendMenuItemClass}
+          closeOnClick={false}
+          disabled={disabled}
+          onClick={() => onSend("waiting_customer")}
+        >
+          <Clock3 aria-hidden="true" size={14} />
+          {t("sendAndMarkWaiting")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className={sendMenuItemClass}
+          closeOnClick={false}
+          disabled={disabled}
+          onClick={() => onSend("resolved")}
+        >
+          <CheckCircle2 aria-hidden="true" size={14} />
+          {t("sendAndMarkResolved")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

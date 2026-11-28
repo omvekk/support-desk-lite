@@ -109,10 +109,12 @@ test.describe("Demo Mode Agent management", () => {
     await resetDialog.getByRole("button", { name: "Close" }).click();
 
     await activeRow.getByRole("button", { name: "Disable 陈牧" }).click();
-    const disableDialog = page.getByRole("dialog", {
-      name: "Disable this Agent?",
+    const disableDialog = page.getByRole("dialog").filter({
+      has: page.getByRole("heading", { name: "Disable agent account" }),
     });
-    await disableDialog.getByRole("button", { name: "Disable Agent" }).click();
+    await disableDialog
+      .getByRole("button", { name: "Disable account" })
+      .click();
     await expect(disableDialog.getByRole("alert")).toHaveText(
       "This action is unavailable in demo mode.",
     );

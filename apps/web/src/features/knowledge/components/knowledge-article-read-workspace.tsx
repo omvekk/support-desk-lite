@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { z } from "zod";
+import { Badge } from "@/components/ui/badge";
 import { currentUserQueryOptions } from "@/features/auth/queries";
 import { MarkdownPreview } from "@/features/knowledge/components/markdown-preview";
 import {
@@ -197,13 +198,13 @@ export function KnowledgeArticleReadWorkspace({
             {published.title}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-            <span className="inline-flex h-5 items-center rounded-[5px] bg-accent px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-accent-foreground">
+            <Badge className="h-5 rounded-[5px] border-0 bg-accent px-1.5 py-0 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-accent-foreground">
               {categoryName}
-            </span>
+            </Badge>
             {draftState ? (
-              <span className="inline-flex h-5 items-center rounded-[5px] bg-warning-soft px-1.5 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-warning">
+              <Badge className="h-5 rounded-[5px] border-0 bg-warning-soft px-1.5 py-0 text-[11.5px] font-semibold tracking-[0.02em] whitespace-nowrap text-warning">
                 {tList(`state.${draftState}`)}
-              </span>
+              </Badge>
             ) : null}
             <span className="text-[13px]">
               {t(`visibilityList.${published.visibility}`)}
@@ -217,12 +218,12 @@ export function KnowledgeArticleReadWorkspace({
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
               <Sparkles aria-hidden size={14} />
               <span>{t("indexingLineTitle")}</span>
-              <span
-                className={`inline-flex h-6 items-center gap-1.5 rounded-full border px-2 text-xs font-semibold whitespace-nowrap ${indexBadgeClass(indexing.status)}`}
+              <Badge
+                className={`h-6 gap-1.5 rounded-full px-2 py-0 text-xs font-semibold whitespace-nowrap ${indexBadgeClass(indexing.status)}`}
               >
                 <IndexBadgeIcon status={indexing.status} />
                 {tEditor(`indexing.badge.${indexing.status}`)}
-              </span>
+              </Badge>
               <span>{t("indexingLineHint")}</span>
             </div>
           ) : null}
