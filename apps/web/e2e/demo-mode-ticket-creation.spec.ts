@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./created-ticket-cleanup";
 import { expectNoHorizontalOverflow } from "./layout-helpers";
 
 async function signInAsCustomer(page: Page) {
@@ -120,6 +121,7 @@ test.describe("Full-business ticket writes", () => {
   test.skip(process.env.E2E_BUSINESS_READ_ONLY !== "false");
 
   test("Customer creates a ticket and sends a reply through the usual flow", async ({
+    createTicketSubject,
     page,
   }) => {
     test.setTimeout(60_000);
@@ -131,7 +133,7 @@ test.describe("Full-business ticket writes", () => {
       .getByRole("link", { name: "Create ticket" })
       .click();
 
-    const subject = `Full-business browser ticket ${Date.now()}`;
+    const subject = createTicketSubject("Full-business browser ticket");
     const description = "This ticket and its reply should persist normally.";
     await page.getByLabel("Subject").fill(subject);
     await page.getByLabel("Description").fill(description);

@@ -1,7 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { authFixture, ticketAdminFixture } from "./auth-fixture";
-
-const subject = "Ticket 08 browser: reassignment access fixture";
+import { test } from "./created-ticket-cleanup";
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -26,6 +25,7 @@ async function selectOption(page: Page, label: string, optionLabel: string) {
 }
 
 test("Admin can transfer an open ticket and the former Agent's next request is denied", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
@@ -35,6 +35,9 @@ test("Admin can transfer an open ticket and the former Agent's next request is d
   await signIn(page, "lin.zhixia@northwind.example", "support-demo");
   await expect(page).toHaveURL(/\/portal\/tickets$/);
   await page.getByRole("link", { name: "Create ticket" }).click();
+  const subject = createTicketSubject(
+    "Ticket 08 browser: reassignment access fixture",
+  );
   await page.getByLabel("Subject").fill(subject);
   await page
     .getByLabel("Description")
