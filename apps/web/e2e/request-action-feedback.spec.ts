@@ -163,6 +163,10 @@ test("Customer retries and sign-out show localized progress without duplicate re
   test.setTimeout(150_000);
   await page.waitForTimeout(10_100);
   await signIn(page);
+  // Let the sign-in redirect finish loading before intercepting list retries.
+  await expect(
+    page.getByRole("region", { name: "Your tickets" }),
+  ).toHaveAttribute("aria-busy", "false");
   for (const zh of [false, true]) {
     await page.context().addCookies([
       {
@@ -228,6 +232,10 @@ test("Support Desk and Overview retries retain progress until requests settle", 
   test.setTimeout(150_000);
   await page.waitForTimeout(10_100);
   await signIn(page, true);
+  // Let the sign-in redirect finish loading before intercepting Overview retries.
+  await expect(
+    page.getByRole("region", { name: "Tickets by status" }),
+  ).toBeVisible();
   for (const zh of [false, true]) {
     await page.context().addCookies([
       {

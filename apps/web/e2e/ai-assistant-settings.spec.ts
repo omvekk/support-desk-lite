@@ -1711,7 +1711,9 @@ test.describe("AI assistant settings", () => {
 
     await signIn(page, demoAdmin.email, demoAdmin.password);
     await page.goto("/desk/ai/analysis");
-    await expect(page.getByText("Current default")).toBeVisible();
+    await expect(
+      page.getByText("Current default", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Read-only mode")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Add analysis provider" }).first(),
