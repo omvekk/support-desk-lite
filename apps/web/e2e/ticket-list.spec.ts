@@ -1,5 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 
 const apiOrigin = "http://127.0.0.1:4410";
 
@@ -50,12 +51,12 @@ async function openAsAdmin(browser: Browser) {
 }
 
 test("Customer and Admin lists keep their scope, filters, paging, and locale", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
   test.setTimeout(90_000);
-  const testRunId = Date.now().toString();
-  const pageSubject = `Ticket list pagination check ${testRunId}`;
+  const pageSubject = createTicketSubject("Ticket list pagination check");
   // The previous production journey authenticates two identities. Let the
   // shared Better Auth per-IP window expire before this test starts.
   await page.waitForTimeout(10_000);
@@ -73,9 +74,8 @@ test("Customer and Admin lists keep their scope, filters, paging, and locale", a
   await page.getByRole("link", { name: "Back to my tickets" }).click();
   await expect(page).toHaveURL(/\/portal\/tickets$/);
 
-  const extraSubjects = Array.from(
-    { length: 10 },
-    (_, index) => `Ticket list overflow ${index + 1} ${testRunId}`,
+  const extraSubjects = Array.from({ length: 10 }, (_, index) =>
+    createTicketSubject(`Ticket list overflow ${index + 1}`),
   );
   const writes = await page.evaluate(
     async ({ apiUrl, subjects }) => {
