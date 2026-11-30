@@ -1,0 +1,349 @@
+# 第一版 CI。只做检查、类型、隔离库上的 Vitest、生产构建和 Playwright。
+# 不构建或推送镜像，不登录 GHCR，也不部署。
+# 直接 push 到 develop / main 不会触发；只有指向这两条分支的 PR，以及手动 workflow_dispatch。
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+# 设置任一权限后，其余权限默认为 none。checkout 只需要读取仓库。
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_CACHE_DIR: ${{ github.workspace }}/.turbo/cache
+  TURBO_DAEMON: "false"
+  TURBO_TELEMETRY_DISABLED: "1"
+  # 与 scripts/test-services.sh 和 compose.test.yaml 的隔离实例一致。
+  # 这是已提交的测试凭据，不是生产密钥，所以不放进 GitHub Secrets。
+  # Playwright 自己把 Redis 写死为同一地址；Vitest 通过 Turbo 读取 TEST_REDIS_URL。
+  TEST_DATABASE_URL: postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test
+  TEST_REDIS_URL: redis://127.0.0.1:56379/0
+
+jobs:
+  lint:
+    name: Biome
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack
+        run: |
+          npm install --global corepack@0.36.0
+          corepack enable
+
+      - name: Resolve pnpm store
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: |
+          node --version
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: corepack pnpm lint
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack
+        run: |
+          npm install --global corepack@0.36.0
+          corepack enable
+
+      - name: Resolve pnpm store
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: |
+          node --version
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Cache Turbo
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+
+      # turbo.json 里 typecheck 依赖 ^build，会先编译 workspace 依赖。
+      - name: Typecheck
+        run: corepack pnpm typecheck
+
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack
+        run: |
+          npm install --global corepack@0.36.0
+          corepack enable
+
+      - name: Resolve pnpm store
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: |
+          node --version
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Cache Turbo
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+
+      - name: Check Docker Compose
+        run: docker compose version
+
+      # 本 Job 独占一台 Runner。不要和 e2e 合到同一台机器的同一个隔离库上：
+      # docs/environment.md 要求先 Vitest，再 Playwright；E2E 会留下 seed 数据。
+      - name: Start test services
+        timeout-minutes: 15
+        run: corepack pnpm test:services:up
+
+      - name: Run Vitest
+        timeout-minutes: 35
+        run: corepack pnpm test
+
+      - name: Stop test services
+        if: always()
+        timeout-minutes: 5
+        run: |
+          if [[ -f scripts/test-services.sh ]]; then
+            bash scripts/test-services.sh down
+          fi
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack
+        run: |
+          npm install --global corepack@0.36.0
+          corepack enable
+
+      - name: Resolve pnpm store
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: |
+          node --version
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Cache Turbo
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+
+      # next build 会把 NEXT_PUBLIC_API_URL 写进浏览器包。
+      # 与 Playwright 的 API origin 保持一致，避免这条检查和 E2E 编译出两份不同的客户端。
+      # 文档约定生产构建不需要 API_INTERNAL_URL；这里不注入它。
+      - name: Build
+        timeout-minutes: 20
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4410
+        run: corepack pnpm build
+
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      # 必须是字符串。未设置时 playwright.config.ts 默认为 false，这里写明默认套件。
+      E2E_BUSINESS_READ_ONLY: "false"
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Enable Corepack
+        run: |
+          npm install --global corepack@0.36.0
+          corepack enable
+
+      - name: Resolve pnpm store
+        id: pnpm-store
+        run: echo "path=$(corepack pnpm store path)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-
+
+      - name: Install dependencies
+        run: |
+          node --version
+          corepack pnpm --version
+          corepack pnpm install --frozen-lockfile
+
+      - name: Cache Turbo
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      # webServer 跑的是 `pnpm start`（API dist 与 Next standalone），不是 dev。
+      # global setup 的 seed:demo 也执行 dist/demo/seed-cli.js。
+      # 产物留在本 Job，不从 Build Job 下载：pnpm 符号链接和 standalone 追踪不适合跨 Runner 搬移。
+      - name: Build production artifacts
+        timeout-minutes: 20
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:4410
+        run: corepack pnpm build
+
+      # --with-deps 安装 Chromium 的系统库。浏览器本体走上面的缓存；系统库每次安装。
+      - name: Install Playwright Chromium
+        timeout-minutes: 15
+        run: corepack pnpm --filter @repo/web exec playwright install --with-deps chromium
+
+      - name: Check Docker Compose
+        run: docker compose version
+
+      - name: Start test services
+        timeout-minutes: 15
+        run: corepack pnpm test:services:up
+
+      # 不设置 CAPTURE_EVIDENCE。evidence 规格会自行 skip。
+      # 只读 Demo 套件在 E2E_BUSINESS_READ_ONLY=true 时才运行，需要另一次 Playwright 进程。
+      - name: Run Playwright
+        timeout-minutes: 50
+        run: corepack pnpm --filter @repo/web test:e2e
+
+      - name: Stop test services
+        if: always()
+        timeout-minutes: 5
+        run: |
+          if [[ -f scripts/test-services.sh ]]; then
+            bash scripts/test-services.sh down
+          fi
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 7
