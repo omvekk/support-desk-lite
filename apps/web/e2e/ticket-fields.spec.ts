@@ -1,5 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -45,6 +46,7 @@ async function selectOption(page: Page, label: string, optionLabel: string) {
 }
 
 test("staff can independently confirm ticket fields while drafts survive errors and locale changes", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
@@ -54,7 +56,7 @@ test("staff can independently confirm ticket fields while drafts survive errors 
   await signIn(page, "lin.zhixia@northwind.example", "support-demo");
   await expect(page).toHaveURL(/\/portal\/tickets$/);
   await page.goto("/portal/tickets/new");
-  const subject = `Ticket 09 browser field confirmation ${Date.now()}`;
+  const subject = createTicketSubject("Ticket 09 browser field confirmation");
   await page.getByLabel("Subject").fill(subject);
   await page
     .getByLabel("Description")

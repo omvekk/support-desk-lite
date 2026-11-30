@@ -1,5 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 import { demoTicketId } from "./demo-fixtures";
 
 async function expectLayoutStableDuringBusy(page: Page) {
@@ -162,6 +163,10 @@ test("Customer retries and sign-out show localized progress without duplicate re
   test.setTimeout(150_000);
   await page.waitForTimeout(10_100);
   await signIn(page);
+  // Let the sign-in redirect finish loading before intercepting list retries.
+  await expect(
+    page.getByRole("region", { name: "Your tickets" }),
+  ).toHaveAttribute("aria-busy", "false");
   for (const zh of [false, true]) {
     await page.context().addCookies([
       {
@@ -227,6 +232,10 @@ test("Support Desk and Overview retries retain progress until requests settle", 
   test.setTimeout(150_000);
   await page.waitForTimeout(10_100);
   await signIn(page, true);
+  // Let the sign-in redirect finish loading before intercepting Overview retries.
+  await expect(
+    page.getByRole("region", { name: "Tickets by status" }),
+  ).toBeVisible();
   for (const zh of [false, true]) {
     await page.context().addCookies([
       {
@@ -333,6 +342,7 @@ async function failedSubmission(
 }
 
 test("submission and field-save feedback preserves independent drafts after failure and success", async ({
+  createTicketSubject,
   page,
 }) => {
   test.setTimeout(150_000);
@@ -340,9 +350,8 @@ test("submission and field-save feedback preserves independent drafts after fail
   await page.waitForTimeout(10_100);
   await signIn(page);
   await page.goto("/portal/tickets/new");
-  await page
-    .getByLabel("Subject", { exact: false })
-    .fill("Request action feedback fixture");
+  const subject = createTicketSubject("Request action feedback fixture");
+  await page.getByLabel("Subject", { exact: false }).fill(subject);
   await page
     .getByLabel("Description", { exact: false })
     .fill(
@@ -358,9 +367,7 @@ test("submission and field-save feedback preserves independent drafts after fail
     { en: /Creating/, zh: /正在创建/ },
     "feedback-create-en",
   );
-  await expect(page.locator("#ticket-subject")).toHaveValue(
-    "Request action feedback fixture",
-  );
+  await expect(page.locator("#ticket-subject")).toHaveValue(subject);
   await page
     .getByRole("button", { name: "Submit ticket", exact: true })
     .click();

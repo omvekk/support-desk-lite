@@ -1,5 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 import { demoTicketId } from "./demo-fixtures";
 
 async function signIn(
@@ -217,13 +218,14 @@ test("staff drafts survive a failed background messages poll", async ({
 });
 
 test("customer public reply draft survives detail refresh failure", async ({
+  createTicketSubject,
   page,
 }) => {
   test.setTimeout(90_000);
   await page.waitForTimeout(10_100);
   await signIn(page, "lin.zhixia@northwind.example", "support-demo");
   await page.goto("/portal/tickets/new");
-  const subject = `Customer refresh draft ${Date.now()}`;
+  const subject = createTicketSubject("Customer refresh draft");
   await page.getByLabel("Subject").fill(subject);
   await page.getByLabel("Description").fill("Customer draft retention.");
   await page.getByRole("button", { name: "Submit ticket" }).click();

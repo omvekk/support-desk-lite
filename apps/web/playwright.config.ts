@@ -32,7 +32,8 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "corepack pnpm --filter @repo/api start",
+      command:
+        "corepack pnpm --filter @repo/api exec tsx scripts/e2e-server.ts",
       url: `${apiOrigin}/health`,
       reuseExistingServer: false,
       timeout: 60_000,

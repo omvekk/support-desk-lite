@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -9,6 +10,7 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test("status select reopens a ticket and only sends a reply intent for waiting or resolved", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
@@ -20,7 +22,7 @@ test("status select reopens a ticket and only sends a reply intent for waiting o
   await page.goto("/portal/tickets/new");
   await page
     .getByLabel("Subject")
-    .fill(`Ticket 05 status intent ${Date.now()}`);
+    .fill(createTicketSubject("Ticket 05 status intent"));
   await page
     .getByLabel("Description")
     .fill("This browser journey checks status intents and reopening.");

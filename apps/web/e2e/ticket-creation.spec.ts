@@ -1,15 +1,7 @@
-import {
-  type Browser,
-  expect,
-  type Page,
-  type Route,
-  test,
-} from "@playwright/test";
+import { type Browser, expect, type Page, type Route } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 import { detailHeadStatus, expectNoHorizontalOverflow } from "./layout-helpers";
-
-const ticketSubject =
-  "Ticket 06 browser fixture: Export report timeout from browser";
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
@@ -40,6 +32,7 @@ async function openAsAdmin(
 }
 
 test("customer creates a ticket and both roles open its localized responsive details", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
@@ -64,6 +57,9 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
 
+  const ticketSubject = createTicketSubject(
+    "Ticket 06 browser fixture: Export report timeout from browser",
+  );
   await page.getByLabel("Subject").fill(ticketSubject);
   await page
     .getByLabel("Description")
@@ -520,9 +516,13 @@ test("customer creates a ticket and both roles open its localized responsive det
     `**/api/v1/tickets/${ticketId}/messages**`,
     rejectResolve,
   );
-  await staff.page
-    .getByRole("button", { name: "Send reply and change status" })
-    .click();
+  const replyStatusMenuToggle = staff.page.getByRole("button", {
+    name: "Send reply and change status",
+  });
+  const sendAndResolve = staff.page
+    .getByRole("menu", { name: "Send reply and change status" })
+    .getByRole("menuitem", { name: "Send and mark Resolved", exact: true });
+  await replyStatusMenuToggle.click();
   await staff.page.screenshot({
     path: "test-results/ticket-staff-status-menu-en-desktop.png",
     fullPage: true,
@@ -560,9 +560,8 @@ test("customer creates a ticket and both roles open its localized responsive det
   await staff.page.getByRole("button", { name: "切换到英文" }).click();
   await expect(staff.page.locator("html")).toHaveAttribute("lang", "en");
   await staff.page.setViewportSize({ width: 1440, height: 1000 });
-  await staff.page
-    .getByRole("button", { name: "Send and mark Resolved" })
-    .click();
+  await replyStatusMenuToggle.click();
+  await sendAndResolve.click();
   await expect(
     staff.page.getByRole("alert").filter({
       hasText: "Could not send the reply",
@@ -578,9 +577,8 @@ test("customer creates a ticket and both roles open its localized responsive det
     `**/api/v1/tickets/${ticketId}/messages**`,
     rejectResolve,
   );
-  await staff.page
-    .getByRole("button", { name: "Send and mark Resolved" })
-    .click();
+  await replyStatusMenuToggle.click();
+  await sendAndResolve.click();
   await expect(detailHeadStatus(staff.page)).toHaveText(/Resolved/);
   await expect(
     staff.page.locator(".ticket-message__text").filter({

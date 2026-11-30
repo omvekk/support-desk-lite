@@ -1,8 +1,8 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { ticketAdminFixture } from "./auth-fixture";
+import { test } from "./created-ticket-cleanup";
 import { expectNoHorizontalOverflow } from "./layout-helpers";
 
-const subject = "Ticket 10 browser fixture: asynchronous analysis";
 const description =
   "The July billing export fails after I apply the date filter and returns a 504 response.";
 
@@ -26,6 +26,7 @@ async function expectMobileSidebarClosed(page: Page) {
 }
 
 test("staff detail displays safe AI analysis states in both locales and responsive views", async ({
+  createTicketSubject,
   browser,
   page,
 }) => {
@@ -35,6 +36,9 @@ test("staff detail displays safe AI analysis states in both locales and responsi
   await signIn(page, "lin.zhixia@northwind.example", "support-demo");
   await expect(page).toHaveURL(/\/portal\/tickets$/);
   await page.goto("/portal/tickets/new");
+  const subject = createTicketSubject(
+    "Ticket 10 browser fixture: asynchronous analysis",
+  );
   await page.getByLabel("Subject").fill(subject);
   await page.getByLabel("Description").fill(description);
   await page.getByRole("button", { name: "Submit ticket" }).click();

@@ -182,7 +182,10 @@ test("selected controls keep their fill on hover and selects keep one focus ring
 
   // The ghost button behind the Knowledge nav toggle must not leak its hover
   // background into the dark sidebar; the frozen baseline has no hover fill.
-  const knowledge = page.locator("button[aria-controls=desk-knowledge-subnav]");
+  const knowledge = page.getByRole("button", {
+    name: "Knowledge",
+    exact: true,
+  });
   await expect(knowledge).toBeVisible();
   const hoverBefore = await knowledge.evaluate(
     (element) => getComputedStyle(element).backgroundColor,
