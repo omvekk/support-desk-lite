@@ -40,7 +40,7 @@ sha-<完整 Git SHA>-run-<GitHub Run ID>-<Attempt>
 NEXT_PUBLIC_API_URL=https://support.example.com
 ```
 
-它必须是非空的 HTTPS origin，不能带用户名、密码、路径、查询、fragment 或末尾斜杠。不要把它存成 Secret。检查工作流里的 `http://127.0.0.1:4410` 只给 Playwright 使用，不会进入发布镜像。
+它必须是非空的 HTTPS origin，不能带用户名、密码、路径、查询、fragment 或末尾斜杠。不要把它存成 Secret。检查工作流里的 `http://127.0.0.1:4410` 只用于 CI 的生产构建和 Playwright，不会进入发布镜像。
 
 这个值在构建 Web 镜像时写入浏览器代码。修改域名后必须重新发布 Web 镜像，再在 Coolify 里换成新的 `IMAGE_TAG`。只改 Coolify 运行环境不会改变已经构建的前端代码。
 
@@ -79,7 +79,7 @@ Coolify 拉取私有镜像时使用另一份凭据。GitHub 文档说明 GitHub 
 
 API 与 Worker 加入网络 `app` 和 `support-desk-data`。Web 只加入 `app`。`migrate` 只加入 `support-desk-data`。跨 Compose 项目不能使用 `depends_on`。Web 可以等待同一项目里的 API 健康检查。容器内地址是 `postgres:5432`、`redis:6379` 和 `http://api:4000`。
 
-Coolify 文档说明托管的命名卷会被加上资源标识前缀，`external: true` 的卷会保留原名。这两份 Compose 的卷不是 external，因此服务器上的实际卷名可能是 `<资源标识>_support-desk-postgres-data` 这种形式，而不是文件里的 `support-desk-postgres-data`。首次部署后打开 **Persistent Storages** 和 Deployable Compose，并用 `docker volume ls` 记录真实名称。不要删除数据资源来“重建”；新的资源标识会指向另一套空卷。
+Compose 里的卷名 `support-desk-postgres-data` 和 `support-desk-redis-data` 不随 Coolify 的显示名称变化。Coolify 文档说明托管卷还会加上资源标识前缀，`external: true` 的卷才保留原名。这两份 Compose 的卷不是 external，所以服务器上的实际名称可能是 `<资源标识>_support-desk-postgres-data`。这个前缀在同一个数据资源存续期间保持不变；删除并重建资源会换新的标识，并指向另一套空卷。首次部署后打开 **Persistent Storages** 和 Deployable Compose，用 `docker volume ls` 记下真实名称，以后只复用这一套卷。
 
 网络也要核对。数据文件声明 `name: support-desk-data`。部署后执行 `docker network ls`，确认这个名字存在，并且 PostgreSQL 与 Redis 接在上面。如果 Deployable Compose 把网络改成了别的名字，不要部署应用资源，先按该 Coolify 版本修正，使两个项目使用同一个网络。应用文件把 `support-desk-data` 标成 external，Compose 不会在应用项目里创建它。
 
@@ -157,9 +157,9 @@ docker run --rm --pull always \
   --network support-desk-data \
   --env DATABASE_URL \
   "ghcr.io/omvekk/support-desk-lite-migrate:${IMAGE_TAG}"
-status=$?
+migrate_status=$?
 unset DATABASE_URL
-echo "migrate_exit=${status}"
+echo "migrate_exit=${migrate_status}"
 ```
 
 `docker run` 的退出码就是迁移退出码。成功时它是 0，容器随后被 `--rm` 删除。运行期间 root 仍可能通过 `docker inspect` 看到环境变量；不要在容器还在时把 inspect 输出贴到日志或工单里。
@@ -221,9 +221,9 @@ docker run --rm -it \
   --env BETTER_AUTH_URL=https://support.example.com \
   "ghcr.io/omvekk/support-desk-lite-api:${IMAGE_TAG}" \
   node dist/auth/initialize-first-admin-cli.js
-status=$?
+admin_status=$?
 unset DATABASE_URL BETTER_AUTH_SECRET
-echo "admin_init_exit=${status}"
+echo "admin_init_exit=${admin_status}"
 ```
 
 按提示输入登录邮箱和密码。密码不回显。成功时退出码为 0。数据库里已经有 Admin 时，命令会拒绝初始化并保留现有数据。不要在这条路径之后再跑 Demo Seed。
@@ -246,9 +246,9 @@ docker run --rm \
   --env BETTER_AUTH_URL=https://support.example.com \
   "ghcr.io/omvekk/support-desk-lite-api:${IMAGE_TAG}" \
   node dist/demo/seed-cli.js
-status=$?
+seed_status=$?
 unset DATABASE_URL BETTER_AUTH_SECRET
-echo "seed_exit=${status}"
+echo "seed_exit=${seed_status}"
 ```
 
 Seed 不需要 `REDIS_URL`，也不调用在线 Provider。提供 `AI_PROVIDER_ENCRYPTION_KEY` 时，演示 Provider 配置用这把密钥加密；省略时使用代码里的 demo-only 测试密钥。重复执行不会清空现有业务数据。它不是每次部署的步骤。
@@ -356,11 +356,32 @@ docker exec "$POSTGRES_CONTAINER" \
 
 恢复只在数据库结构无法兼容时进行。恢复前：
 
-1. 停止 API、Web 和 Worker，避免继续写入。
+1. 停止 API、Web 和 Worker，避免继续写入。保持 PostgreSQL 容器运行。
 2. 写下恢复点，以及从该时点到现在会丢失的写入窗口。
-3. 先按上面的命令备份当前库。
-4. 记录操作时间和操作者。
-5. 使用与该备份同时期的 `AI_PROVIDER_ENCRYPTION_KEY`。密钥和库不匹配时，已保存的 Provider API Key 无法解密。当前没有轮换流程。
+3. 先按上面的命令备份当前库，确认 dump 文件非空。
+4. 记录操作时间、操作者和将要灌回的 dump 路径。
+5. 把 Coolify 里的 `AI_PROVIDER_ENCRYPTION_KEY` 换成与该 dump 同时期的密钥。密钥和库不匹配时，已保存的 Provider API Key 无法解密。当前没有轮换流程。
+
+然后把选定的 custom-format dump 灌回。`$DUMP` 是第 4 步记下的文件。容器内本地连接使用镜像自己的认证，密码不写进命令行：
+
+```sh
+docker exec -i "$POSTGRES_CONTAINER" \
+  pg_restore -U support_desk -d support_desk --clean --if-exists --exit-on-error \
+  < "$DUMP"
+restore_status=$?
+echo "restore_exit=${restore_status}"
+```
+
+`restore_exit` 不是 0 时，不要启动应用。退出码为 0 之后，再确认扩展和迁移表：
+
+```sh
+docker exec "$POSTGRES_CONTAINER" \
+  psql -U support_desk -d support_desk -v ON_ERROR_STOP=1 \
+  -c '\dx vector' \
+  -c 'SELECT count(*) FROM drizzle.__drizzle_migrations;'
+```
+
+这条 `pg_restore` 形式已在本机临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 库上执行过：先 `pg_dump -Fc`，删掉一张表后再灌回，退出码为 0，行回到库中。那不是生产库，也不是本项目的完整 schema。生产恢复后仍要用上面的查询核对 `vector` 和 `drizzle.__drizzle_migrations`，再按恢复点部署对应的 `IMAGE_TAG`。
 
 不要删除 PostgreSQL 或 Redis 的数据卷。应用容器本身不保存业务文件。
 
