@@ -6,7 +6,7 @@ Actions 不登录 VPS，不调用 Coolify API，不修改 Coolify 里的 `IMAGE_
 
 本文命令对应仓库里的 [compose.coolify.yaml](../compose.coolify.yaml)。PostgreSQL 和 Redis 是 Coolify 里的独立 Database 资源，不在这份 Compose 里。根目录 [compose.yaml](../compose.yaml) 是原来的 1Panel 编排，Coolify 不使用它。变量模板是 [.env.production.example](../.env.production.example)。发布流程见 [CI/CD](cicd-overview.md)，变量契约见 [环境配置](environment.md)。
 
-本文没有在生产 VPS 上执行过。服务器上的项目名、工作目录和 Compose 文件以容器标签为准。已经停止的容器不会出现在 `docker ps` 里，要用 `docker ps -a`。不要猜 Coolify 的配置目录。
+本文没有在生产 VPS 上执行过。不要猜 Coolify 的配置目录。应用资源的 Stop 会删除业务容器，迁移不从这些容器读取 Compose 项目名或配置路径，而是在 destination 网络上执行独立的 `docker run`。
 
 ## 镜像
 
@@ -240,7 +240,7 @@ export GHCR_OWNER=omvekk
 
 把赋值右侧换成 Summary 里的整段标签，再执行检查。检查失败时后面的迁移不要运行。
 
-首次部署时应用 Compose 项目还不存在，只用 `docker run`。先在同一个 Linux 用户下完成上一节的 `docker login ghcr.io --password-stdin`。`DATABASE_URL` 用 `read -rs` 读入，值是 **Postgres URL (internal)**，不要改主机名。`DESTINATION_NETWORK` 是 Destinations 页面上的网络名：
+首次部署和以后的升级都用下面这条 `docker run`。先在同一个 Linux 用户下完成上一节的 `docker login ghcr.io --password-stdin`。`DATABASE_URL` 用 `read -rs` 读入，值是 **Postgres URL (internal)**，不要改主机名。`DESTINATION_NETWORK` 是 Destinations 页面上的网络名。升级时这三项分别使用新的 Release Summary 标签、同一个 destination 网络、同一条 Internal URL。Coolify 里保存的 `IMAGE_TAG` 要等 `migrate_exit=0` 之后再改。
 
 ```bash
 read -rs DATABASE_URL
@@ -260,71 +260,25 @@ if [[ "$migrate_status" -ne 0 ]]; then
 fi
 ```
 
-`set +e` 让失败的 `docker run` 把退出码留在 `migrate_status` 里，而不是被外层 `set -e` 吞掉后看起来像成功。成功时退出码是 0，`--rm` 会删除容器。运行期间 root 仍可能通过 `docker inspect` 看到环境变量；不要在容器还在时把 inspect 输出贴到日志或工单里。不要运行不带 `--quiet` 的 `docker compose config`，它会展开密钥。
+`set +e` 让失败的 `docker run` 把退出码留在 `migrate_status` 里，而不是被外层 `set -e` 吞掉后看起来像成功。成功时退出码是 0，`--rm` 会删除这次迁移容器。运行期间 root 仍可能通过 `docker inspect` 看到环境变量；不要在容器还在时把 inspect 输出贴到日志或工单里。不要运行不带 `--quiet` 的 `docker compose config`，它会展开密钥。
 
-应用资源已经创建过时，也可以用 Coolify 实际生成的 Compose 文件。容器停止后不会出现在 `docker ps` 中。用 `docker ps -a` 读取 API 容器上的 Compose 标签：
-
-```bash
-docker ps -a \
-  --filter label=com.docker.compose.service=api \
-  --format '{{.ID}} {{.Names}} {{.Status}} {{.Label "com.docker.compose.project"}} {{.Label "com.docker.compose.project.working_dir"}} {{.Label "com.docker.compose.project.config_files"}}'
-```
-
-本机用两份 Compose 文件启动过一个随后被停止的容器：`docker ps` 的匹配行数是 0，`docker ps -a` 仍能读到 `com.docker.compose.project`、`project.working_dir` 和 `project.config_files`。`config_files` 是逗号分隔的绝对路径；两份文件时标签里有两项。若列出多个 API 容器，选择属于这个 Coolify 应用的项目，不要选旧的测试项目。不要把标签里的路径改写成猜测的 `/data/coolify/...`。
-
-```bash
-PROJECT='从 com.docker.compose.project 复制'
-WORKDIR='从 com.docker.compose.project.working_dir 复制'
-CONFIG_FILES_RAW='从 com.docker.compose.project.config_files 复制，保留逗号'
-IFS=',' read -r -a CONFIG_FILES <<< "$CONFIG_FILES_RAW"
-file_args=()
-for config_file in "${CONFIG_FILES[@]}"; do
-  [[ -n "$config_file" ]] || continue
-  file_args+=(--file "$config_file")
-done
-if [[ "${#file_args[@]}" -eq 0 ]]; then
-  echo 'config_files label is empty' >&2
-  exit 1
-fi
-```
-
-Coolify 写在项目目录里的 `.env` 可能还是旧的 `IMAGE_TAG`。上面导出的 Shell 变量会覆盖这个文件，因此迁移用的是 Summary 里的新标签，而 Coolify 里保存的值要等迁移成功后再改。`DATABASE_URL` 继续来自该项目目录的环境文件；只有文件里没有它时，才用 `read -rs DATABASE_URL` 补上，并且不要回显。
-
-应用容器保持停止。然后只运行 migrate：
-
-```bash
-set +e
-docker compose \
-  --project-name "$PROJECT" \
-  --project-directory "$WORKDIR" \
-  "${file_args[@]}" \
-  --profile maintenance \
-  run --rm --no-deps migrate
-migrate_status=$?
-set -e
-echo "migrate_exit=${migrate_status}"
-if [[ "$migrate_status" -ne 0 ]]; then
-  exit "$migrate_status"
-fi
-```
-
-`--profile maintenance` 只把 `migrate` 纳入这次命令。`--no-deps` 不启动它的依赖。`--rm` 在结束后删除这次运行的容器。本机对一个含有已停止 `api` 和 `maintenance` profile 的 Compose 项目执行过同一组参数：`migrate` 退出码为 0，`api` 仍是 `exited`，没有被拉起。Coolify 没有文档化的按钮来单独运行这个 profile。GitHub Actions 不执行这条命令。
+升级不再使用 Coolify 生成的 Compose，也不执行 `docker ps -a` 去读 `com.docker.compose.project`、`project.working_dir` 或 `project.config_files`。Coolify v4.7.10 里，应用资源的 Stop 调用 `StopApplication` 时 `removeContainers` 默认为 true，随后对每个业务容器执行 `docker rm -f`。容器被删除后，`docker ps -a` 找不到旧的 API 容器，Compose 标签也不存在。这次 Stop 还会删除该应用自己的网络，不会停止 PostgreSQL 或 Redis，也不会删除 destination 网络。迁移容器靠 `--network "$DESTINATION_NETWORK"` 解析 Internal URL 里的 UUID。GitHub Actions 不执行这条命令。
 
 退出码不是 0 时，不要部署新版本。先看该容器日志，再查询 `drizzle.__drizzle_migrations`，确认哪些迁移已经写入，然后再决定重试或按备份恢复。本地 maintenance 镜像曾对临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 空库执行过默认命令：退出码为 0，`vector` 扩展版本是 0.8.7，`drizzle.__drizzle_migrations` 有 15 行。那是同一扩展版本的本地证明，生产 Database 资源使用 `pgvector/pgvector:0.8.7-pg18`。生产库的行数会随以后的迁移增加。这次使用的是本分支构建的本地镜像，不是尚未推送的 GHCR 标签。
 
 升级应用时的顺序是：
 
-1. 停止应用资源里的 API、Web 和 Worker。PostgreSQL 和 Redis 两个 Database 资源继续运行。不要删除它们的卷，也不要重启它们来“配合”应用发布。
-2. 确认 API、Web 和 Worker 容器已经停止。destination 网络上还会有 Coolify Proxy 和其他资源，不要要求这张网络只剩下数据库。
+1. 在应用资源上点 Stop，停掉 API、Web 和 Worker。PostgreSQL 和 Redis 两个 Database 资源继续运行。不要删除它们的卷，也不要重启它们来“配合”应用发布。
+2. 确认 API、Web 和 Worker 容器已经被删除。`docker ps -a` 只用来确认这个应用的业务容器已经消失，不用来读取 Compose 标签。PostgreSQL 容器仍在运行。destination 网络上还会有 Coolify Proxy 和其他资源，不要要求这张网络只剩下数据库。
 3. 备份 PostgreSQL，写到一个新的 dump 文件。
 4. 确认该文件存在且非空。
-5. 用新版本 migrate 镜像执行迁移。
+5. 用新的 `IMAGE_TAG` 执行上面的 `docker run`。备份缺失、为空或 `pg_dump` 退出码不是 0 时，不要执行这一步。
 6. 确认 `migrate_exit=0`。不是 0 就停在这里，不要 Deploy。
 7. 在应用资源把 `IMAGE_TAG` 改成这个新标签。不需要为此修改 Git 仓库，也不要改两个 Database 资源。
 8. 在应用资源点击 Deploy。
 9. 检查应用；可写模式再检查 Worker。
 
-第 2 步确认应用容器已经停止、PostgreSQL 容器仍在运行之后，再做第 3 步和第 4 步。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 里的主机名。下面这段核对镜像后把当前库写到一个新的 custom-format dump，并在旁边记下迁移行数。不要覆盖已有 dump。文件缺失、为空或 `pg_dump` 退出码不是 0 时，不要执行迁移：
+第 2 步确认应用容器已经被删除、PostgreSQL 容器仍在运行之后，再做第 3 步和第 4 步。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 里的主机名。下面这段核对镜像后把当前库写到一个新的 custom-format dump，并在旁边记下迁移行数。不要覆盖已有 dump。文件缺失、为空或 `pg_dump` 退出码不是 0 时，不要执行迁移：
 
 ```bash
 read -r POSTGRES_CONTAINER
@@ -478,24 +432,7 @@ AI_PROVIDER_ENCRYPTION_KEY=
 
 `DATABASE_URL` 和 `REDIS_URL` 仍粘贴 Internal URL。Compose 把 `REDIS_URL` 列为必填；只读 API 不会用它建队列。
 
-从可写切到只读时，先停止已经运行的 Worker。只改环境变量不会替换还在跑的旧进程，旧进程里可能仍是 `BUSINESS_READ_ONLY=false`。`PROJECT`、`WORKDIR` 和 `file_args` 用[迁移](#迁移)一节从 `docker ps -a` 标签得到的值。Worker 已经停止时也要查 `docker ps -a`，不能只看 `docker ps`：
-
-```bash
-docker compose \
-  --project-name "$PROJECT" \
-  --project-directory "$WORKDIR" \
-  "${file_args[@]}" \
-  --profile analysis \
-  stop worker
-docker compose \
-  --project-name "$PROJECT" \
-  --project-directory "$WORKDIR" \
-  "${file_args[@]}" \
-  --profile analysis \
-  rm -f worker
-```
-
-然后再改环境并 Deploy。若只读环境仍启动了 Worker，进程会在读取数据库和 Redis 之前打印说明并退出，退出码为 0。`restart: on-failure` 不会重启这次退出。
+从可写切到只读时，先在应用资源上点 Stop，等 API、Web 和 Worker 容器被删除，再改环境并 Deploy。只改环境变量不会替换还在跑的旧进程，旧进程里可能仍是 `BUSINESS_READ_ONLY=false`。不要用 `docker ps -a` 寻找 Compose 项目，也不要执行 `docker compose stop worker`。若只读环境仍启动了 Worker，进程会在读取数据库和 Redis 之前打印说明并退出，退出码为 0。`restart: on-failure` 不会重启这次退出。
 
 ## 镜像回滚
 
@@ -515,7 +452,7 @@ Coolify 的 PostgreSQL **Backups** 页可以另做计划备份。升级前的手
 
 恢复要连到维护库 `postgres`，先把 dump 灌进一个新建的空库，核对之后再改名替换 `support_desk`。这样失败的 `pg_restore` 不会清掉当前库。官方镜像的入口把 `POSTGRES_USER` 创建为 superuser，因此这个用户可以终止连接、删除、创建和重命名数据库，也可以在恢复时创建扩展。本机该镜像里 `SELECT rolsuper FROM pg_roles WHERE rolname = current_user` 的结果是 `t`。容器内本地套接字使用镜像初始化时的 trust，密码不写进命令行。不要改用一个非 superuser 来执行这些语句。
 
-先确认 API、Web 和 Worker 已经停止，PostgreSQL 容器仍在运行。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 的主机名。destination 网络上还有其他容器，不要按“网络里只剩数据库”来判断。
+先确认 API、Web 和 Worker 容器已经被删除，PostgreSQL 容器仍在运行。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 的主机名。destination 网络上还有其他容器，不要按“网络里只剩数据库”来判断。
 
 ```bash
 read -r POSTGRES_CONTAINER
