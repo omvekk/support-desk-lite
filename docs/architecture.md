@@ -167,7 +167,7 @@ AI 分析的任务入队与检测到的入队失败持久化由 `apps/api/src/an
 
 ## 请求地址和部署
 
-Next.js 服务端使用 `API_INTERNAL_URL`，浏览器使用构建时嵌入的 `NEXT_PUBLIC_API_URL`；两者必填，不提供隐式回退。Coolify 生产编排分成两份 Compose：`compose.coolify.data.yaml` 创建固定网络 `support-desk-data`，只承载 PostgreSQL 与 Redis；`compose.coolify.yaml` 里的 `app` 网络连接 Web 与 API。API 和 Worker 同时加入 `app` 与 `support-desk-data`，Web 只加入 `app`。容器内的 API 地址是 `http://api:4000`。根 `compose.yaml` 仍是原来的 1Panel 文件，使用 `SYSTEM_NETWORK` 指向的外部网络，不作为 Coolify 路径。Web 不代理 API，也不通过 Next.js Route Handler 实现后端。公开环境变量不得包含密钥，部署时确保 API 的 `WEB_ORIGIN` 与 Web origin 一致。步骤见 [部署文档](deployment.md)。
+Next.js 服务端使用 `API_INTERNAL_URL`，浏览器使用构建时嵌入的 `NEXT_PUBLIC_API_URL`；两者必填，不提供隐式回退。Coolify 生产分成三个资源：PostgreSQL 与 Redis 各是一个 Database 资源，业务应用使用 `compose.coolify.yaml`，只包含 API、Web、Worker 和 Migration。应用容器在 Compose 网络 `app` 上用服务名互访，容器内的 API 地址是 `http://api:4000`。数据库连接使用各自 Database 资源的 Internal URL，主机名是资源 UUID。根 `compose.yaml` 仍是原来的 1Panel 文件，使用 `SYSTEM_NETWORK` 指向的外部网络，不作为 Coolify 路径。Web 不代理 API，也不通过 Next.js Route Handler 实现后端。公开环境变量不得包含密钥，部署时确保 API 的 `WEB_ORIGIN` 与 Web origin 一致。步骤见 [部署文档](deployment.md)。
 
 ## API 契约
 

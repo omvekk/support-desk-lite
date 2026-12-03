@@ -10,7 +10,7 @@
 | 根 `.env`（模板 `.env.example`） | 仅供本地 `compose.dev.yaml` 配置 PostgreSQL、Redis 的五项初始化与端口变量。 |
 | `apps/api/.env.local`（模板 `apps/api/.env.example`） | 本地 API、Worker 运行时配置；数据库工具也从该文件读取目标连接。开发者验证 CLI 的输入不写入该模板。 |
 | `apps/web/.env.local`（模板 `apps/web/.env.example`） | 本地 Web 的公开 API 地址和服务端 API 地址。 |
-| 根 `.env.production.example` | Coolify 生产参数参考模板。数据资源与应用资源分开填写，不会自动加载。 |
+| 根 `.env.production.example` | Coolify 应用资源的生产参数参考模板。PostgreSQL 与 Redis 在独立 Database 资源里配置，不会自动加载。 |
 
 本地 Docker 镜像构建不需要 `.env.production`，实际环境文件不会进入构建上下文；Web 的 `NEXT_PUBLIC_API_URL` 通过 `--build-arg` 提供。VPS 只拉取镜像并注入运行配置，完整步骤见[部署文档](deployment.md)。
 
@@ -33,13 +33,13 @@
 | IMAGE_TAG                     | API、Web、Worker、Migration 共用的 GHCR 标签                 | 必填。从成功的 Release Summary 复制，不用 `latest`            | Compose 解析 / 拉取    | 否         |
 | API_IMAGE / WEB_IMAGE         | 根 `compose.yaml` 要拉取的镜像标签                           | 只供保留的 1Panel 编排文件使用，Coolify 不读取                | 容器创建 / 拉取        | 否         |
 | MAINTENANCE_IMAGE             | 旧 1Panel 文档中的迁移镜像标签                               | Coolify 不读取。迁移镜像由 `IMAGE_TAG` 选择 `support-desk-lite-migrate` | 手动运行               | 否         |
-| POSTGRES_DB / POSTGRES_USER   | `compose.dev.yaml` 与 `compose.coolify.data.yaml` 的数据库初始化 | 本地从根 `.env` 插值。Coolify 数据资源单独填写，不要复用开发口令 | Compose / 数据库初始化 | 否         |
-| POSTGRES_PASSWORD             | 上述两个 Compose 的数据库口令                                | 本地从根 `.env` 插值。生产用 `openssl rand -hex 32`，并写入 `DATABASE_URL` | Compose / 数据库初始化 | 是         |
-| POSTGRES_PORT / REDIS_PORT    | 本机开发数据库与 Redis 的发布端口                            | 只给 `compose.dev.yaml`，绑定 `127.0.0.1`。Coolify 不使用     | Compose 解析           | 否         |
-| REDIS_PASSWORD                | `compose.coolify.data.yaml` 的 Redis 认证                    | 数据资源必填。`openssl rand -hex 32`，并写入应用资源的 `REDIS_URL` | 数据 Compose 启动      | 是         |
-| SYSTEM_NETWORK                | 根 `compose.yaml` 的外部网络名                               | 只供保留的 1Panel 文件。Coolify 使用固定网络 `support-desk-data` | Compose 解析           | 否         |
+| POSTGRES_DB / POSTGRES_USER   | `compose.dev.yaml` 的数据库初始化；生产对应 Coolify PostgreSQL 的 Initial database 与 Username | 本地从根 `.env` 插值。生产在 Database 资源填写 `support_desk`，不要复用开发口令 | Compose / 数据库初始化 | 否         |
+| POSTGRES_PASSWORD             | 本地 Compose 的数据库口令；生产对应 Coolify PostgreSQL Password | 本地从根 `.env` 插值。生产用 `openssl rand -hex 32`，并原样粘贴 **Postgres URL (internal)** | Compose / 数据库初始化 | 是         |
+| POSTGRES_PORT / REDIS_PORT    | 本机开发数据库与 Redis 的发布端口                            | 只给 `compose.dev.yaml`，绑定 `127.0.0.1`。Coolify 不映射这些端口 | Compose 解析           | 否         |
+| REDIS_PASSWORD                | 生产 Coolify Redis 的 Password                               | Database 资源必填。`openssl rand -hex 32`。应用只粘贴 **Redis URL (internal)**，不要另写一份主机名 | Redis 启动             | 是         |
+| SYSTEM_NETWORK                | 根 `compose.yaml` 的外部网络名                               | 只供保留的 1Panel 文件。Coolify 应用 Compose 不读取它           | Compose 解析           | 否         |
 | API_HOST_PORT / WEB_HOST_PORT | 根 `compose.yaml` 映射到宿主机的端口                         | 只供保留的 1Panel 文件。Coolify 编排不映射宿主机端口          | Compose 解析           | 否         |
-| COMPOSE_PROFILES              | Compose 服务 profile                                         | 可写生产设为 `analysis`。不要写入 `maintenance`               | Compose 解析           | 否         |
+| COMPOSE_PROFILES              | Compose 服务 profile                                         | 公开 Demo 与可写部署都设为 `analysis`。不要写入 `maintenance` | Compose 解析           | 否         |
 
 `REDIS_URL` 使用 `redis://` 或 `rediss://`。路径中的数据库号决定 Redis DB；省略时使用 DB 0。主机端口决定连接端口；省略时使用 6379。TLS 只由 `rediss://` 决定。查询参数仅支持 `connectTimeout`（1–2147483647 毫秒的整数）和 `family`（`0`、`4` 或 `6`），两者会校验后作为数值连接选项传递。其他查询参数（包括 `db`、`port` 和 `tls`）会被拒绝；`maxRetriesPerRequest` 查询值会被丢弃，BullMQ Worker 始终使用 `null`。这样队列升级不会因 URI 查询改变原有数据库、端口或 TLS 目标。
 
@@ -107,17 +107,17 @@ Web 启动必须显式设置 `BUSINESS_READ_ONLY`，并与 API 的值一致。ve
 
 ## Docker / Compose
 
-根 `.env` 仅供本地 Compose 插值，并为 `compose.dev.yaml` 提供 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT`。Coolify 生产参数清单见根目录 `.env.production.example`；该文件不会自动加载，把数据段和应用段分别填进两个 Compose 资源的环境变量。
+根 `.env` 仅供本地 Compose 插值，并为 `compose.dev.yaml` 提供 `POSTGRES_DB`、`POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_PORT` 和 `REDIS_PORT`。Coolify 应用参数清单见根目录 `.env.production.example`；该文件不会自动加载，只填进应用 Compose 资源。PostgreSQL 与 Redis 的镜像、口令和持久化在各自的 Database 资源里设置。
 
-生产镜像由 GitHub Actions 在 `main` 上构建并推送到 GHCR。API 与 Worker 共用 API runner 镜像。Migration 使用 API Dockerfile 的 `maintenance` target，镜像名是 `support-desk-lite-migrate`，与 API、Web 使用同一个 `IMAGE_TAG`。Coolify 使用 `compose.coolify.data.yaml` 和 `compose.coolify.yaml`，两个文件都没有 `build`。根 `compose.yaml` 仍是原来的 1Panel 编排，读取 `API_IMAGE`、`WEB_IMAGE`、`SYSTEM_NETWORK` 和宿主机端口；Coolify 不使用这份文件。
+生产镜像由 GitHub Actions 在 `main` 上构建并推送到 GHCR。API 与 Worker 共用 API runner 镜像。Migration 使用 API Dockerfile 的 `maintenance` target，镜像名是 `support-desk-lite-migrate`，与 API、Web 使用同一个 `IMAGE_TAG`。Actions 不构建 PostgreSQL 或 Redis 镜像。Coolify 应用资源只使用 `compose.coolify.yaml`，文件里没有 `build`，也没有数据库服务。根 `compose.yaml` 仍是原来的 1Panel 编排，读取 `API_IMAGE`、`WEB_IMAGE`、`SYSTEM_NETWORK` 和宿主机端口；Coolify 不使用这份文件。
 
 `NEXT_PUBLIC_API_URL` 在构建 Web 镜像时写入浏览器代码。生产值来自 GitHub 仓库 Variables，必须是不带路径的 HTTPS origin。改这个值必须重新构建并发布 Web 镜像，再更新 Coolify 的 `IMAGE_TAG`。Coolify 运行环境不读取它。`API_INTERNAL_URL` 在 Web 容器运行时注入，填 `http://api:4000`。
 
 数据库迁移不在 API、Web 或 Worker 启动时执行，也不由 GitHub Actions 连接生产库。操作者用 `maintenance` profile 运行 `support-desk-lite-migrate`，只注入 `DATABASE_URL`，工作目录是镜像里的 `/repo/packages/db`，命令是 `node node_modules/drizzle-kit/bin.cjs migrate --config drizzle.config.ts`。退出码为 0 之后才部署新的应用镜像。首次演示数据用 API runner 执行 `node dist/demo/seed-cli.js`；正式业务库改用 `node dist/auth/initialize-first-admin-cli.js`。两条初始化不能打在同一个数据库上。Seed 不需要 Redis 或 Worker。具体命令见[部署文档](deployment.md)。
 
-Coolify 的数据资源创建固定网络 `support-desk-data`，PostgreSQL 与 Redis 不发布端口。应用资源把该网络声明为 external。API 和 Worker 同时加入内部网络 `app` 与 `support-desk-data`；Web 只加入 `app`。`DATABASE_URL` 使用主机名 `postgres`，`REDIS_URL` 使用主机名 `redis`，都不要写 `localhost`。两个 Compose 项目之间不能写 `depends_on`。
+Coolify 把 PostgreSQL 和 Redis 建成两个独立 Database 资源，把 API、Web、Worker 和 Migration 放在 `compose.coolify.yaml`。三个资源使用同一台服务器上的同一个 destination。标准安装的默认 destination 网络名叫 `coolify`；以该服务器 Destinations 页面上的名字为准，应用 Compose 不声明这个名字。应用资源打开 **Connect to predefined network** 后，Coolify 才把应用容器接到这条网络。`DATABASE_URL` 与 `REDIS_URL` 原样粘贴两条 **Internal URL**。主机名是 Database 资源 UUID，也是容器名；不要写成 `postgres`、`redis`、`localhost` 或公网地址。应用 Compose 里的服务用服务名互访，Web 访问 API 仍是 `http://api:4000`。应用不能对另一个资源里的数据库写 `depends_on`。
 
-可写部署设置 `BUSINESS_READ_ONLY=false`、`COMPOSE_PROFILES=analysis`，并提供 `REDIS_URL` 与 `AI_PROVIDER_ENCRYPTION_KEY`。公开只读设置 `BUSINESS_READ_ONLY=true`、清空 `COMPOSE_PROFILES`，并先停止已经在跑的 Worker。只读 Worker 会在连接数据库之前退出且状态码为 0；`compose.coolify.yaml` 对 Worker 使用 `restart: on-failure`，因此这次成功退出不会被重启。加密密钥在只读模式可省略。
+可写部署设置 `BUSINESS_READ_ONLY=false`、`COMPOSE_PROFILES=analysis`，并提供 `REDIS_URL` 与 `AI_PROVIDER_ENCRYPTION_KEY`。公开只读 Demo 同样保持 `COMPOSE_PROFILES=analysis`，把 `BUSINESS_READ_ONLY` 设为 `true`，加密密钥可以留空。从可写切到只读时，先停止已经在跑的 Worker；只改环境变量不会替换旧进程。只读 Worker 会在连接数据库之前退出且状态码为 0；`compose.coolify.yaml` 对 Worker 使用 `restart: on-failure`，因此这次成功退出不会被重启。
 
 `compose.dev.yaml` 仅定义本机 PostgreSQL 和 Redis。开发库与隔离测试库均使用 [pgvector 项目镜像](https://hub.docker.com/r/pgvector/pgvector) `pgvector/pgvector:0.8.7-pg18-trixie`（本机验收时 `RepoDigests` 为 `pgvector/pgvector@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa`，运行于 `linux/amd64`；镜像内 PostgreSQL 为 18.7，预装扩展文件版本为 0.8.7）。应用侧仍通过既有 `pg` 驱动、Drizzle `postgresql` 方言和 `DATABASE_URL` 连接；`packages/db` 迁移中包含 `CREATE EXTENSION IF NOT EXISTS vector`，首次对空库执行 `db:migrate` 即在应用数据库中启用 vector。Knowledge Base 功能要求在**新的可丢弃卷**上重建本项目的开发/测试 Postgres，再回放迁移；不要用旧物理数据目录挂载，也不要把 Seed 改成破坏性重置。换新卷后按 README 顺序：`compose` 启动 → `db:migrate` → 可选 `seed:demo`。
 
