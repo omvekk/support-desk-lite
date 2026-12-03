@@ -4,7 +4,7 @@
 
 Actions 不登录 VPS，不调用 Coolify API，不修改 Coolify 里的 `IMAGE_TAG`，也不连接生产数据库。不要给仓库配置会自动部署的 GitHub Webhook，不要打开 Coolify 的自动部署。
 
-本文命令对应仓库里的 [compose.coolify.data.yaml](../compose.coolify.data.yaml) 和 [compose.coolify.yaml](../compose.coolify.yaml)。根目录 [compose.yaml](../compose.yaml) 是原来的 1Panel 编排，Coolify 不使用它。变量模板是 [.env.production.example](../.env.production.example)。发布流程见 [CI/CD](cicd-overview.md)，变量契约见 [环境配置](environment.md)。
+本文命令对应仓库里的 [compose.coolify.yaml](../compose.coolify.yaml)。PostgreSQL 和 Redis 是 Coolify 里的独立 Database 资源，不在这份 Compose 里。根目录 [compose.yaml](../compose.yaml) 是原来的 1Panel 编排，Coolify 不使用它。变量模板是 [.env.production.example](../.env.production.example)。发布流程见 [CI/CD](cicd-overview.md)，变量契约见 [环境配置](environment.md)。
 
 本文没有在生产 VPS 上执行过。服务器上的项目名、工作目录和 Compose 文件以容器标签为准。已经停止的容器不会出现在 `docker ps` 里，要用 `docker ps -a`。不要猜 Coolify 的配置目录。
 
@@ -37,7 +37,7 @@ sha-<完整 Git SHA>-run-<GitHub Run ID>-<Attempt>
 在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 添加：
 
 ```text
-NEXT_PUBLIC_API_URL=https://support.example.com
+NEXT_PUBLIC_API_URL=https://support-demo.omvekk.com
 ```
 
 它必须是非空的 HTTPS origin，不能带用户名、密码、路径、查询、fragment 或末尾斜杠。不要把它存成 Secret。检查工作流里的 `http://127.0.0.1:4410` 只用于 CI 的生产构建和 Playwright，不会进入发布镜像。
@@ -68,77 +68,137 @@ unset GHCR_TOKEN
 
 把 `GITHUB_ACCOUNT` 换成拥有这枚 `read:packages` PAT 的 GitHub 账号。`docker login` 的 `--password-stdin` 已在本机的 Docker 29.10.1 帮助里核对过。登录后不要打印 `~/.docker/config.json`，里面有编码后的令牌。
 
-## 两个 Compose 资源
+## 三个独立资源
 
-仓库 `omvekk/support-desk-lite` 是私有的。两个 Compose 资源都要读取 `main` 上的文件。读取 Git 仓库和拉取 GHCR 镜像使用两套认证，不能混用。
+PostgreSQL、Redis 和业务应用各自创建、更新、重启和保存数据。重新部署应用只更换 API、Web、Worker 和 Migration 镜像，不重建数据库容器，也不碰它们的卷。
+
+核对依据是 2026-11-27 的 Coolify 文档（Choose a Database、PostgreSQL、Redis、How databases work、Networking in Coolify、Docker Compose）和 Coolify v4.7.10 的资源实现。原生 Database 资源可以满足镜像、口令、AOF 和私有网络要求。不要改回把数据库写进应用 Compose。
+
+三个资源放在同一台服务器、同一个 destination。标准安装的默认 destination 是 Docker 网络 `coolify`。如果这台服务器另有 destination，以 **Destinations** 页面上的网络名为准。应用 Compose 不写这个名字。
+
+| 资源 | 创建入口 | 镜像 | 持久化 | 公网 |
+| --- | --- | --- | --- | --- |
+| PostgreSQL | **New Resource > Databases > PostgreSQL** | 启动前改为 `pgvector/pgvector:0.8.7-pg18` | 命名卷，目标路径 `/var/lib/postgresql` | 不发布 |
+| Redis | **New Resource > Databases > Redis / Valkey** | 启动前改为 `redis:8.2` | 命名卷，目标路径 `/data`，AOF | 不发布 |
+| 应用 | Git Compose，文件 `/compose.coolify.yaml` | GHCR 上的 API、Web、migrate | 无业务卷 | 只通过 Coolify Proxy |
+
+容器内端口保持 Web `3000`、API `4000`、PostgreSQL `5432`、Redis `6379`。不同容器可以使用相同端口。应用 Compose 不写 `ports`。
+
+### PostgreSQL
+
+Coolify 的 Image 字段接受已发布的 PostgreSQL 镜像。创建向导里的 **PGVector 18** 写入的是 `pgvector/pgvector:pg18`，不是本项目要求的 `pgvector/pgvector:0.8.7-pg18`。
+
+卷路径只在资源创建时按当时的镜像标签计算。v4.7.10 用 `:(?:pg)?(\d+)` 取第一段数字当作主版本。标签 `0.8.7-pg18` 会先匹配到 `0`，从而把卷挂到 `/var/lib/postgresql/data`。PostgreSQL 18 的数据目录不在那里。官方文档写明 18 及以后的挂载点是 `/var/lib/postgresql`。
+
+创建顺序：
+
+1. 选择 **PGVector 18**（`pgvector/pgvector:pg18`）。这一步让创建逻辑记下 `/var/lib/postgresql`。不要在创建步骤填 `pgvector/pgvector:0.8.7-pg18`。
+2. 打开 **General**，在第一次 **Start** 之前把 **Image** 改成 `pgvector/pgvector:0.8.7-pg18`。
+3. **Username** 和 **Initial database** 都填 `support_desk`。密码用 `openssl rand -hex 32`。hex 不会给 URL 带进保留字符。
+4. **Public access** 保持 **Private**。**Port mappings** 留空。**SSL** 保持关闭。内部连接不使用公网端口，也不把 Coolify CA 挂进应用容器。
+5. 打开 **Persistent Storage**。目标路径必须仍是 `/var/lib/postgresql`。如果是 `/var/lib/postgresql/data`，不要启动，先改回正确路径。
+6. **Start**。健康之后从 **General** 复制 **Postgres URL (internal)**。
+
+这个镜像基于官方 PostgreSQL 18，预装 pgvector 0.8.7 的扩展文件。`CREATE EXTENSION vector` 由应用迁移执行，不由镜像入口执行。启动后、迁移前可以在容器里确认扩展文件存在：
+
+```sql
+SELECT name, default_version FROM pg_available_extensions WHERE name = 'vector';
+```
+
+`default_version` 应为 `0.8.7`。迁移成功后再查 `pg_extension`，确认库里已经启用。
+
+Coolify 对 PostgreSQL 提供计划备份和 **Import backup**。备份使用 `pg_dump --format=custom`。首次部署后配置计划备份，并单独做一次恢复演练。卷和备份不是同一份数据。
+
+### Redis
+
+创建向导里的 Redis 选项是 `redis:8`。**General** 的 Image 字段可以改成其他已发布标签。第一次 **Start** 之前改成 `redis:8.2`。
+
+**Custom Redis / Valkey configuration** 填这三行，不要写 `requirepass`：
+
+```text
+appendonly yes
+appendfsync everysec
+maxmemory-policy noeviction
+```
+
+Coolify 在配置文件没有 `requirepass` 时，会用资源里的密码追加 `--requirepass`。密码因此只保存在 Coolify 的凭据和它生成的 URL 里。文件里再写一遍会让健康检查不再使用这份密码。密码用 `openssl rand -hex 32`，或保留 Coolify 生成的密码，不要手写进仓库。
+
+**Public access** 保持 **Private**。**Port mappings** 留空。**SSL** 保持关闭。数据卷目标路径是 `/data`。
+
+Redis、Dragonfly 和 KeyDB 没有 Coolify 的计划备份页。持久化靠 AOF 和这个命名卷。容器重建不会清掉 `/data`。恢复时停止 Redis，用已验证的卷副本换上，或在维护窗口从 AOF 所在卷取回数据；不要用 **Danger Zone > Flush all data**。换镜像或改配置之前先确认 AOF 文件还在卷里。
+
+启动并健康之后，从 **General** 复制 **Redis URL (internal)**。
+
+### 应用
+
+仓库 `omvekk/support-desk-lite` 是私有的。只有应用资源读取 Git。读取仓库和拉取 GHCR 镜像使用两套认证，不能混用。
 
 Git 仓库优先使用只读 Deploy Key。依据是 2026-11-27 的 Coolify「Deploy Keys」和「GitHub Deploy Key」文档。
 
 1. 在 Coolify 打开 **Keys & Tokens > Private Keys**，选择 **New private key**，再选择 **Generate ED25519** 或 **Generate RSA**。保存后编辑名称，复制 **Public key**。
 2. 在 GitHub 仓库打开 **Settings → Deploy keys → Add deploy key**。粘贴公钥。**Allow write access** 保持关闭。Coolify 只需要 clone 和 fetch。
 3. 使用 SSH 地址 `git@github.com:omvekk/support-desk-lite.git`。Deploy Key 不使用 HTTPS 地址。
-4. 在项目里选择 **+ New**，再选择 **Private Repository (with deploy key)**。选中目标服务器和这把私钥，粘贴 SSH 地址。
-5. 在 **General > Build pipeline** 把 **Build strategy** 选为 **Compose**。**Base Directory** 填 `/`。数据资源的 **Docker Compose Location** 填 `/compose.coolify.data.yaml`，应用资源填 `/compose.coolify.yaml`。分支选择 `main`。依据是 2026-11-27 的 Docker Compose build pack 文档。
-6. 两个资源共用这一把只读 Deploy Key。
-7. 关闭 **Advanced > Deployment > Auto deploy**。不要添加 Git webhook。Deploy Key 文档里的 webhook 只用于自动部署，这里不要配置。
+4. 在项目里选择 **+ New**，再选择 **Private Repository (with deploy key)**。选中与两个数据库相同的服务器和 destination，以及这把私钥，粘贴 SSH 地址。
+5. 在 **General > Build pipeline** 把 **Build strategy** 选为 **Compose**。**Base Directory** 填 `/`。**Docker Compose Location** 填 `/compose.coolify.yaml`。分支选择 `main`。依据是 2026-11-27 的 Docker Compose build pack 文档。
+6. 关闭 **Advanced > Deployment > Auto deploy**。不要添加 Git webhook。Deploy Key 文档里的 webhook 只用于自动部署，这里不要配置。
+7. 不要打开 **Raw (deploy file as-is)**。Raw 模式不会把 destination 网络加进 Compose。
+8. 打开 **Advanced > Docker compose > Predefined network** 的 **Connect to predefined network**。Coolify 会把每个服务再接到所选 destination 网络，同时保留文件里的 `app` 网络。
 
-GitHub App 是另一条官方入口：侧栏 **Sources → New source → GitHub App**，创建资源时选择 **Private Repository (with GitHub App)**。它同时服务于仓库选择和自动部署。若改用这条路径，仍然关闭 Auto Deploy，也不要打开 webhook。只读 Deploy Key 已经能让两个资源读取这个仓库。
+GitHub App 是另一条官方入口：侧栏 **Sources → New source → GitHub App**，创建资源时选择 **Private Repository (with GitHub App)**。它同时服务于仓库选择和自动部署。若改用这条路径，仍然关闭 Auto Deploy，也不要打开 webhook。
 
-在 Coolify 里创建两个 Git-based Docker Compose 应用，不要用一键数据库或一键 Redis。
+| 资源 | 类型 | 定义 | 自动部署 |
+| --- | --- | --- | --- |
+| PostgreSQL | Database | 镜像 `pgvector/pgvector:0.8.7-pg18` | 数据库自己的生命周期 |
+| Redis | Database | 镜像 `redis:8.2`，自定义配置见上 | 数据库自己的生命周期 |
+| 应用 | Git Compose | `compose.coolify.yaml` | 关 |
 
-| 资源 | 仓库 | 分支 | Compose 文件 | 自动部署 |
-| --- | --- | --- | --- | --- |
-| 数据 | `omvekk/support-desk-lite` | `main` | `compose.coolify.data.yaml` | 关 |
-| 应用 | `omvekk/support-desk-lite` | `main` | `compose.coolify.yaml` | 关 |
+应用文件包含 `api`、`web`、profile `analysis` 的 `worker`，以及 profile `maintenance` 的 `migrate`。`COMPOSE_PROFILES=analysis` 会启动 Worker，不会启动 migrate。普通 Deploy 不要包含 `maintenance`。
 
-两个资源都不要配置 GitHub Webhook，也不要另建部署分支。自动部署在应用的 Advanced 设置里，文档称 automatic deployment；界面上也可能写作 Auto Deploy。关闭它。
+`api`、`web`、`worker` 和 `migrate` 都在 Compose 网络 `app` 上。Web 通过服务名访问 `http://api:4000`，并等待同一项目里的 API 健康检查。数据库不在这个文件里，不能对它们写 `depends_on`。
 
-数据资源负责：
+### 内部网络和连接地址
 
-- `pgvector/pgvector:0.8.7-pg18-trixie`
-- `redis:8.2-alpine`，AOF，`noeviction`，密码认证
-- 命名卷。PostgreSQL 18 的挂载点是 `/var/lib/postgresql`，不是 `/var/lib/postgresql/data`
-- 固定网络 `support-desk-data`
-- 不发布 PostgreSQL 或 Redis 端口
+Database 容器名是资源 UUID。Coolify 生成的 Internal URL 用同一个 UUID 做主机名，端口是容器内的 `5432` 或 `6379`。这个 UUID 在创建资源之后才存在，仓库里不能事先写死。
 
-应用资源负责 `api`、`web`、profile `analysis` 的 `worker`，以及 profile `maintenance` 的 `migrate`。正常 Deploy 不要包含 `maintenance`。应用资源不映射宿主机端口，公网只走 Coolify Proxy。
+应用容器只有在 **Connect to predefined network** 打开、并且与数据库选择了同一个 destination 时，才能解析这个 UUID。解析发生在 Docker 网络内部，不经过公网 IP，也不经过宿主机端口。
 
-API 与 Worker 加入网络 `app` 和 `support-desk-data`。Web 只加入 `app`。`migrate` 只加入 `support-desk-data`。跨 Compose 项目不能使用 `depends_on`。Web 可以等待同一项目里的 API 健康检查。容器内地址是 `postgres:5432`、`redis:6379` 和 `http://api:4000`。
+取得地址的方法：
 
-Compose 里的卷名 `support-desk-postgres-data` 和 `support-desk-redis-data` 不随 Coolify 的显示名称变化。Coolify 文档说明托管卷还会加上资源标识前缀，`external: true` 的卷才保留原名。这两份 Compose 的卷不是 external，所以服务器上的实际名称可能是 `<资源标识>_support-desk-postgres-data`。这个前缀在同一个数据资源存续期间保持不变；删除并重建资源会换新的标识，并指向另一套空卷。首次部署后打开 **Persistent Storages** 和 Deployable Compose，用 `docker volume ls` 记下真实名称，以后只复用这一套卷。
+1. 确认三个资源的 destination 相同。在服务器的 **Destinations** 页面抄下 Docker 网络名。标准安装的默认名是 `coolify`；不要把别的名字猜成这个默认值。
+2. 从 PostgreSQL **General** 复制 **Postgres URL (internal)**，原样作为 `DATABASE_URL`。协议是 `postgres://`，API 接受 `postgres` 和 `postgresql`。主机名必须等于该资源 UUID。
+3. 从 Redis **General** 复制 **Redis URL (internal)**，原样作为 `REDIS_URL`。Redis 6 及以上的 URL 带用户名 `default`。不要改写成 `redis://:password@redis:6379/0`。
+4. 两条 URL 都不要改成服务器公网 IP，不要使用 **Public URL**，也不要出现 `localhost`。
+5. 启动后在应用容器里解析主机名，确认它指向数据库容器。镜像里没有 `getent` 时，用下面的 Node 命令，把主机名换成 URL 里的 UUID：
 
-网络也要核对。数据文件声明 `name: support-desk-data`。部署后执行 `docker network ls`，确认这个名字存在，并且 PostgreSQL 与 Redis 接在上面。如果 Deployable Compose 把网络改成了别的名字，不要部署应用资源，先按该 Coolify 版本修正，使两个项目使用同一个网络。应用文件把 `support-desk-data` 标成 external，Compose 不会在应用项目里创建它。
+```bash
+docker exec <api-container> node -e "require('dns').lookup(process.argv[1], console.log)" <database-uuid>
+```
 
-不要用 **Connect To Predefined Network** 代替 `support-desk-data`。那是 Coolify destination 网络，不能保证另一个 Compose 项目里的服务名 `postgres` 和 `redis` 可解析。
+同时用 `docker inspect <database-uuid>` 核对镜像、网络和端口绑定。PostgreSQL 镜像应为 `pgvector/pgvector:0.8.7-pg18`，Redis 镜像应为 `redis:8.2`。`NetworkSettings.Networks` 必须包含第 1 步抄下的 destination 网络。`HostConfig.PortBindings` 应为空。
+
+应用更新、回滚和重启都不改变这两个 UUID。只有删除并重建 Database 资源才会换成新的 UUID 和新的空卷。那时要重新复制 Internal URL。不要删除已有卷来“修正”网络。
 
 ## 环境变量
 
-密码用 `openssl rand -hex 32` 生成。hex 不会引入 URL 保留字符。`AI_PROVIDER_ENCRYPTION_KEY` 和 `BETTER_AUTH_SECRET` 仍用 `openssl rand -base64 32`。不要把真实值提交到仓库。
+`AI_PROVIDER_ENCRYPTION_KEY` 和 `BETTER_AUTH_SECRET` 用 `openssl rand -base64 32`。数据库口令用 `openssl rand -hex 32`，但应用环境不手写主机名，只粘贴 Internal URL。不要把真实值提交到仓库。
 
-数据资源：
-
-```dotenv
-POSTGRES_DB=support_desk
-POSTGRES_USER=support_desk
-POSTGRES_PASSWORD=<openssl rand -hex 32>
-REDIS_PASSWORD=<openssl rand -hex 32>
-```
-
-应用资源在可写模式：
+公开 Demo：
 
 ```dotenv
 GHCR_OWNER=omvekk
 IMAGE_TAG=<Release Summary 中的标签>
 COMPOSE_PROFILES=analysis
-WEB_ORIGIN=https://support.example.com
-BETTER_AUTH_URL=https://support.example.com
+WEB_ORIGIN=https://support-demo.omvekk.com
+BETTER_AUTH_URL=https://support-demo.omvekk.com
 BETTER_AUTH_SECRET=<至少 32 字符>
-DATABASE_URL=postgresql://support_desk:<同一 POSTGRES_PASSWORD>@postgres:5432/support_desk
-REDIS_URL=redis://:<同一 REDIS_PASSWORD>@redis:6379/0
-BUSINESS_READ_ONLY=false
-AI_PROVIDER_ENCRYPTION_KEY=<openssl rand -base64 32>
+DATABASE_URL=<Postgres URL (internal)>
+REDIS_URL=<Redis URL (internal)>
+BUSINESS_READ_ONLY=true
+AI_PROVIDER_ENCRYPTION_KEY=
 API_INTERNAL_URL=http://api:4000
 ```
+
+可写部署把 `BUSINESS_READ_ONLY` 改为 `false`，并填上 `AI_PROVIDER_ENCRYPTION_KEY`。`COMPOSE_PROFILES` 仍是 `analysis`。`WEB_ORIGIN`、`BETTER_AUTH_URL` 和 `NEXT_PUBLIC_API_URL` 改成同一个可写 origin。
 
 `API_INTERNAL_URL` 只给 Web。`DATABASE_URL` 给 API、Worker 和 migrate。加密密钥给 API 与 Worker；只读模式可以留空。不要把 `maintenance` 写进 `COMPOSE_PROFILES`。
 
@@ -148,14 +208,13 @@ API 在 `NODE_ENV=production` 时不读取 `.env.local`。运行配置全部来�
 
 1. 配好仓库变量 `NEXT_PUBLIC_API_URL`，合并到 `main`，等 Release 成功，从 Summary 复制 `IMAGE_TAG` 和三个 digest。
 2. 按上一节配好只读 Deploy Key，并在 Coolify 配好 GHCR Registry 登录。
-3. 创建数据资源，填数据段变量，关闭自动部署，然后 Deploy。
-4. 确认 PostgreSQL 健康检查通过，Redis 的 `redis-cli ping` 通过，网络名是 `support-desk-data`，并记录真实卷名。
-5. 在将要执行 `docker run` 的 Linux 用户下完成 GHCR 登录，再用下面的独立 `docker run` 对空库做第一次迁移。退出码必须是 0。
-6. 正式业务库只运行首位 Admin CLI。演示库只运行 Demo Seed。不要在同一个库上两条都跑。
-7. 创建应用资源，填应用段变量，关闭自动部署。配置域名后再 Deploy。
-8. 按[启动和验证](#启动和验证)检查。
+3. 按 [PostgreSQL](#postgresql) 和 [Redis](#redis) 创建两个 Database 资源。确认挂载路径、镜像、私有访问和健康检查。从 **Persistent Storage** 记下卷名。从 **General** 复制两条 Internal URL，并抄下 destination 网络名。
+4. 在将要执行 `docker run` 的 Linux 用户下完成 GHCR 登录，再用下面的独立 `docker run` 对空库做第一次迁移。退出码必须是 0。迁移前先确认 `pg_available_extensions` 里有 `vector` `0.8.7`。
+5. 正式业务库只运行首位 Admin CLI。演示库只运行 Demo Seed。不要在同一个库上两条都跑。
+6. 创建应用资源，打开 **Connect to predefined network**，粘贴 Internal URL，关闭自动部署。配置域名后再 Deploy。
+7. 按[启动和验证](#启动和验证)检查。应用 Deploy 不会重跑迁移。
 
-首次部署时应用容器还没启动，所以先用 `docker run` 跑迁移镜像，不要等应用资源的 Compose 项目出现。
+首次部署时应用容器还没启动，所以先用 `docker run` 跑迁移镜像，不要等应用资源的 Compose 项目出现。`--network` 使用第 3 步抄下的 destination 网络名，这样容器才能解析 URL 里的 UUID。
 
 ## 迁移
 
@@ -181,14 +240,15 @@ export GHCR_OWNER=omvekk
 
 把赋值右侧换成 Summary 里的整段标签，再执行检查。检查失败时后面的迁移不要运行。
 
-首次部署时应用 Compose 项目还不存在，只用 `docker run`。先在同一个 Linux 用户下完成上一节的 `docker login ghcr.io --password-stdin`。连接串用 `read -rs` 读入，主机名是数据 Compose 的服务名 `postgres`：
+首次部署时应用 Compose 项目还不存在，只用 `docker run`。先在同一个 Linux 用户下完成上一节的 `docker login ghcr.io --password-stdin`。`DATABASE_URL` 用 `read -rs` 读入，值是 **Postgres URL (internal)**，不要改主机名。`DESTINATION_NETWORK` 是 Destinations 页面上的网络名：
 
 ```bash
 read -rs DATABASE_URL
+read -r DESTINATION_NETWORK
 export DATABASE_URL
 set +e
 docker run --rm --pull always \
-  --network support-desk-data \
+  --network "$DESTINATION_NETWORK" \
   --env DATABASE_URL \
   "ghcr.io/omvekk/support-desk-lite-migrate:${IMAGE_TAG}"
 migrate_status=$?
@@ -250,30 +310,30 @@ fi
 
 `--profile maintenance` 只把 `migrate` 纳入这次命令。`--no-deps` 不启动它的依赖。`--rm` 在结束后删除这次运行的容器。本机对一个含有已停止 `api` 和 `maintenance` profile 的 Compose 项目执行过同一组参数：`migrate` 退出码为 0，`api` 仍是 `exited`，没有被拉起。Coolify 没有文档化的按钮来单独运行这个 profile。GitHub Actions 不执行这条命令。
 
-退出码不是 0 时，不要部署新版本。先看该容器日志，再查询 `drizzle.__drizzle_migrations`，确认哪些迁移已经写入，然后再决定重试或按备份恢复。本地 maintenance 镜像对临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 空库执行过默认命令：退出码为 0，`vector` 扩展版本是 0.8.7，`drizzle.__drizzle_migrations` 有 15 行。生产库的行数会随以后的迁移增加。这次使用的是本分支构建的本地镜像，不是尚未推送的 GHCR 标签。
+退出码不是 0 时，不要部署新版本。先看该容器日志，再查询 `drizzle.__drizzle_migrations`，确认哪些迁移已经写入，然后再决定重试或按备份恢复。本地 maintenance 镜像曾对临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 空库执行过默认命令：退出码为 0，`vector` 扩展版本是 0.8.7，`drizzle.__drizzle_migrations` 有 15 行。那是同一扩展版本的本地证明，生产 Database 资源使用 `pgvector/pgvector:0.8.7-pg18`。生产库的行数会随以后的迁移增加。这次使用的是本分支构建的本地镜像，不是尚未推送的 GHCR 标签。
 
-升级时的顺序是：
+升级应用时的顺序是：
 
-1. 停止应用资源里的 API、Web 和 Worker。数据资源里的 PostgreSQL 和 Redis 继续运行。不要删除数据卷。
-2. 确认业务写入已经停止。`docker ps --filter network=support-desk-data` 里只应剩下 PostgreSQL 和 Redis。
+1. 停止应用资源里的 API、Web 和 Worker。PostgreSQL 和 Redis 两个 Database 资源继续运行。不要删除它们的卷，也不要重启它们来“配合”应用发布。
+2. 确认 API、Web 和 Worker 容器已经停止。destination 网络上还会有 Coolify Proxy 和其他资源，不要要求这张网络只剩下数据库。
 3. 备份 PostgreSQL，写到一个新的 dump 文件。
 4. 确认该文件存在且非空。
 5. 用新版本 migrate 镜像执行迁移。
 6. 确认 `migrate_exit=0`。不是 0 就停在这里，不要 Deploy。
-7. 在 Coolify 把 `IMAGE_TAG` 改成这个新标签。不需要为此修改 Git 仓库。
+7. 在应用资源把 `IMAGE_TAG` 改成这个新标签。不需要为此修改 Git 仓库，也不要改两个 Database 资源。
 8. 在应用资源点击 Deploy。
 9. 检查应用；可写模式再检查 Worker。
 
-第 2 步确认 `docker ps --filter network=support-desk-data` 只剩下 PostgreSQL 和 Redis 之后，再做第 3 步和第 4 步。下面这段会识别唯一的数据库容器，把当前库写到一个新的 custom-format dump，并在旁边记下迁移行数。不要覆盖已有 dump。文件缺失、为空或 `pg_dump` 退出码不是 0 时，不要执行迁移：
+第 2 步确认应用容器已经停止、PostgreSQL 容器仍在运行之后，再做第 3 步和第 4 步。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 里的主机名。下面这段核对镜像后把当前库写到一个新的 custom-format dump，并在旁边记下迁移行数。不要覆盖已有 dump。文件缺失、为空或 `pg_dump` 退出码不是 0 时，不要执行迁移：
 
 ```bash
-mapfile -t POSTGRES_CANDIDATES < <(docker ps --filter network=support-desk-data --format '{{.ID}} {{.Image}}' | awk '$2 == "pgvector/pgvector:0.8.7-pg18-trixie" { print $1 }')
-if [[ "${#POSTGRES_CANDIDATES[@]}" -ne 1 ]]; then
-  printf 'expected one running pgvector container, found %s\n' "${#POSTGRES_CANDIDATES[@]}" >&2
-  docker ps --filter network=support-desk-data --format '{{.ID}} {{.Image}} {{.Names}}' >&2
+read -r POSTGRES_CONTAINER
+postgres_image="$(docker inspect -f '{{.Config.Image}}' "$POSTGRES_CONTAINER")"
+postgres_state="$(docker inspect -f '{{.State.Running}}' "$POSTGRES_CONTAINER")"
+if [[ "$postgres_image" != 'pgvector/pgvector:0.8.7-pg18' || "$postgres_state" != true ]]; then
+  printf 'expected running pgvector/pgvector:0.8.7-pg18, got image=%s running=%s\n' "$postgres_image" "$postgres_state" >&2
   exit 1
 fi
-POSTGRES_CONTAINER="${POSTGRES_CANDIDATES[0]}"
 rolsuper="$(docker exec "$POSTGRES_CONTAINER" psql -U support_desk -d postgres -tAc "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;")"
 if [[ "$rolsuper" != t ]]; then
   echo 'POSTGRES_USER must be the superuser created by the image entrypoint.' >&2
@@ -309,12 +369,15 @@ echo "upgrade_backup=${DUMP} migration_rows=${migration_rows_at_backup}"
 
 只对正式业务库执行。需要交互式 TTY，以及 `BUSINESS_READ_ONLY=false`。命令使用 API runner 镜像，不是 migrate 镜像。工作目录是镜像默认的 `/app`。执行前，当前 Linux 用户要已经完成 `docker login ghcr.io --password-stdin`，并且当前 Shell 已经按[迁移](#迁移)一节导出检查过的 `IMAGE_TAG`。
 
+`DESTINATION_NETWORK` 使用 Destinations 页面上的网络名。`DATABASE_URL` 使用 **Postgres URL (internal)**。
+
 ```sh
 read -rs DATABASE_URL
 read -rs BETTER_AUTH_SECRET
+read -r DESTINATION_NETWORK
 export DATABASE_URL BETTER_AUTH_SECRET
 docker run --rm -it \
-  --network support-desk-data \
+  --network "$DESTINATION_NETWORK" \
   --env NODE_ENV=production \
   --env BUSINESS_READ_ONLY=false \
   --env DATABASE_URL \
@@ -334,18 +397,21 @@ echo "admin_init_exit=${admin_status}"
 
 只对演示库执行。不要先创建正式 Admin。Seed 使用 API runner：
 
+公开 Demo 的 origin 是 `https://support-demo.omvekk.com`。`DESTINATION_NETWORK` 与 `DATABASE_URL` 的取法与首位 Admin 相同。
+
 ```sh
 read -rs DATABASE_URL
 read -rs BETTER_AUTH_SECRET
+read -r DESTINATION_NETWORK
 export DATABASE_URL BETTER_AUTH_SECRET
 docker run --rm \
-  --network support-desk-data \
+  --network "$DESTINATION_NETWORK" \
   --env NODE_ENV=production \
   --env BUSINESS_READ_ONLY=false \
   --env DATABASE_URL \
   --env BETTER_AUTH_SECRET \
-  --env WEB_ORIGIN=https://support.example.com \
-  --env BETTER_AUTH_URL=https://support.example.com \
+  --env WEB_ORIGIN=https://support-demo.omvekk.com \
+  --env BETTER_AUTH_URL=https://support-demo.omvekk.com \
   "ghcr.io/omvekk/support-desk-lite-api:${IMAGE_TAG}" \
   node dist/demo/seed-cli.js
 seed_status=$?
@@ -368,16 +434,16 @@ Seed 不需要 `REDIS_URL`，也不调用在线 Provider。提供 `AI_PROVIDER_E
 | `/health` | `api` | 4000 |
 | `/reference` | `api` | 4000 |
 
-Coolify 默认会去掉配置的路径前缀。`https://support.example.com/api/v1/health` 会变成容器里的 `/v1/health`，API 会返回 404。
+Coolify 默认会去掉配置的路径前缀。`https://support-demo.omvekk.com/api/v1/health` 会变成容器里的 `/v1/health`，API 会返回 404。可写部署把下面的主机换成自己的 origin。
 
 在应用资源打开 **Advanced → Proxy → Path prefixes**，选择 **Keep paths as-is**。这样 `/api/v1/health` 到达 API 时仍是 `/api/v1/health`。选项名称以当前版本为准；Domains 文档使用的就是这个位置和名称。
 
 部署后用浏览器或 `curl` 请求：
 
 ```text
-https://support.example.com/api/v1/health
-https://support.example.com/health
-https://support.example.com/login
+https://support-demo.omvekk.com/api/v1/health
+https://support-demo.omvekk.com/health
+https://support-demo.omvekk.com/login
 ```
 
 前两个应返回 API 的 JSON，而不是 Web 的 HTML，也不是路径被截短后的 404。`/reference` 只在需要 Scalar 文档时检查。
@@ -390,7 +456,7 @@ https://support.example.com/login
 | --- | --- | --- |
 | 正式业务库 | 首位 Admin CLI | `api`、`web`、`worker`。`COMPOSE_PROFILES=analysis`，`BUSINESS_READ_ONLY=false`。 |
 | 可写展示库 | Demo Seed | 同上。启用真实分析前，先在「AI 助手」保存默认 Provider。 |
-| 公开只读 Demo | Demo Seed | 只有 `api` 和 `web`。见下一节。 |
+| 公开只读 Demo | Demo Seed | `api`、`web`，以及读到只读配置后退出的 `worker`。`COMPOSE_PROFILES=analysis`，`BUSINESS_READ_ONLY=true`。 |
 
 `/health` 只说明 API 进程能响应 `{ "status": "ok" }`。它不检查 PostgreSQL、Redis 或迁移是否完成。登录并读取工单，才能确认数据库、Cookie 和 CORS。
 
@@ -400,17 +466,19 @@ Better Auth 按直接连到 API 的 socket peer 分桶限流。反向代理后�
 
 ## 公开只读
 
-只读库必须只含虚构数据。应用资源改为：
+只读库必须只含虚构数据。应用资源保持：
 
 ```dotenv
-COMPOSE_PROFILES=
+COMPOSE_PROFILES=analysis
+WEB_ORIGIN=https://support-demo.omvekk.com
+BETTER_AUTH_URL=https://support-demo.omvekk.com
 BUSINESS_READ_ONLY=true
 AI_PROVIDER_ENCRYPTION_KEY=
 ```
 
-`REDIS_URL` 仍要填写，因为 Compose 把它列为必填；只读 API 不会用它建队列。
+`DATABASE_URL` 和 `REDIS_URL` 仍粘贴 Internal URL。Compose 把 `REDIS_URL` 列为必填；只读 API 不会用它建队列。
 
-从可写切到只读时，先停止已经运行的 Worker。只清空 profile 不会停掉旧容器，旧进程里可能仍是 `BUSINESS_READ_ONLY=false`。`PROJECT`、`WORKDIR` 和 `file_args` 用[迁移](#迁移)一节从 `docker ps -a` 标签得到的值。Worker 已经停止时也要查 `docker ps -a`，不能只看 `docker ps`：
+从可写切到只读时，先停止已经运行的 Worker。只改环境变量不会替换还在跑的旧进程，旧进程里可能仍是 `BUSINESS_READ_ONLY=false`。`PROJECT`、`WORKDIR` 和 `file_args` 用[迁移](#迁移)一节从 `docker ps -a` 标签得到的值。Worker 已经停止时也要查 `docker ps -a`，不能只看 `docker ps`：
 
 ```bash
 docker compose \
@@ -431,7 +499,7 @@ docker compose \
 
 ## 镜像回滚
 
-普通回滚只改应用资源的 `IMAGE_TAG`，改回上一个成功 Summary 的标签，然后 Deploy。不要把恢复数据库备份当作普通回滚。新版本运行期间写入的数据会在恢复旧备份时丢失。
+普通回滚只改应用资源的 `IMAGE_TAG`，改回上一个成功 Summary 的标签，然后 Deploy。不要重启 PostgreSQL 或 Redis，也不要把恢复数据库备份当作普通回滚。新版本运行期间写入的数据会在恢复旧备份时丢失。
 
 前提是新旧应用都能在当前数据库结构上运行。迁移应按扩展再收缩的方式编写：先加兼容结构，等旧版本不再部署之后再删除旧结构。
 
@@ -441,20 +509,22 @@ docker compose \
 
 普通镜像回滚不使用本节。只有旧镜像无法在当前库结构上运行时，才重建数据库。
 
-`pg_restore --clean` 只删除归档里已经有的对象。备份之后新建的表、索引或其他对象会留下来，所以它不能把库恢复到备份时的结构。在临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 上，对已经迁移的库做 `pg_dump -Fc`，再创建 `extra_after_backup`，然后用 `--clean --if-exists --exit-on-error` 灌回同一库：退出码是 0，`extra_after_backup` 仍然存在。
+`pg_restore --clean` 只删除归档里已经有的对象。备份之后新建的表、索引或其他对象会留下来，所以它不能把库恢复到备份时的结构。在临时的 `pgvector/pgvector:0.8.7-pg18-trixie` 上，对已经迁移的库做 `pg_dump -Fc`，再创建 `extra_after_backup`，然后用 `--clean --if-exists --exit-on-error` 灌回同一库：退出码是 0，`extra_after_backup` 仍然存在。生产资源使用 `pgvector/pgvector:0.8.7-pg18`，不要把这次本地证明的 trixie 标签填进 Coolify。
+
+Coolify 的 PostgreSQL **Backups** 页可以另做计划备份。升级前的手工 dump 仍按下面的命令执行，不依赖那一页是否已经配好。Redis 没有对应的计划备份页，见 [Redis 与 BullMQ](#redis-与-bullmq)。
 
 恢复要连到维护库 `postgres`，先把 dump 灌进一个新建的空库，核对之后再改名替换 `support_desk`。这样失败的 `pg_restore` 不会清掉当前库。官方镜像的入口把 `POSTGRES_USER` 创建为 superuser，因此这个用户可以终止连接、删除、创建和重命名数据库，也可以在恢复时创建扩展。本机该镜像里 `SELECT rolsuper FROM pg_roles WHERE rolname = current_user` 的结果是 `t`。容器内本地套接字使用镜像初始化时的 trust，密码不写进命令行。不要改用一个非 superuser 来执行这些语句。
 
-先确认 API、Web 和 Worker 已经停止，PostgreSQL 容器仍在运行。`docker ps --filter network=support-desk-data` 只应列出 PostgreSQL 和 Redis。然后确定唯一的数据库容器：
+先确认 API、Web 和 Worker 已经停止，PostgreSQL 容器仍在运行。`POSTGRES_CONTAINER` 是 **Postgres URL (internal)** 的主机名。destination 网络上还有其他容器，不要按“网络里只剩数据库”来判断。
 
 ```bash
-mapfile -t POSTGRES_CANDIDATES < <(docker ps --filter network=support-desk-data --format '{{.ID}} {{.Image}}' | awk '$2 == "pgvector/pgvector:0.8.7-pg18-trixie" { print $1 }')
-if [[ "${#POSTGRES_CANDIDATES[@]}" -ne 1 ]]; then
-  printf 'expected one running pgvector container, found %s\n' "${#POSTGRES_CANDIDATES[@]}" >&2
-  docker ps --filter network=support-desk-data --format '{{.ID}} {{.Image}} {{.Names}}' >&2
+read -r POSTGRES_CONTAINER
+postgres_image="$(docker inspect -f '{{.Config.Image}}' "$POSTGRES_CONTAINER")"
+postgres_state="$(docker inspect -f '{{.State.Running}}' "$POSTGRES_CONTAINER")"
+if [[ "$postgres_image" != 'pgvector/pgvector:0.8.7-pg18' || "$postgres_state" != true ]]; then
+  printf 'expected running pgvector/pgvector:0.8.7-pg18, got image=%s running=%s\n' "$postgres_image" "$postgres_state" >&2
   exit 1
 fi
-POSTGRES_CONTAINER="${POSTGRES_CANDIDATES[0]}"
 rolsuper="$(docker exec "$POSTGRES_CONTAINER" psql -U support_desk -d postgres -tAc "SELECT rolsuper FROM pg_roles WHERE rolname = current_user;")"
 if [[ "$rolsuper" != t ]]; then
   echo 'POSTGRES_USER must be the superuser created by the image entrypoint.' >&2
@@ -571,9 +641,11 @@ docker exec "$POSTGRES_CONTAINER" psql -U support_desk -d postgres -v ON_ERROR_S
 
 ## Redis 与 BullMQ
 
-Redis 打开了 AOF，淘汰策略是 `noeviction`。队列键不应被当成缓存丢掉。
+Redis Database 资源使用 `redis:8.2`，自定义配置打开 AOF、`appendfsync everysec` 和 `maxmemory-policy noeviction`。队列键不应被当成缓存丢掉。这些设置在 Redis 资源上，不随应用 Compose 部署改变。
 
-Worker 在迁移和回滚前应先停止，避免旧代码继续消费队列。未完成的 BullMQ 任务可能依赖某一版应用写入的载荷。当前没有数据库与队列的自动对账。回滚应用镜像后，不要假定 Redis 里的旧任务仍可由另一版本安全重放；先查看队列，必要时在确认业务状态后丢弃无法识别的任务。Redis 数据丢失或进程中断可能留下 pending 或 processing 的分析，需要人工处理。
+Coolify 不为 Redis 提供计划备份。AOF 写在 `/data` 命名卷里。需要恢复副本时，先停止应用和 Redis，再替换该卷的内容；不要在应用 Deploy 时重建这个卷。**Flush all data** 会清空全部键，不能当作备份。
+
+Worker 在迁移和回滚前应先停止，避免旧代码继续消费队列。未完成的 BullMQ 任务可能依赖某一版应用写入的载荷。当前没有数据库与队列的自动对账。回滚应用镜像后，不要假定 Redis 里的旧任务仍可由另一版本安全重放；先查看队列，必要时在确认业务状态后丢弃无法识别的任务。Redis 数据丢失或进程中断可能留下 pending 或 processing 的分析，需要人工处理。升级 Redis 镜像前先确认 AOF 仍在卷中，并单独验证新镜像能读这份 AOF。不要把 Redis 升级和应用 `IMAGE_TAG` 放在同一次操作里。
 
 `AI_PROVIDER_ENCRYPTION_KEY` 与数据库备份放在一起保管。它不是 Redis 里的数据，但恢复数据库时必须使用同一把密钥。
 

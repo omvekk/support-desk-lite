@@ -38,4 +38,4 @@ Smoke 从现有套件里标出登录、工单创建与回复、列表、状态�
 
 ## 部署
 
-Coolify 使用两个关闭自动部署的 Compose 资源，分别指向 `compose.coolify.data.yaml` 和 `compose.coolify.yaml`。操作者从 Summary 复制 `IMAGE_TAG`，在 Coolify 中修改后手动 Deploy。步骤见 [部署文档](deployment.md)。
+Coolify 使用三个彼此独立的资源：PostgreSQL Database、Redis Database，以及一个关闭自动部署的 Compose 应用，指向 `compose.coolify.yaml`。Actions 不构建数据库镜像。操作者从 Summary 复制 `IMAGE_TAG`，只在应用资源里修改后手动 Deploy。步骤见 [部署文档](deployment.md)。

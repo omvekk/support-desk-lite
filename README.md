@@ -70,7 +70,7 @@ corepack pnpm --filter @repo/db db:check
 
 ## Docker 和生产部署
 
-合并到 `main` 后，GitHub Actions 构建 API、Web 和 Migration 三个镜像并推送到 GHCR。Worker 使用 API 镜像。Coolify 上的两个 Compose 资源关闭自动部署，操作者修改 `IMAGE_TAG` 后手动部署。首次部署、迁移、初始化和回滚见 [部署文档](docs/deployment.md)。
+合并到 `main` 后，GitHub Actions 构建 API、Web 和 Migration 三个镜像并推送到 GHCR。Worker 使用 API 镜像。Actions 不构建 PostgreSQL 或 Redis 镜像。Coolify 里 PostgreSQL、Redis 和业务应用是三个独立资源；应用 Compose 关闭自动部署，操作者修改 `IMAGE_TAG` 后手动部署。首次部署、迁移、初始化和回滚见 [部署文档](docs/deployment.md)。
 
 本机开发使用 `compose.dev.yaml` 启动 PostgreSQL 和 Redis。API、Web 和 Worker 通过上面的 pnpm 命令在主机运行。关闭依赖服务时不要附加 `-v`，以保留本地数据卷。
 

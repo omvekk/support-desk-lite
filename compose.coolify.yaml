@@ -1,8 +1,11 @@
 # Coolify application resource. Images are pulled from GHCR.
+# PostgreSQL and Redis are separate Coolify Database resources.
+# Do not add those services, their volumes, or depends_on for them.
 # Normal Deploy does not enable the maintenance profile, so migrate does not start.
-# PostgreSQL and Redis stay in compose.coolify.data.yaml. Do not add depends_on
-# for those services: Compose cannot wait on another project.
 # Do not map host ports. Coolify's proxy publishes the HTTP routes.
+# Enable Connect to predefined network so these services join the same
+# destination network as the databases. Hostnames are the database resource
+# UUIDs from the Internal URLs, not names declared in this file.
 
 x-logging: &default-logging
   driver: json-file
@@ -28,7 +31,6 @@ services:
       AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
     networks:
       - app
-      - data
     healthcheck:
       test:
         [
@@ -86,7 +88,6 @@ services:
       AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
     networks:
       - app
-      - data
     logging: *default-logging
 
   # One-shot Drizzle migrate. Keep COMPOSE_PROFILES free of "maintenance".
@@ -99,12 +100,9 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
     networks:
-      - data
+      - app
     logging: *default-logging
 
 networks:
-  data:
-    external: true
-    name: support-desk-data
   app:
     driver: bridge
