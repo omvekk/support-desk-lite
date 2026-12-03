@@ -10,13 +10,21 @@
 - Typecheck
 - Vitest，使用 `compose.test.yaml` 的隔离 PostgreSQL 和 Redis
 - 生产构建，`NEXT_PUBLIC_API_URL` 固定为 `http://127.0.0.1:4410`，只服务这次检查
-- Playwright
+- Playwright。PR 只跑带 `@smoke` 的用例。手动运行可以选择 `smoke` 或 `full`，默认 `smoke`
 
-这些检查只读取仓库。它们不登录 GHCR，不构建发布镜像，也不部署。
+这些检查只读取仓库。它们不登录 GHCR，不构建发布镜像，也不部署。同一个 PR 的新提交会取消该 PR 上还在跑的旧检查。不同 PR 不会互相取消，手动运行也不会被 PR 更新取消。
+
+| 场景 | E2E 模式 |
+| --- | --- |
+| PR Push | Smoke |
+| main 发布 | Full |
+| 手动 CI | Smoke / Full 可选 |
+
+Smoke 从现有套件里标出登录、工单创建与回复、列表、状态流转和知识库搜索。它不删除、不改写其余用例。Full 仍是 `test:e2e`，跑全部现有测试，包括没有 `@smoke` 的用例。Full 留在 main 发布门禁里，也可以在手动 CI 里选择。PR 不再每次跑完整套件。
 
 ## 镜像发布
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml) 在 push 到 `main` 时运行。手动触发也只在 `main` 上发布。它先复用同一套检查，全部成功后才构建并推送三个镜像：
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) 在 push 到 `main` 时运行。手动触发也只在 `main` 上发布。它调用同一套检查并显式传入 `e2e_mode: full`，不继承 PR 的 smoke 默认值。Biome、Typecheck、Vitest、生产构建和完整 Playwright 都成功后，才构建并推送三个镜像：
 
 - `ghcr.io/<repository_owner>/support-desk-lite-api`
 - `ghcr.io/<repository_owner>/support-desk-lite-web`

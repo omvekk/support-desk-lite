@@ -22,6 +22,8 @@ jobs:
     name: Checks
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci-checks.yml
+    with:
+      e2e_mode: full
 
   prepare:
     name: Release identity

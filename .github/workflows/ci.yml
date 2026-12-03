@@ -1,6 +1,6 @@
 # PR 与手动检查。只调用 ci-checks.yml。
 # 不登录 GHCR，不构建发布镜像，不部署。
-# push 到 main 由 release.yml 负责，并且会先复用同一套检查。
+# push 到 main 由 release.yml 负责。发布检查显式使用 full E2E，不继承这里的 smoke。
 name: CI
 
 on:
@@ -8,16 +8,29 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      e2e_mode:
+        description: Playwright suite. smoke is the PR default. full runs every existing test.
+        type: choice
+        default: smoke
+        options:
+          - smoke
+          - full
 
 # 设置任一权限后，其余权限默认为 none。
 permissions:
   contents: read
 
+# 同一个 PR 的新提交取消该 PR 上已经过时的检查。不同 PR 的编号不同，不会互相取消。
+# 手动运行把本次 run id 放进 group，因此 PR 更新不会取消正在进行的手动 Full E2E。
+# Release 使用自己的 group，并且不取消正在进行的发布。
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-dispatch-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/ci-checks.yml
+    with:
+      e2e_mode: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.e2e_mode || 'smoke' }}

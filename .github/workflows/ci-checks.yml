@@ -4,6 +4,12 @@ name: CI checks
 
 on:
   workflow_call:
+    inputs:
+      e2e_mode:
+        description: Playwright suite. smoke runs tests tagged @smoke. full runs every existing test.
+        required: false
+        type: string
+        default: smoke
 
 # 设置任一权限后，其余权限默认为 none。checkout 只需要读取仓库。
 permissions:
@@ -248,6 +254,21 @@ jobs:
       E2E_BUSINESS_READ_ONLY: "false"
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
     steps:
+      # 未知模式在安装依赖之前失败。smoke 与 full 共用后面的服务、浏览器和 workers: 1。
+      - name: Validate Playwright mode
+        env:
+          E2E_MODE: ${{ inputs.e2e_mode }}
+        run: |
+          case "$E2E_MODE" in
+            smoke|full)
+              echo "e2e_mode=${E2E_MODE}"
+              ;;
+            *)
+              echo "e2e_mode must be smoke or full" >&2
+              exit 1
+              ;;
+          esac
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -320,7 +341,21 @@ jobs:
       # 只读 Demo 套件在 E2E_BUSINESS_READ_ONLY=true 时才运行，需要另一次 Playwright 进程。
       - name: Run Playwright
         timeout-minutes: 50
-        run: corepack pnpm --filter @repo/web test:e2e
+        env:
+          E2E_MODE: ${{ inputs.e2e_mode }}
+        run: |
+          case "$E2E_MODE" in
+            smoke)
+              corepack pnpm --filter @repo/web test:e2e:smoke
+              ;;
+            full)
+              corepack pnpm --filter @repo/web test:e2e
+              ;;
+            *)
+              echo "e2e_mode must be smoke or full" >&2
+              exit 1
+              ;;
+          esac
 
       - name: Stop test services
         if: always()

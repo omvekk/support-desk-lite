@@ -20,10 +20,9 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 test.describe("knowledge article publication-state filter", () => {
-  test("admin combines state with search, category, locale and reset", async ({
-    browser,
-    page,
-  }) => {
+  test("admin combines state with search, category, locale and reset", {
+    tag: "@smoke",
+  }, async ({ browser, page }) => {
     test.setTimeout(120_000);
     const token = `KB-STATE-${Date.now()}`;
     const title =
