@@ -9,11 +9,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: /Sign in|登录/ }).click();
 }
 
-test("status select reopens a ticket and only sends a reply intent for waiting or resolved", async ({
-  createTicketSubject,
-  browser,
-  page,
-}) => {
+test("status select reopens a ticket and only sends a reply intent for waiting or resolved", {
+  tag: "@smoke",
+}, async ({ createTicketSubject, browser, page }) => {
   test.setTimeout(150_000);
   // Let the shared production Better Auth per-IP sign-in window reset.
   await page.waitForTimeout(10_000);

@@ -240,9 +240,9 @@ test("switching language keeps the URL and entered login values", async ({
   ).toBe("zh-CN");
 });
 
-test("signs in once, locks credentials, resolves the API user, and signs out", async ({
-  page,
-}) => {
+test("signs in once, locks credentials, resolves the API user, and signs out", {
+  tag: "@smoke",
+}, async ({ page }) => {
   let releaseNavigation: (() => void) | undefined;
   let navigationStarted: (() => void) | undefined;
   let releaseCurrentUser: (() => void) | undefined;

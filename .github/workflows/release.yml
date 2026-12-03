@@ -1,0 +1,302 @@
+# main 上的质量检查与 GHCR 发布。
+# 不连接生产数据库，不执行迁移，不登录 VPS，不调用 Coolify，不修改生产镜像版本。
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# 默认只读仓库。推送镜像的权限只加在发布 Job 上。
+permissions:
+  contents: read
+
+# 不取消正在推送的发布。新的 main 提交会排队。
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Checks
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci-checks.yml
+    with:
+      e2e_mode: full
+
+  prepare:
+    name: Release identity
+    needs: checks
+    # success() is explicit: a failed or skipped check must not publish images.
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      owner: ${{ steps.identity.outputs.owner }}
+      image_tag: ${{ steps.identity.outputs.image_tag }}
+      public_api_url: ${{ steps.identity.outputs.public_api_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Validate tag and public API origin
+        id: identity
+        env:
+          PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          set -euo pipefail
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          image_tag="sha-${GITHUB_SHA}-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          node --input-type=module <<'NODE'
+          const value = process.env.PUBLIC_API_URL ?? "";
+          function fail(message) {
+            console.error(message);
+            console.error("Set the repository variable NEXT_PUBLIC_API_URL.");
+            console.error("GitHub path: Settings → Secrets and variables → Actions → Variables.");
+            console.error("Use the public HTTPS origin only, for example https://support.example.com.");
+            console.error("Do not append /api or any other path. The value is baked into the Web image at build time.");
+            process.exit(1);
+          }
+          if (value.trim() === "") fail("Repository variable NEXT_PUBLIC_API_URL is empty.");
+          let url;
+          try {
+            url = new URL(value);
+          } catch {
+            fail("NEXT_PUBLIC_API_URL is not an absolute URL.");
+          }
+          if (url.protocol !== "https:") fail("NEXT_PUBLIC_API_URL must use https.");
+          if (value !== url.origin) {
+            fail("NEXT_PUBLIC_API_URL must be the origin only, without credentials, a path, a query, a fragment, or a trailing slash.");
+          }
+          if (url.username || url.password) fail("NEXT_PUBLIC_API_URL must not contain credentials.");
+          NODE
+          {
+            echo "owner=${owner}"
+            echo "image_tag=${image_tag}"
+            echo "public_api_url<<END_PUBLIC_API_URL"
+            echo "${PUBLIC_API_URL}"
+            echo "END_PUBLIC_API_URL"
+          } >> "$GITHUB_OUTPUT"
+
+  publish-api:
+    name: Publish API and migrate
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      api_image: ${{ steps.publish.outputs.api_image }}
+      api_digest: ${{ steps.publish.outputs.api_digest }}
+      migrate_image: ${{ steps.publish.outputs.migrate_image }}
+      migrate_digest: ${{ steps.publish.outputs.migrate_digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API images
+        id: publish
+        env:
+          IMAGE_OWNER: ${{ needs.prepare.outputs.owner }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          api_image="ghcr.io/${IMAGE_OWNER}/support-desk-lite-api:${IMAGE_TAG}"
+          migrate_image="ghcr.io/${IMAGE_OWNER}/support-desk-lite-migrate:${IMAGE_TAG}"
+
+          build_image() {
+            local dockerfile="$1"
+            local target="$2"
+            local tag="$3"
+            local cache_scope="$4"
+            docker buildx build \
+              --file "$dockerfile" \
+              --target "$target" \
+              --platform linux/amd64 \
+              --tag "$tag" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+              --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.version=${IMAGE_TAG}" \
+              --cache-from "type=gha,scope=${cache_scope}" \
+              --cache-to "type=gha,scope=${cache_scope},mode=max" \
+              --provenance=false \
+              --sbom=false \
+              --load \
+              .
+          }
+
+          push_with_retry() {
+            local tag="$1"
+            local attempt
+            for attempt in 1 2 3; do
+              if docker push "$tag"; then
+                return 0
+              fi
+              echo "docker push failed (${attempt}/3): ${tag}" >&2
+              if [[ "$attempt" -lt 3 ]]; then
+                sleep $((attempt * 15))
+              fi
+            done
+            return 1
+          }
+
+          digest_of() {
+            local tag="$1"
+            local repo_digest
+            repo_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$tag")"
+            if [[ "$repo_digest" != *"@sha256:"* ]]; then
+              echo "missing repo digest for ${tag}: ${repo_digest}" >&2
+              return 1
+            fi
+            printf '%s\n' "${repo_digest##*@}"
+          }
+
+          build_image apps/api/Dockerfile runner "$api_image" api-runner
+          build_image apps/api/Dockerfile maintenance "$migrate_image" api-maintenance
+          push_with_retry "$api_image"
+          push_with_retry "$migrate_image"
+          api_digest="$(digest_of "$api_image")"
+          migrate_digest="$(digest_of "$migrate_image")"
+          {
+            echo "api_image=${api_image}"
+            echo "api_digest=${api_digest}"
+            echo "migrate_image=${migrate_image}"
+            echo "migrate_digest=${migrate_digest}"
+          } >> "$GITHUB_OUTPUT"
+
+  publish-web:
+    name: Publish Web
+    needs: prepare
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      web_image: ${{ steps.publish.outputs.web_image }}
+      web_digest: ${{ steps.publish.outputs.web_digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Web image
+        id: publish
+        env:
+          IMAGE_OWNER: ${{ needs.prepare.outputs.owner }}
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          NEXT_PUBLIC_API_URL: ${{ needs.prepare.outputs.public_api_url }}
+        run: |
+          set -euo pipefail
+          web_image="ghcr.io/${IMAGE_OWNER}/support-desk-lite-web:${IMAGE_TAG}"
+          if [[ -z "${NEXT_PUBLIC_API_URL}" ]]; then
+            echo "NEXT_PUBLIC_API_URL was empty when the Web image build started." >&2
+            exit 1
+          fi
+          docker buildx build \
+            --file apps/web/Dockerfile \
+            --target runner \
+            --platform linux/amd64 \
+            --build-arg "NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}" \
+            --tag "$web_image" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.version=${IMAGE_TAG}" \
+            --cache-from type=gha,scope=web-runner \
+            --cache-to type=gha,scope=web-runner,mode=max \
+            --provenance=false \
+            --sbom=false \
+            --load \
+            .
+          attempt=1
+          while true; do
+            if docker push "$web_image"; then
+              break
+            fi
+            echo "docker push failed (${attempt}/3): ${web_image}" >&2
+            if [[ "$attempt" -eq 3 ]]; then
+              exit 1
+            fi
+            sleep $((attempt * 15))
+            attempt=$((attempt + 1))
+          done
+          repo_digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$web_image")"
+          if [[ "$repo_digest" != *"@sha256:"* ]]; then
+            echo "missing repo digest for ${web_image}: ${repo_digest}" >&2
+            exit 1
+          fi
+          {
+            echo "web_image=${web_image}"
+            echo "web_digest=${repo_digest##*@}"
+          } >> "$GITHUB_OUTPUT"
+
+  summary:
+    name: Release summary
+    needs: [prepare, publish-api, publish-web]
+    if: github.ref == 'refs/heads/main' && success()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Write release summary
+        env:
+          IMAGE_TAG: ${{ needs.prepare.outputs.image_tag }}
+          API_IMAGE: ${{ needs.publish-api.outputs.api_image }}
+          API_DIGEST: ${{ needs.publish-api.outputs.api_digest }}
+          MIGRATE_IMAGE: ${{ needs.publish-api.outputs.migrate_image }}
+          MIGRATE_DIGEST: ${{ needs.publish-api.outputs.migrate_digest }}
+          WEB_IMAGE: ${{ needs.publish-web.outputs.web_image }}
+          WEB_DIGEST: ${{ needs.publish-web.outputs.web_digest }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## GHCR release"
+            echo
+            echo "Set Coolify \`IMAGE_TAG\` to the tag below. Do not deploy \`latest\`."
+            echo
+            echo "\`\`\`text"
+            echo "IMAGE_TAG=${IMAGE_TAG}"
+            echo "\`\`\`"
+            echo
+            echo "| Image | Tag reference | Digest |"
+            echo "| --- | --- | --- |"
+            echo "| API and Worker | \`${API_IMAGE}\` | \`${API_DIGEST}\` |"
+            echo "| Web | \`${WEB_IMAGE}\` | \`${WEB_DIGEST}\` |"
+            echo "| Migrate | \`${MIGRATE_IMAGE}\` | \`${MIGRATE_DIGEST}\` |"
+            echo
+            echo "Worker uses the API image with \`node dist/worker.js\`."
+            echo "This workflow does not deploy, migrate, or change Coolify."
+          } >> "$GITHUB_STEP_SUMMARY"

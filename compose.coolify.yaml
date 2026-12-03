@@ -1,0 +1,110 @@
+# Coolify application resource. Images are pulled from GHCR.
+# Normal Deploy does not enable the maintenance profile, so migrate does not start.
+# PostgreSQL and Redis stay in compose.coolify.data.yaml. Do not add depends_on
+# for those services: Compose cannot wait on another project.
+# Do not map host ports. Coolify's proxy publishes the HTTP routes.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  api:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/support-desk-lite-api:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "4000"
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL}
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY}
+      AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
+    networks:
+      - app
+      - data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    logging: *default-logging
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/support-desk-lite-web:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: ${API_INTERNAL_URL:?Set API_INTERNAL_URL}
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY}
+    networks:
+      - app
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/login').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+
+  # Enable with COMPOSE_PROFILES=analysis. A read-only process exits 0, so
+  # on-failure does not restart that exit. Stop a previously running Worker
+  # before switching a deployment to read-only mode.
+  worker:
+    profiles: ["analysis"]
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/support-desk-lite-api:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: always
+    restart: on-failure
+    command: ["node", "dist/worker.js"]
+    environment:
+      NODE_ENV: production
+      BUSINESS_READ_ONLY: ${BUSINESS_READ_ONLY:?Set BUSINESS_READ_ONLY}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: ${REDIS_URL:?Set REDIS_URL}
+      AI_PROVIDER_ENCRYPTION_KEY: ${AI_PROVIDER_ENCRYPTION_KEY:-}
+    networks:
+      - app
+      - data
+    logging: *default-logging
+
+  # One-shot Drizzle migrate. Keep COMPOSE_PROFILES free of "maintenance".
+  # Run: docker compose --profile maintenance run --rm --no-deps migrate
+  migrate:
+    profiles: ["maintenance"]
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER}/support-desk-lite-migrate:${IMAGE_TAG:?Set IMAGE_TAG}
+    pull_policy: always
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    networks:
+      - data
+    logging: *default-logging
+
+networks:
+  data:
+    external: true
+    name: support-desk-data
+  app:
+    driver: bridge

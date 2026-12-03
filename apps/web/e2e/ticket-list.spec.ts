@@ -50,11 +50,9 @@ async function openAsAdmin(browser: Browser) {
   return { context, page };
 }
 
-test("Customer and Admin lists keep their scope, filters, paging, and locale", async ({
-  createTicketSubject,
-  browser,
-  page,
-}) => {
+test("Customer and Admin lists keep their scope, filters, paging, and locale", {
+  tag: "@smoke",
+}, async ({ createTicketSubject, browser, page }) => {
   test.setTimeout(90_000);
   const pageSubject = createTicketSubject("Ticket list pagination check");
   // The previous production journey authenticates two identities. Let the

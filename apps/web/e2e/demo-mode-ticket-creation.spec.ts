@@ -120,10 +120,9 @@ test.describe("Demo Mode ticket creation", () => {
 test.describe("Full-business ticket writes", () => {
   test.skip(process.env.E2E_BUSINESS_READ_ONLY !== "false");
 
-  test("Customer creates a ticket and sends a reply through the usual flow", async ({
-    createTicketSubject,
-    page,
-  }) => {
+  test("Customer creates a ticket and sends a reply through the usual flow", {
+    tag: "@smoke",
+  }, async ({ createTicketSubject, page }) => {
     test.setTimeout(60_000);
     await signInAsCustomer(page);
     await expect(page.getByText("Demo Mode", { exact: true })).toHaveCount(0);
