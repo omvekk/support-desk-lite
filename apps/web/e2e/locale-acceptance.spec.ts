@@ -4,14 +4,14 @@ import { detailCreatedTime, detailHeadStatus } from "./layout-helpers";
 
 const stateCases = [
   {
-    count: 2,
+    count: 3,
     english: "Open",
     subject: "成员邀请邮件一直进入垃圾箱",
     value: "open",
     chinese: "待处理",
   },
   {
-    count: 2,
+    count: 3,
     english: "In Progress",
     subject: "CSV 导出后中文列名显示乱码",
     value: "in_progress",
@@ -25,7 +25,7 @@ const stateCases = [
     chinese: "待客户回复",
   },
   {
-    count: 1,
+    count: 2,
     english: "Resolved",
     subject: "如何更新下个月账单上的公司地址？",
     value: "resolved",
@@ -112,7 +112,7 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
   await expect(table).toHaveAttribute("aria-busy", "false", {
     timeout: 15_000,
   });
-  await expect.poll(async () => rows.count(), { timeout: 15_000 }).toBe(7);
+  await expect.poll(async () => rows.count(), { timeout: 15_000 }).toBe(10);
 }
 
 test("keeps the five-state mapping, staff drafts, and browser-local time in production", async ({

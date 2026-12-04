@@ -84,7 +84,7 @@ if (!testDatabaseUrl) {
     });
 
     it('keeps scoped demo knowledge reads available after seed', async () => {
-      const list = await readOnlyApp.request('/api/v1/knowledge/articles', {
+      const list = await readOnlyApp.request('/api/v1/knowledge/articles?page=1&pageSize=50', {
         headers: { 'x-demo-user': admin.id },
       });
       expect(list.status).toBe(200);

@@ -22,6 +22,9 @@ export const demoKnowledgeArticleKeys = [
   'workspace-export-wip',
   'legacy-report-migration',
   'public-reindex-pending',
+  'webhook-retry-duplicate-delivery',
+  'invoice-pdf-after-rename',
+  'webhook-retry-operator-notes',
 ] as const;
 
 export type DemoKnowledgeArticleKey = (typeof demoKnowledgeArticleKeys)[number];
@@ -208,6 +211,66 @@ export const demoKnowledgeArticleFixtures: readonly DemoKnowledgeArticleFixture[
     publishedVisibility: 'public',
     publishedRevision: 1,
     indexState: 'pending',
+    sections: [],
+  },
+  {
+    key: 'webhook-retry-duplicate-delivery',
+    categoryKey: 'integrations',
+    draftTitle: 'Webhook retries and duplicate delivery',
+    draftBody:
+      '## Delivery\n\nWhen the receiver returns a 5xx status, the platform retries the webhook up to three times with exponential backoff.\n\n## Duplicates\n\nA second request with the same event ID is a retry of that event, not a new business event. Compare the event ID and the two delivery times before treating it as a duplicate charge or notification.',
+    draftVisibility: 'public',
+    publicationState: 'published',
+    publishedTitle: 'Webhook retries and duplicate delivery',
+    publishedBody:
+      '## Delivery\n\nWhen the receiver returns a 5xx status, the platform retries the webhook up to three times with exponential backoff.\n\n## Duplicates\n\nA second request with the same event ID is a retry of that event, not a new business event. Compare the event ID and the two delivery times before treating it as a duplicate charge or notification.',
+    publishedVisibility: 'public',
+    publishedRevision: 1,
+    indexState: 'available',
+    sections: [
+      {
+        sectionContext: 'Integrations and webhooks',
+        content:
+          'When a receiver returns 5xx, the platform retries the webhook up to three times with exponential backoff. A repeated request with the same event ID is a retry, not a second business event. Compare the event ID and the delivery timestamps before treating it as a duplicate charge or notification.',
+      },
+    ],
+  },
+  {
+    key: 'invoice-pdf-after-rename',
+    categoryKey: 'billing',
+    draftTitle: 'Invoice PDFs after a billing profile rename',
+    draftBody:
+      '## Profile\n\nAfter a billing profile rename, the on-screen invoice can still show the previous legal name until the profile is saved.\n\n## PDF\n\nDownload the invoice again after the profile update. If the PDF times out, record the invoice number and the time of the failed download for support.',
+    draftVisibility: 'public',
+    publicationState: 'published',
+    publishedTitle: 'Invoice PDFs after a billing profile rename',
+    publishedBody:
+      '## Profile\n\nAfter a billing profile rename, the on-screen invoice can still show the previous legal name until the profile is saved.\n\n## PDF\n\nDownload the invoice again after the profile update. If the PDF times out, record the invoice number and the time of the failed download for support.',
+    publishedVisibility: 'public',
+    publishedRevision: 1,
+    indexState: 'available',
+    sections: [
+      {
+        sectionContext: 'Billing profile',
+        content:
+          'After a billing profile rename, save the new legal name and download the invoice PDF again. If the download times out, record the invoice number and the time of the failed attempt.',
+      },
+    ],
+  },
+  {
+    key: 'webhook-retry-operator-notes',
+    categoryKey: 'integrations',
+    draftTitle: 'Operator notes for webhook retry traces',
+    draftBody:
+      'Staff-only checklist for duplicate webhook deliveries. Confirm the event ID, the retry count, and the receiver status code before escalating. Do not send this checklist to the customer.',
+    draftVisibility: 'internal',
+    publicationState: 'published',
+    publishedTitle: 'Operator notes for webhook retry traces',
+    publishedBody:
+      'Staff-only checklist for duplicate webhook deliveries. Confirm the event ID, the retry count, and the receiver status code before escalating. Do not send this checklist to the customer.',
+    publishedVisibility: 'internal',
+    publishedRevision: 1,
+    indexState: null,
     sections: [],
   },
 ];

@@ -27,6 +27,18 @@
     {
       "key": "recovery-email",
       "id": "f31a0c22-1be1-4938-afad-8e257aa6ff47"
+    },
+    {
+      "key": "webhook-retry-duplicates",
+      "id": "718d26d4-1e35-4198-ae20-ab970d384bfa"
+    },
+    {
+      "key": "invoice-pdf-timeout",
+      "id": "9ecb663e-aa9b-44ff-af8a-170ba00509ea"
+    },
+    {
+      "key": "sso-metadata-refresh",
+      "id": "050ac506-5344-4ba9-9ced-3ef871b286a5"
     }
   ],
   "knowledgeArticles": [
@@ -69,6 +81,21 @@
       "key": "public-reindex-pending",
       "id": "81f203ad-471a-4268-9386-c3efca11cd18",
       "publishedTitle": "恢复邮箱与验证码"
+    },
+    {
+      "key": "webhook-retry-duplicate-delivery",
+      "id": "18b37441-8d94-481e-bcea-1d01fb76f187",
+      "publishedTitle": "Webhook retries and duplicate delivery"
+    },
+    {
+      "key": "invoice-pdf-after-rename",
+      "id": "3a7e20a6-b072-4796-9237-4f4a471505a4",
+      "publishedTitle": "Invoice PDFs after a billing profile rename"
+    },
+    {
+      "key": "webhook-retry-operator-notes",
+      "id": "67ed6c7e-a1f3-4dc0-a493-503caa520326",
+      "publishedTitle": "Operator notes for webhook retry traces"
     }
   ]
 }

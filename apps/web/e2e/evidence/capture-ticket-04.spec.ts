@@ -625,7 +625,7 @@ test("capture ticket-04 list and overview evidence", async ({ browser }) => {
 
   // ---------------------------------------------------------------------
   // Pagination (last, because it creates fictional extra tickets). The list
-  // page size is 10 and the seeded customer scope has 6 tickets, so five new
+  // page size is 10 and the seeded customer scope has 9 tickets, so five new
   // tickets produce a reachable second page. global setup reseeds on the next
   // browser run.
   // ---------------------------------------------------------------------
