@@ -12,12 +12,13 @@
 
 公开账号的密码都是 `support-demo`：
 
-| 角色     | 姓名   | 邮箱                             |
-| -------- | ------ | -------------------------------- |
-| Admin    | 苏芮   | `su.rui@supportdesk.example`     |
-| Agent    | 陈牧   | `chen.mu@supportdesk.example`    |
-| Agent    | 许知远 | `xu.zhiyuan@supportdesk.example` |
-| Customer | 林知夏 | `lin.zhixia@northwind.example`   |
+| 角色     | 姓名       | 邮箱                             |
+| -------- | ---------- | -------------------------------- |
+| Admin    | 苏芮       | `su.rui@supportdesk.example`     |
+| Agent    | 陈牧       | `chen.mu@supportdesk.example`    |
+| Agent    | 许知远     | `xu.zhiyuan@supportdesk.example` |
+| Customer | 林知夏     | `lin.zhixia@northwind.example`   |
+| Customer | Bob Harper | `bob.harper@northwind.example`   |
 
 Customer 进入 `/portal/tickets`，只能看到自己的工单和公开消息。Agent 进入 `/desk/overview`，只能看到分配给自己的工单，并可以阅读已发布的知识。Admin 还可以阅读未分配工单。不公开的隔离 Customer 不在这里列出，也不会出现在公开登录卡片中。
 

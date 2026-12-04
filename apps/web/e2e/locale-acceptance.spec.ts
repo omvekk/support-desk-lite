@@ -4,7 +4,7 @@ import { detailCreatedTime, detailHeadStatus } from "./layout-helpers";
 
 const stateCases = [
   {
-    count: 3,
+    count: 4,
     english: "Open",
     subject: "成员邀请邮件一直进入垃圾箱",
     value: "open",

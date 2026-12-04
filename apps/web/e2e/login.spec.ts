@@ -84,7 +84,7 @@ test("public Demo keeps its demo cards and requires the normal submit action", a
   );
   await expect(page.locator("#password")).toHaveValue("support-demo");
   const accounts = page.getByRole("region", { name: "Demo accounts" });
-  await expect(accounts.getByRole("button")).toHaveCount(4);
+  await expect(accounts.getByRole("button")).toHaveCount(5);
   await accounts.getByRole("button", { name: /林知夏/ }).click();
   await expect(page.locator("#email")).toHaveValue(
     "lin.zhixia@northwind.example",
@@ -434,7 +434,7 @@ test("shows public demo identities and opens the customer portal", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/login");
   const accounts = page.getByRole("region", { name: "Demo accounts" });
-  await expect(accounts.getByRole("button")).toHaveCount(4);
+  await expect(accounts.getByRole("button")).toHaveCount(5);
   await expect(
     page.getByText("isolation.customer@northwind.example"),
   ).toHaveCount(0);

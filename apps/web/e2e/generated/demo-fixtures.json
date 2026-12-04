@@ -39,6 +39,10 @@
     {
       "key": "sso-metadata-refresh",
       "id": "050ac506-5344-4ba9-9ced-3ef871b286a5"
+    },
+    {
+      "key": "api-key-rotation-notice",
+      "id": "ed56a256-11b7-4423-afc0-cc7653230281"
     }
   ],
   "knowledgeArticles": [

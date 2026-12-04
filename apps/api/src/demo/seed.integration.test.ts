@@ -4,6 +4,7 @@ import {
   knowledgeArticleDetailSuccessResponseSchema,
   ticketDetailSuccessResponseSchema,
   ticketIdParamsSchema,
+  ticketListSuccessResponseSchema,
   ticketMessagesSuccessResponseSchema,
 } from '@repo/contracts';
 import {
@@ -71,10 +72,13 @@ const publicDemoEmails = [
   'chen.mu@supportdesk.example',
   'xu.zhiyuan@supportdesk.example',
   'lin.zhixia@northwind.example',
+  'bob.harper@northwind.example',
 ];
 const privateCustomerEmail = 'isolation.customer@northwind.example';
 const disabledAgentEmail = 'demo.disabled-agent@supportdesk.example';
 const publicCustomerId = 'demo-customer-lin';
+const bobCustomerId = 'demo-customer-bob';
+const bobTicketSubject = 'The billing contact missed the API key rotation notice';
 const privateCustomerId = 'demo-customer-isolation';
 
 if (!testDatabaseUrl) {
@@ -123,7 +127,7 @@ if (!testDatabaseUrl) {
       await purgeDemoKnowledgeFixtures(database.db);
       await database.db
         .delete(ticket)
-        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId]));
+        .where(inArray(ticket.customerId, [publicCustomerId, privateCustomerId, bobCustomerId]));
       await database.db.delete(ticket).where(eq(ticket.customerId, preservedUserId));
       await database.pool.query('DELETE FROM "user" WHERE id = $1', [preservedUserId]);
       await database.pool.end();
@@ -194,8 +198,16 @@ if (!testDatabaseUrl) {
         .from(ticket)
         .where(eq(ticket.customerId, preservedUserId));
 
-      expect(users).toHaveLength(6);
-      expect(users.filter((entry) => entry.role === 'customer')).toHaveLength(2);
+      expect(users).toHaveLength(7);
+      expect(users.filter((entry) => entry.role === 'customer')).toHaveLength(3);
+      expect(users.filter((entry) => entry.email === 'bob.harper@northwind.example')).toEqual([
+        {
+          id: bobCustomerId,
+          email: 'bob.harper@northwind.example',
+          role: 'customer',
+          status: 'active',
+        },
+      ]);
       expect(users.filter((entry) => entry.role === 'agent')).toHaveLength(3);
       expect(users.filter((entry) => entry.role === 'admin')).toHaveLength(1);
       expect(users.find((entry) => entry.email === disabledAgentEmail)).toEqual({
@@ -221,6 +233,21 @@ if (!testDatabaseUrl) {
       expect(fixtures.filter((fixture) => fixture.customerId === privateCustomerId)).toHaveLength(
         1,
       );
+      const bobTickets = await database.db
+        .select({
+          id: ticket.id,
+          subject: ticket.subject,
+          assigneeId: ticket.assigneeId,
+        })
+        .from(ticket)
+        .where(eq(ticket.customerId, bobCustomerId));
+      expect(bobTickets).toEqual([
+        {
+          id: demoTicketId('api-key-rotation-notice'),
+          subject: bobTicketSubject,
+          assigneeId: null,
+        },
+      ]);
       expect(new Set(fixtures.map((fixture) => fixture.status))).toEqual(
         new Set(['open', 'in_progress', 'waiting_customer', 'resolved', 'closed']),
       );
@@ -477,7 +504,13 @@ if (!testDatabaseUrl) {
         })
         .from(user)
         .where(
-          inArray(user.id, ['demo-customer-lin', 'demo-agent-chen', 'demo-agent-xu', 'demo-admin']),
+          inArray(user.id, [
+            'demo-customer-lin',
+            'demo-customer-bob',
+            'demo-agent-chen',
+            'demo-agent-xu',
+            'demo-admin',
+          ]),
         );
       const usersById = new Map(identities.map((identity) => [identity.id, identity]));
       const requireUser = (id: string): CurrentUser => {
@@ -532,6 +565,32 @@ if (!testDatabaseUrl) {
 
       const hiddenPrivateTicket = await readTicket('demo-customer-lin', 'recovery-email');
       expect(hiddenPrivateTicket.status).toBe(404);
+
+      const bobList = await app.request('/api/v1/tickets?page=1&pageSize=10', {
+        headers: { 'x-demo-user': bobCustomerId },
+      });
+      expect(bobList.status).toBe(200);
+      const bobListBody = ticketListSuccessResponseSchema.parse(await bobList.json());
+      expect(bobListBody.data.viewerRole).toBe('customer');
+      if (bobListBody.data.viewerRole !== 'customer') {
+        throw new Error('Bob must receive the customer ticket list.');
+      }
+      expect(bobListBody.data.items.map((item) => item.subject)).toEqual([bobTicketSubject]);
+      expect(bobListBody.data.pagination.totalItems).toBe(1);
+      const bobOwnTicket = await readTicket(bobCustomerId, 'api-key-rotation-notice');
+      expect(bobOwnTicket.status).toBe(200);
+      const bobOwnBody = ticketDetailSuccessResponseSchema.parse(await bobOwnTicket.json());
+      expect(bobOwnBody.data.ticket.subject).toBe(bobTicketSubject);
+      expect(JSON.stringify(bobOwnBody.data)).not.toContain('客户反馈');
+      const bobMessages = await readMessages(bobCustomerId, 'api-key-rotation-notice');
+      expect(bobMessages.map((message) => message.body)).toEqual([
+        'The rotation notice for our production API key went to an old billing alias. The key still works, but the next notice should reach the billing contact on this account.',
+        'I updated the billing contact on the account. The next rotation notice will go to this address.',
+      ]);
+      expect((await readTicket(bobCustomerId, 'webhook-retry-duplicates')).status).toBe(404);
+      expect((await readTicket(bobCustomerId, 'recovery-email')).status).toBe(404);
+      expect((await readTicket('demo-customer-lin', 'api-key-rotation-notice')).status).toBe(404);
+      expect((await readTicket('demo-agent-chen', 'api-key-rotation-notice')).status).toBe(404);
 
       const chenWebhook = await readTicket('demo-agent-chen', 'webhook-retry-duplicates');
       expect(chenWebhook.status).toBe(200);

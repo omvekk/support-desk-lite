@@ -61,6 +61,13 @@ const displayedAccounts: DemoIdentity[] = [
     role: 'customer',
     password: 'support-demo',
   },
+  {
+    id: 'demo-customer-bob',
+    name: 'Bob Harper',
+    email: 'bob.harper@northwind.example',
+    role: 'customer',
+    password: 'support-demo',
+  },
 ];
 
 type DemoTicketFixture = {
@@ -224,6 +231,23 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
       'SSO sign-in for new teammates fails until an admin refreshes the identity provider metadata URL.',
     analysisSuggestedReply:
       'Thanks for the report. An admin will check that the metadata URL is reachable and returns a SAML metadata document, then follow up on this ticket.',
+  },
+  {
+    key: 'api-key-rotation-notice',
+    customerEmail: 'bob.harper@northwind.example',
+    assigneeEmail: null,
+    subject: 'The billing contact missed the API key rotation notice',
+    description:
+      'The rotation notice for our production API key went to an old billing alias. The key still works, but the next notice should reach the billing contact on this account.',
+    status: 'open',
+    category: 'account',
+    priority: 'medium',
+    agentReply:
+      'I updated the billing contact on the account. The next rotation notice will go to this address.',
+    analysisSummary:
+      'The API key rotation notice went to an outdated billing alias, so the current billing contact did not receive it.',
+    analysisSuggestedReply:
+      'Confirm the billing contact on this account, then send the next API key rotation notice to that address.',
   },
 ];
 

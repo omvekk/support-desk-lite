@@ -47,6 +47,12 @@ const demoAccounts = [
     initial: "林",
     role: "customer",
   },
+  {
+    email: "bob.harper@northwind.example",
+    name: "Bob Harper",
+    initial: "B",
+    role: "customer",
+  },
 ] as const;
 
 type DemoRole = (typeof demoAccounts)[number]["role"];

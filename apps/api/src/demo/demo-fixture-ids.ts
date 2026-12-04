@@ -11,6 +11,7 @@ export const demoTicketFixtureKeys = [
   'webhook-retry-duplicates',
   'invoice-pdf-timeout',
   'sso-metadata-refresh',
+  'api-key-rotation-notice',
 ] as const;
 
 export type DemoTicketFixtureKey = (typeof demoTicketFixtureKeys)[number];

@@ -12,12 +12,13 @@ Sign in at <https://support-demo.omvekk.com/login>. The public demo keeps busine
 
 Use password `support-demo` for every public account:
 
-| Role     | Name   | Email                            |
-| -------- | ------ | -------------------------------- |
-| Admin    | 苏芮   | `su.rui@supportdesk.example`     |
-| Agent    | 陈牧   | `chen.mu@supportdesk.example`    |
-| Agent    | 许知远 | `xu.zhiyuan@supportdesk.example` |
-| Customer | 林知夏 | `lin.zhixia@northwind.example`   |
+| Role     | Name       | Email                            |
+| -------- | ---------- | -------------------------------- |
+| Admin    | 苏芮       | `su.rui@supportdesk.example`     |
+| Agent    | 陈牧       | `chen.mu@supportdesk.example`    |
+| Agent    | 许知远     | `xu.zhiyuan@supportdesk.example` |
+| Customer | 林知夏     | `lin.zhixia@northwind.example`   |
+| Customer | Bob Harper | `bob.harper@northwind.example`   |
 
 Customers land on `/portal/tickets` and see only their own tickets and public messages. Agents land on `/desk/overview` and see tickets assigned to them, plus published knowledge. Admins can also read unassigned tickets. A private isolation customer is not listed here and is not part of the public sign-in cards.
 
