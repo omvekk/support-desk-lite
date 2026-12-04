@@ -77,14 +77,17 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-先跑 Vitest，再跑 Playwright。两者都使用 `compose.test.yaml` 的隔离数据库。如果已经跑过 Playwright，它会向隔离库写入示例数据，这时要先重置隔离库，再执行 `corepack pnpm test`。
+先跑 Vitest，再跑 Playwright。两者都使用 `compose.test.yaml` 的隔离数据库。Playwright 读取 `TEST_DATABASE_URL`，global setup 会向该库写入示例数据。下面的命令先清空已有测试卷，再跑 Vitest，然后跑 Playwright，最后移除测试卷。如果 Playwright 已经写入过隔离库，要先执行 `corepack pnpm test:services:down` 和 `corepack pnpm test:services:up`，再执行 `corepack pnpm test`。
 
 ```sh
+corepack pnpm test:services:down
 corepack pnpm test:services:up
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm test
-corepack pnpm --filter @repo/web test:e2e
+TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
+  TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
+  corepack pnpm --filter @repo/web test:e2e
 corepack pnpm test:services:down
 ```
 
@@ -102,11 +105,17 @@ docker build -f apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_
 
 登录并阅读示例工单和知识时，不需要 Worker，也不需要真实 Provider。
 
-Worker 必须使用与可写 API 相同的 `AI_PROVIDER_ENCRYPTION_KEY`。完成快速启动后，在另一个终端启动它：
+Worker 必须使用与可写 API 相同的 `AI_PROVIDER_ENCRYPTION_KEY`。完成快速启动后，在三个独立终端中分别启动 API、Web 和 Worker。每条命令都会持续运行：
 
 ```sh
 corepack pnpm --filter @repo/api dev
+```
+
+```sh
 corepack pnpm --filter @repo/web dev
+```
+
+```sh
 corepack pnpm --filter @repo/api dev:worker
 ```
 

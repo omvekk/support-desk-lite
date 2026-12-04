@@ -77,14 +77,17 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-Run Vitest before Playwright. Both use the isolated database from `compose.test.yaml`. If Playwright has already seeded that database, reset it before `corepack pnpm test`.
+Run Vitest before Playwright. Both use the isolated database from `compose.test.yaml`. Playwright reads `TEST_DATABASE_URL`, and its global setup seeds that database. The commands below clear any previous test volume, run Vitest, then Playwright, and remove the volume. If Playwright has already seeded the database, run `corepack pnpm test:services:down` and `corepack pnpm test:services:up` again before `corepack pnpm test`.
 
 ```sh
+corepack pnpm test:services:down
 corepack pnpm test:services:up
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm test
-corepack pnpm --filter @repo/web test:e2e
+TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
+  TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
+  corepack pnpm --filter @repo/web test:e2e
 corepack pnpm test:services:down
 ```
 
@@ -102,11 +105,17 @@ docker build -f apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_
 
 The worker and a real provider are not required to sign in or read the sample tickets and knowledge.
 
-The worker must use the same `AI_PROVIDER_ENCRYPTION_KEY` as the writable API. Start it in another terminal after the quick start:
+The worker must use the same `AI_PROVIDER_ENCRYPTION_KEY` as the writable API. After the quick start, start the API, the web app, and the worker in three separate terminals. Each command keeps running:
 
 ```sh
 corepack pnpm --filter @repo/api dev
+```
+
+```sh
 corepack pnpm --filter @repo/web dev
+```
+
+```sh
 corepack pnpm --filter @repo/api dev:worker
 ```
 
