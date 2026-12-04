@@ -78,12 +78,12 @@ function offlinePublicSections(title: string, body: string) {
 
 const webhookRetryDuplicateDelivery = {
   title: 'Webhook retries and duplicate delivery',
-  body: '## Delivery\n\nWhen the receiver returns a 5xx status, the platform retries the webhook up to three times with exponential backoff.\n\n## Duplicates\n\nA second request with the same event ID is a retry of that event, not a new business event. Compare the event ID and the two delivery times before treating it as a duplicate charge or notification.',
+  body: '# Delivery\n\nWhen the receiver returns a 5xx status, the platform retries the webhook up to three times with exponential backoff.\n\n# Duplicates\n\nA second request with the same event ID is a retry of that event, not a new business event. Compare the event ID and the two delivery times before treating it as a duplicate charge or notification.',
 } as const;
 
 const invoicePdfAfterRename = {
   title: 'Invoice PDFs after a billing profile rename',
-  body: '## Profile\n\nAfter a billing profile rename, the on-screen invoice can still show the previous legal name until the profile is saved.\n\n## PDF\n\nDownload the invoice again after the profile update. If the PDF times out, record the invoice number and the time of the failed download for support.',
+  body: '# Profile\n\nAfter a billing profile rename, the on-screen invoice can still show the previous legal name until the profile is saved.\n\n# PDF\n\nDownload the invoice again after the profile update. If the PDF times out, record the invoice number and the time of the failed download for support.',
 } as const;
 
 export const demoKnowledgeCategoryFixtures: readonly DemoKnowledgeCategoryFixture[] = [

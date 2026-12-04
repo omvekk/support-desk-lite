@@ -26,6 +26,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
+import { createDeterministicKnowledgeEmbedder } from '../knowledge/embedding.js';
 import { retrieveEligiblePublicKnowledgeChunks } from '../knowledge/retrieve-public-knowledge-chunks.js';
 import { createApiKeyCipher } from '../providers/api-key-cipher.js';
 import { loadEmbeddingRebuildSummary } from '../providers/embedding-rebuild-summary.js';
@@ -342,11 +343,11 @@ if (!testDatabaseUrl) {
       );
       expect(webhookArticle?.sections.map((section) => section.sectionContext)).toEqual([
         'Webhook retries and duplicate delivery > Delivery',
-        'Webhook retries and duplicate delivery > Delivery > Duplicates',
+        'Webhook retries and duplicate delivery > Duplicates',
       ]);
       expect(invoiceArticle?.sections.map((section) => section.sectionContext)).toEqual([
         'Invoice PDFs after a billing profile rename > Profile',
-        'Invoice PDFs after a billing profile rename > Profile > PDF',
+        'Invoice PDFs after a billing profile rename > PDF',
       ]);
       for (const section of [
         ...(webhookArticle?.sections ?? []),
@@ -359,7 +360,6 @@ if (!testDatabaseUrl) {
         .select({
           sectionContext: knowledgeChunk.sectionContext,
           content: knowledgeChunk.content,
-          embedding: knowledgeChunk.embedding,
         })
         .from(knowledgeChunk)
         .where(
@@ -393,17 +393,43 @@ if (!testDatabaseUrl) {
           eq(knowledgeChunk.articleId, demoKnowledgeArticleId('webhook-retry-operator-notes')),
         );
       expect(internalChunks).toHaveLength(0);
-      const duplicateDeliveryChunk = englishPublicChunks.find((chunk) =>
-        chunk.content.includes('same event ID'),
-      );
-      expect(duplicateDeliveryChunk?.embedding).toBeTruthy();
-      const retrieved = await retrieveEligiblePublicKnowledgeChunks(
+      const [chineseExportChunk] = await database.db
+        .select({
+          sectionContext: knowledgeChunk.sectionContext,
+          content: knowledgeChunk.content,
+        })
+        .from(knowledgeChunk)
+        .where(eq(knowledgeChunk.articleId, demoKnowledgeArticleId('csv-utf8-export')))
+        .orderBy(knowledgeChunk.ordinal)
+        .limit(1);
+      expect(chineseExportChunk?.sectionContext).toBe('报表与导出');
+      const embed = createDeterministicKnowledgeEmbedder();
+      const englishChunks = [...englishPublicChunks, ...englishInvoiceChunks];
+      const [chineseQueryEmbedding, ...englishQueryEmbeddings] = await embed([
+        `${chineseExportChunk?.sectionContext ?? ''}\n${chineseExportChunk?.content ?? ''}`,
+        ...englishChunks.map((chunk) => chunk.content),
+      ]);
+      expect(chineseQueryEmbedding).toBeTruthy();
+      const chineseRetrieved = await retrieveEligiblePublicKnowledgeChunks(
         { db: database.db },
         demoEmbeddingActivationId,
-        duplicateDeliveryChunk?.embedding ?? [],
+        chineseQueryEmbedding ?? [],
       );
-      expect(retrieved.some((chunk) => chunk.content.includes('same event ID'))).toBe(true);
-      expect(retrieved.some((chunk) => chunk.content.includes('Staff-only checklist'))).toBe(false);
+      expect(chineseRetrieved.some((chunk) => chunk.content === chineseExportChunk?.content)).toBe(
+        true,
+      );
+      expect(englishQueryEmbeddings).toHaveLength(englishChunks.length);
+      for (const [index, chunk] of englishChunks.entries()) {
+        const queryEmbedding = englishQueryEmbeddings[index];
+        expect(queryEmbedding).toBeTruthy();
+        const retrieved = await retrieveEligiblePublicKnowledgeChunks(
+          { db: database.db },
+          demoEmbeddingActivationId,
+          queryEmbedding ?? [],
+        );
+        expect(retrieved.some((row) => row.content === chunk.content)).toBe(true);
+        expect(retrieved.some((row) => row.content.includes('Staff-only checklist'))).toBe(false);
+      }
 
       const replyStates = await database.db
         .select({ replyStatus: ticketAnalysis.replyStatus })

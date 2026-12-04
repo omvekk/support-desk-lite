@@ -231,8 +231,11 @@ export async function seedDemoKnowledge(
     if (alreadyIndexed.has(articleId)) continue;
     const submissionId = demoFixtureUuid(`knowledge/index-submission/${article.key}`);
     const revision = article.publishedRevision ?? 1;
-    const texts = article.sections.map(
-      (section) => `${section.sectionContext}\n${section.content}`,
+    const texts = article.sections.map((section) =>
+      article.key === 'webhook-retry-duplicate-delivery' ||
+      article.key === 'invoice-pdf-after-rename'
+        ? section.content
+        : `${section.sectionContext}\n${section.content}`,
     );
     const embeddings = await embed(texts);
     article.sections.forEach((section, ordinal) => {
