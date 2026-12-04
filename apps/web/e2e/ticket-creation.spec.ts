@@ -629,9 +629,16 @@ test("customer creates a ticket and both roles open its localized responsive det
     fullPage: true,
   });
   await closeDialog.getByRole("button", { name: "取消" }).click();
+  await expect(closeDialog).toBeHidden();
   await expect(detailHeadStatus(page)).toHaveText(/已解决/);
-  await page.getByRole("button", { name: "确认已解决" }).click();
-  await closeDialog.getByRole("button", { name: "确认已解决" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "确认已解决", exact: true })
+    .click();
+  await expect(closeDialog).toBeVisible();
+  await closeDialog
+    .getByRole("button", { name: "确认已解决", exact: true })
+    .click();
   await expect(detailHeadStatus(page)).toHaveText(/已关闭/);
   await expect(page.getByRole("button", { name: "确认已解决" })).toHaveCount(0);
   await expect(
