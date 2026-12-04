@@ -8,6 +8,10 @@ export const demoTicketFixtureKeys = [
   'report-copy',
   'workspace-export',
   'recovery-email',
+  'webhook-retry-duplicates',
+  'invoice-pdf-timeout',
+  'sso-metadata-refresh',
+  'api-key-rotation-notice',
 ] as const;
 
 export type DemoTicketFixtureKey = (typeof demoTicketFixtureKeys)[number];

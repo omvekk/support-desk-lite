@@ -61,6 +61,13 @@ const displayedAccounts: DemoIdentity[] = [
     role: 'customer',
     password: 'support-demo',
   },
+  {
+    id: 'demo-customer-bob',
+    name: 'Bob Harper',
+    email: 'bob.harper@northwind.example',
+    role: 'customer',
+    password: 'support-demo',
+  },
 ];
 
 type DemoTicketFixture = {
@@ -75,6 +82,7 @@ type DemoTicketFixture = {
   agentReply: string | null;
   internalNote?: string;
   analysisReplyStatus?: TicketAnalysisReplyStatus;
+  analysisSummary?: string;
   analysisSuggestedReply?: string | null;
   analysisReplyFailureReason?: TicketAnalysisFailure | null;
 };
@@ -167,6 +175,79 @@ const demoTicketFixtures: readonly DemoTicketFixture[] = [
     analysisReplyStatus: 'failed',
     analysisSuggestedReply: null,
     analysisReplyFailureReason: 'provider_unavailable',
+  },
+  {
+    key: 'webhook-retry-duplicates',
+    customerEmail: 'lin.zhixia@northwind.example',
+    assigneeEmail: 'chen.mu@supportdesk.example',
+    subject: 'Webhook retries are delivering the same event twice',
+    description:
+      'Our staging receiver returns 503 while it restarts. The same payment.captured event then arrives a second time a few minutes later. Production has not shown this yet.',
+    status: 'in_progress',
+    category: 'technical',
+    priority: 'high',
+    agentReply:
+      'I am comparing the two deliveries against their event IDs and will reply with what the delivery log shows.',
+    internalNote:
+      "Ask for both delivery timestamps and the event ID. Do not paste the customer's signing secret into this note.",
+    analysisSummary:
+      'The staging receiver is seeing the same payment event twice after it returns 503 during a restart.',
+    analysisSuggestedReply:
+      'A 5xx response schedules up to three webhook retries with exponential backoff. Compare the event ID and delivery time on both requests; a matching ID means the second call is a retry, not a new event.',
+  },
+  {
+    key: 'invoice-pdf-timeout',
+    customerEmail: 'lin.zhixia@northwind.example',
+    assigneeEmail: 'xu.zhiyuan@supportdesk.example',
+    subject: 'Monthly invoice PDF times out after the company rename',
+    description:
+      "Since we renamed the billing profile, downloading last month's invoice PDF spins for about a minute and then fails. The on-screen invoice still shows the old legal name.",
+    status: 'resolved',
+    category: 'billing',
+    priority: 'medium',
+    agentReply:
+      "The billing profile now uses the new legal name, and I regenerated last month's PDF. Please download it once more from the invoices page.",
+    internalNote:
+      'Regenerated invoice inv_20418 after the profile rename. The old PDF cache was the source of the timeout.',
+    analysisSummary:
+      'Invoice PDF downloads started failing after the billing profile was renamed, and the on-screen invoice still showed the previous legal name.',
+    analysisSuggestedReply:
+      'Open Billing, confirm the legal name on the billing profile, then download the invoice again. If the PDF still times out, send the invoice number and the approximate time of the failed download.',
+  },
+  {
+    key: 'sso-metadata-refresh',
+    customerEmail: 'lin.zhixia@northwind.example',
+    assigneeEmail: null,
+    subject: 'SSO sign-in fails until the metadata URL is refreshed',
+    description:
+      'New teammates can sign in with SSO only after an admin refreshes the identity provider metadata URL. The error on the login page says the metadata document could not be read.',
+    status: 'open',
+    category: 'account',
+    priority: 'low',
+    agentReply: null,
+    internalNote:
+      'Visible to staff only. Check whether the metadata URL returns application/samlmetadata+xml before assigning this ticket.',
+    analysisSummary:
+      'SSO sign-in for new teammates fails until an admin refreshes the identity provider metadata URL.',
+    analysisSuggestedReply:
+      'Thanks for the report. An admin will check that the metadata URL is reachable and returns a SAML metadata document, then follow up on this ticket.',
+  },
+  {
+    key: 'api-key-rotation-notice',
+    customerEmail: 'bob.harper@northwind.example',
+    assigneeEmail: null,
+    subject: 'The billing contact missed the API key rotation notice',
+    description:
+      'The rotation notice for our production API key went to an old billing alias. The key still works, but the next notice should reach the billing contact on this account.',
+    status: 'open',
+    category: 'account',
+    priority: 'medium',
+    agentReply:
+      'I updated the billing contact on the account. The next rotation notice will go to this address.',
+    analysisSummary:
+      'The API key rotation notice went to an outdated billing alias, so the current billing contact did not receive it.',
+    analysisSuggestedReply:
+      'Confirm the billing contact on this account, then send the next API key rotation notice to that address.',
   },
 ];
 
@@ -445,7 +526,7 @@ export async function seedDemoData(
           fixture.analysisReplyStatus === 'failed' ? ('failed' as const) : ('completed' as const),
         category: fixture.category,
         priority: fixture.priority,
-        summary: `客户反馈：${fixture.description}`,
+        summary: fixture.analysisSummary ?? `客户反馈：${fixture.description}`,
         suggestedReply:
           fixture.analysisSuggestedReply ??
           fixture.agentReply ??

@@ -105,7 +105,7 @@ Drizzle 显式实现列表、分页和总数查询的资源范围过滤以及数
 
 Agent 账号目录的 `GET /api/v1/agents` 由 API 的 `agents/` 子路由拥有，使用共享 contracts 定义查询、响应和 OpenAPI Schema。查询由 PostgreSQL 限定 `role = agent`，按姓名或邮箱部分匹配，并组合 `all`、`active`、`disabled` 状态；响应只投影 ID、姓名、登录邮箱和状态，不返回角色、凭证或账号总数。Active Admin 在完整业务和 Demo 两种模式都可读取及筛选目录；Demo 的 `BUSINESS_READ_ONLY` 边界只阻止账号、凭证和状态变更。Agent 与 Customer 仍被拒绝访问。授权以服务端会话和部署配置为准，不接受浏览器传来的角色或模式。
 
-Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳在 `/api/v1/me` 确认当前账号为 Active Admin 时显示入口，不依赖 `businessWritesAllowed`；Active Admin 在两种部署模式下都可打开页面并读取目录。`businessWritesAllowed` 只控制账号变更动作在最终交互处的 Demo 反馈，API 仍独立执行每项读写授权及只读写入限制。后续编辑、停用和重新启用操作继续由同一业务模块按各自票据实现。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
+Web 的 `/desk/agents` 页面、导航入口、Hono RPC 请求、账号隔离查询缓存、搜索与状态交互以及列表视图归属 `features/agents/`。共享 Support Desk 外壳在 `/api/v1/me` 确认当前账号为 Active Admin 时显示入口，不依赖 `businessWritesAllowed`；Active Admin 在两种部署模式下都可打开页面并读取目录。`businessWritesAllowed` 只控制账号变更动作在最终交互处的 Demo 反馈，API 仍独立执行每项读写授权及只读写入限制。编辑、停用和重新启用已在同一 `agents/` 与 `features/agents/` 模块实现，见下文 Ticket 03–05。Better Auth 继续负责身份、凭证与会话，并沿用现有公开认证入口 allowlist。 [客服管理 Spec](../.scratch/agent-management/spec.md)
 
 ### 客服管理（Ticket 02：创建 Active Agent）
 

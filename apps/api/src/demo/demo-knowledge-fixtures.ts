@@ -1,3 +1,4 @@
+import { chunkPublicKnowledgeMarkdown } from '../knowledge/chunk-markdown.js';
 import { demoFixtureUuid } from './demo-fixture-ids.js';
 
 type DemoKnowledgePublicationState = 'draft' | 'published' | 'archived';
@@ -22,6 +23,9 @@ export const demoKnowledgeArticleKeys = [
   'workspace-export-wip',
   'legacy-report-migration',
   'public-reindex-pending',
+  'webhook-retry-duplicate-delivery',
+  'invoice-pdf-after-rename',
+  'webhook-retry-operator-notes',
 ] as const;
 
 export type DemoKnowledgeArticleKey = (typeof demoKnowledgeArticleKeys)[number];
@@ -64,6 +68,23 @@ export type DemoKnowledgeArticleFixture = {
   indexFailureReason?: 'provider_unavailable' | 'timed_out' | 'invalid_response' | null;
   sections: readonly { sectionContext: string; content: string }[];
 };
+
+function offlinePublicSections(title: string, body: string) {
+  return chunkPublicKnowledgeMarkdown({ title, body }).map((chunk) => ({
+    sectionContext: chunk.sectionContext,
+    content: chunk.content,
+  }));
+}
+
+const webhookRetryDuplicateDelivery = {
+  title: 'Webhook retries and duplicate delivery',
+  body: '# Delivery\n\nWhen the receiver returns a 5xx status, the platform retries the webhook up to three times with exponential backoff.\n\n# Duplicates\n\nA second request with the same event ID is a retry of that event, not a new business event. Compare the event ID and the two delivery times before treating it as a duplicate charge or notification.',
+} as const;
+
+const invoicePdfAfterRename = {
+  title: 'Invoice PDFs after a billing profile rename',
+  body: '# Profile\n\nAfter a billing profile rename, the on-screen invoice can still show the previous legal name until the profile is saved.\n\n# PDF\n\nDownload the invoice again after the profile update. If the PDF times out, record the invoice number and the time of the failed download for support.',
+} as const;
 
 export const demoKnowledgeCategoryFixtures: readonly DemoKnowledgeCategoryFixture[] = [
   { key: 'accounts', name: '演示 · 账户与邀请' },
@@ -208,6 +229,53 @@ export const demoKnowledgeArticleFixtures: readonly DemoKnowledgeArticleFixture[
     publishedVisibility: 'public',
     publishedRevision: 1,
     indexState: 'pending',
+    sections: [],
+  },
+  {
+    key: 'webhook-retry-duplicate-delivery',
+    categoryKey: 'integrations',
+    draftTitle: webhookRetryDuplicateDelivery.title,
+    draftBody: webhookRetryDuplicateDelivery.body,
+    draftVisibility: 'public',
+    publicationState: 'published',
+    publishedTitle: webhookRetryDuplicateDelivery.title,
+    publishedBody: webhookRetryDuplicateDelivery.body,
+    publishedVisibility: 'public',
+    publishedRevision: 1,
+    indexState: 'available',
+    sections: offlinePublicSections(
+      webhookRetryDuplicateDelivery.title,
+      webhookRetryDuplicateDelivery.body,
+    ),
+  },
+  {
+    key: 'invoice-pdf-after-rename',
+    categoryKey: 'billing',
+    draftTitle: invoicePdfAfterRename.title,
+    draftBody: invoicePdfAfterRename.body,
+    draftVisibility: 'public',
+    publicationState: 'published',
+    publishedTitle: invoicePdfAfterRename.title,
+    publishedBody: invoicePdfAfterRename.body,
+    publishedVisibility: 'public',
+    publishedRevision: 1,
+    indexState: 'available',
+    sections: offlinePublicSections(invoicePdfAfterRename.title, invoicePdfAfterRename.body),
+  },
+  {
+    key: 'webhook-retry-operator-notes',
+    categoryKey: 'integrations',
+    draftTitle: 'Operator notes for webhook retry traces',
+    draftBody:
+      'Staff-only checklist for duplicate webhook deliveries. Confirm the event ID, the retry count, and the receiver status code before escalating. Do not send this checklist to the customer.',
+    draftVisibility: 'internal',
+    publicationState: 'published',
+    publishedTitle: 'Operator notes for webhook retry traces',
+    publishedBody:
+      'Staff-only checklist for duplicate webhook deliveries. Confirm the event ID, the retry count, and the receiver status code before escalating. Do not send this checklist to the customer.',
+    publishedVisibility: 'internal',
+    publishedRevision: 1,
+    indexState: null,
     sections: [],
   },
 ];

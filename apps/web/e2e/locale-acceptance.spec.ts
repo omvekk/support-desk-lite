@@ -4,14 +4,14 @@ import { detailCreatedTime, detailHeadStatus } from "./layout-helpers";
 
 const stateCases = [
   {
-    count: 2,
+    count: 4,
     english: "Open",
     subject: "成员邀请邮件一直进入垃圾箱",
     value: "open",
     chinese: "待处理",
   },
   {
-    count: 2,
+    count: 3,
     english: "In Progress",
     subject: "CSV 导出后中文列名显示乱码",
     value: "in_progress",
@@ -25,7 +25,7 @@ const stateCases = [
     chinese: "待客户回复",
   },
   {
-    count: 1,
+    count: 2,
     english: "Resolved",
     subject: "如何更新下个月账单上的公司地址？",
     value: "resolved",
@@ -72,6 +72,7 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
   });
   const rows = page.locator(".ticket-list-table tbody tr");
   const table = page.locator(".ticket-list-table-wrap");
+  const ticketHrefs = new Map<string, string>();
 
   for (const state of stateCases) {
     const label = locale === "en" ? state.english : state.chinese;
@@ -102,6 +103,14 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
     await expect(matchingRows).toHaveCount(1);
     await expect(rows.locator(".ticket-list-status").first()).toBeVisible();
     await expect(matchingRows.locator(".ticket-list-status")).toHaveText(label);
+    const href = await matchingRows
+      .getByRole("link")
+      .first()
+      .getAttribute("href");
+    if (!href) {
+      throw new Error(`The seeded ${state.english} ticket link is missing.`);
+    }
+    ticketHrefs.set(state.value, href);
   }
 
   const allStatuses = locale === "en" ? "All" : "全部";
@@ -112,7 +121,8 @@ async function checkListLocale(page: Page, locale: "en" | "zh-CN") {
   await expect(table).toHaveAttribute("aria-busy", "false", {
     timeout: 15_000,
   });
-  await expect.poll(async () => rows.count(), { timeout: 15_000 }).toBe(7);
+  await expect.poll(async () => rows.count(), { timeout: 15_000 }).toBe(10);
+  return ticketHrefs;
 }
 
 test("keeps the five-state mapping, staff drafts, and browser-local time in production", async ({
@@ -145,18 +155,7 @@ test("keeps the five-state mapping, staff drafts, and browser-local time in prod
   await expect(page).toHaveURL(listUrl);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Tickets" })).toBeVisible();
-  await checkListLocale(page, "en");
-
-  const ticketHrefs = new Map<string, string>();
-  for (const state of stateCases) {
-    const row = page
-      .locator(".ticket-list-table tbody tr")
-      .filter({ hasText: state.subject });
-    const href = await row.getByRole("link").first().getAttribute("href");
-    if (!href)
-      throw new Error(`The seeded ${state.english} ticket link is missing.`);
-    ticketHrefs.set(state.value, href);
-  }
+  const ticketHrefs = await checkListLocale(page, "en");
 
   for (const state of stateCases) {
     await page.goto(ticketHrefs.get(state.value) ?? "/desk/tickets");
