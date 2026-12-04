@@ -373,7 +373,7 @@ unset DATABASE_URL BETTER_AUTH_SECRET
 echo "seed_exit=${seed_status}"
 ```
 
-Seed 不需要 `REDIS_URL`，也不调用在线 Provider。`seed-cli` 直接写入数据库，不读取 `BUSINESS_READ_ONLY`。一次性容器也保持 `true`，这样不需要把正在运行的公开 Demo 改成可写。提供 `AI_PROVIDER_ENCRYPTION_KEY` 时，演示 Provider 配置用这把密钥加密；省略时使用代码里的 demo-only 测试密钥。重复执行不会清空现有业务数据，也不会复制或删除已有中文记录；新的 fixture key 会各插入一份。它不是每次部署的步骤。确认目标库是公开 Demo 专用库，并且新 API 镜像已经包含要写入的样例后再执行。
+Seed 不需要 `REDIS_URL`，也不调用在线 Provider。`seed-cli` 会读取并校验 `BUSINESS_READ_ONLY`：值必须是 `true` 或 `false`，缺省按 `false` 解析。校验通过后，命令直接写入数据库，不经过 HTTP 的只读拒绝。一次性容器保持 `BUSINESS_READ_ONLY=true`，这样不需要把正在运行的公开 Demo 改成可写。提供 `AI_PROVIDER_ENCRYPTION_KEY` 时，演示 Provider 配置用这把密钥加密；省略时使用代码里的 demo-only 测试密钥。重复执行不会清空现有业务数据，也不会复制或删除已有中文记录；新的 fixture key 会各插入一份。它不是每次部署的步骤。确认目标库是公开 Demo 专用库，并且新 API 镜像已经包含要写入的样例后再执行。
 
 可写展示库随后按完整业务模式启动。公开演示库按只读模式启动。
 

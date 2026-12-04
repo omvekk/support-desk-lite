@@ -77,7 +77,7 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-先跑 Vitest，再跑 Playwright。两者都使用 `compose.test.yaml` 的隔离数据库。Playwright 读取 `TEST_DATABASE_URL`，global setup 会向该库写入示例数据。下面的命令先清空已有测试卷，再跑 Vitest，然后跑 Playwright，最后移除测试卷。如果 Playwright 已经写入过隔离库，要先执行 `corepack pnpm test:services:down` 和 `corepack pnpm test:services:up`，再执行 `corepack pnpm test`。
+先跑 Vitest，再跑 Playwright。两者都使用 `compose.test.yaml` 的隔离数据库。Playwright 读取 `TEST_DATABASE_URL`，global setup 会向该库写入示例数据。浏览器包在构建时写入 `NEXT_PUBLIC_API_URL`。快速启动里的构建会读取 `apps/web/.env.local`，把 `http://localhost:4000` 写进包里。Playwright 的 API 监听 `http://127.0.0.1:4410`。只在测试进程上设置这个变量，不会替换已经构建进去的地址，所以跑 Playwright 前要用隔离 origin 重新构建，并安装 Chromium。下面的命令先清空已有测试卷，再跑 Vitest，然后按该 origin 重新构建、安装 Chromium、跑 Playwright，最后移除测试卷。如果 Playwright 已经写入过隔离库，要先执行 `corepack pnpm test:services:down` 和 `corepack pnpm test:services:up`，再执行 `corepack pnpm test`。
 
 ```sh
 corepack pnpm test:services:down
@@ -85,6 +85,8 @@ corepack pnpm test:services:up
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm test
+NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build
+corepack pnpm --filter @repo/web exec playwright install --with-deps chromium
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm --filter @repo/web test:e2e
@@ -105,15 +107,7 @@ docker build -f apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_
 
 登录并阅读示例工单和知识时，不需要 Worker，也不需要真实 Provider。
 
-Worker 必须使用与可写 API 相同的 `AI_PROVIDER_ENCRYPTION_KEY`。完成快速启动后，在三个独立终端中分别启动 API、Web 和 Worker。每条命令都会持续运行：
-
-```sh
-corepack pnpm --filter @repo/api dev
-```
-
-```sh
-corepack pnpm --filter @repo/web dev
-```
+快速启动里的 `corepack pnpm dev` 已经启动 API 和 Web。保留这两个进程。再启动其中任何一个都会占用同一端口。Worker 必须使用与可写 API 相同的 `AI_PROVIDER_ENCRYPTION_KEY`。另开一个终端运行：
 
 ```sh
 corepack pnpm --filter @repo/api dev:worker

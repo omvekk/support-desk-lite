@@ -334,22 +334,58 @@ if (!testDatabaseUrl) {
         );
       expect(indexedChunks.length).toBeGreaterThan(0);
 
+      const webhookArticle = demoKnowledgeArticleFixtures.find(
+        (article) => article.key === 'webhook-retry-duplicate-delivery',
+      );
+      const invoiceArticle = demoKnowledgeArticleFixtures.find(
+        (article) => article.key === 'invoice-pdf-after-rename',
+      );
+      expect(webhookArticle?.sections.map((section) => section.sectionContext)).toEqual([
+        'Webhook retries and duplicate delivery > Delivery',
+        'Webhook retries and duplicate delivery > Delivery > Duplicates',
+      ]);
+      expect(invoiceArticle?.sections.map((section) => section.sectionContext)).toEqual([
+        'Invoice PDFs after a billing profile rename > Profile',
+        'Invoice PDFs after a billing profile rename > Profile > PDF',
+      ]);
+      for (const section of [
+        ...(webhookArticle?.sections ?? []),
+        ...(invoiceArticle?.sections ?? []),
+      ]) {
+        expect(section.content.startsWith(`${section.sectionContext}\n\n`)).toBe(true);
+      }
+
       const englishPublicChunks = await database.db
-        .select({ content: knowledgeChunk.content })
+        .select({
+          sectionContext: knowledgeChunk.sectionContext,
+          content: knowledgeChunk.content,
+          embedding: knowledgeChunk.embedding,
+        })
         .from(knowledgeChunk)
         .where(
           eq(knowledgeChunk.articleId, demoKnowledgeArticleId('webhook-retry-duplicate-delivery')),
-        );
-      expect(englishPublicChunks.map((chunk) => chunk.content)).toEqual([
-        'When a receiver returns 5xx, the platform retries the webhook up to three times with exponential backoff. A repeated request with the same event ID is a retry, not a second business event. Compare the event ID and the delivery timestamps before treating it as a duplicate charge or notification.',
-      ]);
+        )
+        .orderBy(knowledgeChunk.ordinal);
+      expect(englishPublicChunks.map((chunk) => chunk.sectionContext)).toEqual(
+        webhookArticle?.sections.map((section) => section.sectionContext),
+      );
+      expect(englishPublicChunks.map((chunk) => chunk.content)).toEqual(
+        webhookArticle?.sections.map((section) => section.content),
+      );
       const englishInvoiceChunks = await database.db
-        .select({ content: knowledgeChunk.content })
+        .select({
+          sectionContext: knowledgeChunk.sectionContext,
+          content: knowledgeChunk.content,
+        })
         .from(knowledgeChunk)
-        .where(eq(knowledgeChunk.articleId, demoKnowledgeArticleId('invoice-pdf-after-rename')));
-      expect(englishInvoiceChunks.map((chunk) => chunk.content)).toEqual([
-        'After a billing profile rename, save the new legal name and download the invoice PDF again. If the download times out, record the invoice number and the time of the failed attempt.',
-      ]);
+        .where(eq(knowledgeChunk.articleId, demoKnowledgeArticleId('invoice-pdf-after-rename')))
+        .orderBy(knowledgeChunk.ordinal);
+      expect(englishInvoiceChunks.map((chunk) => chunk.sectionContext)).toEqual(
+        invoiceArticle?.sections.map((section) => section.sectionContext),
+      );
+      expect(englishInvoiceChunks.map((chunk) => chunk.content)).toEqual(
+        invoiceArticle?.sections.map((section) => section.content),
+      );
       const internalChunks = await database.db
         .select({ id: knowledgeChunk.id })
         .from(knowledgeChunk)
@@ -357,18 +393,14 @@ if (!testDatabaseUrl) {
           eq(knowledgeChunk.articleId, demoKnowledgeArticleId('webhook-retry-operator-notes')),
         );
       expect(internalChunks).toHaveLength(0);
-      const [englishPublicChunk] = await database.db
-        .select({ embedding: knowledgeChunk.embedding })
-        .from(knowledgeChunk)
-        .where(
-          eq(knowledgeChunk.articleId, demoKnowledgeArticleId('webhook-retry-duplicate-delivery')),
-        )
-        .limit(1);
-      expect(englishPublicChunk?.embedding).toBeTruthy();
+      const duplicateDeliveryChunk = englishPublicChunks.find((chunk) =>
+        chunk.content.includes('same event ID'),
+      );
+      expect(duplicateDeliveryChunk?.embedding).toBeTruthy();
       const retrieved = await retrieveEligiblePublicKnowledgeChunks(
         { db: database.db },
         demoEmbeddingActivationId,
-        englishPublicChunk?.embedding ?? [],
+        duplicateDeliveryChunk?.embedding ?? [],
       );
       expect(retrieved.some((chunk) => chunk.content.includes('same event ID'))).toBe(true);
       expect(retrieved.some((chunk) => chunk.content.includes('Staff-only checklist'))).toBe(false);

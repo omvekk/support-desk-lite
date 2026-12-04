@@ -77,7 +77,7 @@ corepack pnpm test
 corepack pnpm build
 ```
 
-Run Vitest before Playwright. Both use the isolated database from `compose.test.yaml`. Playwright reads `TEST_DATABASE_URL`, and its global setup seeds that database. The commands below clear any previous test volume, run Vitest, then Playwright, and remove the volume. If Playwright has already seeded the database, run `corepack pnpm test:services:down` and `corepack pnpm test:services:up` again before `corepack pnpm test`.
+Run Vitest before Playwright. Both use the isolated database from `compose.test.yaml`. Playwright reads `TEST_DATABASE_URL`, and its global setup seeds that database. The browser bundle bakes in `NEXT_PUBLIC_API_URL` at build time. A quick-start build reads `apps/web/.env.local` and embeds `http://localhost:4000`. Playwright's API listens on `http://127.0.0.1:4410`. Setting the variable only for the test process does not replace the address already in the bundle, so rebuild with the isolated origin and install Chromium before Playwright. The commands below clear any previous test volume, run Vitest, rebuild for that origin, install Chromium, run Playwright, and remove the volume. If Playwright has already seeded the database, run `corepack pnpm test:services:down` and `corepack pnpm test:services:up` again before `corepack pnpm test`.
 
 ```sh
 corepack pnpm test:services:down
@@ -85,6 +85,8 @@ corepack pnpm test:services:up
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm test
+NEXT_PUBLIC_API_URL=http://127.0.0.1:4410 corepack pnpm build
+corepack pnpm --filter @repo/web exec playwright install --with-deps chromium
 TEST_DATABASE_URL=postgresql://support_desk_test:support_desk_test@127.0.0.1:55432/support_desk_test \
   TEST_REDIS_URL=redis://127.0.0.1:56379/0 \
   corepack pnpm --filter @repo/web test:e2e
@@ -105,15 +107,7 @@ docker build -f apps/web/Dockerfile --target runner --build-arg NEXT_PUBLIC_API_
 
 The worker and a real provider are not required to sign in or read the sample tickets and knowledge.
 
-The worker must use the same `AI_PROVIDER_ENCRYPTION_KEY` as the writable API. After the quick start, start the API, the web app, and the worker in three separate terminals. Each command keeps running:
-
-```sh
-corepack pnpm --filter @repo/api dev
-```
-
-```sh
-corepack pnpm --filter @repo/web dev
-```
+`corepack pnpm dev` in the quick start already runs the API and the web app. Leave those processes running. Starting either one again uses the same ports. The worker must use the same `AI_PROVIDER_ENCRYPTION_KEY` as the writable API. Open another terminal and run:
 
 ```sh
 corepack pnpm --filter @repo/api dev:worker
